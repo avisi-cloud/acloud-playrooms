@@ -18,6 +18,7 @@ for (const theme of ['light', 'dark']) {
       '/settings/playrooms',
       '/settings/tools',
       '/settings/tools/health',
+      '/settings/acloud',
       '/settings/about',
       '/setup',
     ]) {

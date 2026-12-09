@@ -611,6 +611,13 @@ const simulatedApi: typeof liveApi = {
   previewCreatePlayhouse: (input) => preview('playhouse create', input),
   previewDeletePlayhouse: (input) => preview('playhouse delete', input),
   previewUpdatePlayhouse: (input) => preview('playhouse update', input),
+  updateEphemeralShell: (operationId, value, contextName) => {
+    const argumentsToRun = ['config', 'ephemeral-shell', value === 'unset' ? '--unset' : value];
+    if (contextName) argumentsToRun.push('--context', contextName);
+    return simulateActivity(operationId, argumentsToRun, async () =>
+      ['dummy-preview', ...argumentsToRun].join(' '),
+    );
+  },
 };
 
 export const dummyApi: typeof liveApi = {
@@ -651,4 +658,19 @@ export const dummyApi: typeof liveApi = {
     simulateActivity(operationId, ['playhouse', 'update', input.Name ?? ''], () =>
       simulatedApi.updatePlayhouse(operationId, input),
     ),
+  getAcloudVersion: () => read(dummyAcloudVersion()),
+  getAcloudBinaryStatus: () => read({ ...binaryStatus, Version: dummyAcloudVersion() }),
+  getAcloudCompatibility: async () => ({
+    ...(await simulatedApi.getAcloudCompatibility()),
+    RunningVersion: dummyAcloudVersion(),
+    VerifiedVersion: '0.41.0',
+    MinimumVersion: '0.40.0',
+  }),
 };
+
+function dummyAcloudVersion(): string {
+  const scenario = new URLSearchParams(window.location.search);
+  return scenario.get('acloud') === 'older' || scenario.get('updates') === 'available'
+    ? '0.40.0'
+    : '0.41.0';
+}

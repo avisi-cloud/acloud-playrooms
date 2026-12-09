@@ -59,6 +59,7 @@ after that.
 | `/settings/playrooms`     | Playroom templates and Defaults               |
 | `/settings/tools`         | Tool paths and Environment variables          |
 | `/settings/tools/health`  | Health check                                  |
+| `/settings/acloud`        | Ephemeral shell                               |
 | `/settings/about`         | Updates and Settings file                     |
 
 `/settings` opens General, `/defaults` opens Playrooms settings, and
