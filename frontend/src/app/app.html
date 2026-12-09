@@ -272,41 +272,29 @@
         class="current-playhouse"
         [class.signed-out]="currentScopeState() === 'signed-out'"
         aria-describedby="current-scope-label"
+        [pTooltip]="currentScopeTooltip()"
+        [tooltipDisabled]="currentScopeState() === 'signed-out'"
+        tooltipEvent="both"
         [attr.aria-haspopup]="currentScopeState() === 'signed-out' ? null : 'dialog'"
         [attr.aria-expanded]="currentScopeState() === 'signed-out' ? null : showPlayhouseChooser"
         (click)="openCurrentScope()"
       >
         @if (currentScopeState() === 'signed-out') {
           <span class="scope-signed-out">
-            <span class="scope-value">Not signed in</span>
+            <span class="scope-signed-out-title">Not signed in</span>
             <span class="scope-hint">Log in to see your playhouses.</span>
           </span>
         } @else {
           <span class="scope-levels">
-            <span class="scope-caption">Context</span>
             <span
-              class="scope-value"
-              [pTooltip]="scope.currentContext() || 'Not reported'"
-              tooltipEvent="both"
-              tabindex="0"
-              >{{ scope.currentContext() || 'Not reported' }}</span
-            >
-            <span class="scope-caption">Organisation</span>
-            <span
-              class="scope-value"
-              [pTooltip]="scope.currentOrganisation() || 'Not reported'"
-              tooltipEvent="both"
-              tabindex="0"
-              >{{ scope.currentOrganisation() || 'Not reported' }}</span
-            >
-            <span class="scope-caption">Playhouse</span>
-            <span
-              class="scope-value playhouse-name"
+              class="scope-playhouse"
               [class.not-chosen]="currentScopeState() === 'no-playhouse'"
-              [pTooltip]="state.playhouse() || 'None chosen yet'"
-              tooltipEvent="both"
-              tabindex="0"
+              ><span class="sr-only">Playhouse </span
               >{{ state.playhouse() || 'None chosen yet' }}</span
+            >
+            <span class="scope-caption"
+              >{{ scope.currentContext() || 'Not reported' }} ·
+              {{ scope.currentOrganisation() || 'Not reported' }}</span
             >
           </span>
         }

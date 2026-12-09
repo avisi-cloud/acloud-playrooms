@@ -128,6 +128,12 @@ export class App implements OnInit {
     return this.state.playhouse() ? 'playhouse-selected' : 'no-playhouse';
   });
 
+  /** One line, so it needs no global tooltip style for line breaks. */
+  readonly currentScopeTooltip = computed(
+    () =>
+      `${this.state.playhouse() || 'None chosen yet'} (${this.scope.currentContext() || 'Not reported'} · ${this.scope.currentOrganisation() || 'Not reported'})`,
+  );
+
   readonly currentScopeAction = computed(() => {
     const state = this.currentScopeState();
     if (state === 'signed-out') return 'Set up Acloud';

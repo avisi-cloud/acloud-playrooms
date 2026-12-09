@@ -367,8 +367,14 @@ describe('App', () => {
       const block = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
         '.current-playhouse',
       )!;
-      const values = [...block.querySelectorAll<HTMLElement>('.scope-value')];
-      return { fixture, app, block, values };
+      const playhouseElement = block.querySelector<HTMLElement>('.scope-playhouse');
+      // The screen-reader prefix names the value; the visible line is what follows it.
+      if (playhouseElement) {
+        expect(playhouseElement.querySelector('.sr-only')?.textContent).toBe('Playhouse ');
+      }
+      const playhouseLine = playhouseElement?.textContent?.replace(/^Playhouse /, '').trim();
+      const detailLine = block.querySelector<HTMLElement>('.scope-caption')?.textContent?.trim();
+      return { fixture, app, block, playhouseLine, detailLine };
     };
 
     afterEach(() => {
@@ -401,19 +407,17 @@ describe('App', () => {
       expect(navigate).toHaveBeenCalledWith(['/setup'], { queryParams: { step: 'acloud' } });
     });
 
-    it('shows the hierarchy with no playhouse yet and opens the chooser to pick one', async () => {
-      const { app, block, values } = await renderWorkingIn({
+    it('shows context and organisation with no playhouse yet and opens the chooser to pick one', async () => {
+      const { app, block, playhouseLine, detailLine } = await renderWorkingIn({
         loggedIn: true,
         context: 'development',
         organisation: 'platform',
       });
 
       expect(app.currentScopeState()).toBe('no-playhouse');
-      expect(values.map((value) => value.textContent?.trim())).toEqual([
-        'development',
-        'platform',
-        'None chosen yet',
-      ]);
+      expect(playhouseLine).toBe('None chosen yet');
+      expect(detailLine).toBe('development · platform');
+      expect(block.querySelector('.scope-playhouse')?.classList).toContain('not-chosen');
       expect(block.textContent).toContain('Choose a playhouse');
       expect(block.getAttribute('aria-haspopup')).toBe('dialog');
 
@@ -422,9 +426,9 @@ describe('App', () => {
       expect(app.showPlayhouseChooser).toBe(true);
     });
 
-    it('shows the selected playhouse with full names on hover and opens the chooser', async () => {
+    it('shows the selected playhouse with full values on hover and opens the chooser', async () => {
       const longName = 'playhouse-platform-infrastructure-experiments-with-a-long-name';
-      const { fixture, app, block, values } = await renderWorkingIn({
+      const { fixture, app, block, playhouseLine, detailLine } = await renderWorkingIn({
         loggedIn: true,
         context: 'development',
         organisation: 'platform',
@@ -432,12 +436,11 @@ describe('App', () => {
       });
 
       expect(app.currentScopeState()).toBe('playhouse-selected');
-      expect(values[2].textContent?.trim()).toBe(longName);
+      expect(playhouseLine).toBe(longName);
+      expect(detailLine).toBe('development · platform');
       expect(
-        fixture.debugElement
-          .queryAll(By.css('.scope-value'))
-          .map((value) => value.injector.get(Tooltip).content),
-      ).toEqual(['development', 'platform', longName]);
+        fixture.debugElement.query(By.css('.current-playhouse')).injector.get(Tooltip).content,
+      ).toBe(`${longName} (development · platform)`);
       expect(block.textContent).toContain('Switch playhouse');
 
       block.click();
@@ -447,13 +450,13 @@ describe('App', () => {
     });
 
     it('shows Not reported for a context or organisation acloud did not report', async () => {
-      const { values } = await renderWorkingIn({ loggedIn: true, playhouse: 'playhouse-a' });
+      const { playhouseLine, detailLine } = await renderWorkingIn({
+        loggedIn: true,
+        playhouse: 'playhouse-a',
+      });
 
-      expect(values.map((value) => value.textContent?.trim())).toEqual([
-        'Not reported',
-        'Not reported',
-        'playhouse-a',
-      ]);
+      expect(playhouseLine).toBe('playhouse-a');
+      expect(detailLine).toBe('Not reported · Not reported');
     });
   });
 
