@@ -192,6 +192,26 @@ describe('Playroom details', () => {
     expect(usage).toEqual(expected);
   });
 
+  it.each([
+    ['tunnel', 'Port-forward tunnel', 'Kubernetes API server'],
+    ['demo.example.ts.net', 'Tailscale', 'address on your tailnet'],
+    [':30022', 'NodePort', 'a port on a cluster node'],
+    ['demo.example.test', 'Load balancer', 'hostname or IP'],
+    ['', 'Not reported', ''],
+  ])('shows the reported connection type for "%s"', async (SSHHost, label, description) => {
+    const fixture = await render({ SSHHost });
+    const root = fixture.nativeElement as HTMLElement;
+    const typeRow = [...root.querySelectorAll('.connection-command-head')].find((row) =>
+      row.textContent.includes('Connection type'),
+    );
+    expect(typeRow?.querySelector('strong')?.textContent).toBe(label);
+    if (description) {
+      expect(typeRow?.nextElementSibling?.textContent).toContain(description);
+    } else {
+      expect(typeRow?.nextElementSibling).toBeNull();
+    }
+  });
+
   it('opens Create similar from the detail menu with the source settings', async () => {
     vi.spyOn(wailsApi, 'listPlayroomImages').mockResolvedValue([]);
     vi.spyOn(wailsApi, 'getPlayroomDefaults').mockResolvedValue([]);
