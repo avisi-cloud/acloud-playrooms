@@ -159,6 +159,9 @@ export class RoomDetailPageComponent implements OnDestroy {
     const room = this.room();
     return room ? describePlayroomUsage(room) : null;
   });
+  readonly connection = computed(
+    () => PLAYROOM_CONNECTIONS[playroomConnectionType(this.room()?.host)],
+  );
   readonly latestActivityId = computed(() => {
     const room = this.room();
     return room

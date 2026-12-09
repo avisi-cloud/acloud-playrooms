@@ -184,7 +184,7 @@ export class App implements OnInit {
       icon: 'pi pi-comment',
       command: () => void this.openFeedbackPageInDefaultBrowser(),
     },
-    { label: 'About', icon: 'pi pi-info-circle', routerLink: '/settings' },
+    { label: 'About', icon: 'pi pi-info-circle', routerLink: '/settings/about' },
   ]);
 
   constructor() {

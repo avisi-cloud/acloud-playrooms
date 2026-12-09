@@ -98,6 +98,7 @@ export const dummyRooms: Record<string, ListingDto[]> = {
       MemUsed: '3.9Gi',
       DiskUsed: '38Gi',
       Outdated: true,
+      SSHHost: 'tunnel',
     }),
     room('review-payments', {
       Owner: 'sam@example.test',

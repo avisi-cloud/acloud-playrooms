@@ -105,7 +105,12 @@
           </div>
         }
       </div>
-      <div class="card-host">{{ room.host || '—' }}</div>
+      <div class="card-connection">
+        <span>{{ connectionLabel() }}</span>
+        @if (room.host) {
+          <span class="card-host">{{ room.host }}</span>
+        }
+      </div>
     </div>
     @if (reportedUsage().length) {
       <div class="card-usage" role="group" aria-label="Live usage">
