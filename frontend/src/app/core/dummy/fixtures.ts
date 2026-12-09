@@ -191,7 +191,7 @@ export function dummyClusterDetails(playhouse: PlayhouseEntry): ClusterDetails {
     nodePortAccess: '',
     monitoring: null,
     logging: null,
-    deleteProtection: null,
+    deleteProtection: playhouse.Identity === 'demo-playhouse-platform-shared' ? false : null,
   };
   if (playhouse.Identity !== demoClusterIdentity) return details;
   return {

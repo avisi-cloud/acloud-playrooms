@@ -287,6 +287,15 @@
   justify-content: flex-start;
   gap: 7px;
 }
+.delete-action {
+  display: inline-flex;
+  position: relative;
+}
+.delete-protection-target {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-sm);
+}
 .muted {
   color: var(--tx-3);
   font-size: 11.5px;
