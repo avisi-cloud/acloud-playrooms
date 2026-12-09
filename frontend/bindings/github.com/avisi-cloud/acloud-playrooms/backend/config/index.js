@@ -4,5 +4,6 @@
 
 export {
     ContextEntry,
+    EphemeralShellValue,
     OrganisationEntry
 } from "./models.js";

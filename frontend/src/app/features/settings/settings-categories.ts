@@ -3,6 +3,7 @@ export const SETTINGS_CATEGORIES = {
   notifications: 'Notifications & schedule',
   playrooms: 'Playrooms',
   tools: 'Tools & environment',
+  acloud: 'acloud',
   about: 'About',
 } as const;
 

@@ -89,3 +89,15 @@ test('runs room lifecycle actions and switches to a matching playhouse', async (
     page.getByRole('link', { name: 'Open playroom shared-tooling', exact: true }),
   ).toBeVisible();
 });
+
+test('opens acloud Settings from the command palette', async ({ page }) => {
+  await page.keyboard.press('Meta+k');
+  const palette = page.getByRole('dialog', { name: 'Command palette', exact: true });
+  const search = palette.getByRole('combobox', {
+    name: 'Search playrooms, playhouses and actions',
+  });
+  await search.fill('Settings: acloud');
+  await search.press('Enter');
+  await expect(page).toHaveURL('/settings/acloud');
+  await expect(page.getByRole('heading', { name: 'Ephemeral shell' })).toBeFocused();
+});

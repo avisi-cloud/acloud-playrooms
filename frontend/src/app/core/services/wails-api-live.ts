@@ -256,4 +256,11 @@ export const wailsApi = {
     app.PreviewDeletePlayhouse(new playhouseInput.DeleteInput(input)),
   previewUpdatePlayhouse: (input: Partial<PlayhouseUpdateInput>): Promise<string[]> =>
     app.PreviewUpdatePlayhouse(new playhouseInput.UpdateInput(input)),
+  updateEphemeralShell: (
+    operationID: string,
+    value: EphemeralShellValue,
+    contextName: string,
+  ): Promise<string> => app.UpdateEphemeralShell(operationID, value, contextName),
 };
+
+export type EphemeralShellValue = Exclude<configModels.EphemeralShellValue, ''>;

@@ -41,6 +41,21 @@ export class ContextEntry {
     }
 }
 
+/**
+ * @readonly
+ * @enum {string}
+ */
+export const EphemeralShellValue = {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero: "",
+
+    EphemeralShellInMemory: "true",
+    EphemeralShellKubeconfig: "false",
+    EphemeralShellUnset: "unset",
+};
+
 export class OrganisationEntry {
     /**
      * Creates a new OrganisationEntry instance.
