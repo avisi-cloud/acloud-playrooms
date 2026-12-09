@@ -60,3 +60,9 @@ func (app *App) ListPlayhouseNodePools(input playhouse.ClusterReadInput) ([]play
 	defer cancel()
 	return playhouse.ListNodePools(operationContext, input)
 }
+
+func (app *App) ListClusterVersions() ([]playhouse.ClusterVersionEntry, error) {
+	operationContext, cancel := app.createReadContext()
+	defer cancel()
+	return playhouse.ListClusterVersions(operationContext)
+}
