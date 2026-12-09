@@ -33,7 +33,11 @@ import { PlayroomDefaultsService } from '../../../../core/services/playroom-defa
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
 import { ImageCatalogService } from '../../../../core/services/image-catalog';
 import { UiSessionService } from '../../../../core/services/ui-session';
-import { PlayroomCreateInput, wailsApi } from '../../../../core/services/wails-api';
+import {
+  NodePoolDetails,
+  PlayroomCreateInput,
+  wailsApi,
+} from '../../../../core/services/wails-api';
 import { CommandPreviewComponent } from '../../../../shared/components/command-preview/command-preview';
 import { StringListEditorComponent } from '../../../../shared/components/string-list-editor/string-list-editor';
 import {
@@ -57,6 +61,8 @@ import {
   NAME_RE,
   suggestPlayroomName,
   blankCreateForm,
+  CapacityHint,
+  describePlayroomCapacity,
   describeResourcesInPlainWords,
   findImageEntry,
   gitRepositoryProblem,
@@ -150,6 +156,7 @@ export class CreatePlayroomDrawerComponent implements OnChanges, OnDestroy {
   readonly previewCreate = wailsApi.previewCreatePlayroom;
 
   images: ImageEntry[] = [];
+  private nodePools: NodePoolDetails[] | null = null;
   readonly steps: (WizardStep & { key: CreateStepKey })[] = [
     { key: 'basics', label: 'Basics', icon: 'pi pi-box' },
     { key: 'resources', label: 'Resources', icon: 'pi pi-server' },
@@ -210,6 +217,7 @@ export class CreatePlayroomDrawerComponent implements OnChanges, OnDestroy {
       void this.templates.loadTemplates();
       this.templateSaved = false;
       void this.loadImages();
+      void this.loadNodePools();
       if (!draft) void this.seedFromDefaults();
     }
   }
@@ -245,6 +253,31 @@ export class CreatePlayroomDrawerComponent implements OnChanges, OnDestroy {
     } catch {
       this.images = [];
     }
+  }
+
+  /** Read once per opening: the pools hardly change while a form is filled in, and a hint is not worth a poll. */
+  async loadNodePools(): Promise<void> {
+    const opened = this.playhouse;
+    this.nodePools = null;
+    try {
+      const playhouse = (await wailsApi.listPlayhouses()).find((entry) => entry.Slug === opened);
+      if (!playhouse) return;
+      const pools = await wailsApi.listPlayhouseNodePools(playhouse.Identity);
+      if (this.visible && this.playhouse === opened) this.nodePools = pools;
+    } catch {
+      // Without pool details the hint stays away; it is never worth an error.
+    }
+    this.changeDetector.markForCheck();
+  }
+
+  /** Whether a room that is created now probably fits, from the pool settings and the rooms already there. */
+  capacityHint(): CapacityHint | null {
+    const roomsAreKnown = this.state.roomsLoadedFor() === this.form.playhouse;
+    return describePlayroomCapacity(
+      this.nodePools,
+      roomsAreKnown ? this.state.rooms() : null,
+      this.form.privileged,
+    );
   }
 
   onVisibleChange(value: boolean): void {

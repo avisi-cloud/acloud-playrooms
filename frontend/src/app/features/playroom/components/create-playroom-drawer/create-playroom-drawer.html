@@ -157,6 +157,22 @@
         </ng-template>
       </p-select>
       <small class="field-hint" id="create-size-hint-1">{{ describeSize(selectedSize()) }}</small>
+      @if (capacityHint(); as hint) {
+        <small
+          class="field-hint capacity-hint"
+          [class.capacity-hint--warn]="hint.severity === 'warn'"
+          role="status"
+          id="create-capacity-hint"
+        >
+          <i
+            class="pi"
+            [class.pi-exclamation-triangle]="hint.severity === 'warn'"
+            [class.pi-info-circle]="hint.severity === 'info'"
+            aria-hidden="true"
+          ></i>
+          {{ hint.text }}
+        </small>
+      }
     </div>
   </ng-template>
 

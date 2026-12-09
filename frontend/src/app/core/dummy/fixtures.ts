@@ -128,6 +128,10 @@ export const dummyRooms: Record<string, ListingDto[]> = {
     room('product-api'),
     room('design-system', { Image: 'claude-code' }),
   ],
+  'development/product/playhouse-product-preview': [
+    room('preview-api'),
+    room('queued-build', { Status: 'Pending', SSHHost: '' }),
+  ],
   'staging/sandbox/playhouse-integration-staging': [
     room('release-validation', { Status: 'Stopped', SSHHost: '' }),
   ],
@@ -251,7 +255,45 @@ export const dummyClusterVersions: ClusterVersionEntry[] = [
   { version: 'v1.35.0' },
 ];
 
+function playroomPool(
+  clusterIdentity: string,
+  settings: Pick<NodePoolDetails, 'autoScaling' | 'minSize' | 'maxSize'>,
+): NodePoolDetails {
+  return {
+    identity: `${clusterIdentity}-pool-playrooms`,
+    name: 'playrooms',
+    clusterIdentity,
+    nodeSize: 'medium',
+    ...settings,
+    availabilityZone: 'eu-west-1b',
+    upgradeStrategy: 'REPLACE',
+    securityUpdatesOnJoin: 'INSTALL_AND_REBOOT',
+    volumeSize: null,
+  };
+}
+
+// Each playhouse below shows one capacity hint in the create drawer, or none.
 export const dummyNodePools: Record<string, NodePoolDetails[]> = {
+  // Scales from zero and has no room on a node: "needs a new node".
+  'demo-playhouse-platform-infrastructure-experiments-with-a-long-name': [
+    playroomPool('demo-playhouse-platform-infrastructure-experiments-with-a-long-name', {
+      autoScaling: true,
+      minSize: 0,
+      maxSize: 4,
+    }),
+  ],
+  // Cannot add nodes and a room is already waiting: "probably won't fit".
+  'demo-playhouse-product-preview': [
+    playroomPool('demo-playhouse-product-preview', { autoScaling: false, minSize: 2, maxSize: 2 }),
+  ],
+  // A pool with no nodes at all: "probably won't fit".
+  'demo-playhouse-platform-shared': [
+    playroomPool('demo-playhouse-platform-shared', {
+      autoScaling: false,
+      minSize: 0,
+      maxSize: 0,
+    }),
+  ],
   [demoClusterIdentity]: [
     {
       identity: 'demo-pool-system',
