@@ -185,16 +185,16 @@ npm --prefix frontend ci
 make dev
 ```
 
-| Command                 | Result                                                                                   |
-| ----------------------- | ---------------------------------------------------------------------------------------- |
-| `make dev`              | Start the app with live development                                                      |
-| `make dev-dummy`        | Like `make dev`, with local sample data; no Acloud CLI or account required               |
-| `make dev-local`        | Use the CLI built at `../acloud/bin/acloud`                                              |
-| `make build`            | Build the app for your Mac in `bin/`                                                     |
-| `make check`            | Check Go formatting, frontend formatting/lint/build/tests, Go vet and race tests         |
-| `make package`          | Build a universal Mac application                                                        |
-| `make dmg`              | Build and verify the branded installer (requires `create-dmg` and Python 3.10+)          |
-| `make release-snapshot` | Build and verify release files locally, without publishing                               |
+| Command                 | Result                                                                           |
+| ----------------------- | -------------------------------------------------------------------------------- |
+| `make dev`              | Start the app with live development                                              |
+| `make dev-dummy`        | Like `make dev`, with local sample data; no Acloud CLI or account required       |
+| `make dev-local`        | Use the CLI built at `../acloud/bin/acloud`                                      |
+| `make build`            | Build the app for your Mac in `bin/`                                             |
+| `make check`            | Check Go formatting, frontend formatting/lint/build/tests, Go vet and race tests |
+| `make package`          | Build a universal Mac application                                                |
+| `make dmg`              | Build and verify the branded installer (requires `create-dmg` and Python 3.10+)  |
+| `make release-snapshot` | Build and verify release files locally, without publishing                       |
 
 Run `make build` before `make check` on a fresh checkout so generated bindings
 are current. Go GUI tests embed the frontend build, which `make check` produces.
