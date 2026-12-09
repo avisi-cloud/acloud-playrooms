@@ -11,6 +11,22 @@ import { Create as $Create } from "@wailsio/runtime";
 import * as terminal$0 from "../terminal/models.js";
 
 /**
+ * AcloudChannel is the Homebrew release channel the installed acloud comes from. Unknown means it was not installed by Homebrew.
+ * @readonly
+ * @enum {string}
+ */
+export const AcloudChannel = {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero: "",
+
+    AcloudChannelStable: "stable",
+    AcloudChannelBeta: "beta",
+    AcloudChannelUnknown: "unknown",
+};
+
+/**
  * AcloudCompatibility says whether the acloud the GUI is running inside is
  * older than it needs, or newer than the one the GUI was verified against.
  */
@@ -907,6 +923,13 @@ export class UpdateStatus {
              * @type {string}
              */
             this["AcloudVersion"] = "";
+        }
+        if (!("AcloudChannel" in $$source)) {
+            /**
+             * @member
+             * @type {AcloudChannel}
+             */
+            this["AcloudChannel"] = AcloudChannel.$zero;
         }
 
         Object.assign(this, $$source);

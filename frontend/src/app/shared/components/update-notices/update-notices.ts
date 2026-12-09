@@ -84,6 +84,27 @@ import { wailsApi } from '../../../core/services/wails-api';
       font-size: 12px;
       overflow-wrap: anywhere;
     }
+    details {
+      margin-top: 10px;
+      font-size: 12px;
+    }
+    summary {
+      width: fit-content;
+      cursor: pointer;
+      color: var(--tx-2);
+    }
+    summary:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 3px;
+    }
+    details p {
+      margin: 8px 0;
+      font-size: 12px;
+    }
+    details code {
+      margin-bottom: 0;
+      user-select: all;
+    }
   `,
   template: `
     @if (placement() === 'sidebar') {
@@ -133,6 +154,13 @@ import { wailsApi } from '../../../core/services/wails-api';
               </div>
               @if (error() === notice.kind) {
                 <p role="alert">{{ errorMessage() }}</p>
+              }
+              @if (notice.channelSwitch; as channelSwitch) {
+                <details>
+                  <summary>How to switch to {{ channelSwitch.target }}</summary>
+                  <p>The two versions cannot be installed together. Run in a terminal:</p>
+                  <code>{{ channelSwitch.command }}</code>
+                </details>
               }
             </section>
           }

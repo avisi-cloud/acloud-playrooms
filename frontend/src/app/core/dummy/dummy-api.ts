@@ -307,10 +307,13 @@ const simulatedApi: typeof liveApi = {
         })),
     ),
   checkUpdates: (checkApp: boolean) => {
-    const available = new URLSearchParams(window.location.search).get('updates') === 'available';
+    const query = new URLSearchParams(window.location.search);
+    const available = query.get('updates') === 'available';
+    const beta = query.get('channel') === 'beta';
     return read({
       AppVersion: available && checkApp ? '0.30.0' : '',
-      AcloudVersion: available ? '0.41.0' : '',
+      AcloudVersion: available ? (beta ? '0.42.0-beta.2' : '0.41.0') : '',
+      AcloudChannel: beta ? 'beta' : 'stable',
     });
   },
   getAppVersion: () => read('0.29.1+dummy'),

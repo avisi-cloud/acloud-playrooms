@@ -593,10 +593,15 @@ five seconds. Attempts and results persist in the operating system cache under
 failures stay out of the UI and log once per daily attempt. If persistence fails,
 the logged fallback is a session cache. Disabling app checks skips GitHub entirely.
 
-Only an acloud binary resolved into Homebrew's `Caskroom/acloud` is eligible for
-`brew outdated --cask --json=v2 avisi-cloud/tools/acloud`. This direct, read-only
-local command has a five-second timeout, with Homebrew auto-update and analytics
-disabled. The notice reflects Homebrew's existing metadata, not a remote freshness
-guarantee. The app never installs an update. Version comparisons accept numeric
+Only an acloud binary resolved into Homebrew's `Caskroom/acloud` (stable) or
+`Caskroom/acloud-beta` (beta) is eligible. The cask is read from the resolved path
+on every check, so `AcloudChannel` (`stable`, `beta` or `unknown` when Homebrew did
+not install it) is always current, and switching channel drops the cached version
+instead of keeping the other channel's notice for a day. The installed cask is
+checked with `brew outdated --cask --json=v2 avisi-cloud/tools/<cask>`. This direct,
+read-only local command has a five-second timeout, with Homebrew auto-update and
+analytics disabled. The notice reflects Homebrew's existing metadata, not a remote freshness
+guarantee. The app never installs an update or switches channel; the notice
+only shows the `brew uninstall` and `brew install` commands for the user to run. Version comparisons accept numeric
 major/minor/patch releases, optional `v`, build metadata and prerelease ordering;
 unreadable versions remain unknown and produce no update notice.
