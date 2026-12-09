@@ -48,13 +48,16 @@ export function listingToRoom(listing: ListingDto, playhouse: string): Playroom 
         : null,
     rawStatus: mapped === 'ready' || mapped === 'stopped' ? '' : listing.Status || '',
     disk: listing.DiskSize || '',
+    diskUsed: listing.DiskUsed || '',
     diskType: listing.DiskType || 'persistent',
     host: listing.SSHHost || '',
     image: listing.Image || '',
     cpuReq: listing.CPURequest || '',
     cpuLim: listing.CPULimit || '',
+    cpuUsed: listing.CPUUsed || '',
     memReq: listing.MemRequest || '',
     memLim: listing.MemLimit || '',
+    memUsed: listing.MemUsed || '',
     ports: renderPortForwards(listing.Ports),
     portForwards:
       listing.Ports === undefined

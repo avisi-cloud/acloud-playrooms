@@ -1,0 +1,71 @@
+<section aria-labelledby="ephemeral-shell-title">
+  <h2 appPageHeading class="settings-section-title" id="ephemeral-shell-title">Ephemeral shell</h2>
+  <p class="settings-section-description">
+    By default, <code>acloud shell</code> keeps credentials in memory. You can choose to write a
+    kubeconfig to <code>~/.kube</code> instead.
+  </p>
+
+  @if (supportsEphemeralShell()) {
+    <div class="field-group">
+      <label id="ephemeral-shell-scope-label" class="field-label" for="ephemeral-shell-scope">
+        Scope
+      </label>
+      <p-select
+        inputId="ephemeral-shell-scope"
+        ariaLabelledBy="ephemeral-shell-scope-label"
+        [options]="scopeOptions()"
+        optionLabel="label"
+        optionValue="value"
+        optionDisabled="disabled"
+        [ngModel]="selectedScope()"
+        (ngModelChange)="selectedScope.set($event)"
+        [disabled]="saving()"
+        [fluid]="true"
+      />
+      <p class="field-hint">
+        @if (selectedScope() === 'this-context') {
+          Reset removes the override so this context follows the all-contexts setting.
+        } @else {
+          Applies to contexts without their own setting.
+        }
+      </p>
+    </div>
+    <div class="field-group">
+      <label id="ephemeral-shell-value-label" class="field-label" for="ephemeral-shell-value">
+        Credential storage
+      </label>
+      <p-select
+        inputId="ephemeral-shell-value"
+        ariaLabelledBy="ephemeral-shell-value-label"
+        [options]="valueOptions"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Choose credential storage"
+        [ngModel]="selectedValue()"
+        (ngModelChange)="selectedValue.set($event)"
+        [disabled]="saving()"
+        [fluid]="true"
+      />
+    </div>
+    <div class="ephemeral-shell-actions">
+      <p-button
+        label="Apply"
+        size="small"
+        [disabled]="!canChange() || selectedValue() === null"
+        (onClick)="changeEphemeralShell(selectedValue())"
+      />
+      <p-button
+        label="Reset to default"
+        size="small"
+        severity="secondary"
+        [outlined]="true"
+        [disabled]="!canChange()"
+        (onClick)="changeEphemeralShell('unset')"
+      />
+    </div>
+  } @else {
+    <p class="settings-section-description">
+      Requires acloud 0.41 or later. Installed version: {{ version() || 'Not reported' }}.
+    </p>
+  }
+</section>

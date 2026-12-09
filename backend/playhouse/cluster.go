@@ -17,6 +17,9 @@ type ClusterReadInput struct {
 
 type ClusterDetails struct {
 	Identity                     string                      `json:"identity"`
+	Status                       string                      `json:"status"`
+	DesiredStatus                string                      `json:"desiredStatus"`
+	ProvisionStatus              ClusterProvisionStatus      `json:"provisionStatus"`
 	Type                         ClusterType                 `json:"type"`
 	Version                      string                      `json:"version"`
 	UpdateChannel                *ClusterUpdateChannel       `json:"updateChannel"`
@@ -36,6 +39,20 @@ type ClusterDetails struct {
 	Logging                      *bool                       `json:"logging"`
 	DeleteProtection             *bool                       `json:"deleteProtection"`
 }
+
+type ClusterProvisionStatus string
+
+const (
+	ClusterProvisionUnknown                     ClusterProvisionStatus = "UNKNOWN"
+	ClusterProvisionAccepted                    ClusterProvisionStatus = "ACCEPTED"
+	ClusterProvisionOIDCProvisioned             ClusterProvisionStatus = "OIDC_PROVISIONED"
+	ClusterProvisionClusterProvisioned          ClusterProvisionStatus = "CLUSTER_PROVISIONED"
+	ClusterProvisionInitialNodePoolsProvisioned ClusterProvisionStatus = "INITIAL_NODE_POOLS_PROVISIONED"
+	ClusterProvisionInitialAddonsProvisioned    ClusterProvisionStatus = "INITIAL_ADDONS_PROVISIONED"
+	ClusterProvisionUpdateAccepted              ClusterProvisionStatus = "UPDATE_ACCEPTED"
+	ClusterProvisionUpdatePushed                ClusterProvisionStatus = "UPDATE_PUSHED"
+	ClusterProvisionDone                        ClusterProvisionStatus = "DONE"
+)
 
 type ClusterCloudAccount struct {
 	Identity    string `json:"identity"`

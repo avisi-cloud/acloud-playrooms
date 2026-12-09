@@ -107,6 +107,14 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'acloud',
+        title: `Settings — ${SETTINGS_CATEGORIES.acloud}`,
+        loadComponent: () =>
+          import('./features/settings/pages/acloud/acloud').then(
+            (module) => module.AcloudSettingsComponent,
+          ),
+      },
+      {
         path: 'about',
         title: `Settings — ${SETTINGS_CATEGORIES.about}`,
         loadComponent: () =>

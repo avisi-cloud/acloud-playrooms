@@ -293,10 +293,11 @@
                         @if (isDeleting(playhouse.Slug)) {
                           <p-tag value="deleting" severity="danger" styleClass="ph-tag" />
                         } @else {
+                          @let status = playhouseStatus(playhouse);
                           <div class="status-cell">
                             <p-tag
-                              [value]="playhouse.Status"
-                              [severity]="statusSeverity(playhouse.Status)"
+                              [value]="status.label"
+                              [severity]="status.severity"
                               styleClass="ph-tag"
                             />
                             @if (jobs.canResume(playhouse.Slug)) {

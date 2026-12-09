@@ -208,6 +208,8 @@ tasks:
     cmds:
       - task: dev:frontend:serve
 
+  # FRONTEND_DEV_ARGS (from the environment) adds Angular CLI flags, such as
+  # `--configuration dummy` for `make dev-dummy`.
   dev:frontend:serve:
     summary: Runs the frontend dev server without reinstalling dependencies
     cmds:
@@ -216,22 +218,22 @@ tasks:
   frontend:dev:npm:
     dir: frontend
     cmds:
-      - npm run dev -- --port {{.VITE_PORT}}
+      - npm run dev -- --port {{.VITE_PORT}} {{.FRONTEND_DEV_ARGS}}
 
   frontend:dev:yarn:
     dir: frontend
     cmds:
-      - yarn dev --port {{.VITE_PORT}}
+      - yarn dev --port {{.VITE_PORT}} {{.FRONTEND_DEV_ARGS}}
 
   frontend:dev:pnpm:
     dir: frontend
     cmds:
-      - pnpm dev --port {{.VITE_PORT}}
+      - pnpm dev --port {{.VITE_PORT}} {{.FRONTEND_DEV_ARGS}}
 
   frontend:dev:bun:
     dir: frontend
     cmds:
-      - bun run dev --port {{.VITE_PORT}}
+      - bun run dev --port {{.VITE_PORT}} {{.FRONTEND_DEV_ARGS}}
 
   update:build-assets:
     summary: Updates the build assets

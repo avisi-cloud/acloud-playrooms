@@ -13,6 +13,7 @@ export const APP_ACTIONS = {
   'settings-notifications': `Settings: ${SETTINGS_CATEGORIES.notifications}`,
   'settings-playrooms': `Settings: ${SETTINGS_CATEGORIES.playrooms}`,
   'settings-tools': `Settings: ${SETTINGS_CATEGORIES.tools}`,
+  'settings-acloud': `Settings: ${SETTINGS_CATEGORIES.acloud}`,
   'settings-about': `Settings: ${SETTINGS_CATEGORIES.about}`,
   playrooms: 'Playrooms',
   playhouses: 'Playhouses',
@@ -154,6 +155,7 @@ export class ShortcutsService {
       case 'settings-notifications':
       case 'settings-playrooms':
       case 'settings-tools':
+      case 'settings-acloud':
       case 'settings-about':
         void this.router.navigate(['/settings', action.slice('settings-'.length)]);
         break;

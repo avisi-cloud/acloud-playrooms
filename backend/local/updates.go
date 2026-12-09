@@ -19,10 +19,43 @@ import (
 
 const latestReleaseAPI = "https://api.github.com/repos/avisi-cloud/acloud-playrooms/releases/latest"
 
+// AcloudChannel is the Homebrew release channel the installed acloud comes from. Unknown means it was not installed by Homebrew.
+type AcloudChannel string
+
+const (
+	AcloudChannelStable  AcloudChannel = "stable"
+	AcloudChannelBeta    AcloudChannel = "beta"
+	AcloudChannelUnknown AcloudChannel = "unknown"
+)
+
+// acloudCask is the Homebrew cask the installed acloud comes from; the stable and beta casks conflict, so exactly one can be installed.
+type acloudCask string
+
+const (
+	acloudStableCask  acloudCask = "acloud"
+	acloudBetaCask    acloudCask = "acloud-beta"
+	acloudUnknownCask acloudCask = ""
+)
+
+const homebrewTap = "avisi-cloud/tools"
+
+func (cask acloudCask) fullToken() string { return homebrewTap + "/" + string(cask) }
+
+func (cask acloudCask) channel() AcloudChannel {
+	switch cask {
+	case acloudStableCask:
+		return AcloudChannelStable
+	case acloudBetaCask:
+		return AcloudChannelBeta
+	}
+	return AcloudChannelUnknown
+}
+
 // UpdateStatus contains only versions reported as newer by their release source.
 type UpdateStatus struct {
 	AppVersion    string
 	AcloudVersion string
+	AcloudChannel AcloudChannel
 }
 
 type updateCache struct {
@@ -30,6 +63,7 @@ type updateCache struct {
 	BrewCheckedAt time.Time
 	AppVersion    string
 	AcloudVersion string
+	AcloudCask    acloudCask
 }
 
 type updateChecker struct {
@@ -39,13 +73,16 @@ type updateChecker struct {
 	path   string
 	client *http.Client
 	now    func() time.Time
-	brew   func(context.Context) string
+	// installedCask is read on every check so a channel switch shows at once, not after a day.
+	installedCask     func() acloudCask
+	latestCaskVersion func(context.Context, acloudCask) string
 }
 
 var updates = updateChecker{
-	client: &http.Client{Timeout: 5 * time.Second, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }},
-	now:    time.Now,
-	brew:   checkHomebrewUpdate,
+	client:            &http.Client{Timeout: 5 * time.Second, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }},
+	now:               time.Now,
+	installedCask:     detectInstalledAcloudCask,
+	latestCaskVersion: checkHomebrewUpdate,
 }
 
 // CheckUpdates caches attempts, including failures, so offline launches stay quiet for a day.
@@ -82,9 +119,14 @@ func (checker *updateChecker) check(ctx context.Context, appVersion string, chec
 		checker.cache.AppVersion = checker.latestRelease(ctx)
 		changed = true
 	}
-	if checker.cache.BrewCheckedAt.IsZero() || now.Sub(checker.cache.BrewCheckedAt) >= 24*time.Hour {
+	cask := checker.installedCask()
+	if checker.cache.BrewCheckedAt.IsZero() || now.Sub(checker.cache.BrewCheckedAt) >= 24*time.Hour || checker.cache.AcloudCask != cask {
 		checker.cache.BrewCheckedAt = now
-		checker.cache.AcloudVersion = checker.brew(ctx)
+		checker.cache.AcloudCask = cask
+		checker.cache.AcloudVersion = ""
+		if cask != acloudUnknownCask {
+			checker.cache.AcloudVersion = checker.latestCaskVersion(ctx, cask)
+		}
 		changed = true
 	}
 	if changed && checker.path != "" {
@@ -99,7 +141,7 @@ func (checker *updateChecker) check(ctx context.Context, appVersion string, chec
 			log.Print("Version check cache could not be saved; using session cache")
 		}
 	}
-	status := UpdateStatus{AcloudVersion: checker.cache.AcloudVersion}
+	status := UpdateStatus{AcloudVersion: checker.cache.AcloudVersion, AcloudChannel: cask.channel()}
 	if checkApp && isUpdateVersionNewer(checker.cache.AppVersion, appVersion) {
 		status.AppVersion = checker.cache.AppVersion
 	}
@@ -135,15 +177,29 @@ func (checker *updateChecker) latestRelease(ctx context.Context) string {
 	return strings.TrimPrefix(release.TagName, "v")
 }
 
-func checkHomebrewUpdate(ctx context.Context) string {
+func detectInstalledAcloudCask() acloudCask {
 	binary := cli.DescribeBinary()
 	if !binary.Found {
-		return ""
+		return acloudUnknownCask
 	}
 	resolved, err := filepath.EvalSymlinks(binary.Path)
-	if err != nil || !strings.Contains(filepath.ToSlash(resolved), "/Caskroom/acloud/") {
-		return ""
+	if err != nil {
+		return acloudUnknownCask
 	}
+	return caskFromResolvedPath(resolved)
+}
+
+func caskFromResolvedPath(resolvedPath string) acloudCask {
+	path := filepath.ToSlash(resolvedPath)
+	for _, cask := range []acloudCask{acloudStableCask, acloudBetaCask} {
+		if strings.Contains(path, "/Caskroom/"+string(cask)+"/") {
+			return cask
+		}
+	}
+	return acloudUnknownCask
+}
+
+func checkHomebrewUpdate(ctx context.Context, cask acloudCask) string {
 	brew, err := exec.LookPath("brew")
 	if err != nil {
 		for _, candidate := range []string{"/opt/homebrew/bin/brew", "/usr/local/bin/brew"} {
@@ -158,17 +214,17 @@ func checkHomebrewUpdate(ctx context.Context) string {
 	}
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	command := exec.CommandContext(ctx, brew, "outdated", "--cask", "--json=v2", "avisi-cloud/tools/acloud")
+	command := exec.CommandContext(ctx, brew, "outdated", "--cask", "--json=v2", cask.fullToken())
 	command.Env = append(os.Environ(), "HOMEBREW_NO_AUTO_UPDATE=1", "HOMEBREW_NO_ANALYTICS=1")
 	output, err := command.Output()
 	if err != nil {
 		log.Print("Homebrew version check failed; waiting a day before retrying")
 		return ""
 	}
-	return parseHomebrewUpdate(output)
+	return parseHomebrewUpdate(output, cask)
 }
 
-func parseHomebrewUpdate(output []byte) string {
+func parseHomebrewUpdate(output []byte, cask acloudCask) string {
 	var outdated struct {
 		Casks []struct {
 			Name              string   `json:"name"`
@@ -181,13 +237,13 @@ func parseHomebrewUpdate(output []byte) string {
 		log.Print("Homebrew update output was not readable")
 		return ""
 	}
-	for _, cask := range outdated.Casks {
-		if cask.FullToken != "avisi-cloud/tools/acloud" && cask.Name != "acloud" {
+	for _, entry := range outdated.Casks {
+		if entry.FullToken != cask.fullToken() && entry.Name != string(cask) {
 			continue
 		}
-		for _, installed := range cask.InstalledVersions {
-			if isUpdateVersionNewer(cask.CurrentVersion, installed) {
-				return strings.TrimPrefix(cask.CurrentVersion, "v")
+		for _, installed := range entry.InstalledVersions {
+			if isUpdateVersionNewer(entry.CurrentVersion, installed) {
+				return strings.TrimPrefix(entry.CurrentVersion, "v")
 			}
 		}
 	}

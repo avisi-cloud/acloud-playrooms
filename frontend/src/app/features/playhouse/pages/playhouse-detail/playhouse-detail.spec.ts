@@ -4,6 +4,7 @@ import { MessageService } from 'primeng/api';
 import { BehaviorSubject } from 'rxjs';
 import {
   dummyClusterDetails,
+  dummyClusterVersions,
   dummyNodePools,
   dummyPlayhouses,
 } from '../../../../core/dummy/fixtures';
@@ -22,6 +23,7 @@ describe('Playhouse details', () => {
     vi.spyOn(wailsApi, 'listPlayhouses').mockResolvedValue([playhouse, otherPlayhouse]);
     vi.spyOn(wailsApi, 'getPlayhouseCluster').mockResolvedValue(cluster);
     vi.spyOn(wailsApi, 'listPlayhouseNodePools').mockResolvedValue(pools);
+    vi.spyOn(wailsApi, 'listClusterVersions').mockResolvedValue(dummyClusterVersions);
     await TestBed.configureTestingModule({
       imports: [PlayhouseDetailPageComponent],
       providers: [
@@ -32,7 +34,10 @@ describe('Playhouse details', () => {
     }).compileComponents();
   });
 
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
 
   async function render() {
     const fixture = TestBed.createComponent(PlayhouseDetailPageComponent);
@@ -59,6 +64,31 @@ describe('Playhouse details', () => {
     expect(root.querySelector('.node-pools')?.textContent).toContain('Volume sizeNot reported');
   });
 
+  it('shows the playhouse is up to date when its channel points at the running version', async () => {
+    const fixture = await render();
+    const badge = fixture.nativeElement.querySelector('.upgrade-badge');
+    expect(badge?.textContent?.trim()).toBe('Up to date');
+    expect(fixture.nativeElement.querySelector('.upgrade-hint')).toBeNull();
+  });
+
+  it('shows an available upgrade and that it installs automatically', async () => {
+    vi.mocked(wailsApi.getPlayhouseCluster).mockResolvedValue(dummyClusterDetails(otherPlayhouse));
+    params.next(convertToParamMap({ identity: otherPlayhouse.Identity }));
+    const fixture = await render();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('.upgrade-badge')?.textContent?.trim()).toBe('AME v1.35.0 available');
+    expect(root.querySelector('.upgrade-hint')?.textContent).toContain('installs automatically');
+  });
+
+  it('shows no upgrade badge when acloud cannot list cluster versions', async () => {
+    vi.mocked(wailsApi.getPlayhouseCluster).mockResolvedValue(dummyClusterDetails(otherPlayhouse));
+    vi.mocked(wailsApi.listClusterVersions).mockRejectedValue(new Error('unknown command'));
+    params.next(convertToParamMap({ identity: otherPlayhouse.Identity }));
+    const fixture = await render();
+    expect(fixture.nativeElement.querySelector('.upgrade-badge')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
+  });
+
   it('keeps the summary and node pools when cluster details are unavailable', async () => {
     vi.mocked(wailsApi.getPlayhouseCluster).mockRejectedValue(
       new Error('cluster details require acloud 0.41 or later'),
@@ -73,6 +103,51 @@ describe('Playhouse details', () => {
       'LoggingNot reported',
     );
     expect(root.querySelector('.node-pools')?.textContent).toContain('Scales to zero');
+  });
+
+  it('polls just the cluster while transitioning and stops when the status settles', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    vi.mocked(wailsApi.getPlayhouseCluster)
+      .mockResolvedValueOnce({ ...cluster, desiredStatus: 'stopping' })
+      .mockRejectedValueOnce(new Error('Read interrupted'))
+      .mockResolvedValue({ ...cluster, status: 'stopped', desiredStatus: 'stopping' });
+    const fixture = await render();
+    const root: HTMLElement = fixture.nativeElement;
+    const status = root.querySelector('header [role="status"]');
+    expect(status?.textContent).toContain('Stopping');
+
+    await vi.advanceTimersByTimeAsync(10000);
+    fixture.detectChanges();
+    expect(status?.textContent).toContain('Stopping');
+    expect(fixture.componentInstance.clusterFailure()).toBe('');
+    expect(fixture.componentInstance.refreshing()).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(10000);
+    fixture.detectChanges();
+    expect(status?.textContent).toContain('Stopped');
+
+    await vi.advanceTimersByTimeAsync(20000);
+    expect(wailsApi.getPlayhouseCluster).toHaveBeenCalledTimes(3);
+    expect(wailsApi.listPlayhouses).toHaveBeenCalledTimes(1);
+    expect(wailsApi.listPlayhouseNodePools).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops polling when the page is left and discards a pending result', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    const starting = { ...cluster, status: 'starting' };
+    let finishPoll!: (value: ClusterDetails) => void;
+    vi.mocked(wailsApi.getPlayhouseCluster)
+      .mockResolvedValueOnce(starting)
+      .mockReturnValueOnce(new Promise((resolve) => (finishPoll = resolve)));
+
+    const fixture = await render();
+    await vi.advanceTimersByTimeAsync(20000);
+    expect(wailsApi.getPlayhouseCluster).toHaveBeenCalledTimes(2);
+    fixture.destroy();
+    finishPoll(cluster);
+    await vi.advanceTimersByTimeAsync(20000);
+    expect(wailsApi.getPlayhouseCluster).toHaveBeenCalledTimes(2);
+    expect(fixture.componentInstance.cluster()).toEqual(starting);
   });
 
   it('checks the current scope before reading details and rejects stale results', async () => {

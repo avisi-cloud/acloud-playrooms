@@ -10,6 +10,7 @@ describe('UpdatesService', () => {
     vi.spyOn(wailsApi, 'checkUpdates').mockResolvedValue({
       AppVersion: '1.3.0',
       AcloudVersion: '0.41.0',
+      AcloudChannel: 'stable',
     });
   });
   afterEach(() => {
@@ -33,10 +34,16 @@ describe('UpdatesService', () => {
       },
       {
         kind: 'acloud',
+        name: 'acloud',
         version: '0.41.0',
         title: 'acloud 0.41.0 is available according to Homebrew',
         releaseUrl: '',
         command: 'brew upgrade --cask avisi-cloud/tools/acloud',
+        channelSwitch: {
+          target: 'beta',
+          command:
+            'brew uninstall --cask acloud && brew install --cask avisi-cloud/tools/acloud-beta',
+        },
       },
     ]);
     expect(service.sidebarLabel()).toBe('Update 1.3.0 available');
@@ -48,6 +55,43 @@ describe('UpdatesService', () => {
     expect(service.sidebarLabel()).toBe('acloud 0.41.0 available');
     service.dismiss('acloud');
     expect(service.sidebarLabel()).toBe('');
+  });
+
+  it('names the beta cask in the notice, upgrade command and switch command', async () => {
+    vi.mocked(wailsApi.checkUpdates).mockResolvedValue({
+      AppVersion: '',
+      AcloudVersion: '0.42.0-beta.2',
+      AcloudChannel: 'beta',
+    });
+    const service = TestBed.inject(UpdatesService);
+    await service.start();
+    expect(service.availableUpdates()).toEqual([
+      {
+        kind: 'acloud',
+        name: 'acloud-beta',
+        version: '0.42.0-beta.2',
+        title: 'acloud-beta 0.42.0-beta.2 is available according to Homebrew',
+        releaseUrl: '',
+        command: 'brew upgrade --cask avisi-cloud/tools/acloud-beta',
+        channelSwitch: {
+          target: 'stable',
+          command:
+            'brew uninstall --cask acloud-beta && brew install --cask avisi-cloud/tools/acloud',
+        },
+      },
+    ]);
+    expect(service.sidebarLabel()).toBe('acloud-beta 0.42.0-beta.2 available');
+  });
+
+  it('shows no acloud notice when the channel is unknown', async () => {
+    vi.mocked(wailsApi.checkUpdates).mockResolvedValue({
+      AppVersion: '',
+      AcloudVersion: '0.41.0',
+      AcloudChannel: 'unknown',
+    });
+    const service = TestBed.inject(UpdatesService);
+    await service.start();
+    expect(service.availableUpdates()).toEqual([]);
   });
 
   it('shows what is new once after the version changes, including with app checks disabled', async () => {

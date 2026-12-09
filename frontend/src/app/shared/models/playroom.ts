@@ -36,8 +36,11 @@ export interface Playroom {
   image: string;
   cpuReq: string;
   cpuLim: string;
+  cpuUsed?: string;
   memReq: string;
   memLim: string;
+  memUsed?: string;
+  diskUsed?: string;
   ports: string;
   portForwards?: PortForwardDto[];
   system: string;
@@ -137,9 +140,12 @@ export interface ListingDto {
   CreatedAt?: string | Date | null;
   CPURequest?: string;
   CPULimit?: string;
+  CPUUsed?: string;
   MemRequest?: string;
   MemLimit?: string;
+  MemUsed?: string;
   DiskSize?: string;
+  DiskUsed?: string;
   DiskType?: string;
   System?: string;
   CapabilityProfile?: string;

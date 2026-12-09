@@ -10,6 +10,12 @@
         <h1 appPageHeading class="page-header-title">
           {{ playhouse()?.Slug || 'Playhouse details' }}<span class="punt">.</span>
         </h1>
+        <div role="status">
+          @if (playhouse()) {
+            @let status = playhouseStatus();
+            <p-tag [value]="status.label" [severity]="status.severity" />
+          }
+        </div>
       </div>
     </div>
     <div class="page-header-right">
@@ -59,7 +65,23 @@
               @for (fact of overview(); track fact.label) {
                 <div class="list-row">
                   <dt>{{ fact.label }}</dt>
-                  <dd>{{ fact.value }}</dd>
+                  <dd>
+                    {{ fact.value }}
+                    @if (fact.upgrade?.state === 'available') {
+                      <span class="upgrade-note">
+                        <span class="upgrade-badge" data-state="available">
+                          AME {{ fact.upgrade?.version }} available
+                        </span>
+                        @if (fact.upgrade?.installsAutomatically) {
+                          <span class="upgrade-hint">(installs automatically)</span>
+                        }
+                      </span>
+                    } @else if (fact.upgrade?.state === 'up-to-date') {
+                      <span class="upgrade-note">
+                        <span class="upgrade-badge" data-state="up-to-date">Up to date</span>
+                      </span>
+                    }
+                  </dd>
                 </div>
               }
             </dl>

@@ -1,4 +1,32 @@
-<h2 appPageHeading class="settings-section-title">Tool paths</h2>
+<section class="local-tools" aria-labelledby="local-tools-title">
+  <h2 appPageHeading class="settings-section-title" id="local-tools-title">Local tools</h2>
+  <p class="settings-section-description">Availability of tools used for playroom connections.</p>
+  @let tools = session.toolStatuses();
+  @if (tools.length) {
+    <ul class="tool-list" role="list">
+      @for (tool of tools; track tool.Command) {
+        <li class="tool-row">
+          <span
+            class="tool-dot"
+            [class.installed]="tool.State === 'installed'"
+            [class.missing]="tool.State === 'missing'"
+            [class.unknown]="tool.State === 'unknown'"
+            aria-hidden="true"
+          ></span>
+          <div class="tool-details">
+            <span class="tool-name">{{ tool.Name }}</span>
+            <span class="tool-state">{{ tool.State | titlecase }}</span>
+            <p class="tool-message">{{ tool.Message || tool.Command + ' ' + tool.State }}</p>
+          </div>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="tool-message" role="status">Checking local tools…</p>
+  }
+</section>
+
+<h2 class="settings-section-title">Tool paths</h2>
 <p class="settings-section-description">
   Detected automatically. Set a path when you want to use a specific installation.
 </p>
