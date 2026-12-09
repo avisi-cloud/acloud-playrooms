@@ -17,7 +17,7 @@ test('searches commands, navigates with Enter and remembers recent choices', asy
   await search.fill('sttng');
   await expect(palette.getByRole('option').first()).toContainText('Settings');
   await search.press('Enter');
-  await expect(page).toHaveURL('/settings');
+  await expect(page).toHaveURL('/settings/general');
   await expect(palette).toBeHidden();
   await page.keyboard.press('Meta+k');
   await expect(palette.getByRole('option').first()).toContainText('Settings');

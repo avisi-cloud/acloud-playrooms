@@ -1,0 +1,50 @@
+import { expect, test } from '@playwright/test';
+
+test('opens each Settings category from its navigation and supports Back', async ({ page }) => {
+  await page.goto('/settings');
+  await expect(page).toHaveURL('/settings/general');
+  const categories = page.getByRole('navigation', { name: 'Settings categories' });
+
+  for (const [label, path, heading] of [
+    ['General', 'general', 'Appearance'],
+    ['Notifications & schedule', 'notifications', 'Evening stop'],
+    ['Playrooms', 'playrooms', 'Defaults'],
+    ['Tools & environment', 'tools', 'Tool paths'],
+    ['About', 'about', 'Settings file'],
+  ]) {
+    const link = categories.getByRole('link', { name: label, exact: true });
+    await link.click();
+    await expect(link).toHaveAttribute('aria-current', 'location');
+    await expect(page).toHaveURL(`/settings/${path}`);
+    await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+  }
+
+  await page.goBack();
+  await expect(categories.getByRole('link', { name: 'Tools & environment' })).toHaveAttribute(
+    'aria-current',
+    'location',
+  );
+  await expect(page.getByRole('heading', { name: 'Tool paths' })).toBeFocused();
+});
+
+test('keeps old Settings URLs working and preserves drafts between categories', async ({
+  page,
+}) => {
+  await page.goto('/settings/health');
+  await expect(page).toHaveURL('/settings/tools/health');
+  await expect(page.getByRole('heading', { name: 'Health check' })).toBeVisible();
+
+  await page.goto('/defaults');
+  await expect(page).toHaveURL('/settings/playrooms');
+  const defaults = page.getByRole('region', { name: 'Defaults' });
+  const slider = defaults.getByRole('slider', { name: 'Storage', exact: true });
+  await slider.press('ArrowRight');
+  await expect(defaults.getByText('1 unsaved', { exact: true })).toBeVisible();
+
+  const categories = page.getByRole('navigation', { name: 'Settings categories' });
+  await categories.getByRole('link', { name: 'General' }).click();
+  await categories.getByRole('link', { name: 'Playrooms' }).click();
+  await expect(defaults.getByText('1 unsaved', { exact: true })).toBeVisible();
+  await defaults.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(defaults.getByText('1 unsaved', { exact: true })).toHaveCount(0);
+});

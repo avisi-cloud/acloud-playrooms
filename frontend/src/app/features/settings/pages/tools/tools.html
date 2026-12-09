@@ -1,0 +1,41 @@
+<h2 appPageHeading class="settings-section-title">Tool paths</h2>
+<p class="settings-section-description">
+  Detected automatically. Set a path when you want to use a specific installation.
+</p>
+<app-acloud-binary />
+<app-tailscale-binary />
+<app-t3-code-path />
+
+<section class="environment-settings" aria-labelledby="environment-title">
+  <h2 class="settings-section-title" id="environment-title">Environment variables</h2>
+  <div class="field-group">
+    <label class="field-label" for="read-variables-from-login-shell"
+      >Read variables from my login shell</label
+    >
+    <div class="appearance-toggle">
+      <p-toggleswitch
+        inputId="read-variables-from-login-shell"
+        [ngModel]="environment.readVariablesFromLoginShell()"
+        (ngModelChange)="environment.setReadVariablesFromLoginShell($event)"
+        appFieldDescription="read-variables-from-login-shell-hint-1"
+      />
+      <span>{{ environment.readVariablesFromLoginShell() ? 'On' : 'Off' }}</span>
+    </div>
+    <p class="field-hint" id="read-variables-from-login-shell-hint-1">
+      Runs your login shell to read bare KEY entries when checking or creating. Values stay private.
+    </p>
+  </div>
+</section>
+<section aria-labelledby="health-check-title">
+  <h2 class="settings-section-title" id="health-check-title">Health check</h2>
+  <div class="tool-actions">
+    <a pButton routerLink="health" severity="secondary" [outlined]="true" size="small">
+      <i class="pi pi-heart" aria-hidden="true"></i>
+      <span pButtonLabel>Run health check</span>
+    </a>
+    <a pButton routerLink="/setup" severity="secondary" [outlined]="true" size="small">
+      <i class="pi pi-replay" aria-hidden="true"></i>
+      <span pButtonLabel>Run setup again</span>
+    </a>
+  </div>
+</section>

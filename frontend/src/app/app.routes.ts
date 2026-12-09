@@ -1,7 +1,19 @@
 import { inject } from '@angular/core';
-import { Routes } from '@angular/router';
+import { RedirectFunction, Router, Routes } from '@angular/router';
 import { playhouseGuard } from './core/guards/playhouse-guard';
 import { SetupService } from './core/services/setup';
+
+import { HEALTH_CHECK_PATH, SETTINGS_CATEGORIES } from './features/settings/settings-categories';
+
+function redirectToSettings(
+  path: keyof typeof SETTINGS_CATEGORIES | typeof HEALTH_CHECK_PATH,
+): RedirectFunction {
+  return ({ queryParams, fragment }) =>
+    inject(Router).createUrlTree(['/settings', ...path.split('/')], {
+      queryParams,
+      fragment: fragment ?? undefined,
+    });
+}
 
 export const routes: Routes = [
   // The window opens on '' and nothing navigates there later, so this decides at launch only.
@@ -36,29 +48,65 @@ export const routes: Routes = [
       ),
     canActivate: [playhouseGuard],
   },
-  {
-    path: 'defaults',
-    title: 'Defaults',
-    loadComponent: () =>
-      import('./features/defaults/pages/defaults/defaults').then(
-        (module) => module.DefaultsPageComponent,
-      ),
-  },
+  { path: 'defaults', redirectTo: redirectToSettings('playrooms'), pathMatch: 'full' },
   {
     path: 'settings',
-    title: 'Settings',
     loadComponent: () =>
       import('./features/settings/pages/settings/settings').then(
         (module) => module.SettingsPageComponent,
       ),
-  },
-  {
-    path: 'settings/health',
-    title: 'Health check',
-    loadComponent: () =>
-      import('./features/settings/pages/health-check/health-check').then(
-        (module) => module.HealthCheckPageComponent,
-      ),
+    children: [
+      { path: '', redirectTo: redirectToSettings('general'), pathMatch: 'full' },
+      { path: 'health', redirectTo: redirectToSettings(HEALTH_CHECK_PATH), pathMatch: 'full' },
+      {
+        path: 'general',
+        title: `Settings — ${SETTINGS_CATEGORIES.general}`,
+        loadComponent: () =>
+          import('./features/settings/pages/general/general').then(
+            (module) => module.GeneralSettingsComponent,
+          ),
+      },
+      {
+        path: 'notifications',
+        title: `Settings — ${SETTINGS_CATEGORIES.notifications}`,
+        loadComponent: () =>
+          import('./features/settings/pages/notifications/notifications').then(
+            (module) => module.NotificationsSettingsComponent,
+          ),
+      },
+      {
+        path: 'playrooms',
+        title: `Settings — ${SETTINGS_CATEGORIES.playrooms}`,
+        loadComponent: () =>
+          import('./features/settings/pages/playrooms/playrooms').then(
+            (module) => module.PlayroomsSettingsComponent,
+          ),
+      },
+      {
+        path: 'tools',
+        title: `Settings — ${SETTINGS_CATEGORIES.tools}`,
+        loadComponent: () =>
+          import('./features/settings/pages/tools/tools').then(
+            (module) => module.ToolsSettingsComponent,
+          ),
+      },
+      {
+        path: HEALTH_CHECK_PATH,
+        title: 'Health check',
+        loadComponent: () =>
+          import('./features/settings/pages/health-check/health-check').then(
+            (module) => module.HealthCheckPageComponent,
+          ),
+      },
+      {
+        path: 'about',
+        title: `Settings — ${SETTINGS_CATEGORIES.about}`,
+        loadComponent: () =>
+          import('./features/settings/pages/about/about').then(
+            (module) => module.AboutSettingsComponent,
+          ),
+      },
+    ],
   },
   { path: '**', redirectTo: '/rooms' },
 ];

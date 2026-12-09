@@ -22,8 +22,7 @@ async function importSettings(page: Page, content: string): Promise<void> {
 }
 
 test('exports settings and imports them after showing what changes', async ({ page }) => {
-  await page.goto('/settings');
-  await expect(page.locator('#evening-stop-time')).toHaveValue('22:00');
+  await page.goto('/settings/about');
 
   const exported = await exportSettings(page);
   expect(exported['format']).toBe('acloud-playrooms-settings');
@@ -50,7 +49,10 @@ test('exports settings and imports them after showing what changes', async ({ pa
     page.locator('.toast-detail').filter({ hasText: 'Imported 3 settings' }),
   ).toBeVisible();
   await expect(page.locator('html')).not.toHaveClass(/app-dark/);
+  const categories = page.getByRole('navigation', { name: 'Settings categories' });
+  await categories.getByRole('link', { name: 'Notifications & schedule' }).click();
   await expect(page.locator('#evening-stop-time')).toHaveValue('21:30');
+  await categories.getByRole('link', { name: 'About', exact: true }).click();
 
   const again = await exportSettings(page);
   expect(again['playroomDefaults']).toEqual({ storage: '40Gi' });
@@ -61,8 +63,7 @@ test('exports settings and imports them after showing what changes', async ({ pa
 });
 
 test('refuses a settings file with an unknown key', async ({ page }) => {
-  await page.goto('/settings');
-  await expect(page.locator('#evening-stop-time')).toHaveValue('22:00');
+  await page.goto('/settings/about');
   const exported = await exportSettings(page);
   exported['toolPaths']['ssh'] = '/usr/bin/ssh';
 

@@ -1,13 +1,20 @@
-:host {
-  display: block;
-  height: 100%;
+.health-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
 }
-.health-body {
-  padding: 22px 28px 40px;
+.health-header h2 {
+  width: fit-content;
+  margin: 0 0 6px;
+  color: var(--tx);
+  font-size: 15px;
+  font-weight: 600;
 }
-.health-column {
-  max-width: 1000px;
-  margin: 0 auto;
+.health-header .page-header-actions {
+  width: auto;
 }
 .health-summary {
   margin: 0 0 16px;

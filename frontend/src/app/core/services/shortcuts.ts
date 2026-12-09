@@ -1,5 +1,6 @@
 import { DestroyRef, Injectable, NgZone, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { SETTINGS_CATEGORIES } from '../../features/settings/settings-categories';
 import { PlayroomStateService } from './playroom-state';
 import { wailsApi } from './wails-api';
 
@@ -8,6 +9,11 @@ export const APP_ACTIONS = {
   'new-playroom': 'New Playroom',
   refresh: 'Refresh current list',
   settings: 'Settings',
+  'settings-general': `Settings: ${SETTINGS_CATEGORIES.general}`,
+  'settings-notifications': `Settings: ${SETTINGS_CATEGORIES.notifications}`,
+  'settings-playrooms': `Settings: ${SETTINGS_CATEGORIES.playrooms}`,
+  'settings-tools': `Settings: ${SETTINGS_CATEGORIES.tools}`,
+  'settings-about': `Settings: ${SETTINGS_CATEGORIES.about}`,
   playrooms: 'Playrooms',
   playhouses: 'Playhouses',
   defaults: 'Defaults',
@@ -143,6 +149,13 @@ export class ShortcutsService {
         break;
       case 'settings':
         void this.router.navigateByUrl('/settings');
+        break;
+      case 'settings-general':
+      case 'settings-notifications':
+      case 'settings-playrooms':
+      case 'settings-tools':
+      case 'settings-about':
+        void this.router.navigate(['/settings', action.slice('settings-'.length)]);
         break;
       case 'playrooms':
         void this.router.navigateByUrl('/rooms');

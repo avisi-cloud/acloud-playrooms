@@ -13,9 +13,12 @@ for (const theme of ['light', 'dark']) {
       '/rooms',
       '/rooms/api-development',
       '/playhouse',
-      '/defaults',
-      '/settings',
-      '/settings/health',
+      '/settings/general',
+      '/settings/notifications',
+      '/settings/playrooms',
+      '/settings/tools',
+      '/settings/tools/health',
+      '/settings/about',
       '/setup',
     ]) {
       test(`checks ${route} with axe`, async ({ page }) => {
