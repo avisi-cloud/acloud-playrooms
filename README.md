@@ -188,7 +188,7 @@ make dev
 | Command                 | Result                                                                                   |
 | ----------------------- | ---------------------------------------------------------------------------------------- |
 | `make dev`              | Start the app with live development                                                      |
-| `make dev-dummy`        | Preview the UI in your browser with local sample data; no Acloud CLI or account required |
+| `make dev-dummy`        | Like `make dev`, with local sample data; no Acloud CLI or account required               |
 | `make dev-local`        | Use the CLI built at `../acloud/bin/acloud`                                              |
 | `make build`            | Build the app for your Mac in `bin/`                                                     |
 | `make check`            | Check Go formatting, frontend formatting/lint/build/tests, Go vet and race tests         |
@@ -201,10 +201,11 @@ are current. Go GUI tests embed the frontend build, which `make check` produces.
 
 ### Preview with dummy data
 
-Run `make dev-dummy`, then open [localhost:4200](http://localhost:4200).
-You can also run `npm --prefix frontend run dev-dummy` directly.
-This serves the real Angular UI in your browser with a separate development data adapter;
-it does not start the desktop app or require the Acloud CLI.
+Run `make dev-dummy`. Like `make dev`, it opens the app window and serves the UI
+in your browser, both with a separate development data adapter; it does not
+require the Acloud CLI or an account.
+To preview in a browser without Go or Wails, run `npm --prefix frontend run dev-dummy`
+and open [localhost:4200](http://localhost:4200).
 
 The sample environment includes multiple contexts and organisations, an empty
 organisation, playhouses with long names, and playrooms in ready, stopped,
