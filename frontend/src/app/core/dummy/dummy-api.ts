@@ -155,6 +155,8 @@ const binaryStatus = {
   ConfiguredPath: '',
   EnvironmentOverride: false,
 };
+const allLocalToolsInstalled =
+  new URLSearchParams(window.location.search).get('local-tools') === 'installed';
 
 // One result per check, like local.CheckHealth; the editor check fails so the preview shows a fix.
 function simulateHealthChecks(input: Partial<HealthCheckInput>): HealthCheck[] {
@@ -348,9 +350,9 @@ const simulatedApi: typeof liveApi = {
       {
         Name: 'VS Code',
         Command: 'code',
-        State: 'missing',
-        Path: '',
-        Message: 'Simulated missing tool',
+        State: allLocalToolsInstalled ? 'installed' : 'missing',
+        Path: allLocalToolsInstalled ? '/dummy/bin/code' : '',
+        Message: allLocalToolsInstalled ? 'Simulated installed tool' : 'Simulated missing tool',
       },
     ]),
   getAcloudCompatibility: () =>

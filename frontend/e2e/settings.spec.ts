@@ -25,7 +25,33 @@ test('opens each Settings category from its navigation and supports Back', async
     'aria-current',
     'location',
   );
-  await expect(page.getByRole('heading', { name: 'Ephemeral shell' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Local tools' })).toBeFocused();
+});
+
+test('opens the local tool status from the sidebar warning', async ({ page }) => {
+  await page.goto('/settings/general');
+  await expect(page.getByRole('button', { name: 'Local tools' })).toHaveCount(0);
+  await page.getByRole('link', { name: '1 tool missing', exact: true }).click();
+
+  await expect(page).toHaveURL('/settings/tools');
+  const tools = page.getByRole('region', { name: 'Local tools' });
+  const missingTool = tools.getByRole('listitem').filter({ hasText: 'VS Code' });
+  await expect(missingTool.getByText('Missing', { exact: true })).toBeVisible();
+  await expect(missingTool.getByText('Simulated missing tool')).toBeVisible();
+  const installedTool = tools.getByRole('listitem').filter({ hasText: 'Tailscale' });
+  await expect(installedTool.getByText('Installed', { exact: true })).toBeVisible();
+  await expect(installedTool.getByText('Simulated installed tool')).toBeVisible();
+});
+
+test('shows no sidebar tool warning when every tool is installed', async ({ page }) => {
+  await page.goto('/settings/tools?local-tools=installed');
+  const tools = page.getByRole('region', { name: 'Local tools' });
+  await expect(tools.getByRole('listitem').filter({ hasText: 'VS Code' })).toContainText(
+    'Installed',
+  );
+  await expect(page.getByRole('link', { name: /tools? missing|tool status unknown/i })).toHaveCount(
+    0,
+  );
 });
 
 test('keeps old Settings URLs working and preserves drafts between categories', async ({

@@ -28,7 +28,6 @@ import { DrawerModule } from 'primeng/drawer';
 import { ButtonModule } from 'primeng/button';
 import { OverlayFocusDirective } from './shared/directives';
 import { ToastExpiryDirective } from './shared/directives/toast-expiry';
-import { ToolStatus } from './shared/models';
 import { RELEASE_STAGE, SETUP_STEP_QUERY_PARAM } from './shared/data';
 import { CliConsoleComponent } from './shared/components';
 import { PlayroomStateService } from './core/services/playroom-state';
@@ -101,7 +100,6 @@ export class App implements OnInit {
   readonly releaseStage = RELEASE_STAGE;
   readonly dummyMode = runtimeMode.dummy;
   showPlayhouseChooser = false;
-  showLocalTools = false;
   readonly mascotMotionPaused = signal(document.hidden);
   readonly mascotCelebrating = signal(false);
   private readonly setup = inject(SetupService);
@@ -292,9 +290,14 @@ export class App implements OnInit {
     return count > 0 ? `Notifications: ${count}` : 'Notifications: none';
   }
 
-  toolStatusTitle(tool: ToolStatus): string {
-    return tool.Message || `${tool.Command} ${tool.State}`;
-  }
+  readonly localToolsWarning = computed(() => {
+    const tools = this.session
+      .toolStatuses()
+      .filter((tool) => tool.Command !== 'acloud' || !this.session.acloudIsMissing());
+    const missing = tools.filter((tool) => tool.State === 'missing').length;
+    if (missing > 0) return missing === 1 ? '1 tool missing' : `${missing} tools missing`;
+    return tools.some((tool) => tool.State === 'unknown') ? 'Tool status unknown' : null;
+  });
 
   // ── Signing in and out ───────────────────────────────────────────────────
 
