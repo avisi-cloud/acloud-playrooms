@@ -323,6 +323,16 @@
     width: 132px;
   }
 }
+@container playroom-table (max-width: 540px) {
+  .room-table th:nth-child(3),
+  .room-table th:nth-child(4),
+  .room-table th:nth-child(7) {
+    display: none;
+  }
+  .room-table th:nth-child(8) {
+    width: 156px;
+  }
+}
 .filter-bar {
   flex-wrap: wrap;
 }
