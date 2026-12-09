@@ -23,6 +23,7 @@ import {
   ownerLabel as formatOwnerLabel,
   statusLabel as formatStatusLabel,
 } from '../../utils';
+import { PLAYROOM_CONNECTIONS, playroomConnectionType } from '../../utils/playroom-connection';
 
 /**
  * A single playroom card for the overview grid. Presentational: it emits an
@@ -102,6 +103,9 @@ export class PlayroomCardComponent implements OnDestroy {
 
   readonly statusMap = STATUS;
   readonly outdatedBadge = computed(() => describeOutdated(this.roomSignal()));
+  readonly connectionLabel = computed(
+    () => PLAYROOM_CONNECTIONS[playroomConnectionType(this.roomSignal().host)].label,
+  );
 
   private readonly roomSignal = signal<Playroom>({} as Playroom);
 

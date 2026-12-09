@@ -50,6 +50,10 @@ import {
   ownerLabel as formatOwnerLabel,
   describeError,
 } from '../../../../shared/utils';
+import {
+  PLAYROOM_CONNECTIONS,
+  playroomConnectionType,
+} from '../../../../shared/utils/playroom-connection';
 
 /** Reported room details stay separate from editable form drafts. */
 @Component({
@@ -149,6 +153,9 @@ export class RoomDetailPageComponent implements OnDestroy {
         .find(
           (room) => room.name === this.roomName() && room.playhouse === this.state.playhouse(),
         ) ?? null,
+  );
+  readonly connection = computed(
+    () => PLAYROOM_CONNECTIONS[playroomConnectionType(this.room()?.host)],
   );
   readonly latestActivityId = computed(() => {
     const room = this.room();

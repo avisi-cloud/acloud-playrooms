@@ -245,6 +245,15 @@
               <div class="card-icon-wrap"><i class="pi pi-desktop card-icon"></i></div>
               <h2 class="section-title">Connection</h2>
             </div>
+            <div class="connection-command">
+              <div class="connection-command-head">
+                <span>Connection type</span>
+                <strong>{{ connection().label }}</strong>
+              </div>
+              @if (connection().description; as description) {
+                <p class="section-note">{{ description }}</p>
+              }
+            </div>
             <div class="list-row ssh-row">
               <span>SSH host</span>
               <div class="ssh-value">

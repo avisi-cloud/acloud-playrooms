@@ -102,7 +102,12 @@
         <span class="card-info-val">{{ room.disk }}</span>
       </div>
     </div>
-    <div class="card-host">{{ room.host || '—' }}</div>
+    <div class="card-connection">
+      <span>{{ connectionLabel() }}</span>
+      @if (room.host) {
+        <span class="card-host">{{ room.host }}</span>
+      }
+    </div>
     <div class="card-actions">
       @if (pendingOperation) {
         <span role="status">{{ pendingOperation }}…</span>
