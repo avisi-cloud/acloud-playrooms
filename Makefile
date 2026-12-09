@@ -18,8 +18,8 @@ BUILD_DATE ?= $(shell date -u +"%Y-%m-%dT%H:%M:%SZ")
 BUILD_BY ?= make
 LDFLAGS = -X main.version=$(VERSION) -X main.commit=$(COMMIT) -X main.date=$(BUILD_DATE) -X main.builtBy="$(BUILD_BY)"
 
-# Browser preview and flow tests do not need Go or Wails tooling.
-ifneq ($(filter-out dev-dummy e2e,$(or $(MAKECMDGOALS),build)),)
+# Flow tests do not need Go or Wails tooling.
+ifneq ($(filter-out e2e,$(or $(MAKECMDGOALS),build)),)
 WAILS_VERSION := $(shell go list -m -f '{{.Version}}' github.com/wailsapp/wails/v3)
 GOBIN_DIR := $(shell go env GOBIN)
 ifeq ($(GOBIN_DIR),)
@@ -39,9 +39,10 @@ tools:
 dev: tools
 	"$(WAILS3)" dev -config ./build/config.yml
 
-# Browser preview: no Wails build, CLI, account or cloud access required.
-dev-dummy:
-	npm --prefix frontend run dev-dummy
+# Like `dev`, with the Angular `dummy` configuration: the app window and the
+# browser URL both show sample data instead of the live backend.
+dev-dummy: tools
+	FRONTEND_DEV_ARGS="--configuration dummy" "$(WAILS3)" dev -config ./build/config.yml
 
 e2e:
 	npm --prefix frontend run e2e

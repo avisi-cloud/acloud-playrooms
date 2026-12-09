@@ -604,6 +604,27 @@ export class Listing {
              */
             this["DiskSize"] = "";
         }
+        if (!("CPUUsed" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["CPUUsed"] = "";
+        }
+        if (!("MemUsed" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["MemUsed"] = "";
+        }
+        if (!("DiskUsed" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["DiskUsed"] = "";
+        }
         if (!("DiskType" in $$source)) {
             /**
              * @member
@@ -659,14 +680,14 @@ export class Listing {
      * @returns {Listing}
      */
     static createFrom($$source = {}) {
-        const $$createField14_0 = $$createType0;
-        const $$createField16_0 = $$createType2;
+        const $$createField17_0 = $$createType0;
+        const $$createField19_0 = $$createType2;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("CapabilityAdditions" in $$parsedSource) {
-            $$parsedSource["CapabilityAdditions"] = $$createField14_0($$parsedSource["CapabilityAdditions"]);
+            $$parsedSource["CapabilityAdditions"] = $$createField17_0($$parsedSource["CapabilityAdditions"]);
         }
         if ("Ports" in $$parsedSource) {
-            $$parsedSource["Ports"] = $$createField16_0($$parsedSource["Ports"]);
+            $$parsedSource["Ports"] = $$createField19_0($$parsedSource["Ports"]);
         }
         return new Listing(/** @type {Partial<Listing>} */($$parsedSource));
     }

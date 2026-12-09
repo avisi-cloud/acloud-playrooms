@@ -33,6 +33,7 @@ import { PlayroomActionsHostComponent } from '../../../../shared/components';
 import { PlayroomBreadcrumbComponent } from '../../components/playroom-breadcrumb/playroom-breadcrumb';
 import { CONNECT_PLAYROOM_QUERY_PARAM, STATUS } from '../../../../shared/data';
 import { ConnectTab, Playroom } from '../../../../shared/models';
+import { describePlayroomUsage } from '../../../../shared/utils/playroom-usage';
 import {
   Severity,
   sshAlias,
@@ -154,9 +155,10 @@ export class RoomDetailPageComponent implements OnDestroy {
           (room) => room.name === this.roomName() && room.playhouse === this.state.playhouse(),
         ) ?? null,
   );
-  readonly connection = computed(
-    () => PLAYROOM_CONNECTIONS[playroomConnectionType(this.room()?.host)],
-  );
+  readonly usage = computed(() => {
+    const room = this.room();
+    return room ? describePlayroomUsage(room) : null;
+  });
   readonly latestActivityId = computed(() => {
     const room = this.room();
     return room

@@ -31,6 +31,13 @@
       >{{ room.name }}</span
     >
   </div>
+  @if (reportedUsage().length) {
+    <div class="row-usage" role="group" aria-label="Live usage">
+      @for (metric of reportedUsage(); track metric.label) {
+        <div>{{ metric.label }} {{ metric.value }}</div>
+      }
+    </div>
+  }
 </td>
 <td>
   <span
@@ -60,12 +67,12 @@
     }
   }
 </td>
-<td>
+<td class="room-owner">
   <span class="truncate" [pTooltip]="room.owner" tooltipEvent="both" tabindex="0">{{
     room.owner ? ownerLabel() : 'Not reported'
   }}</span>
 </td>
-<td>
+<td class="room-image">
   <span class="truncate" [pTooltip]="room.image" tooltipEvent="both" tabindex="0">{{
     room.image || 'Not reported'
   }}</span>
@@ -76,7 +83,7 @@
   <span>Disk {{ room.disk || 'Not reported' }}</span>
 </td>
 <td class="room-age">{{ room.createdAt ? ageLabel() : 'Not reported' }}</td>
-<td>
+<td class="room-ports">
   <span class="row-ports" [pTooltip]="room.ports" tooltipEvent="both" tabindex="0">{{
     room.ports || (room.portForwards === undefined ? 'Not reported' : 'None')
   }}</span>

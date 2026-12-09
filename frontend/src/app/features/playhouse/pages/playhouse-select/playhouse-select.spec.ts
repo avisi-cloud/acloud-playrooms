@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
+import { dummyClusterDetails, dummyPlayhouses } from '../../../../core/dummy/fixtures';
 import { PlayhouseJobsService } from '../../../../core/services/playhouse-jobs';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
 import { ScopeService } from '../../../../core/services/scope';
@@ -17,6 +18,23 @@ describe('Playhouse versions', () => {
   });
 
   afterEach(() => vi.restoreAllMocks());
+
+  it('shows cluster transitions and keeps the listed status if a cluster read fails', async () => {
+    const [running, provisioning] = dummyPlayhouses['development/platform'];
+    vi.mocked(wailsApi.listPlayhouses).mockResolvedValue([running, provisioning]);
+    vi.spyOn(wailsApi, 'getPlayhouseCluster').mockImplementation((identity) =>
+      identity === provisioning.Identity
+        ? Promise.resolve(dummyClusterDetails(provisioning))
+        : Promise.reject(new Error('Cluster detail unavailable')),
+    );
+    const fixture = TestBed.createComponent(PlayhouseSelectPageComponent);
+    fixture.detectChanges();
+
+    await vi.waitFor(() => {
+      expect(fixture.componentInstance.playhouseStatus(provisioning).label).toBe('Provisioning');
+    });
+    expect(fixture.componentInstance.playhouseStatus(running).label).toBe('Running');
+  });
 
   async function renderVersions(
     LayoutStatus: string,

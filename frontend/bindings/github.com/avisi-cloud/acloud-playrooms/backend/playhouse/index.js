@@ -6,6 +6,7 @@ export {
     CloudAccountEntry,
     ClusterCloudAccount,
     ClusterDetails,
+    ClusterProvisionStatus,
     ClusterReadInput,
     ClusterType,
     ClusterUpdateChannel,

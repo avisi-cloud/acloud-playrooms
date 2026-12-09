@@ -210,6 +210,11 @@
   gap: 10px;
 }
 
+.card-metadata {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+}
 .card-info-row {
   display: flex;
   gap: 14px;
@@ -259,6 +264,48 @@
   font-family: var(--font-mono);
   font-size: 10.5px;
   color: var(--link);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-body.has-usage {
+  gap: 5px;
+  padding-block: 9px;
+}
+.has-usage .card-metadata {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 12px;
+}
+.has-usage .card-info-row {
+  flex-shrink: 0;
+  max-width: 60%;
+  gap: 8px;
+}
+.has-usage .card-info-item {
+  flex: 0 1 auto;
+}
+.has-usage .card-actions {
+  padding-top: 6px;
+}
+.card-usage {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.card-usage-item {
+  display: flex;
+  flex-direction: column;
+}
+.card-usage-item .card-info-label {
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+.card-usage-value {
+  color: var(--tx-2);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

@@ -15,6 +15,7 @@ import { ButtonModule } from 'primeng/button';
 import { MenuModule } from 'primeng/menu';
 import { STATUS } from '../../data';
 import { Playroom } from '../../models';
+import { describePlayroomUsage } from '../../utils/playroom-usage';
 import {
   describeOutdated,
   copyToClipboard,
@@ -103,9 +104,15 @@ export class PlayroomCardComponent implements OnDestroy {
 
   readonly statusMap = STATUS;
   readonly outdatedBadge = computed(() => describeOutdated(this.roomSignal()));
-  readonly connectionLabel = computed(
-    () => PLAYROOM_CONNECTIONS[playroomConnectionType(this.roomSignal().host)].label,
-  );
+  readonly usage = computed(() => describePlayroomUsage(this.roomSignal()));
+  readonly reportedUsage = computed(() => {
+    const { cpu, memory, disk } = this.usage();
+    return [
+      { label: 'CPU used', value: cpu },
+      { label: 'Memory used', value: memory },
+      { label: 'Disk used', value: disk },
+    ].filter(({ value }) => value !== null);
+  });
 
   private readonly roomSignal = signal<Playroom>({} as Playroom);
 

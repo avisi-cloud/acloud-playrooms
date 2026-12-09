@@ -171,30 +171,25 @@ describe('Playroom details', () => {
     expect(root.querySelector('.storage-warning')?.textContent).toContain(
       'wiped whenever this playroom restarts',
     );
-    expect(root.textContent).toContain('not live usage');
     expect(
       root.querySelector('.connection-command-text:not(.ssh-command-text)')?.textContent,
     ).toContain('--forward-agent=false');
   });
 
   it.each([
-    ['tunnel', 'Port-forward tunnel', 'Kubernetes API server'],
-    ['demo.example.ts.net', 'Tailscale', 'address on your tailnet'],
-    [':30022', 'NodePort', 'a port on a cluster node'],
-    ['demo.example.test', 'Load balancer', 'hostname or IP'],
-    ['', 'Not reported', ''],
-  ])('shows the reported connection type for "%s"', async (SSHHost, label, description) => {
-    const fixture = await render({ SSHHost });
+    ['Ready', ['0.12 / 4 cores', 'Not reported', '3.2 / 20 GiB']],
+    ['Stopped', ['Not reported', 'Not reported', 'Not reported']],
+  ] as const)('shows CPU, memory and home-folder usage for a %s room', async (Status, expected) => {
+    const fixture = await render({ Status, CPUUsed: '120m', MemUsed: '', DiskUsed: '3.2Gi' });
     const root = fixture.nativeElement as HTMLElement;
-    const typeRow = [...root.querySelectorAll('.connection-command-head')].find((row) =>
-      row.textContent.includes('Connection type'),
+    const rows = [...root.querySelectorAll('.list-row')];
+    const usage = ['CPU usage', 'Memory usage', 'Home folder usage'].map((label) =>
+      rows
+        .find((row) => row.querySelector('span')?.textContent === label)
+        ?.querySelector('strong')
+        ?.textContent?.trim(),
     );
-    expect(typeRow?.querySelector('strong')?.textContent).toBe(label);
-    if (description) {
-      expect(typeRow?.nextElementSibling?.textContent).toContain(description);
-    } else {
-      expect(typeRow?.nextElementSibling).toBeNull();
-    }
+    expect(usage).toEqual(expected);
   });
 
   it('opens Create similar from the detail menu with the source settings', async () => {

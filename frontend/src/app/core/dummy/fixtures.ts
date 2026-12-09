@@ -34,7 +34,7 @@ function playhouse(slug: string, region = 'eu-west-1', layoutStatus = 'current')
   return {
     Slug: slug,
     Identity: `demo-${slug}`,
-    Status: 'active',
+    Status: slug === 'playhouse-platform-shared' ? 'starting' : 'running',
     Region: region,
     Version: 'v1.34.1',
     LayoutVersion: layoutStatus === 'outdated' ? 11 : 12,
@@ -85,12 +85,19 @@ function room(name: string, extra: Partial<ListingDto> = {}): ListingDto {
 
 export const dummyRooms: Record<string, ListingDto[]> = {
   'development/platform/playhouse-platform-dev': [
-    room('api-development', { SSHHost: 'api-development.example.ts.net' }),
+    room('api-development', {
+      SSHHost: 'api-development.example.ts.net',
+      CPUUsed: '120m',
+      MemUsed: '1.1Gi',
+      DiskUsed: '3.2Gi',
+    }),
     room('frontend-redesign', {
       Image: 'claude-code',
       DiskSize: '40Gi',
+      CPUUsed: '3800m',
+      MemUsed: '3.9Gi',
+      DiskUsed: '38Gi',
       Outdated: true,
-      SSHHost: 'tunnel',
     }),
     room('review-payments', {
       Owner: 'sam@example.test',
@@ -108,8 +115,10 @@ export const dummyRooms: Record<string, ListingDto[]> = {
       Owner: 'jordan@example.test',
       SSHHost: '1.2.3.4:30022',
       CPURequest: '2',
+      CPUUsed: '840m',
       MemRequest: '8Gi',
       MemLimit: '16Gi',
+      MemUsed: '6400Mi',
     }),
   ],
   'development/platform/playhouse-platform-shared': [
@@ -181,6 +190,9 @@ export const dummyTemplates = [
 export function dummyClusterDetails(playhouse: PlayhouseEntry): ClusterDetails {
   const details: ClusterDetails = {
     identity: playhouse.Identity,
+    status: playhouse.Status,
+    desiredStatus: 'starting',
+    provisionStatus: playhouse.Status === 'starting' ? 'INITIAL_ADDONS_PROVISIONED' : 'DONE',
     region: playhouse.Region,
     version: playhouse.Version,
     type: '',

@@ -89,25 +89,34 @@
   </div>
 
   <!-- ── Light body ── -->
-  <div class="card-body">
-    <div class="card-info-row">
-      <div class="card-info-item">
-        <i class="pi pi-clock card-info-icon"></i>
-        <span class="card-info-label">Age</span>
-        <span class="card-info-val">{{ ageLabel() }}</span>
+  <div class="card-body" [class.has-usage]="reportedUsage().length">
+    <div class="card-metadata">
+      <div class="card-info-row">
+        <div class="card-info-item">
+          <i class="pi pi-clock card-info-icon"></i>
+          <span class="card-info-label">Age</span>
+          <span class="card-info-val">{{ ageLabel() }}</span>
+        </div>
+        @if (!usage().disk) {
+          <div class="card-info-item">
+            <i class="pi pi-database card-info-icon"></i>
+            <span class="card-info-label">Disk</span>
+            <span class="card-info-val">{{ room.disk }}</span>
+          </div>
+        }
       </div>
-      <div class="card-info-item">
-        <i class="pi pi-database card-info-icon"></i>
-        <span class="card-info-label">Disk</span>
-        <span class="card-info-val">{{ room.disk }}</span>
+      <div class="card-host">{{ room.host || '—' }}</div>
+    </div>
+    @if (reportedUsage().length) {
+      <div class="card-usage" role="group" aria-label="Live usage">
+        @for (metric of reportedUsage(); track metric.label) {
+          <div class="card-usage-item">
+            <span class="card-info-label">{{ metric.label }}</span>
+            <span class="card-usage-value">{{ metric.value }}</span>
+          </div>
+        }
       </div>
-    </div>
-    <div class="card-connection">
-      <span>{{ connectionLabel() }}</span>
-      @if (room.host) {
-        <span class="card-host">{{ room.host }}</span>
-      }
-    </div>
+    }
     <div class="card-actions">
       @if (pendingOperation) {
         <span role="status">{{ pendingOperation }}…</span>
