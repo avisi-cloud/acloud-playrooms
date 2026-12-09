@@ -29,6 +29,9 @@ type Listing struct {
 	CPULimit   string    `json:"CPULimit"`
 	MemLimit   string    `json:"MemLimit"`
 	DiskSize   string    `json:"DiskSize"`
+	CPUUsed    string    `json:"CPUUsed"`
+	MemUsed    string    `json:"MemUsed"`
+	DiskUsed   string    `json:"DiskUsed"`
 	DiskType   string    `json:"DiskType"`
 	System     string    `json:"System"`
 	// CapabilityProfile is "default" for a room from before capability profiles.

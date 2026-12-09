@@ -151,11 +151,41 @@ export class App implements OnInit {
     });
   }
 
-  readonly authMenuItems = computed<MenuItem[]>(() =>
+  readonly accountEmail = computed(() => (this.state.loggedIn() ? this.state.user() : ''));
+
+  readonly accountInitials = computed(() => {
+    const [localPart] = this.accountEmail().split('@', 1);
+    return localPart
+      .split(/[.-]/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => Array.from(part)[0].toUpperCase())
+      .join('');
+  });
+
+  readonly accountLabel = computed(() => {
+    if (!this.state.loggedIn()) return 'Not signed in, log in';
+    const email = this.accountEmail();
+    return email ? `Account: ${email}, options` : 'Account options';
+  });
+
+  readonly authMenuItems = computed<MenuItem[]>(() => [
     this.state.loggedIn()
-      ? [{ label: 'Log out', icon: 'pi pi-sign-out', command: () => void this.signOut() }]
-      : [{ label: 'Log in', icon: 'pi pi-sign-in', command: () => void this.signIn() }],
-  );
+      ? { label: 'Log out', icon: 'pi pi-sign-out', command: () => void this.signOut() }
+      : { label: 'Log in', icon: 'pi pi-sign-in', command: () => void this.signIn() },
+    { separator: true },
+    {
+      label: 'Keyboard shortcuts',
+      icon: 'pi pi-bolt',
+      command: () => this.shortcuts.overviewOpen.set(true),
+    },
+    {
+      label: 'Report a problem or idea',
+      icon: 'pi pi-comment',
+      command: () => void this.openFeedbackPageInDefaultBrowser(),
+    },
+    { label: 'About', icon: 'pi pi-info-circle', routerLink: '/settings' },
+  ]);
 
   constructor() {
     inject(MessageService)

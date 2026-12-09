@@ -312,10 +312,13 @@ const simulatedApi: typeof liveApi = {
         })),
     ),
   checkUpdates: (checkApp: boolean) => {
-    const available = new URLSearchParams(window.location.search).get('updates') === 'available';
+    const query = new URLSearchParams(window.location.search);
+    const available = query.get('updates') === 'available';
+    const beta = query.get('channel') === 'beta';
     return read({
       AppVersion: available && checkApp ? '0.30.0' : '',
-      AcloudVersion: available ? '0.41.0' : '',
+      AcloudVersion: available ? (beta ? '0.42.0-beta.2' : '0.41.0') : '',
+      AcloudChannel: beta ? 'beta' : 'stable',
     });
   },
   getAppVersion: () => read('0.29.1+dummy'),
@@ -490,7 +493,7 @@ const simulatedApi: typeof liveApi = {
     entries.push({
       Slug: slug,
       Identity: `demo-${slug}`,
-      Status: 'active',
+      Status: 'running',
       Region: input.Region || 'eu-west-1',
       Version: 'v1.34.1',
       LayoutVersion: 12,
@@ -610,6 +613,13 @@ const simulatedApi: typeof liveApi = {
   previewCreatePlayhouse: (input) => preview('playhouse create', input),
   previewDeletePlayhouse: (input) => preview('playhouse delete', input),
   previewUpdatePlayhouse: (input) => preview('playhouse update', input),
+  updateEphemeralShell: (operationId, value, contextName) => {
+    const argumentsToRun = ['config', 'ephemeral-shell', value === 'unset' ? '--unset' : value];
+    if (contextName) argumentsToRun.push('--context', contextName);
+    return simulateActivity(operationId, argumentsToRun, async () =>
+      ['dummy-preview', ...argumentsToRun].join(' '),
+    );
+  },
 };
 
 export const dummyApi: typeof liveApi = {
@@ -650,4 +660,19 @@ export const dummyApi: typeof liveApi = {
     simulateActivity(operationId, ['playhouse', 'update', input.Name ?? ''], () =>
       simulatedApi.updatePlayhouse(operationId, input),
     ),
+  getAcloudVersion: () => read(dummyAcloudVersion()),
+  getAcloudBinaryStatus: () => read({ ...binaryStatus, Version: dummyAcloudVersion() }),
+  getAcloudCompatibility: async () => ({
+    ...(await simulatedApi.getAcloudCompatibility()),
+    RunningVersion: dummyAcloudVersion(),
+    VerifiedVersion: '0.41.0',
+    MinimumVersion: '0.40.0',
+  }),
 };
+
+function dummyAcloudVersion(): string {
+  const scenario = new URLSearchParams(window.location.search);
+  return scenario.get('acloud') === 'older' || scenario.get('updates') === 'available'
+    ? '0.40.0'
+    : '0.41.0';
+}

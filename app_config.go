@@ -53,3 +53,9 @@ func (app *App) SwitchContext(operationID, name string) error {
 	}
 	return err
 }
+
+func (app *App) UpdateEphemeralShell(operationID string, value config.EphemeralShellValue, contextName string) (string, error) {
+	app.schedule.run.Lock()
+	defer app.schedule.run.Unlock()
+	return config.UpdateEphemeralShell(app.commandContext(), operationID, value, contextName)
+}

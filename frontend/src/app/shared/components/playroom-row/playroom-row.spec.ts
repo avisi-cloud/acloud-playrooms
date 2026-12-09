@@ -32,6 +32,20 @@ function createRow() {
 describe('PlayroomRowComponent', () => {
   afterEach(() => vi.useRealTimers());
 
+  it('shows live usage alongside the configured size in the table', () => {
+    const fixture = createRow();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('[aria-label="Live usage"]')).toBeNull();
+
+    fixture.componentRef.setInput('room', { ...room, cpuUsed: '120m', diskUsed: '3.2Gi' });
+    fixture.detectChanges();
+    const usage = root.querySelector('[aria-label="Live usage"]');
+    expect(usage?.textContent).toContain('CPU used 0.12 / 2 cores');
+    expect(usage?.textContent).toContain('Disk used 3.2 / 10 GiB');
+    expect(usage?.textContent).not.toContain('Memory');
+    expect(root.querySelector('.room-size')?.textContent).toContain('CPU 1 / 2');
+  });
+
   it('renders all eight cells with reported size, age and ports', () => {
     const fixture = createRow();
     const cells = [...fixture.nativeElement.querySelectorAll('td')] as HTMLElement[];

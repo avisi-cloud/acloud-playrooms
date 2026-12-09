@@ -10,6 +10,7 @@ test('opens each Settings category from its navigation and supports Back', async
     ['Notifications & schedule', 'notifications', 'Evening stop'],
     ['Playrooms', 'playrooms', 'Defaults'],
     ['Tools & environment', 'tools', 'Tool paths'],
+    ['acloud', 'acloud', 'Ephemeral shell'],
     ['About', 'about', 'Settings file'],
   ]) {
     const link = categories.getByRole('link', { name: label, exact: true });
@@ -20,7 +21,7 @@ test('opens each Settings category from its navigation and supports Back', async
   }
 
   await page.goBack();
-  await expect(categories.getByRole('link', { name: 'Tools & environment' })).toHaveAttribute(
+  await expect(categories.getByRole('link', { name: 'acloud', exact: true })).toHaveAttribute(
     'aria-current',
     'location',
   );

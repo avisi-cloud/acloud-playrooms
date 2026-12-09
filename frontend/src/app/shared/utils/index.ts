@@ -14,3 +14,4 @@ export * from './playhouse-upgrade';
 export * from './describe-room';
 export * from './delete-consequences';
 export * from './git-repository';
+export * from './playroom-capacity';

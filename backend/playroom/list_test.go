@@ -9,9 +9,10 @@ import (
 // forwarded ports, one with SSH only.
 const playroomListJSON = `[
   {"name":"web","owner":"someone@example.com","status":"Ready","sshHost":"web","createdAt":"2026-10-23T09:00:00Z","diskSize":"10Gi","diskType":"persistent","system":"read-only","outdated":true,
+   "cpuUsed":"120m","memUsed":"1.1Gi","diskUsed":"3.2Gi",
    "capabilityProfile":"minimal","capabilityAdditions":["NET_RAW","SYS_PTRACE"],
    "ports":[{"port":3000,"targetPort":3000},{"port":80,"targetPort":8080}]},
-  {"name":"plain","owner":"someone@example.com","status":"Stopped","createdAt":"2026-10-23T09:00:00Z","ports":null}
+  {"name":"plain","owner":"someone@example.com","status":"Stopped","createdAt":"2026-10-23T09:00:00Z","cpuUsed":"","memUsed":"","ports":null}
 ]`
 
 func TestListingDecodesTheJSONPlayroomListPrints(t *testing.T) {
@@ -43,5 +44,11 @@ func TestListingDecodesTheJSONPlayroomListPrints(t *testing.T) {
 	}
 	if rows[1].Ports != nil {
 		t.Errorf("SSH-only room: got ports %+v, want none", rows[1].Ports)
+	}
+	if rows[0].CPUUsed != "120m" || rows[0].MemUsed != "1.1Gi" || rows[0].DiskUsed != "3.2Gi" {
+		t.Errorf("got usage %q / %q / %q, want 120m / 1.1Gi / 3.2Gi", rows[0].CPUUsed, rows[0].MemUsed, rows[0].DiskUsed)
+	}
+	if rows[1].CPUUsed != "" || rows[1].MemUsed != "" || rows[1].DiskUsed != "" {
+		t.Errorf("stopped room: got usage %q / %q / %q, want empty", rows[1].CPUUsed, rows[1].MemUsed, rows[1].DiskUsed)
 	}
 }

@@ -3,16 +3,55 @@ import { readCache, updateCache } from '../../shared/utils/cache';
 import { wailsApi } from './wails-api';
 
 type UpdateNoticeKind = 'app' | 'acloud' | 'whats-new';
+/** A `local.AcloudChannel`; the generated binding types it as a plain string. */
+export type AcloudChannel = 'stable' | 'beta' | 'unknown';
+export interface ChannelSwitch {
+  target: Exclude<AcloudChannel, 'unknown'>;
+  command: string;
+}
 export interface UpdateNotice {
   kind: UpdateNoticeKind;
+  /** The Homebrew cask an acloud notice is about. */
+  name?: string;
   title: string;
   version: string;
   releaseUrl: string;
   command: string;
+  channelSwitch?: ChannelSwitch;
+}
+
+// The two casks conflict, so switching channel is an uninstall plus an install.
+const acloudCaskByChannel = {
+  stable: { name: 'acloud', token: 'avisi-cloud/tools/acloud' },
+  beta: { name: 'acloud-beta', token: 'avisi-cloud/tools/acloud-beta' },
+} as const;
+
+function readChannel(value: string): AcloudChannel {
+  return value === 'stable' || value === 'beta' ? value : 'unknown';
 }
 
 const releaseNotesUrl = (version: string) =>
   `https://github.com/avisi-cloud/acloud-playrooms/releases/tag/v${encodeURIComponent(version.replace(/^v/, '').split('+')[0])}`;
+
+function acloudUpdateNotice(
+  version: string,
+  channel: Exclude<AcloudChannel, 'unknown'>,
+): UpdateNotice {
+  const installed = acloudCaskByChannel[channel];
+  const target = channel === 'stable' ? 'beta' : 'stable';
+  return {
+    kind: 'acloud',
+    name: installed.name,
+    version,
+    title: `${installed.name} ${version} is available according to Homebrew`,
+    releaseUrl: '',
+    command: `brew upgrade --cask ${installed.token}`,
+    channelSwitch: {
+      target,
+      command: `brew uninstall --cask ${installed.name} && brew install --cask ${acloudCaskByChannel[target].token}`,
+    },
+  };
+}
 
 @Injectable({ providedIn: 'root' })
 export class UpdatesService {
@@ -31,7 +70,7 @@ export class UpdatesService {
     if (!notice) return '';
     return notice.kind === 'app'
       ? `Update ${notice.version} available`
-      : `acloud ${notice.version} available`;
+      : `${notice.name} ${notice.version} available`;
   });
   private started = false;
 
@@ -81,14 +120,9 @@ export class UpdatesService {
           releaseUrl: releaseNotesUrl(status.AppVersion),
           command: 'brew upgrade --cask acloud-playrooms',
         });
-      if (status.AcloudVersion)
-        this.addNotice({
-          kind: 'acloud',
-          version: status.AcloudVersion,
-          title: `acloud ${status.AcloudVersion} is available according to Homebrew`,
-          releaseUrl: '',
-          command: 'brew upgrade --cask avisi-cloud/tools/acloud',
-        });
+      const channel = readChannel(status.AcloudChannel);
+      if (status.AcloudVersion && channel !== 'unknown')
+        this.addNotice(acloudUpdateNotice(status.AcloudVersion, channel));
     } catch (error) {
       console.warn('Could not check for updates', error);
     }

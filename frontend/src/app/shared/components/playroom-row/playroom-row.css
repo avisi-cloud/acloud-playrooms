@@ -37,6 +37,12 @@ td {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+.row-usage {
+  margin: 3px 0 0 23px;
+  color: var(--tx-2);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
 .row-pin {
   flex-shrink: 0;
   border: 0;
@@ -119,6 +125,13 @@ button.row-outdated {
 }
 @container playroom-table (max-width: 850px) {
   .room-size {
+    display: none;
+  }
+}
+@container playroom-table (max-width: 540px) {
+  .room-owner,
+  .room-image,
+  .room-ports {
     display: none;
   }
 }

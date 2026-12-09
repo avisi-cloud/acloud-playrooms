@@ -25,6 +25,10 @@ import { ConfirmDeleteDialog } from '../../../../shared/components';
 import { DEFAULTS, PLAYROOM_OPTION_TEXTS } from '../../../../shared/data';
 import { PlayhouseEntry } from '../../../../shared/models';
 import { describeLayout, explainFailure, FailureExplanation } from '../../../../shared/utils';
+import {
+  describePlayhouseStatus,
+  type PlayhouseStatus,
+} from '../../../../shared/utils/playhouse-status';
 import { CreatePlayhouseDrawerComponent } from '../../components/create-playhouse-drawer/create-playhouse-drawer';
 import { PlayhouseChooserComponent } from '../../components/playhouse-chooser/playhouse-chooser';
 import { UpdatePlayhouseDrawerComponent } from '../../components/update-playhouse-drawer/update-playhouse-drawer';
@@ -71,6 +75,7 @@ export class PlayhouseSelectPageComponent implements OnDestroy {
   readonly describeLayout = describeLayout;
 
   playhouses = signal<PlayhouseEntry[]>([]);
+  private readonly playhouseStatuses = signal(new Map<string, PlayhouseStatus>());
   /** Why the list could not be read, in the two parts a toast shows it in. */
   failure = signal<FailureExplanation | null>(null);
 
@@ -114,6 +119,7 @@ export class PlayhouseSelectPageComponent implements OnDestroy {
       this.state.scopeRevision();
       untracked(() => {
         this.playhouses.set([]);
+        this.playhouseStatuses.set(new Map());
         this.showCreate = false;
         this.showUpdate = false;
         this.showDelete = false;
@@ -156,8 +162,10 @@ export class PlayhouseSelectPageComponent implements OnDestroy {
       const playhouses = await this.pageLoading.runAndShowIndicatorIf(!background, () =>
         wailsApi.listPlayhouses(),
       );
-      if (revision === this.state.scopeRevision() && !this.destroyed)
+      if (revision === this.state.scopeRevision() && !this.destroyed) {
         this.playhouses.set(playhouses);
+        void this.readPlayhouseStatuses(playhouses, revision);
+      }
     } catch (e) {
       // Normalised: this used to be the raw value, and a failed backend call
       // printed an entire HTML error document into the centred error state.
@@ -199,6 +207,39 @@ export class PlayhouseSelectPageComponent implements OnDestroy {
 
   isDeleting(slug: string): boolean {
     return this.jobs.isDeleting(slug);
+  }
+
+  playhouseStatus(playhouse: PlayhouseEntry): PlayhouseStatus {
+    return (
+      this.playhouseStatuses().get(playhouse.Identity) ??
+      describePlayhouseStatus({ status: playhouse.Status })
+    );
+  }
+
+  private async readPlayhouseStatuses(
+    playhouses: PlayhouseEntry[],
+    revision: number,
+  ): Promise<void> {
+    const clusters = await Promise.allSettled(
+      playhouses
+        .filter((playhouse) => playhouse.Identity)
+        .map((playhouse) => wailsApi.getPlayhouseCluster(playhouse.Identity)),
+    );
+    if (
+      this.destroyed ||
+      revision !== this.state.scopeRevision() ||
+      playhouses !== this.playhouses()
+    ) {
+      return;
+    }
+
+    const statuses = new Map<string, PlayhouseStatus>();
+    for (const cluster of clusters) {
+      if (cluster.status === 'fulfilled') {
+        statuses.set(cluster.value.identity, describePlayhouseStatus(cluster.value));
+      }
+    }
+    this.playhouseStatuses.set(statuses);
   }
 
   statusSeverity(status: string): 'success' | 'warn' | 'danger' | 'secondary' {

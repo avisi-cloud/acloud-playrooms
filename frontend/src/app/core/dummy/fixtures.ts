@@ -34,7 +34,7 @@ function playhouse(slug: string, region = 'eu-west-1', layoutStatus = 'current')
   return {
     Slug: slug,
     Identity: `demo-${slug}`,
-    Status: 'active',
+    Status: slug === 'playhouse-platform-shared' ? 'starting' : 'running',
     Region: region,
     Version: 'v1.34.1',
     LayoutVersion: layoutStatus === 'outdated' ? 11 : 12,
@@ -85,8 +85,20 @@ function room(name: string, extra: Partial<ListingDto> = {}): ListingDto {
 
 export const dummyRooms: Record<string, ListingDto[]> = {
   'development/platform/playhouse-platform-dev': [
-    room('api-development', { SSHHost: 'api-development.example.ts.net' }),
-    room('frontend-redesign', { Image: 'claude-code', DiskSize: '40Gi', Outdated: true }),
+    room('api-development', {
+      SSHHost: 'api-development.example.ts.net',
+      CPUUsed: '120m',
+      MemUsed: '1.1Gi',
+      DiskUsed: '3.2Gi',
+    }),
+    room('frontend-redesign', {
+      Image: 'claude-code',
+      DiskSize: '40Gi',
+      CPUUsed: '3800m',
+      MemUsed: '3.9Gi',
+      DiskUsed: '38Gi',
+      Outdated: true,
+    }),
     room('review-payments', {
       Owner: 'sam@example.test',
       Status: 'Stopped',
@@ -101,9 +113,12 @@ export const dummyRooms: Record<string, ListingDto[]> = {
     }),
     room('workspace-with-a-long-name-for-layout-experiments', {
       Owner: 'jordan@example.test',
+      SSHHost: '1.2.3.4:30022',
       CPURequest: '2',
+      CPUUsed: '840m',
       MemRequest: '8Gi',
       MemLimit: '16Gi',
+      MemUsed: '6400Mi',
     }),
   ],
   'development/platform/playhouse-platform-shared': [
@@ -112,6 +127,10 @@ export const dummyRooms: Record<string, ListingDto[]> = {
   'development/product/playhouse-product-dev': [
     room('product-api'),
     room('design-system', { Image: 'claude-code' }),
+  ],
+  'development/product/playhouse-product-preview': [
+    room('preview-api'),
+    room('queued-build', { Status: 'Pending', SSHHost: '' }),
   ],
   'staging/sandbox/playhouse-integration-staging': [
     room('release-validation', { Status: 'Stopped', SSHHost: '' }),
@@ -175,6 +194,9 @@ export const dummyTemplates = [
 export function dummyClusterDetails(playhouse: PlayhouseEntry): ClusterDetails {
   const details: ClusterDetails = {
     identity: playhouse.Identity,
+    status: playhouse.Status,
+    desiredStatus: 'starting',
+    provisionStatus: playhouse.Status === 'starting' ? 'INITIAL_ADDONS_PROVISIONED' : 'DONE',
     region: playhouse.Region,
     version: playhouse.Version,
     type: '',
@@ -233,7 +255,45 @@ export const dummyClusterVersions: ClusterVersionEntry[] = [
   { version: 'v1.35.0' },
 ];
 
+function playroomPool(
+  clusterIdentity: string,
+  settings: Pick<NodePoolDetails, 'autoScaling' | 'minSize' | 'maxSize'>,
+): NodePoolDetails {
+  return {
+    identity: `${clusterIdentity}-pool-playrooms`,
+    name: 'playrooms',
+    clusterIdentity,
+    nodeSize: 'medium',
+    ...settings,
+    availabilityZone: 'eu-west-1b',
+    upgradeStrategy: 'REPLACE',
+    securityUpdatesOnJoin: 'INSTALL_AND_REBOOT',
+    volumeSize: null,
+  };
+}
+
+// Each playhouse below shows one capacity hint in the create drawer, or none.
 export const dummyNodePools: Record<string, NodePoolDetails[]> = {
+  // Scales from zero and has no room on a node: "needs a new node".
+  'demo-playhouse-platform-infrastructure-experiments-with-a-long-name': [
+    playroomPool('demo-playhouse-platform-infrastructure-experiments-with-a-long-name', {
+      autoScaling: true,
+      minSize: 0,
+      maxSize: 4,
+    }),
+  ],
+  // Cannot add nodes and a room is already waiting: "probably won't fit".
+  'demo-playhouse-product-preview': [
+    playroomPool('demo-playhouse-product-preview', { autoScaling: false, minSize: 2, maxSize: 2 }),
+  ],
+  // A pool with no nodes at all: "probably won't fit".
+  'demo-playhouse-platform-shared': [
+    playroomPool('demo-playhouse-platform-shared', {
+      autoScaling: false,
+      minSize: 0,
+      maxSize: 0,
+    }),
+  ],
   [demoClusterIdentity]: [
     {
       identity: 'demo-pool-system',

@@ -90,8 +90,26 @@ it('stores templates separately from returned copies and refuses environment val
 
 it('simulates app and Homebrew updates while respecting the app check switch', async () => {
   history.replaceState({}, '', '/rooms?updates=available');
-  expect(await api.checkUpdates(true)).toEqual({ AppVersion: '0.30.0', AcloudVersion: '0.41.0' });
-  expect(await api.checkUpdates(false)).toEqual({ AppVersion: '', AcloudVersion: '0.41.0' });
+  expect(await api.checkUpdates(true)).toEqual({
+    AppVersion: '0.30.0',
+    AcloudVersion: '0.41.0',
+    AcloudChannel: 'stable',
+  });
+  expect(await api.checkUpdates(false)).toEqual({
+    AppVersion: '',
+    AcloudVersion: '0.41.0',
+    AcloudChannel: 'stable',
+  });
+  history.replaceState({}, '', '/rooms?updates=available&channel=beta');
+  expect(await api.checkUpdates(false)).toEqual({
+    AppVersion: '',
+    AcloudVersion: '0.42.0-beta.2',
+    AcloudChannel: 'beta',
+  });
   history.replaceState({}, '', '/rooms');
-  expect(await api.checkUpdates(true)).toEqual({ AppVersion: '', AcloudVersion: '' });
+  expect(await api.checkUpdates(true)).toEqual({
+    AppVersion: '',
+    AcloudVersion: '',
+    AcloudChannel: 'stable',
+  });
 });

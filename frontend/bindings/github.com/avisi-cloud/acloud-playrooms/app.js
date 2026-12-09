@@ -755,6 +755,16 @@ export function UnsetPlayroomDefault(operationID, key) {
 }
 
 /**
+ * @param {string} operationID
+ * @param {config$0.EphemeralShellValue} value
+ * @param {string} contextName
+ * @returns {$CancellablePromise<string>}
+ */
+export function UpdateEphemeralShell(operationID, value, contextName) {
+    return $Call.ByID(3526528697, operationID, value, contextName);
+}
+
+/**
  * UpdatePlayhouse runs `acloud playhouse update`, which converges an existing playhouse.
  * @param {string} operationID
  * @param {playhouse$0.UpdateInput} input

@@ -1,0 +1,9 @@
+.field-group {
+  max-width: 24rem;
+}
+
+.ephemeral-shell-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

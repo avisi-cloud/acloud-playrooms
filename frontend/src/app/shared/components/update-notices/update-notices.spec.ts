@@ -18,6 +18,7 @@ describe('UpdateNoticesComponent', () => {
     vi.spyOn(wailsApi, 'checkUpdates').mockResolvedValue({
       AppVersion: '1.1.0',
       AcloudVersion: '0.41.0',
+      AcloudChannel: 'stable',
     });
     vi.spyOn(wailsApi, 'openUrlInDefaultBrowser').mockResolvedValue();
     Object.defineProperty(navigator, 'clipboard', {
@@ -78,6 +79,31 @@ describe('UpdateNoticesComponent', () => {
       .click();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.sidebar-update')).toBeNull();
+  });
+
+  it('shows the beta channel in the notice and how to switch, without a way to run it', async () => {
+    vi.mocked(wailsApi.checkUpdates).mockResolvedValue({
+      AppVersion: '',
+      AcloudVersion: '0.42.0-beta.2',
+      AcloudChannel: 'beta',
+    });
+    const fixture = await renderNotices();
+    expect(fixture.nativeElement.textContent).toContain('acloud-beta 0.42.0-beta.2 available');
+    const details = await openDetails(fixture);
+    const notice = details.querySelector('section')!;
+    expect(notice.textContent).toContain('acloud-beta 0.42.0-beta.2 is available');
+    expect(notice.querySelector('summary')?.textContent).toContain('How to switch to stable');
+    const codes = Array.from(notice.querySelectorAll('code')).map((code) => code.textContent);
+    expect(codes).toEqual([
+      'brew upgrade --cask avisi-cloud/tools/acloud-beta',
+      'brew uninstall --cask acloud-beta && brew install --cask avisi-cloud/tools/acloud',
+    ]);
+    expect(
+      Array.from(notice.querySelectorAll('button')).map((button) => button.textContent),
+    ).toEqual([
+      expect.stringContaining('Copy upgrade command'),
+      expect.stringContaining('Dismiss'),
+    ]);
   });
 
   it("shows only What's new at page level and defers it while a playroom reminder is visible", async () => {

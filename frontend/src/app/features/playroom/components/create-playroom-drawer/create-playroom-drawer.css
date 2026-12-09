@@ -70,3 +70,13 @@
   max-width: 100%;
   flex: 1;
 }
+
+/* Only a hint: it never disables Create, so the warning is a colour and an icon, not an error. */
+.capacity-hint {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.capacity-hint--warn {
+  color: var(--warn);
+}
