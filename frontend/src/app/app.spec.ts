@@ -367,9 +367,12 @@ describe('App', () => {
       const block = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
         '.current-playhouse',
       )!;
-      const playhouseLine = block
-        .querySelector<HTMLElement>('.scope-playhouse')
-        ?.textContent?.trim();
+      const playhouseElement = block.querySelector<HTMLElement>('.scope-playhouse');
+      // The screen-reader prefix names the value; the visible line is what follows it.
+      if (playhouseElement) {
+        expect(playhouseElement.querySelector('.sr-only')?.textContent).toBe('Playhouse ');
+      }
+      const playhouseLine = playhouseElement?.textContent?.replace(/^Playhouse /, '').trim();
       const detailLine = block.querySelector<HTMLElement>('.scope-caption')?.textContent?.trim();
       return { fixture, app, block, playhouseLine, detailLine };
     };
