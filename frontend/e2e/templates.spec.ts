@@ -14,6 +14,10 @@ test('saves, manages, shares and starts from a playroom template', async ({ page
   await drawer.getByRole('button', { name: 'Close create playroom', exact: true }).click();
 
   await page.getByRole('link', { name: /Settings$/ }).click();
+  await page
+    .getByRole('navigation', { name: 'Settings categories' })
+    .getByRole('link', { name: 'Playrooms', exact: true })
+    .click();
   const settings = page.getByRole('region', { name: 'Playroom templates', exact: true });
   const row = settings.getByRole('group', { name: 'Template Reusable room', exact: true });
   await expect(row.getByRole('textbox')).toHaveCount(0);
@@ -56,7 +60,7 @@ test('saves, manages, shares and starts from a playroom template', async ({ page
 });
 
 test('refuses unknown fields on import without changing saved templates', async ({ page }) => {
-  await page.goto('/settings');
+  await page.goto('/settings/playrooms');
   const settings = page.getByRole('region', { name: 'Playroom templates', exact: true });
   await expect(
     settings.getByRole('button', { name: 'Import templates', exact: true }),

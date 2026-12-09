@@ -124,7 +124,7 @@ describe('Health check page', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const fixture = await render();
     await fixture.componentInstance.runAction(check({ Action: 'open-settings' }));
-    expect(navigate).toHaveBeenCalledWith(['/settings']);
+    expect(navigate).toHaveBeenCalledWith(['/settings', 'tools']);
   });
 
   it('says when the checks could not run', async () => {

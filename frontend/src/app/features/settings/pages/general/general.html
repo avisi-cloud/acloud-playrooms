@@ -1,0 +1,94 @@
+<section class="appearance-settings" aria-labelledby="appearance-title">
+  <h2 appPageHeading class="settings-section-title" id="appearance-title">Appearance</h2>
+  <p class="settings-section-description">
+    Changes apply immediately and are saved on this device.
+  </p>
+  <fieldset class="field-group theme-field" aria-describedby="theme-hint">
+    <legend class="field-label">Theme</legend>
+    <div class="theme-options">
+      @for (option of themeOptions; track option.value) {
+        <label class="theme-option" [class.is-selected]="state.themePreference() === option.value">
+          <input
+            type="radio"
+            name="theme"
+            [value]="option.value"
+            [checked]="state.themePreference() === option.value"
+            (change)="state.setThemePreference(option.value)"
+            aria-describedby="theme-hint"
+          />
+          <i class="pi" [class]="option.icon" aria-hidden="true"></i>
+          <span>{{ option.label }}</span>
+        </label>
+      }
+    </div>
+    <p class="field-hint" id="theme-hint">System follows your computer’s light or dark mode.</p>
+  </fieldset>
+  <div class="field-group">
+    <label class="field-label" for="background-grain">Background grain</label>
+    <div class="appearance-toggle">
+      <p-toggleswitch
+        inputId="background-grain"
+        [ngModel]="state.backgroundGrain()"
+        (ngModelChange)="state.setBackgroundGrain($event)"
+        appFieldDescription="background-grain-hint-1"
+      />
+      <span>{{ state.backgroundGrain() ? 'On' : 'Off' }}</span>
+    </div>
+    <p class="field-hint" id="background-grain-hint-1">
+      Adds a subtle texture to the app background.
+    </p>
+  </div>
+  <div class="field-group">
+    <label class="field-label" for="ame-robot">AME Robot</label>
+    <div class="appearance-toggle">
+      <p-toggleswitch
+        inputId="ame-robot"
+        [ngModel]="state.ameRobot()"
+        (ngModelChange)="state.setAmeRobot($event)"
+        appFieldDescription="ame-robot-hint-1"
+      />
+      <span>{{ state.ameRobot() ? 'On' : 'Off' }}</span>
+    </div>
+    <p class="field-hint" id="ame-robot-hint-1">Shows the animated robot in the sidebar.</p>
+  </div>
+</section>
+<section class="room-card-settings" aria-labelledby="room-cards-title">
+  <h2 class="settings-section-title" id="room-cards-title">Room cards</h2>
+  <p class="settings-section-description">What a double-click on a room card does.</p>
+  <div class="field-group">
+    <label class="field-label" for="preferred-action">Preferred action</label>
+    <p-select
+      inputId="preferred-action"
+      [options]="preferredActionOptions"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="state.preferredAction()"
+      (ngModelChange)="state.setPreferredAction($event)"
+      aria-describedby="preferred-action-hint"
+    />
+    <p class="field-hint" id="preferred-action-hint">
+      Double-click a ready room card to run this action. Single click opens details.
+    </p>
+  </div>
+</section>
+<section class="menu-bar-settings" aria-labelledby="menu-bar-title">
+  <h2 class="settings-section-title" id="menu-bar-title">Menu bar</h2>
+  <p class="settings-section-description">
+    The menu bar icon lists your rooms in the current playhouse.
+  </p>
+  <div class="field-group">
+    <label class="field-label" for="keep-running-in-menu-bar">Keep running in the menu bar</label>
+    <div class="appearance-toggle">
+      <p-toggleswitch
+        inputId="keep-running-in-menu-bar"
+        [ngModel]="menuBar.keepRunningInMenuBar()"
+        (ngModelChange)="menuBar.setKeepRunningInMenuBar($event)"
+        aria-describedby="keep-running-in-menu-bar-hint"
+      />
+      <span>{{ menuBar.keepRunningInMenuBar() ? 'On' : 'Off' }}</span>
+    </div>
+    <p class="field-hint" id="keep-running-in-menu-bar-hint">
+      Closing the window keeps the app running. Quit from the menu bar icon or with ⌘Q.
+    </p>
+  </div>
+</section>
