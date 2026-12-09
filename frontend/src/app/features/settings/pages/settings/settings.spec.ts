@@ -59,16 +59,6 @@ describe('Settings page', () => {
     });
     vi.spyOn(wailsApi, 'getPlayroomDefaults').mockResolvedValue([]);
     vi.spyOn(wailsApi, 'checkHealth').mockResolvedValue([]);
-    // Settings pages also start the health check, update check and menu bar sync;
-    // left unmocked they log failed backend calls after the test file finishes.
-    vi.spyOn(wailsApi, 'getAppVersion').mockResolvedValue('1.0.0');
-    vi.spyOn(wailsApi, 'checkUpdates').mockResolvedValue({
-      AppVersion: '',
-      AcloudVersion: '',
-      AcloudChannel: '',
-    });
-    vi.spyOn(wailsApi, 'setMenuBarRooms').mockResolvedValue();
-    vi.spyOn(wailsApi, 'setKeepRunningInMenuBar').mockResolvedValue();
     await TestBed.configureTestingModule({
       providers: [MessageService, provideRouter(routes)],
     }).compileComponents();
