@@ -128,6 +128,12 @@ export class App implements OnInit {
     return this.state.playhouse() ? 'playhouse-selected' : 'no-playhouse';
   });
 
+  /** One line, so it needs no global tooltip style for line breaks. */
+  readonly currentScopeTooltip = computed(
+    () =>
+      `${this.state.playhouse() || 'None chosen yet'} (${this.scope.currentContext() || 'Not reported'} · ${this.scope.currentOrganisation() || 'Not reported'})`,
+  );
+
   readonly currentScopeAction = computed(() => {
     const state = this.currentScopeState();
     if (state === 'signed-out') return 'Set up Acloud';
@@ -239,16 +245,21 @@ export class App implements OnInit {
     if (operationId) this.console.open(operationId);
   }
 
-  activityState(): string {
+  activityLabel(): string {
     const running = this.console.running().length;
-    if (running > 0) return running === 1 ? 'running' : `${running} running`;
-    if (this.console.isEmpty()) return 'nothing yet';
-    return this.console.lastFailed() ? 'last failed' : 'idle';
+    if (running > 0) return `Activity: ${running} running`;
+    if (this.console.isEmpty()) return 'Activity: nothing yet';
+    return this.console.lastFailed() ? 'Activity: last command failed' : 'Activity: idle';
   }
 
-  activityTitle(): string {
+  activityTooltip(): string {
     const current = this.console.cancellable();
-    return current ? current.title : 'Commands this session';
+    return current ? `${this.activityLabel()} (${current.title})` : this.activityLabel();
+  }
+
+  notificationsLabel(): string {
+    const count = this.notify.history().length;
+    return count > 0 ? `Notifications: ${count}` : 'Notifications: none';
   }
 
   toolStatusTitle(tool: ToolStatus): string {

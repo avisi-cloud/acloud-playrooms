@@ -281,10 +281,10 @@
   margin-bottom: 6px;
 }
 
-/* "Working in": the context › organisation › playhouse the screens act on, set
-   apart from the screen navigation. Names stay on one line, cut short with the
-   full name on hover, so a long playhouse name cannot push the block into the
-   links below it. */
+/* "Working in": the playhouse the screens act on, with its context and
+   organisation on a small line below, set apart from the screen navigation.
+   Both lines stay on one line, cut short with the full values on hover and
+   focus, so a long name cannot push the block into the links below it. */
 .scope-label {
   margin: 0 20px 6px;
   flex-shrink: 0;
@@ -303,11 +303,18 @@
 }
 
 .scope-levels {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  align-items: baseline;
-  gap: 5px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
+}
+
+.scope-playhouse,
+.scope-caption {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .scope-caption {
@@ -316,26 +323,15 @@
   line-height: 1.4;
 }
 
-.scope-value {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--side-tx-2);
-  font-size: 12px;
-  line-height: 1.4;
-}
-
 /* The playhouse is what the screens act on, so it gets the full width. */
-.scope-value.playhouse-name {
-  grid-column: 1 / -1;
-  margin-top: -2px;
+.scope-playhouse {
   color: var(--side-tx);
   font-size: 13px;
   font-weight: 600;
+  line-height: 1.4;
 }
 
-.scope-value.playhouse-name.not-chosen {
+.scope-playhouse.not-chosen {
   color: var(--side-tx-2);
   font-weight: 400;
   font-style: italic;
@@ -348,7 +344,7 @@
   min-width: 0;
 }
 
-.scope-signed-out .scope-value {
+.scope-signed-out-title {
   color: var(--side-tx);
   font-size: 13px;
   font-weight: 600;
@@ -614,60 +610,6 @@
   flex-shrink: 0;
 }
 
-/* ── Activity: the way into the session's command log ─────────────────── */
-.activity-btn {
-  width: 100%;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 6px;
-  margin-bottom: 4px;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  cursor: pointer;
-  text-align: left;
-  color: var(--side-tx);
-  font-family: var(--font-sans);
-  transition:
-    background 0.12s ease,
-    border-color 0.12s ease;
-}
-.activity-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(245, 247, 250, 0.16);
-}
-.activity-icon {
-  font-size: 11px;
-  color: var(--side-tx-2);
-  flex-shrink: 0;
-}
-.activity-btn.running .activity-icon {
-  color: #7dd7ea;
-}
-.activity-btn.failed .activity-icon {
-  color: var(--bad-on-dark);
-}
-.activity-label {
-  font-size: 11.5px;
-  flex: 1;
-  min-width: 0;
-}
-.activity-state {
-  font-size: 9.5px;
-  letter-spacing: 0.3px;
-  text-transform: uppercase;
-  color: var(--side-tx-3);
-}
-.activity-btn.running .activity-state {
-  color: #7dd7ea;
-}
-.activity-btn.failed .activity-state {
-  color: var(--bad-on-dark);
-  font-weight: 600;
-}
-
 /* The one sidebar entry that is a problem report rather than navigation: shown
    only when acloud cannot be found, which empties every other screen. */
 .sidebar-link.acloud-missing {
@@ -679,34 +621,63 @@
   color: var(--bad-on-dark);
 }
 
+/* ── Activity and Notifications: compact icon buttons, state in the icon ── */
 .sidebar-utilities {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  justify-content: flex-start;
   gap: 6px;
+  margin-bottom: 4px;
 }
-.sidebar-utilities .activity-btn {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 6px 4px;
-  margin: 0;
-  padding: 8px 6px;
+.utility-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 32px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--side-tx);
+  font-family: var(--font-sans);
+  transition:
+    background 0.12s ease,
+    border-color 0.12s ease;
 }
-.sidebar-utilities .activity-icon {
-  grid-column: 1;
-  grid-row: 1;
+.utility-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(245, 247, 250, 0.16);
 }
-.sidebar-utilities .activity-state {
-  grid-column: 2;
-  grid-row: 1;
-  text-align: right;
-  font-size: 8.5px;
-  letter-spacing: 0;
-  white-space: nowrap;
+.utility-icon {
+  font-size: 14px;
+  color: var(--side-tx-2);
 }
-.sidebar-utilities .activity-label {
-  grid-column: 1 / -1;
-  grid-row: 2;
-  white-space: nowrap;
+.utility-btn:hover .utility-icon {
+  color: var(--side-tx);
+}
+.activity-btn.running .utility-icon {
+  color: #7dd7ea;
+}
+.activity-btn.failed .utility-icon {
+  color: var(--bad-on-dark);
+}
+.utility-badge {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: #7dd7ea;
+  color: #0b2530;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 15px;
+  text-align: center;
 }
 
 /* Keep the path to playrooms close to the top in a short desktop window.

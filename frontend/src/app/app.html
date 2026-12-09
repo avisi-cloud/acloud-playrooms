@@ -272,41 +272,29 @@
         class="current-playhouse"
         [class.signed-out]="currentScopeState() === 'signed-out'"
         aria-describedby="current-scope-label"
+        [pTooltip]="currentScopeTooltip()"
+        [tooltipDisabled]="currentScopeState() === 'signed-out'"
+        tooltipEvent="both"
         [attr.aria-haspopup]="currentScopeState() === 'signed-out' ? null : 'dialog'"
         [attr.aria-expanded]="currentScopeState() === 'signed-out' ? null : showPlayhouseChooser"
         (click)="openCurrentScope()"
       >
         @if (currentScopeState() === 'signed-out') {
           <span class="scope-signed-out">
-            <span class="scope-value">Not signed in</span>
+            <span class="scope-signed-out-title">Not signed in</span>
             <span class="scope-hint">Log in to see your playhouses.</span>
           </span>
         } @else {
           <span class="scope-levels">
-            <span class="scope-caption">Context</span>
             <span
-              class="scope-value"
-              [pTooltip]="scope.currentContext() || 'Not reported'"
-              tooltipEvent="both"
-              tabindex="0"
-              >{{ scope.currentContext() || 'Not reported' }}</span
-            >
-            <span class="scope-caption">Organisation</span>
-            <span
-              class="scope-value"
-              [pTooltip]="scope.currentOrganisation() || 'Not reported'"
-              tooltipEvent="both"
-              tabindex="0"
-              >{{ scope.currentOrganisation() || 'Not reported' }}</span
-            >
-            <span class="scope-caption">Playhouse</span>
-            <span
-              class="scope-value playhouse-name"
+              class="scope-playhouse"
               [class.not-chosen]="currentScopeState() === 'no-playhouse'"
-              [pTooltip]="state.playhouse() || 'None chosen yet'"
-              tooltipEvent="both"
-              tabindex="0"
+              ><span class="sr-only">Playhouse </span
               >{{ state.playhouse() || 'None chosen yet' }}</span
+            >
+            <span class="scope-caption"
+              >{{ scope.currentContext() || 'Not reported' }} ·
+              {{ scope.currentOrganisation() || 'Not reported' }}</span
             >
           </span>
         }
@@ -420,32 +408,35 @@
         <div class="sidebar-utilities">
           <button
             type="button"
-            class="activity-btn"
+            class="utility-btn activity-btn"
             [class.running]="console.isRunning()"
             [class.failed]="console.lastFailed() && !console.isRunning()"
-            [pTooltip]="activityTitle()"
+            [attr.aria-label]="activityLabel()"
+            [pTooltip]="activityTooltip()"
             (click)="console.toggle()"
             tooltipEvent="both"
           >
             @if (console.isRunning()) {
-              <i class="pi pi-spin pi-spinner activity-icon"></i>
+              <i class="pi pi-spin pi-spinner utility-icon" aria-hidden="true"></i>
             } @else {
-              <i class="pi pi-list activity-icon"></i>
+              <i class="pi pi-list utility-icon" aria-hidden="true"></i>
             }
-            <span class="activity-label">Activity</span>
-            <span class="activity-state">{{ activityState() }}</span>
           </button>
 
           <button
             type="button"
-            class="activity-btn notifications-btn"
+            class="utility-btn notifications-btn"
+            [attr.aria-label]="notificationsLabel()"
+            [pTooltip]="notificationsLabel()"
             (click)="notify.historyVisible.set(true)"
             [attr.aria-expanded]="notify.historyVisible()"
             aria-haspopup="dialog"
+            tooltipEvent="both"
           >
-            <i class="pi pi-bell activity-icon" aria-hidden="true"></i>
-            <span class="activity-label">Notifications</span>
-            <span class="activity-state">{{ notify.history().length }}</span>
+            <i class="pi pi-bell utility-icon" aria-hidden="true"></i>
+            @if (notify.history().length > 0) {
+              <span class="utility-badge" aria-hidden="true">{{ notify.history().length }}</span>
+            }
           </button>
         </div>
 
