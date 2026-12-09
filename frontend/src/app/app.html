@@ -408,32 +408,35 @@
         <div class="sidebar-utilities">
           <button
             type="button"
-            class="activity-btn"
+            class="utility-btn activity-btn"
             [class.running]="console.isRunning()"
             [class.failed]="console.lastFailed() && !console.isRunning()"
-            [pTooltip]="activityTitle()"
+            [attr.aria-label]="activityLabel()"
+            [pTooltip]="activityTooltip()"
             (click)="console.toggle()"
             tooltipEvent="both"
           >
             @if (console.isRunning()) {
-              <i class="pi pi-spin pi-spinner activity-icon"></i>
+              <i class="pi pi-spin pi-spinner utility-icon" aria-hidden="true"></i>
             } @else {
-              <i class="pi pi-list activity-icon"></i>
+              <i class="pi pi-list utility-icon" aria-hidden="true"></i>
             }
-            <span class="activity-label">Activity</span>
-            <span class="activity-state">{{ activityState() }}</span>
           </button>
 
           <button
             type="button"
-            class="activity-btn notifications-btn"
+            class="utility-btn notifications-btn"
+            [attr.aria-label]="notificationsLabel()"
+            [pTooltip]="notificationsLabel()"
             (click)="notify.historyVisible.set(true)"
             [attr.aria-expanded]="notify.historyVisible()"
             aria-haspopup="dialog"
+            tooltipEvent="both"
           >
-            <i class="pi pi-bell activity-icon" aria-hidden="true"></i>
-            <span class="activity-label">Notifications</span>
-            <span class="activity-state">{{ notify.history().length }}</span>
+            <i class="pi pi-bell utility-icon" aria-hidden="true"></i>
+            @if (notify.history().length > 0) {
+              <span class="utility-badge" aria-hidden="true">{{ notify.history().length }}</span>
+            }
           </button>
         </div>
 
