@@ -3,11 +3,18 @@ import { blankCreateForm } from '../../../../shared/utils/forms';
 import { DesktopNotificationsService } from '../../../../core/services/desktop-notifications';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { MessageService } from 'primeng/api';
 import { wailsApi } from '../../../../core/services/wails-api';
 import { routes } from '../../../../app.routes';
 import { SettingsPageComponent } from './settings';
-import { DefaultsPageComponent } from '../../../defaults/pages/defaults/defaults';
+import { DeepLinksService } from '../../../../core/services/deep-links';
+import { AcloudSessionService } from '../../../../core/services/acloud-session';
+import { SettingsFileService } from '../../../../core/services/settings-file';
+import { GeneralSettingsComponent } from '../general/general';
+import { NotificationsSettingsComponent } from '../notifications/notifications';
+import { PlayroomsSettingsComponent } from '../playrooms/playrooms';
+import { ToolsSettingsComponent } from '../tools/tools';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
 import { readCache, updateCache } from '../../../../shared/utils';
 
@@ -50,9 +57,10 @@ describe('Settings page', () => {
       ConfiguredPath: '',
       IsApplication: true,
     });
+    vi.spyOn(wailsApi, 'getPlayroomDefaults').mockResolvedValue([]);
+    vi.spyOn(wailsApi, 'checkHealth').mockResolvedValue([]);
     await TestBed.configureTestingModule({
-      imports: [SettingsPageComponent],
-      providers: [MessageService, provideRouter([])],
+      providers: [MessageService, provideRouter(routes)],
     }).compileComponents();
   });
 
@@ -61,20 +69,56 @@ describe('Settings page', () => {
     vi.restoreAllMocks();
   });
 
-  it('keeps Appearance first and templates and the settings file between Environment variables and Tool paths', async () => {
+  it('redirects old routes and keeps query parameters and fragments', async () => {
+    const harness = await RouterTestingHarness.create('/settings?updates=available#theme');
+    const router = TestBed.inject(Router);
+    expect(router.url).toBe('/settings/general?updates=available#theme');
+    expect(
+      harness.routeNativeElement?.querySelector('[aria-current="location"]')?.textContent?.trim(),
+    ).toBe('General');
+
+    await harness.navigateByUrl('/defaults');
+    expect(router.url).toBe('/settings/playrooms');
+    expect(harness.routeNativeElement?.querySelector('app-defaults-page')).not.toBeNull();
+
+    await harness.navigateByUrl('/settings/health');
+    expect(router.url).toBe('/settings/tools/health');
+    expect(harness.routeNativeElement?.querySelector('app-health-check-page')).not.toBeNull();
+    expect(
+      harness.routeNativeElement?.querySelector('[aria-current="location"]')?.textContent?.trim(),
+    ).toBe('Tools & environment');
+  });
+
+  it('opens both a Settings category and an old path from desktop links without reading playhouses', async () => {
+    await RouterTestingHarness.create('/settings');
+    const links = TestBed.inject(DeepLinksService);
+    const router = TestBed.inject(Router);
+    const playhouses = vi.spyOn(wailsApi, 'listPlayhouses');
+    await links.open('acloud-playrooms://settings/about');
+    expect(router.url).toBe('/settings/about');
+    await links.open('acloud-playrooms://defaults');
+    expect(router.url).toBe('/settings/playrooms');
+    expect(playhouses).not.toHaveBeenCalled();
+  });
+
+  it('refreshes installation facts when an import changes a tool path', async () => {
+    const settingsFile = TestBed.inject(SettingsFileService);
+    const apply = vi.spyOn(settingsFile, 'applyPendingImport').mockResolvedValue();
+    const refresh = vi
+      .spyOn(TestBed.inject(AcloudSessionService), 'loadInstallationFacts')
+      .mockResolvedValue();
+    const exportSettings = vi.spyOn(wailsApi, 'exportSettings').mockResolvedValue();
     const fixture = TestBed.createComponent(SettingsPageComponent);
     await fixture.whenStable();
-    const headings = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('h2')).map(
-      (heading) => heading.textContent?.trim(),
-    );
-    expect(headings[0]).toBe('Appearance');
-    const environment = headings.indexOf('Environment variables');
-    expect(headings.slice(environment, environment + 4)).toEqual([
-      'Environment variables',
-      'Playroom templates',
-      'Settings file',
-      'Tool paths',
-    ]);
+    await settingsFile.exportSettings();
+    const file = JSON.parse(exportSettings.mock.calls[0][0]);
+    file.toolPaths.acloud = '/bin/acloud';
+    vi.spyOn(wailsApi, 'readSettingsToImport').mockResolvedValue(JSON.stringify(file));
+    await settingsFile.chooseSettingsToImport();
+    expect(fixture.componentInstance.applyLabel()).toBe('Apply 1 change');
+    await fixture.componentInstance.applyImport();
+    expect(apply).toHaveBeenCalledOnce();
+    expect(refresh).toHaveBeenCalledOnce();
   });
 
   it('edits a template name only after Rename, cancels with Escape and saves with Enter', async () => {
@@ -82,7 +126,7 @@ describe('Settings page', () => {
       templateFromCreateForm('Web', blankCreateForm('')),
     ]);
     const save = vi.spyOn(wailsApi, 'savePlayroomTemplates').mockResolvedValue();
-    const fixture = TestBed.createComponent(SettingsPageComponent);
+    const fixture = TestBed.createComponent(PlayroomsSettingsComponent);
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
     const row = () => root.querySelector<HTMLElement>('.template-row')!;
@@ -118,7 +162,7 @@ describe('Settings page', () => {
       templateFromCreateForm('Web', blankCreateForm('')),
     ]);
     vi.spyOn(wailsApi, 'savePlayroomTemplates').mockRejectedValue(new Error('Disk full'));
-    const fixture = TestBed.createComponent(SettingsPageComponent);
+    const fixture = TestBed.createComponent(PlayroomsSettingsComponent);
     await fixture.whenStable();
     const component = fixture.componentInstance;
     const template = component.templates.templates()[0];
@@ -137,7 +181,7 @@ describe('Settings page', () => {
 
   it('shows evening stop defaults and saves the switch and idle threshold', async () => {
     const save = vi.spyOn(wailsApi, 'setScheduleSettings').mockResolvedValue();
-    const fixture = TestBed.createComponent(SettingsPageComponent);
+    const fixture = TestBed.createComponent(NotificationsSettingsComponent);
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
     const toggle = root.querySelector<HTMLInputElement>('#evening-stop-enabled')!;
@@ -165,7 +209,7 @@ describe('Settings page', () => {
   });
 
   it('offers notification and Dock badge preferences and saves them', async () => {
-    const fixture = TestBed.createComponent(SettingsPageComponent);
+    const fixture = TestBed.createComponent(NotificationsSettingsComponent);
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
     const toggle = root.querySelector<HTMLInputElement>('#desktop-notifications')!;
@@ -186,7 +230,7 @@ describe('Settings page', () => {
 
   it('keeps running in the menu bar off by default, and saves and sends the switch', async () => {
     const send = vi.spyOn(wailsApi, 'setKeepRunningInMenuBar').mockResolvedValue();
-    const fixture = TestBed.createComponent(SettingsPageComponent);
+    const fixture = TestBed.createComponent(GeneralSettingsComponent);
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
     expect(root.querySelector('label[for="keep-running-in-menu-bar"]')?.textContent).toBe(
@@ -201,7 +245,7 @@ describe('Settings page', () => {
   });
 
   it('offers three theme tiles and saves a single selection when a tile is clicked', async () => {
-    const fixture = TestBed.createComponent(SettingsPageComponent);
+    const fixture = TestBed.createComponent(GeneralSettingsComponent);
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
     expect(root.querySelector('.theme-field legend')?.textContent).toBe('Theme');
@@ -224,7 +268,7 @@ describe('Settings page', () => {
 
   it('keeps the selected tile in sync with the theme preference', async () => {
     updateCache({ lastTheme: 'system' });
-    const fixture = TestBed.createComponent(SettingsPageComponent);
+    const fixture = TestBed.createComponent(GeneralSettingsComponent);
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
     expect(root.querySelector<HTMLInputElement>('input[name="theme"]:checked')?.value).toBe(
@@ -240,7 +284,7 @@ describe('Settings page', () => {
   });
 
   it('enables background grain by default and labels the switch', async () => {
-    const fixture = TestBed.createComponent(SettingsPageComponent);
+    const fixture = TestBed.createComponent(GeneralSettingsComponent);
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
     const toggle = root.querySelector<HTMLInputElement>('#background-grain')!;
@@ -253,7 +297,7 @@ describe('Settings page', () => {
   });
 
   it('applies background grain changes immediately and saves both switch states', async () => {
-    const fixture = TestBed.createComponent(SettingsPageComponent);
+    const fixture = TestBed.createComponent(GeneralSettingsComponent);
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
     const toggle = root.querySelector<HTMLInputElement>('#background-grain')!;
@@ -275,7 +319,7 @@ describe('Settings page', () => {
 
   it('restores a saved preference with background grain turned off', async () => {
     updateCache({ backgroundGrain: false });
-    const fixture = TestBed.createComponent(SettingsPageComponent);
+    const fixture = TestBed.createComponent(GeneralSettingsComponent);
     await fixture.whenStable();
 
     expect(fixture.nativeElement.querySelector('#background-grain').checked).toBe(false);
@@ -283,16 +327,17 @@ describe('Settings page', () => {
   });
 
   it('keeps all local path controls usable even when Acloud is missing', async () => {
-    const fixture = TestBed.createComponent(SettingsPageComponent);
+    const fixture = TestBed.createComponent(ToolsSettingsComponent);
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
     expect(root.querySelector('app-acloud-binary')).not.toBeNull();
     expect(root.querySelector('app-tailscale-binary')).not.toBeNull();
     expect(root.querySelector('app-t3-code-path')).not.toBeNull();
+    expect(root.querySelector('a[href="/setup"]')?.textContent).toContain('Run setup again');
   });
 
   it('defaults AME Robot to on and saves both switch states', async () => {
-    const fixture = TestBed.createComponent(SettingsPageComponent);
+    const fixture = TestBed.createComponent(GeneralSettingsComponent);
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
     const toggle = root.querySelector<HTMLInputElement>('#ame-robot')!;
@@ -313,31 +358,16 @@ describe('Settings page', () => {
 
   it('restores a saved preference with AME Robot turned off', async () => {
     updateCache({ ameRobot: false });
-    const fixture = TestBed.createComponent(SettingsPageComponent);
+    const fixture = TestBed.createComponent(GeneralSettingsComponent);
     await fixture.whenStable();
 
     expect(fixture.nativeElement.querySelector('#ame-robot').checked).toBe(false);
     expect(fixture.componentInstance.state.ameRobot()).toBe(false);
   });
 
-  it('gives Defaults and Settings separate, unguarded routes', async () => {
-    const defaults = routes.find((route) => route.path === 'defaults');
-    const settings = routes.find((route) => route.path === 'settings');
-    expect(await defaults?.loadComponent?.()).toBe(DefaultsPageComponent);
-    expect(await settings?.loadComponent?.()).toBe(SettingsPageComponent);
-    expect(defaults?.canActivate).toBeUndefined();
-    expect(settings?.canActivate).toBeUndefined();
-  });
-
-  it('moves setup access to Settings', () => {
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    const fixture = TestBed.createComponent(SettingsPageComponent);
-    fixture.componentInstance.runSetupAgain();
-    expect(navigate).toHaveBeenCalledWith(['/setup']);
-  });
-  it('saves and restores the preferred action next to tool settings', async () => {
+  it('saves and restores the preferred action in General', async () => {
     updateCache({ preferredAction: 'open' });
-    const fixture = TestBed.createComponent(SettingsPageComponent);
+    const fixture = TestBed.createComponent(GeneralSettingsComponent);
     await fixture.whenStable();
     expect(fixture.nativeElement.querySelector('.room-card-settings h2').textContent).toBe(
       'Room cards',

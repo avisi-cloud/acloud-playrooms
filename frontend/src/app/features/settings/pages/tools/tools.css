@@ -1,0 +1,12 @@
+.environment-settings {
+  margin-top: 28px;
+}
+.tool-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tool-actions a {
+  text-decoration: none;
+}

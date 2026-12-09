@@ -1,0 +1,37 @@
+.settings-section-title {
+  width: fit-content;
+  margin: 0 0 6px;
+  color: var(--tx);
+  font-size: 15px;
+  font-weight: 600;
+}
+.settings-section-description {
+  margin: 0 0 20px;
+  color: var(--tx-2);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.notification-settings,
+.appearance-settings,
+.menu-bar-settings,
+.room-card-settings,
+.environment-settings,
+.template-settings,
+.settings-file-settings {
+  margin-bottom: 28px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+}
+.appearance-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--tx-2);
+  font-size: 12.5px;
+}
+.notification-settings .field-group:last-child,
+.appearance-settings .field-group:last-child,
+.menu-bar-settings .field-group:last-child,
+.room-card-settings .field-group:last-child {
+  margin-bottom: 0;
+}
