@@ -281,10 +281,10 @@
   margin-bottom: 6px;
 }
 
-/* "Working in": the context › organisation › playhouse the screens act on, set
-   apart from the screen navigation. Names stay on one line, cut short with the
-   full name on hover, so a long playhouse name cannot push the block into the
-   links below it. */
+/* "Working in": the playhouse the screens act on, with its context and
+   organisation on a small line below, set apart from the screen navigation.
+   Both lines stay on one line, cut short with the full values on hover and
+   focus, so a long name cannot push the block into the links below it. */
 .scope-label {
   margin: 0 20px 6px;
   flex-shrink: 0;
@@ -303,11 +303,18 @@
 }
 
 .scope-levels {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  align-items: baseline;
-  gap: 5px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
+}
+
+.scope-playhouse,
+.scope-caption {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .scope-caption {
@@ -316,26 +323,15 @@
   line-height: 1.4;
 }
 
-.scope-value {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--side-tx-2);
-  font-size: 12px;
-  line-height: 1.4;
-}
-
 /* The playhouse is what the screens act on, so it gets the full width. */
-.scope-value.playhouse-name {
-  grid-column: 1 / -1;
-  margin-top: -2px;
+.scope-playhouse {
   color: var(--side-tx);
   font-size: 13px;
   font-weight: 600;
+  line-height: 1.4;
 }
 
-.scope-value.playhouse-name.not-chosen {
+.scope-playhouse.not-chosen {
   color: var(--side-tx-2);
   font-weight: 400;
   font-style: italic;
@@ -348,7 +344,7 @@
   min-width: 0;
 }
 
-.scope-signed-out .scope-value {
+.scope-signed-out-title {
   color: var(--side-tx);
   font-size: 13px;
   font-weight: 600;
