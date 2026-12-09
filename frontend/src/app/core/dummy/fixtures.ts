@@ -215,7 +215,7 @@ export function dummyClusterDetails(playhouse: PlayhouseEntry): ClusterDetails {
     nodePortAccess: '',
     monitoring: null,
     logging: null,
-    deleteProtection: null,
+    deleteProtection: playhouse.Identity === 'demo-playhouse-platform-shared' ? false : null,
   };
   if (
     playhouse.Identity !== demoClusterIdentity &&
@@ -244,7 +244,8 @@ export function dummyClusterDetails(playhouse: PlayhouseEntry): ClusterDetails {
     nodePortAccess: 'allowlist',
     monitoring: true,
     logging: false,
-    deleteProtection: true,
+    // The upgrade demo keeps its explicit false, so both reported states show.
+    deleteProtection: !upgradeAvailable,
   };
 }
 

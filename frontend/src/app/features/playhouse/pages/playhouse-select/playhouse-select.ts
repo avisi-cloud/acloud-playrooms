@@ -3,7 +3,16 @@ import { TooltipModule } from 'primeng/tooltip';
 import { DestroyRef } from '@angular/core';
 import { ShortcutsService } from '../../../../core/services/shortcuts';
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  type WritableSignal,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -103,6 +112,8 @@ export class PlayhouseSelectPageComponent implements OnDestroy {
   deleteForce = false;
   deleteNoWait = false;
   deleteTimeout = DEFAULTS.waitTimeout;
+  readonly deleteProtectionHint = 'Delete protection is on for this playhouse';
+  private readonly deleteProtection = signal(new Map<string, WritableSignal<boolean | null>>());
 
   private backgroundPoll: ReturnType<typeof setInterval> | null = null;
   private rereadRequested = false;
@@ -123,6 +134,7 @@ export class PlayhouseSelectPageComponent implements OnDestroy {
         this.showCreate = false;
         this.showUpdate = false;
         this.showDelete = false;
+        this.deleteProtection.set(new Map());
         void this.refreshPlayhouses();
       });
     });
@@ -164,6 +176,7 @@ export class PlayhouseSelectPageComponent implements OnDestroy {
       );
       if (revision === this.state.scopeRevision() && !this.destroyed) {
         this.playhouses.set(playhouses);
+        this.loadDeleteProtection(playhouses, revision, !background);
         void this.readPlayhouseStatuses(playhouses, revision);
       }
     } catch (e) {
@@ -282,8 +295,52 @@ export class PlayhouseSelectPageComponent implements OnDestroy {
 
   // ── Delete ─────────────────────────────────────────────────────────────────
 
+  isDeleteProtected(playhouse: PlayhouseEntry): boolean {
+    return this.deleteProtection().get(playhouse.Identity)?.() === true;
+  }
+
+  private loadDeleteProtection(
+    playhouses: PlayhouseEntry[],
+    revision: number,
+    refresh: boolean,
+  ): void {
+    const cached = this.deleteProtection();
+    const requests = refresh ? new Map<string, WritableSignal<boolean | null>>() : new Map(cached);
+    for (const { Identity: identity } of playhouses) {
+      if (!identity || requests.has(identity)) continue;
+      const protection = signal(cached.get(identity)?.() ?? null);
+      requests.set(identity, protection);
+      void this.readDeleteProtection(identity, revision, protection);
+    }
+    this.deleteProtection.set(requests);
+  }
+
+  private async readDeleteProtection(
+    identity: string,
+    revision: number,
+    protection: WritableSignal<boolean | null>,
+  ): Promise<void> {
+    let value: boolean | null = null;
+    try {
+      const cluster = await Promise.resolve().then(() => wailsApi.getPlayhouseCluster(identity));
+      value = cluster.deleteProtection ?? null;
+    } catch {
+      // When protection is unknown, the CLI still checks it on delete.
+    }
+    if (
+      this.destroyed ||
+      revision !== this.state.scopeRevision() ||
+      this.deleteProtection().get(identity) !== protection
+    ) {
+      return;
+    }
+    protection.set(value);
+    if (value === true && this.deleteTarget?.Identity === identity) this.showDelete = false;
+  }
+
   askDelete(playhouse: PlayhouseEntry, event: MouseEvent): void {
     event.stopPropagation();
+    if (this.isDeleteProtected(playhouse)) return;
     this.deleteTarget = playhouse;
     this.deleteForce = false;
     this.deleteNoWait = false;
@@ -303,7 +360,7 @@ export class PlayhouseSelectPageComponent implements OnDestroy {
 
   confirmDelete(): void {
     const target = this.deleteTarget;
-    if (!target) return;
+    if (!target || this.isDeleteProtected(target)) return;
     const slug = target.Slug;
     const input = this.deleteInput();
 

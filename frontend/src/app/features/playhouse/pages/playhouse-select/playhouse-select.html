@@ -225,16 +225,39 @@
                               (click)="askUpdate(playhouse, $event)"
                               tooltipEvent="both"
                             />
-                            <p-button
-                              icon="pi pi-trash"
-                              severity="danger"
-                              [outlined]="true"
-                              size="small"
-                              pTooltip="Delete playhouse"
-                              [ariaLabel]="'Delete playhouse ' + playhouse.Slug"
-                              (click)="askDelete(playhouse, $event)"
-                              tooltipEvent="both"
-                            />
+                            @let deleteProtected = isDeleteProtected(playhouse);
+                            @let deleteLabel = 'Delete playhouse ' + playhouse.Slug;
+                            @let deleteHintId = 'playhouse-delete-hint-' + playhouse.Identity;
+                            <span class="delete-action">
+                              <button
+                                pButton
+                                type="button"
+                                icon="pi pi-trash"
+                                severity="danger"
+                                [outlined]="true"
+                                size="small"
+                                [disabled]="deleteProtected"
+                                [attr.aria-disabled]="deleteProtected ? true : null"
+                                [attr.aria-label]="deleteLabel"
+                                [attr.aria-describedby]="deleteProtected ? deleteHintId : null"
+                                [pTooltip]="deleteProtected ? '' : 'Delete playhouse'"
+                                tooltipEvent="both"
+                                (click)="askDelete(playhouse, $event)"
+                              ></button>
+                              @if (deleteProtected) {
+                                <span
+                                  class="delete-protection-target"
+                                  role="group"
+                                  tabindex="0"
+                                  [attr.aria-label]="deleteLabel"
+                                  [attr.aria-describedby]="deleteHintId"
+                                  [pTooltip]="deleteProtectionHint"
+                                  tooltipEvent="both"
+                                  tooltipPosition="top"
+                                ></span>
+                                <span [id]="deleteHintId" hidden>{{ deleteProtectionHint }}</span>
+                              }
+                            </span>
                           }
                         </div>
                       </td>
