@@ -26,6 +26,8 @@ export type PlayhouseCreateInput = playhouseModels.CreateInput;
 export type PlayhouseDeleteInput = playhouseModels.DeleteInput;
 export type PlayhouseUpdateInput = playhouseModels.UpdateInput;
 export type PlayhouseEntry = playhouseModels.PlayhouseEntry;
+export type ClusterDetails = playhouseModels.ClusterDetails;
+export type NodePoolDetails = playhouseModels.NodePoolDetails;
 export type CloudAccountEntry = playhouseModels.CloudAccountEntry;
 export type EnvironmentEntry = playhouseModels.EnvironmentEntry;
 export type OrganisationEntry = configModels.OrganisationEntry;
@@ -193,6 +195,10 @@ export const wailsApi = {
 
   // Playhouse
   listPlayhouses: (): Promise<PlayhouseEntry[]> => app.ListPlayhouses(),
+  getPlayhouseCluster: (identity: string): Promise<ClusterDetails> =>
+    app.GetPlayhouseCluster(new playhouseInput.ClusterReadInput({ Identity: identity })),
+  listPlayhouseNodePools: (identity: string): Promise<NodePoolDetails[]> =>
+    app.ListPlayhouseNodePools(new playhouseInput.ClusterReadInput({ Identity: identity })),
   listCloudAccounts: (): Promise<CloudAccountEntry[]> => app.ListCloudAccounts(),
   listEnvironments: (): Promise<EnvironmentEntry[]> => app.ListEnvironments(),
   createPlayhouse: (operationID: string, input: Partial<PlayhouseCreateInput>): Promise<void> =>

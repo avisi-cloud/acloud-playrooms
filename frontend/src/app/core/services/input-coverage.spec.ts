@@ -129,6 +129,7 @@ const WIRED: Record<string, string[]> = {
     'NoDefault',
   ],
   'playhouse.DeleteInput': ['Name', 'Force', 'NoWait', 'WaitTimeout'],
+  'playhouse.ClusterReadInput': ['Identity'],
   'playhouse.UpdateInput': [
     'Name',
     'UpdateChannel',
@@ -188,6 +189,7 @@ const MODELS: Record<string, object> = {
   'playroom.OpenInput': new playroomModels.OpenInput({}),
   'playroom.ConnectInput': new playroomModels.ConnectInput({}),
   'playroom.ListInput': new playroomModels.ListInput({}),
+  'playhouse.ClusterReadInput': new playhouseModels.ClusterReadInput({}),
   'playhouse.CreateInput': new playhouseModels.CreateInput({}),
   'playhouse.DeleteInput': new playhouseModels.DeleteInput({}),
   'playhouse.UpdateInput': new playhouseModels.UpdateInput({}),

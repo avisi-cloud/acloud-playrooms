@@ -21,6 +21,14 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'playhouse/:identity',
+    title: 'Playhouse details',
+    loadComponent: () =>
+      import('./features/playhouse/pages/playhouse-detail/playhouse-detail').then(
+        (module) => module.PlayhouseDetailPageComponent,
+      ),
+  },
+  {
     path: 'rooms',
     title: 'Playrooms',
     loadComponent: () =>

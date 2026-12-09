@@ -47,15 +47,16 @@ src/app/
 `/` redirects to `/setup` until setup has been completed once, and to `/rooms`
 after that.
 
-| Route              | Screen                       |
-| ------------------ | ---------------------------- |
-| `/setup`           | setup                        |
-| `/playhouse`       | playhouse selection          |
-| `/rooms`           | playroom list (guarded)      |
-| `/rooms/:name`     | playroom detail (guarded)    |
-| `/defaults`        | playroom defaults            |
-| `/settings`        | local tools and app settings |
-| `/settings/health` | health check                 |
+| Route                  | Screen                                  |
+| ---------------------- | --------------------------------------- |
+| `/setup`               | setup                                   |
+| `/playhouse`           | playhouse selection                     |
+| `/playhouse/:identity` | playhouse cluster and node pool details |
+| `/rooms`               | playroom list (guarded)                 |
+| `/rooms/:name`         | playroom detail (guarded)               |
+| `/defaults`            | playroom defaults                       |
+| `/settings`            | local tools and app settings            |
+| `/settings/health`     | health check                            |
 
 `core/guards/playhouse-guard.ts` sends the user to `/playhouse` when no
 playhouse is selected and the backend has no cached one.
@@ -67,6 +68,7 @@ and organisation; the app checks a fresh playhouse list and refuses unavailable
 playhouses or a selection changed during validation. It never switches context
 or organisation. A validated link may select a playhouse inside that scope.
 
+- `acloud-playrooms://playhouse/<identity>` opens playhouse details in the current scope.
 - `acloud-playrooms://rooms/<playhouse>/<room>` opens room details.
 - `acloud-playrooms://connect/<playhouse>/<room>` opens the Connect dialog.
 - `acloud-playrooms://create?playhouse=<playhouse>` opens the create drawer.
@@ -81,6 +83,10 @@ its listener before delivery, including on a cold launch. The router's one-use
 `connect` and `create` parameters open the existing surfaces and are then cleared.
 Dummy mode accepts a `dummy:deep-link` window CustomEvent with the URL as its
 string detail, for browser tests without registering an operating system scheme.
+
+The Playhouses screen and chooser both link to playhouse details. Opening details
+preserves the current playhouse selection. The detail page shows configured cluster
+capacity and node pool settings.
 
 ## Talking to the backend
 
