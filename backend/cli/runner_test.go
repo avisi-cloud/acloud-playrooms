@@ -379,8 +379,9 @@ func TestRunReportsTimingAndExitCode(t *testing.T) {
 			if start.Before(before) || end.After(after) || end.Before(start) || done.StartedAt != started.StartedAt {
 				t.Fatalf("invalid interval: %+v, %+v", started, done)
 			}
-			if done.DurationMilliseconds != end.Sub(start).Milliseconds() {
-				t.Fatalf("duration = %d, want %d", done.DurationMilliseconds, end.Sub(start).Milliseconds())
+			// The duration uses the monotonic clock and the timestamps the wall clock, so they may differ by a millisecond.
+			if difference := done.DurationMilliseconds - end.Sub(start).Milliseconds(); difference < -1 || difference > 1 {
+				t.Fatalf("duration = %d, want %d (±1)", done.DurationMilliseconds, end.Sub(start).Milliseconds())
 			}
 			wantExitCode := 0
 			if script == "fail" {
