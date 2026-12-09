@@ -568,45 +568,37 @@
   opacity: 0.8;
 }
 
-/* Signed out is the state that needs an action taken, so it gets a real
-   button rather than less emphasis than everything around it. */
-.account-btn.signed-out {
-  background: rgba(17, 153, 187, 0.16);
-  border-color: rgba(17, 153, 187, 0.42);
+.account-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--cyan) 32%, transparent);
+  font-size: 11.5px;
+  font-weight: 600;
 }
-.account-btn.signed-out:hover:not(:disabled) {
-  background: rgba(17, 153, 187, 0.24);
-  border-color: rgba(17, 153, 187, 0.6);
+.account-avatar-neutral {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--side-tx-2);
+}
+.account-avatar .pi {
+  font-size: 12px;
 }
 
-.account-text {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.2;
+.account-name {
   flex: 1;
   min-width: 0;
-}
-.account-name {
   font-size: 11.5px;
-  color: var(--side-tx);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.account-action {
-  font-size: 9.5px;
-  letter-spacing: 0.3px;
-  text-transform: uppercase;
-  color: var(--side-tx-3);
-}
-.account-btn.signed-out .account-action {
-  color: #9fe3f5;
-  font-weight: 600;
-}
 
-.account-chevron {
+.account-indicator {
   font-size: 11px;
-  color: var(--side-tx-3);
+  color: var(--side-tx-2);
   flex-shrink: 0;
 }
 

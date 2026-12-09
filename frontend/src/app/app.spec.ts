@@ -63,6 +63,50 @@ describe('App', () => {
     ).toBe('/settings');
   });
 
+  describe('account menu', () => {
+    it('derives initials from the signed-in email', async () => {
+      const fixture = TestBed.createComponent(App);
+      await fixture.whenStable();
+      const { state, accountInitials } = fixture.componentInstance;
+
+      state.setLoggedIn(true);
+      for (const [email, initials] of [
+        ['', ''],
+        ['alex@example.test', 'A'],
+        ['sem.nijenhuis@example.test', 'SN'],
+        ['alex-smith@example.test', 'AS'],
+      ]) {
+        state.setUser(email);
+        expect(accountInitials()).toBe(initials);
+      }
+
+      state.setLoggedIn(false);
+      expect(accountInitials()).toBe('');
+      await fixture.whenStable();
+    });
+
+    it('shows a spinner and disables the account button during authentication', async () => {
+      const fixture = TestBed.createComponent(App);
+      await fixture.whenStable();
+      const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+        '.account-btn',
+      )!;
+      const session = fixture.componentInstance.session;
+
+      session.markSigningInOrOut(true);
+      fixture.detectChanges();
+      expect(button.disabled).toBe(true);
+      expect(button.getAttribute('aria-busy')).toBe('true');
+      expect(button.querySelector('.pi-spinner')).not.toBeNull();
+      expect(button.querySelector('.pi-ellipsis-v')).toBeNull();
+
+      session.markSigningInOrOut(false);
+      fixture.detectChanges();
+      expect(button.disabled).toBe(false);
+      expect(button.querySelector('.pi-ellipsis-v')).not.toBeNull();
+    });
+  });
+
   it('keeps Activity and Notifications together without a sidebar theme button', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
