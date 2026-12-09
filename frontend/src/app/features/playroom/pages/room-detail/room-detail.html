@@ -382,14 +382,23 @@
               <span>CPU limit</span><strong>{{ room()!.cpuLim || 'Not reported' }}</strong>
             </div>
             <div class="list-row">
+              <span>CPU usage</span><strong>{{ usage()?.cpu ?? 'Not reported' }}</strong>
+            </div>
+            <div class="list-row">
               <span>Memory reserved</span><strong>{{ room()!.memReq || 'Not reported' }}</strong>
             </div>
             <div class="list-row">
               <span>Memory limit</span><strong>{{ room()!.memLim || 'Not reported' }}</strong>
             </div>
+            <div class="list-row">
+              <span>Memory usage</span><strong>{{ usage()?.memory ?? 'Not reported' }}</strong>
+            </div>
+            <div class="list-row">
+              <span>Home folder usage</span><strong>{{ usage()?.disk ?? 'Not reported' }}</strong>
+            </div>
             <p class="section-note section-note--padded">
-              Configured allocations, not live usage. “none” means that reservation or limit is not
-              set.
+              Usage is shown as used / limit or used / size when available. “none” means the
+              reservation or limit is unset.
             </p>
           </div>
 

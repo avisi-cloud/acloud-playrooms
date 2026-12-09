@@ -82,8 +82,20 @@ function room(name: string, extra: Partial<ListingDto> = {}): ListingDto {
 
 export const dummyRooms: Record<string, ListingDto[]> = {
   'development/platform/playhouse-platform-dev': [
-    room('api-development', { SSHHost: 'api-development.example.ts.net' }),
-    room('frontend-redesign', { Image: 'claude-code', DiskSize: '40Gi', Outdated: true }),
+    room('api-development', {
+      SSHHost: 'api-development.example.ts.net',
+      CPUUsed: '120m',
+      MemUsed: '1.1Gi',
+      DiskUsed: '3.2Gi',
+    }),
+    room('frontend-redesign', {
+      Image: 'claude-code',
+      DiskSize: '40Gi',
+      CPUUsed: '3800m',
+      MemUsed: '3.9Gi',
+      DiskUsed: '38Gi',
+      Outdated: true,
+    }),
     room('review-payments', {
       Owner: 'sam@example.test',
       Status: 'Stopped',
@@ -99,8 +111,10 @@ export const dummyRooms: Record<string, ListingDto[]> = {
     room('workspace-with-a-long-name-for-layout-experiments', {
       Owner: 'jordan@example.test',
       CPURequest: '2',
+      CPUUsed: '840m',
       MemRequest: '8Gi',
       MemLimit: '16Gi',
+      MemUsed: '6400Mi',
     }),
   ],
   'development/platform/playhouse-platform-shared': [

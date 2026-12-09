@@ -336,6 +336,12 @@ exponent quantities into cores and bytes, then shows memory and storage in GiB.
 Missing, malformed, negative or non-finite quantities stay unknown; explicit
 zero remains known. No capacity or percentage is inferred from these requests.
 
+Playroom cards, list rows and details show live CPU, memory and home-folder
+usage from the existing playroom list refresh. Usage is shown alongside the
+limit or home-folder size when available. Missing or unreadable usage is
+omitted in the overview and shown as **Not reported** in details, including
+for stopped rooms.
+
 ### Bulk playroom actions
 
 The overview keeps selection in page signals, outside the cache. Select playrooms
@@ -567,10 +573,11 @@ Room details separate Connection, Resources, Storage & security, and Metadata.
 They retain the reported creation time and individual port mappings, show CLI
 failure reasons, and explain disposable home-folder retention. The copyable
 connection command comes from the backend builder with agent forwarding off;
-preview failures are visible and retryable. Resource values are allocations,
-not live measurements. Room Activity jumps to the latest retained command for
-that room, playhouse and scope revision in this app session; it is not a durable
-history. Switching scope never reassigns an in-flight command's association.
+preview failures are visible and retryable. Resource requests and limits appear
+alongside the latest reported usage. Room Activity jumps to the latest retained
+command for that room, playhouse and scope revision in this app session; it is
+not a durable history. Switching scope never reassigns an in-flight command's
+association.
 
 The room list refreshes itself in the background. `nextRefreshDelay()` in
 `core/services/playroom-lifecycle.ts` decides when, and is the one place to

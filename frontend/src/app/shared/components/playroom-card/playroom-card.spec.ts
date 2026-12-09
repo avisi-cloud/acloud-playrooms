@@ -33,6 +33,22 @@ describe('PlayroomCardComponent', () => {
     await TestBed.configureTestingModule({ imports: [PlayroomCardComponent] }).compileComponents();
   });
 
+  it('shows reported usage and removes it when a refreshed room has no stats', () => {
+    const fixture = TestBed.createComponent(PlayroomCardComponent);
+    const root = fixture.nativeElement as HTMLElement;
+    fixture.componentRef.setInput('room', { ...room, memUsed: '1.1Gi' });
+    fixture.detectChanges();
+
+    const usage = root.querySelector('[aria-label="Live usage"]');
+    expect(usage?.textContent).toContain('Memory used');
+    expect(usage?.textContent).toContain('1.1 / 2 GiB');
+    expect(usage?.querySelectorAll('.card-usage-item')).toHaveLength(1);
+
+    fixture.componentRef.setInput('room', room);
+    fixture.detectChanges();
+    expect(root.querySelector('[aria-label="Live usage"]')).toBeNull();
+  });
+
   it('emits the connect action without opening the card', () => {
     const fixture = TestBed.createComponent(PlayroomCardComponent);
     const component = fixture.componentInstance;
