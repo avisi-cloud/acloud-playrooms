@@ -15,7 +15,7 @@ import {
   wailsApi,
 } from '../../../../core/services/wails-api';
 import { PageHeadingDirective } from '../../../../shared/directives/page-heading';
-import { describeError } from '../../../../shared/utils';
+import { describeError, describePlayhouseUpgrade } from '../../../../shared/utils';
 import { describePlayhouseStatus } from '../../../../shared/utils/playhouse-status';
 
 const NOT_REPORTED = 'Not reported';
@@ -85,6 +85,7 @@ export class PlayhouseDetailPageComponent {
     () => this.cluster() !== null && this.playhouseStatus().transitioning,
   );
   readonly nodePools = signal<NodePoolDetails[] | null>(null);
+  private readonly clusterVersions = signal<string[] | null>(null);
   readonly notReported = NOT_REPORTED;
 
   readonly overview = computed(() => {
@@ -95,6 +96,7 @@ export class PlayhouseDetailPageComponent {
       {
         label: 'Kubernetes / AME version',
         value: cluster?.version || playhouse?.Version || NOT_REPORTED,
+        upgrade: describePlayhouseUpgrade(cluster, this.clusterVersions()),
       },
       { label: 'Update channel', value: cluster?.updateChannel?.name || NOT_REPORTED },
       { label: 'Auto-upgrade', value: setting(cluster?.autoUpgrade) },
@@ -145,6 +147,7 @@ export class PlayhouseDetailPageComponent {
         this.playhouse.set(null);
         this.cluster.set(null);
         this.nodePools.set(null);
+        this.clusterVersions.set(null);
         this.loading.set(true);
         this.refreshing.set(false);
         if (!switching) void this.refresh();
@@ -213,18 +216,24 @@ export class PlayhouseDetailPageComponent {
           this.playhouse.set(null);
           this.cluster.set(null);
           this.nodePools.set(null);
+          this.clusterVersions.set(null);
           return;
         }
 
-        const [cluster, pools] = await Promise.allSettled([
+        const [cluster, pools, versions] = await Promise.allSettled([
           wailsApi.getPlayhouseCluster(playhouse.Identity),
           wailsApi.listPlayhouseNodePools(playhouse.Identity),
+          wailsApi.listClusterVersions(),
         ]);
         if (!isCurrent()) return;
 
         this.playhouse.set(playhouse);
         this.cluster.set(cluster.status === 'fulfilled' ? cluster.value : null);
         this.nodePools.set(pools.status === 'fulfilled' ? pools.value : null);
+        // Older acloud cannot list versions; the badge then says nothing instead of failing the page.
+        this.clusterVersions.set(
+          versions.status === 'fulfilled' ? versions.value.map((entry) => entry.version) : null,
+        );
         if (cluster.status === 'rejected') this.clusterFailure.set(describeError(cluster.reason));
         if (pools.status === 'rejected') this.nodePoolsFailure.set(describeError(pools.reason));
       });

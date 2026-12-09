@@ -2,7 +2,8 @@ import { expect, test } from '@playwright/test';
 
 for (const [width, visibleText] of [
   [1280, 'Requested 4.5 CPU · 18 GiB · 140 GiB'],
-  [900, '4.5 CPU · 18 GiB'],
+  // At 900px the header stacks, so the title row has room for the full summary.
+  [900, 'Requested 4.5 CPU · 18 GiB · 140 GiB'],
 ] as const) {
   test(`shows requested resources uncut at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });

@@ -4,6 +4,7 @@ import { MessageService } from 'primeng/api';
 import { BehaviorSubject } from 'rxjs';
 import {
   dummyClusterDetails,
+  dummyClusterVersions,
   dummyNodePools,
   dummyPlayhouses,
 } from '../../../../core/dummy/fixtures';
@@ -22,6 +23,7 @@ describe('Playhouse details', () => {
     vi.spyOn(wailsApi, 'listPlayhouses').mockResolvedValue([playhouse, otherPlayhouse]);
     vi.spyOn(wailsApi, 'getPlayhouseCluster').mockResolvedValue(cluster);
     vi.spyOn(wailsApi, 'listPlayhouseNodePools').mockResolvedValue(pools);
+    vi.spyOn(wailsApi, 'listClusterVersions').mockResolvedValue(dummyClusterVersions);
     await TestBed.configureTestingModule({
       imports: [PlayhouseDetailPageComponent],
       providers: [
@@ -60,6 +62,31 @@ describe('Playhouse details', () => {
     expect(root.querySelector('.node-pools')?.textContent).toContain('0–4');
     expect(root.querySelector('.node-pools')?.textContent).toContain('Scales to zero');
     expect(root.querySelector('.node-pools')?.textContent).toContain('Volume sizeNot reported');
+  });
+
+  it('shows the playhouse is up to date when its channel points at the running version', async () => {
+    const fixture = await render();
+    const badge = fixture.nativeElement.querySelector('.upgrade-badge');
+    expect(badge?.textContent?.trim()).toBe('Up to date');
+    expect(fixture.nativeElement.querySelector('.upgrade-hint')).toBeNull();
+  });
+
+  it('shows an available upgrade and that it installs automatically', async () => {
+    vi.mocked(wailsApi.getPlayhouseCluster).mockResolvedValue(dummyClusterDetails(otherPlayhouse));
+    params.next(convertToParamMap({ identity: otherPlayhouse.Identity }));
+    const fixture = await render();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('.upgrade-badge')?.textContent?.trim()).toBe('AME v1.35.0 available');
+    expect(root.querySelector('.upgrade-hint')?.textContent).toContain('installs automatically');
+  });
+
+  it('shows no upgrade badge when acloud cannot list cluster versions', async () => {
+    vi.mocked(wailsApi.getPlayhouseCluster).mockResolvedValue(dummyClusterDetails(otherPlayhouse));
+    vi.mocked(wailsApi.listClusterVersions).mockRejectedValue(new Error('unknown command'));
+    params.next(convertToParamMap({ identity: otherPlayhouse.Identity }));
+    const fixture = await render();
+    expect(fixture.nativeElement.querySelector('.upgrade-badge')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
   });
 
   it('keeps the summary and node pools when cluster details are unavailable', async () => {

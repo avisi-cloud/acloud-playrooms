@@ -3,6 +3,7 @@ import { blankCreateForm } from '../../shared/utils/forms';
 import type { ListingDto } from '../../shared/models';
 import type {
   ClusterDetails,
+  ClusterVersionEntry,
   ContextEntry,
   NodePoolDetails,
   OrganisationEntry,
@@ -196,14 +197,19 @@ export function dummyClusterDetails(playhouse: PlayhouseEntry): ClusterDetails {
     logging: null,
     deleteProtection: null,
   };
-  if (playhouse.Identity !== demoClusterIdentity) return details;
+  if (
+    playhouse.Identity !== demoClusterIdentity &&
+    playhouse.Identity !== demoUpgradeClusterIdentity
+  )
+    return details;
+  const upgradeAvailable = playhouse.Identity === demoUpgradeClusterIdentity;
   return {
     ...details,
     type: 'development',
     updateChannel: {
       name: 'stable',
-      available: false,
-      kubernetesClusterVersion: playhouse.Version,
+      available: upgradeAvailable,
+      kubernetesClusterVersion: upgradeAvailable ? 'v1.35.0' : playhouse.Version,
     },
     autoUpgrade: true,
     cloudProvider: 'openstack',
@@ -223,6 +229,12 @@ export function dummyClusterDetails(playhouse: PlayhouseEntry): ClusterDetails {
 }
 
 const demoClusterIdentity = 'demo-playhouse-platform-dev';
+const demoUpgradeClusterIdentity = 'demo-playhouse-platform-shared';
+
+export const dummyClusterVersions: ClusterVersionEntry[] = [
+  { version: 'v1.34.1' },
+  { version: 'v1.35.0' },
+];
 
 export const dummyNodePools: Record<string, NodePoolDetails[]> = {
   [demoClusterIdentity]: [

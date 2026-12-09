@@ -10,6 +10,7 @@ export {
     ClusterReadInput,
     ClusterType,
     ClusterUpdateChannel,
+    ClusterVersionEntry,
     CreateInput,
     DeleteInput,
     EnvironmentEntry,

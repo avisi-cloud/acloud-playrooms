@@ -24,6 +24,7 @@ import {
   dummyOrganisations,
   dummyPlayhouses,
   dummyClusterDetails,
+  dummyClusterVersions,
   dummyNodePools,
   dummyRooms,
   dummyUser,
@@ -465,6 +466,7 @@ const simulatedApi: typeof liveApi = {
       throw new Error('Playhouse is unavailable in this organisation.');
     return read(dummyNodePools[identity] ?? []);
   },
+  listClusterVersions: () => read(dummyClusterVersions),
   listCloudAccounts: () =>
     read([
       {

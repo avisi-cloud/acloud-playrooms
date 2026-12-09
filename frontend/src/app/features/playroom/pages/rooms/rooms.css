@@ -135,11 +135,9 @@
   opacity: 0.5;
 }
 
-/* Below this the label pushed the breadcrumb and chips into extra rows; the
-   Refresh button's tooltip still says it. */
+/* Below this the shortcut legend only crowds the filter bar. */
 @media (max-width: 1100px) {
-  .shortcut-hint,
-  .refreshed-at {
+  .shortcut-hint {
     display: none;
   }
 }
@@ -329,6 +327,15 @@
   flex-wrap: wrap;
 }
 
+/* The header measures its own width (the sidebar takes a third of the window,
+   so window media queries cannot tell how much room the header has). The
+   wide layout needs about 930px of content: chips and breadcrumb left,
+   actions right. */
+.page-header {
+  container: rooms-header / inline-size;
+  flex-wrap: wrap;
+  row-gap: 0;
+}
 .page-header-stack {
   width: 100%;
   container-type: inline-size;
@@ -380,6 +387,38 @@
   }
   .requested-resources-narrow {
     display: inline;
+  }
+}
+/* Narrow header: the left column dissolves so the actions can sit between the
+   breadcrumb and the chips. Order: title, breadcrumb, actions, chips. */
+@container rooms-header (max-width: 930px) {
+  .page-header-left,
+  .page-header-stack {
+    display: contents;
+    container-type: normal;
+  }
+  .rooms-title-row {
+    order: 1;
+    flex: 0 0 100%;
+    flex-wrap: wrap;
+  }
+  app-playroom-breadcrumb {
+    order: 2;
+    flex: 0 0 100%;
+  }
+  .page-header-actions {
+    order: 3;
+    flex: 0 0 100%;
+    justify-content: flex-start;
+    margin-top: 12px;
+  }
+  .status-chips {
+    order: 4;
+    flex: 0 0 100%;
+    margin-top: 12px;
+  }
+  p-popover {
+    order: 5;
   }
 }
 .requested-resources:hover {
