@@ -68,6 +68,6 @@ test('opens the feedback URL and settings from the account menu', async ({ page 
 
   await account.click();
   await menu.getByRole('menuitem', { name: 'About' }).click();
-  await expect(page).toHaveURL('/settings');
+  await expect(page).toHaveURL('/settings/about');
   await expect(menu).toBeHidden();
 });

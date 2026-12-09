@@ -19,6 +19,18 @@ beforeEach(() => {
   vi.spyOn(wailsApi, 'setDockBadge').mockResolvedValue();
   vi.spyOn(wailsApi, 'sendDesktopNotification').mockResolvedValue();
   vi.spyOn(wailsApi, 'onDesktopNotificationClick').mockReturnValue(() => undefined);
+  // The app shell starts these at launch without awaiting them; left unmocked, their
+  // failures are logged after a test file finishes and Vitest fails the run with an
+  // unhandled EnvironmentTeardownError even though every test passed.
+  vi.spyOn(wailsApi, 'getAppVersion').mockResolvedValue('1.0.0');
+  vi.spyOn(wailsApi, 'checkUpdates').mockResolvedValue({
+    AppVersion: '',
+    AcloudVersion: '',
+    AcloudChannel: '',
+  });
+  vi.spyOn(wailsApi, 'setMenuBarRooms').mockResolvedValue();
+  vi.spyOn(wailsApi, 'setKeepRunningInMenuBar').mockResolvedValue();
+  vi.spyOn(wailsApi, 'setWindowTitle').mockResolvedValue();
 });
 
 // jsdom does not implement the browser's system-theme and responsive media queries.
