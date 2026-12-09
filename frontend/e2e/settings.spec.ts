@@ -25,7 +25,7 @@ test('opens each Settings category from its navigation and supports Back', async
     'aria-current',
     'location',
   );
-  await expect(page.getByRole('heading', { name: 'Local tools' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Ephemeral shell' })).toBeFocused();
 });
 
 test('opens the local tool status from the sidebar warning', async ({ page }) => {
