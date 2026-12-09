@@ -1000,5 +1000,6 @@ checks remain local and read-only. `CacheState.lastSeenAppVersion` records the
 running app version: a change after the first launch shows **What's new** once,
 even when app update checks are off. Release links use the fixed public repository.
 
-Dummy mode uses `?updates=available` for both available versions. Seed
+Dummy mode uses `?updates=available` for both available versions; add
+`&channel=beta` to show the acloud-beta notice. Seed
 `lastSeenAppVersion` in the dummy cache with a different version to show What's new.
