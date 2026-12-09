@@ -2,6 +2,8 @@ import { Component, DestroyRef, computed, effect, inject, signal, untracked } fr
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
+import { TagModule } from 'primeng/tag';
+import { EMPTY, catchError, exhaustMap, from, timer } from 'rxjs';
 import { PageLoadingService } from '../../../../core/services/page-loading';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
 import { ScopeService } from '../../../../core/services/scope';
@@ -14,8 +16,10 @@ import {
 } from '../../../../core/services/wails-api';
 import { PageHeadingDirective } from '../../../../shared/directives/page-heading';
 import { describeError } from '../../../../shared/utils';
+import { describePlayhouseStatus } from '../../../../shared/utils/playhouse-status';
 
 const NOT_REPORTED = 'Not reported';
+const STATUS_POLL_MS = 10000;
 
 const upgradeStrategies: Record<NodePoolDetails['upgradeStrategy'], string> = {
   '': NOT_REPORTED,
@@ -54,7 +58,7 @@ export function nodePoolSize(pool: NodePoolDetails): string {
 
 @Component({
   selector: 'app-playhouse-detail-page',
-  imports: [ButtonModule, PageHeadingDirective, RouterLink],
+  imports: [ButtonModule, PageHeadingDirective, RouterLink, TagModule],
   templateUrl: './playhouse-detail.html',
   styleUrl: './playhouse-detail.css',
 })
@@ -74,6 +78,12 @@ export class PlayhouseDetailPageComponent {
   readonly nodePoolsFailure = signal('');
   readonly playhouse = signal<PlayhouseEntry | null>(null);
   readonly cluster = signal<ClusterDetails | null>(null);
+  readonly playhouseStatus = computed(() =>
+    describePlayhouseStatus(this.cluster() ?? { status: this.playhouse()?.Status ?? '' }),
+  );
+  private readonly statusTransitioning = computed(
+    () => this.cluster() !== null && this.playhouseStatus().transitioning,
+  );
   readonly nodePools = signal<NodePoolDetails[] | null>(null);
   readonly notReported = NOT_REPORTED;
 
@@ -140,6 +150,28 @@ export class PlayhouseDetailPageComponent {
         if (!switching) void this.refresh();
       });
     });
+
+    effect((onCleanup) => {
+      const identity = this.params().get('identity');
+      const scopeRevision = this.state.scopeRevision();
+      if (!identity || this.scope.switching() || this.refreshing() || !this.statusTransitioning()) {
+        return;
+      }
+
+      const request = this.request;
+      const poll = timer(STATUS_POLL_MS, STATUS_POLL_MS)
+        .pipe(
+          exhaustMap(() =>
+            this.isCurrentRequest(request, identity, scopeRevision)
+              ? from(wailsApi.getPlayhouseCluster(identity)).pipe(catchError(() => EMPTY))
+              : EMPTY,
+          ),
+        )
+        .subscribe((cluster) => {
+          if (this.isCurrentRequest(request, identity, scopeRevision)) this.cluster.set(cluster);
+        });
+      onCleanup(() => poll.unsubscribe());
+    });
   }
 
   poolFacts(pool: NodePoolDetails): { label: string; value: string }[] {
@@ -165,12 +197,7 @@ export class PlayhouseDetailPageComponent {
     const request = ++this.request;
     const identity = this.params().get('identity');
     const scopeRevision = this.state.scopeRevision();
-    const isCurrent = () =>
-      !this.destroyRef.destroyed &&
-      request === this.request &&
-      identity === this.params().get('identity') &&
-      scopeRevision === this.state.scopeRevision() &&
-      !this.scope.switching();
+    const isCurrent = () => this.isCurrentRequest(request, identity, scopeRevision);
 
     this.refreshing.set(true);
     this.failure.set('');
@@ -209,5 +236,19 @@ export class PlayhouseDetailPageComponent {
         this.refreshing.set(false);
       }
     }
+  }
+
+  private isCurrentRequest(
+    request: number,
+    identity: string | null,
+    scopeRevision: number,
+  ): boolean {
+    return (
+      !this.destroyRef.destroyed &&
+      request === this.request &&
+      identity === this.params().get('identity') &&
+      scopeRevision === this.state.scopeRevision() &&
+      !this.scope.switching()
+    );
   }
 }

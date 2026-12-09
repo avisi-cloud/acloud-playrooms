@@ -32,7 +32,10 @@ describe('Playhouse details', () => {
     }).compileComponents();
   });
 
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
 
   async function render() {
     const fixture = TestBed.createComponent(PlayhouseDetailPageComponent);
@@ -73,6 +76,51 @@ describe('Playhouse details', () => {
       'LoggingNot reported',
     );
     expect(root.querySelector('.node-pools')?.textContent).toContain('Scales to zero');
+  });
+
+  it('polls just the cluster while transitioning and stops when the status settles', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    vi.mocked(wailsApi.getPlayhouseCluster)
+      .mockResolvedValueOnce({ ...cluster, desiredStatus: 'stopping' })
+      .mockRejectedValueOnce(new Error('Read interrupted'))
+      .mockResolvedValue({ ...cluster, status: 'stopped', desiredStatus: 'stopping' });
+    const fixture = await render();
+    const root: HTMLElement = fixture.nativeElement;
+    const status = root.querySelector('header [role="status"]');
+    expect(status?.textContent).toContain('Stopping');
+
+    await vi.advanceTimersByTimeAsync(10000);
+    fixture.detectChanges();
+    expect(status?.textContent).toContain('Stopping');
+    expect(fixture.componentInstance.clusterFailure()).toBe('');
+    expect(fixture.componentInstance.refreshing()).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(10000);
+    fixture.detectChanges();
+    expect(status?.textContent).toContain('Stopped');
+
+    await vi.advanceTimersByTimeAsync(20000);
+    expect(wailsApi.getPlayhouseCluster).toHaveBeenCalledTimes(3);
+    expect(wailsApi.listPlayhouses).toHaveBeenCalledTimes(1);
+    expect(wailsApi.listPlayhouseNodePools).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops polling when the page is left and discards a pending result', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    const starting = { ...cluster, status: 'starting' };
+    let finishPoll!: (value: ClusterDetails) => void;
+    vi.mocked(wailsApi.getPlayhouseCluster)
+      .mockResolvedValueOnce(starting)
+      .mockReturnValueOnce(new Promise((resolve) => (finishPoll = resolve)));
+
+    const fixture = await render();
+    await vi.advanceTimersByTimeAsync(20000);
+    expect(wailsApi.getPlayhouseCluster).toHaveBeenCalledTimes(2);
+    fixture.destroy();
+    finishPoll(cluster);
+    await vi.advanceTimersByTimeAsync(20000);
+    expect(wailsApi.getPlayhouseCluster).toHaveBeenCalledTimes(2);
+    expect(fixture.componentInstance.cluster()).toEqual(starting);
   });
 
   it('checks the current scope before reading details and rejects stale results', async () => {

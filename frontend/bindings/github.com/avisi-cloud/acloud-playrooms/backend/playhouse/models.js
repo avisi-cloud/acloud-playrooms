@@ -111,6 +111,27 @@ export class ClusterDetails {
              */
             this["identity"] = "";
         }
+        if (!("status" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["status"] = "";
+        }
+        if (!("desiredStatus" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["desiredStatus"] = "";
+        }
+        if (!("provisionStatus" in $$source)) {
+            /**
+             * @member
+             * @type {ClusterProvisionStatus}
+             */
+            this["provisionStatus"] = ClusterProvisionStatus.$zero;
+        }
         if (!("type" in $$source)) {
             /**
              * @member
@@ -259,6 +280,27 @@ export class ClusterDetails {
         return new ClusterDetails(/** @type {Partial<ClusterDetails>} */($$parsedSource));
     }
 }
+
+/**
+ * @readonly
+ * @enum {string}
+ */
+export const ClusterProvisionStatus = {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero: "",
+
+    ClusterProvisionUnknown: "UNKNOWN",
+    ClusterProvisionAccepted: "ACCEPTED",
+    ClusterProvisionOIDCProvisioned: "OIDC_PROVISIONED",
+    ClusterProvisionClusterProvisioned: "CLUSTER_PROVISIONED",
+    ClusterProvisionInitialNodePoolsProvisioned: "INITIAL_NODE_POOLS_PROVISIONED",
+    ClusterProvisionInitialAddonsProvisioned: "INITIAL_ADDONS_PROVISIONED",
+    ClusterProvisionUpdateAccepted: "UPDATE_ACCEPTED",
+    ClusterProvisionUpdatePushed: "UPDATE_PUSHED",
+    ClusterProvisionDone: "DONE",
+};
 
 export class ClusterReadInput {
     /**

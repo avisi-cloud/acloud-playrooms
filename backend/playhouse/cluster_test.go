@@ -10,6 +10,7 @@ const testClusterIdentity = "1a24bd4e-4b54-4fec-807e-512cf1f36762"
 func TestDecodeClusterDetails(t *testing.T) {
 	output := `[{
 		"identity":"` + testClusterIdentity + `","type":"development","version":"v1.34.1",
+		"status":"running","desiredStatus":"stopping","provisionStatus":"DONE",
 		"updateChannel":{"name":"stable","available":false,"kubernetesClusterVersion":"v1.34.1"},
 		"autoUpgrade":false,"region":"eu-west-1","cloudProvider":"aws",
 		"cloudAccount":{"identity":"a1","displayName":"Platform AWS"},
@@ -23,6 +24,7 @@ func TestDecodeClusterDetails(t *testing.T) {
 		t.Fatal(err)
 	}
 	if cluster.Type != ClusterTypeDevelopment || cluster.Version != "v1.34.1" ||
+		cluster.Status != "running" || cluster.DesiredStatus != "stopping" || cluster.ProvisionStatus != ClusterProvisionDone ||
 		cluster.Region != "eu-west-1" || cluster.CloudProvider != "aws" ||
 		cluster.CloudAccount == nil || cluster.CloudAccount.DisplayName != "Platform AWS" ||
 		cluster.UpdateChannel == nil || cluster.UpdateChannel.Name != "stable" ||
@@ -51,8 +53,19 @@ func TestDecodeClusterWithMissingFields(t *testing.T) {
 		t.Fatal(err)
 	}
 	if cluster.Type != "" || cluster.AutoUpgrade != nil || cluster.CloudAccount != nil ||
+		cluster.Status != "" || cluster.DesiredStatus != "" || cluster.ProvisionStatus != "" ||
 		cluster.UpdateChannel != nil || cluster.Memory != nil || cluster.CPU == nil || *cluster.CPU != 0 {
 		t.Fatalf("missing fields did not stay unknown: %+v", cluster)
+	}
+}
+
+func TestDecodeClusterWithUnknownStatus(t *testing.T) {
+	cluster, err := decodeCluster(`[{"identity":"`+testClusterIdentity+`","status":"future-status","desiredStatus":"future-target","provisionStatus":"FUTURE_PHASE"}]`, testClusterIdentity)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cluster.Status != "future-status" || cluster.DesiredStatus != "future-target" || cluster.ProvisionStatus != "FUTURE_PHASE" {
+		t.Fatalf("unexpected cluster status: %+v", cluster)
 	}
 }
 
