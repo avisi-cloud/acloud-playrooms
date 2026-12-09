@@ -24,6 +24,7 @@ import {
   ownerLabel as formatOwnerLabel,
   statusLabel as formatStatusLabel,
 } from '../../utils';
+import { PLAYROOM_CONNECTIONS, playroomConnectionType } from '../../utils/playroom-connection';
 
 /**
  * A single playroom card for the overview grid. Presentational: it emits an

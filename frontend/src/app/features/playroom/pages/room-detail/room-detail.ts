@@ -51,6 +51,10 @@ import {
   ownerLabel as formatOwnerLabel,
   describeError,
 } from '../../../../shared/utils';
+import {
+  PLAYROOM_CONNECTIONS,
+  playroomConnectionType,
+} from '../../../../shared/utils/playroom-connection';
 
 /** Reported room details stay separate from editable form drafts. */
 @Component({

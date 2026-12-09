@@ -113,6 +113,7 @@ export const dummyRooms: Record<string, ListingDto[]> = {
     }),
     room('workspace-with-a-long-name-for-layout-experiments', {
       Owner: 'jordan@example.test',
+      SSHHost: '1.2.3.4:30022',
       CPURequest: '2',
       CPUUsed: '840m',
       MemRequest: '8Gi',
