@@ -13,7 +13,7 @@ test('saves, manages, shares and starts from a playroom template', async ({ page
   await expect(saveTemplate.getByRole('status')).toHaveText('Template saved.');
   await drawer.getByRole('button', { name: 'Close create playroom', exact: true }).click();
 
-  await page.getByRole('link', { name: 'Settings', exact: true }).click();
+  await page.getByRole('link', { name: /Settings$/ }).click();
   await page
     .getByRole('navigation', { name: 'Settings categories' })
     .getByRole('link', { name: 'Playrooms', exact: true })
