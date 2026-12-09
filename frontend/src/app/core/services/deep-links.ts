@@ -45,14 +45,19 @@ export class DeepLinksService {
         organisation !== this.scope.currentOrganisation()
       )
         throw new Error('The current selection changed. Open the link again.');
-      if (
-        !context ||
-        !organisation ||
-        !playhouses.some((playhouse) => playhouse.Slug === link.playhouse)
-      )
+      const target = link.action === 'playhouse' ? link.identity : link.playhouse;
+      const available = playhouses.some(
+        (playhouse) =>
+          (link.action === 'playhouse' ? playhouse.Identity : playhouse.Slug) === target,
+      );
+      if (!context || !organisation || !available)
         throw new Error(
-          `Playhouse "${link.playhouse}" is not available in the current context and organisation. Choose the scope yourself, then open the link again.`,
+          `Playhouse "${target}" is not available in the current context and organisation. Choose the scope yourself, then open the link again.`,
         );
+      if (link.action === 'playhouse') {
+        await this.router.navigate(['/playhouse', link.identity]);
+        return;
+      }
       this.state.selectPlayhouse(link.playhouse);
       await this.router.navigate(link.action === 'create' ? ['/rooms'] : ['/rooms', link.room], {
         queryParams:

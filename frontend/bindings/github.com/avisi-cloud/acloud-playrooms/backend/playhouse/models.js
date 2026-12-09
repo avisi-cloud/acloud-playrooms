@@ -63,6 +63,291 @@ export class CloudAccountEntry {
     }
 }
 
+export class ClusterCloudAccount {
+    /**
+     * Creates a new ClusterCloudAccount instance.
+     * @param {Partial<ClusterCloudAccount>} [$$source = {}] - The source object to create the ClusterCloudAccount.
+     */
+    constructor($$source = {}) {
+        if (!("identity" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["identity"] = "";
+        }
+        if (!("displayName" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["displayName"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ClusterCloudAccount instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {ClusterCloudAccount}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ClusterCloudAccount(/** @type {Partial<ClusterCloudAccount>} */($$parsedSource));
+    }
+}
+
+export class ClusterDetails {
+    /**
+     * Creates a new ClusterDetails instance.
+     * @param {Partial<ClusterDetails>} [$$source = {}] - The source object to create the ClusterDetails.
+     */
+    constructor($$source = {}) {
+        if (!("identity" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["identity"] = "";
+        }
+        if (!("type" in $$source)) {
+            /**
+             * @member
+             * @type {ClusterType}
+             */
+            this["type"] = ClusterType.$zero;
+        }
+        if (!("version" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["version"] = "";
+        }
+        if (!("updateChannel" in $$source)) {
+            /**
+             * @member
+             * @type {ClusterUpdateChannel | null}
+             */
+            this["updateChannel"] = null;
+        }
+        if (!("autoUpgrade" in $$source)) {
+            /**
+             * @member
+             * @type {boolean | null}
+             */
+            this["autoUpgrade"] = null;
+        }
+        if (!("region" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["region"] = "";
+        }
+        if (!("cloudProvider" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["cloudProvider"] = "";
+        }
+        if (!("cloudAccount" in $$source)) {
+            /**
+             * @member
+             * @type {ClusterCloudAccount | null}
+             */
+            this["cloudAccount"] = null;
+        }
+        if (!("cpu" in $$source)) {
+            /**
+             * @member
+             * @type {number | null}
+             */
+            this["cpu"] = null;
+        }
+        if (!("memory" in $$source)) {
+            /**
+             * @member
+             * @type {number | null}
+             */
+            this["memory"] = null;
+        }
+        if (!("enableMultiAvailabilityZones" in $$source)) {
+            /**
+             * @member
+             * @type {boolean | null}
+             */
+            this["enableMultiAvailabilityZones"] = null;
+        }
+        if (!("highlyAvailable" in $$source)) {
+            /**
+             * @member
+             * @type {boolean | null}
+             */
+            this["highlyAvailable"] = null;
+        }
+        if (!("enableNATGateway" in $$source)) {
+            /**
+             * @member
+             * @type {boolean | null}
+             */
+            this["enableNATGateway"] = null;
+        }
+        if (!("podSecurityStandardsProfile" in $$source)) {
+            /**
+             * @member
+             * @type {PodSecurityStandardsProfile}
+             */
+            this["podSecurityStandardsProfile"] = PodSecurityStandardsProfile.$zero;
+        }
+        if (!("enableNetworkEncryption" in $$source)) {
+            /**
+             * @member
+             * @type {boolean | null}
+             */
+            this["enableNetworkEncryption"] = null;
+        }
+        if (!("nodePortAccess" in $$source)) {
+            /**
+             * @member
+             * @type {NodePortAccess}
+             */
+            this["nodePortAccess"] = NodePortAccess.$zero;
+        }
+        if (!("monitoring" in $$source)) {
+            /**
+             * @member
+             * @type {boolean | null}
+             */
+            this["monitoring"] = null;
+        }
+        if (!("logging" in $$source)) {
+            /**
+             * @member
+             * @type {boolean | null}
+             */
+            this["logging"] = null;
+        }
+        if (!("deleteProtection" in $$source)) {
+            /**
+             * @member
+             * @type {boolean | null}
+             */
+            this["deleteProtection"] = null;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ClusterDetails instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {ClusterDetails}
+     */
+    static createFrom($$source = {}) {
+        const $$createField3_0 = $$createType2;
+        const $$createField7_0 = $$createType4;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("updateChannel" in $$parsedSource) {
+            $$parsedSource["updateChannel"] = $$createField3_0($$parsedSource["updateChannel"]);
+        }
+        if ("cloudAccount" in $$parsedSource) {
+            $$parsedSource["cloudAccount"] = $$createField7_0($$parsedSource["cloudAccount"]);
+        }
+        return new ClusterDetails(/** @type {Partial<ClusterDetails>} */($$parsedSource));
+    }
+}
+
+export class ClusterReadInput {
+    /**
+     * Creates a new ClusterReadInput instance.
+     * @param {Partial<ClusterReadInput>} [$$source = {}] - The source object to create the ClusterReadInput.
+     */
+    constructor($$source = {}) {
+        if (!("Identity" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["Identity"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ClusterReadInput instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {ClusterReadInput}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ClusterReadInput(/** @type {Partial<ClusterReadInput>} */($$parsedSource));
+    }
+}
+
+/**
+ * @readonly
+ * @enum {string}
+ */
+export const ClusterType = {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero: "",
+
+    ClusterTypeProduction: "production",
+    ClusterTypeStaging: "staging",
+    ClusterTypeTest: "test",
+    ClusterTypeDevelopment: "development",
+    ClusterTypeDemo: "demo",
+    ClusterTypeOther: "other",
+};
+
+export class ClusterUpdateChannel {
+    /**
+     * Creates a new ClusterUpdateChannel instance.
+     * @param {Partial<ClusterUpdateChannel>} [$$source = {}] - The source object to create the ClusterUpdateChannel.
+     */
+    constructor($$source = {}) {
+        if (!("name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["name"] = "";
+        }
+        if (!("available" in $$source)) {
+            /**
+             * @member
+             * @type {boolean | null}
+             */
+            this["available"] = null;
+        }
+        if (!("kubernetesClusterVersion" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["kubernetesClusterVersion"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ClusterUpdateChannel instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {ClusterUpdateChannel}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ClusterUpdateChannel(/** @type {Partial<ClusterUpdateChannel>} */($$parsedSource));
+    }
+}
+
 /**
  * CreateInput is what the GUI sends for `acloud playhouse create`. A blank or
  * zero field is omitted, so the command's own default or inference applies.
@@ -364,6 +649,153 @@ export const LayoutStatus = {
     LayoutUnknown: "unknown",
 };
 
+export class NodePoolDetails {
+    /**
+     * Creates a new NodePoolDetails instance.
+     * @param {Partial<NodePoolDetails>} [$$source = {}] - The source object to create the NodePoolDetails.
+     */
+    constructor($$source = {}) {
+        if (!("identity" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["identity"] = "";
+        }
+        if (!("name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["name"] = "";
+        }
+        if (!("clusterIdentity" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["clusterIdentity"] = "";
+        }
+        if (!("nodeSize" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["nodeSize"] = "";
+        }
+        if (!("autoScaling" in $$source)) {
+            /**
+             * @member
+             * @type {boolean | null}
+             */
+            this["autoScaling"] = null;
+        }
+        if (!("minSize" in $$source)) {
+            /**
+             * @member
+             * @type {number | null}
+             */
+            this["minSize"] = null;
+        }
+        if (!("maxSize" in $$source)) {
+            /**
+             * @member
+             * @type {number | null}
+             */
+            this["maxSize"] = null;
+        }
+        if (!("availabilityZone" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["availabilityZone"] = "";
+        }
+        if (!("upgradeStrategy" in $$source)) {
+            /**
+             * @member
+             * @type {NodePoolUpgradeStrategy}
+             */
+            this["upgradeStrategy"] = NodePoolUpgradeStrategy.$zero;
+        }
+        if (!("securityUpdatesOnJoin" in $$source)) {
+            /**
+             * @member
+             * @type {NodePoolSecurityUpdatesOnJoin}
+             */
+            this["securityUpdatesOnJoin"] = NodePoolSecurityUpdatesOnJoin.$zero;
+        }
+        if (!("volumeSize" in $$source)) {
+            /**
+             * @member
+             * @type {number | null}
+             */
+            this["volumeSize"] = null;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new NodePoolDetails instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {NodePoolDetails}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new NodePoolDetails(/** @type {Partial<NodePoolDetails>} */($$parsedSource));
+    }
+}
+
+/**
+ * @readonly
+ * @enum {string}
+ */
+export const NodePoolSecurityUpdatesOnJoin = {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero: "",
+
+    NodePoolSecurityUpdatesOff: "OFF",
+    NodePoolSecurityUpdatesInstall: "INSTALL",
+    NodePoolSecurityUpdatesInstallAndReboot: "INSTALL_AND_REBOOT",
+    NodePoolSecurityUpdatesUpgrade: "UPGRADE",
+    NodePoolSecurityUpdatesUpgradeAndReboot: "UPGRADE_AND_REBOOT",
+};
+
+/**
+ * @readonly
+ * @enum {string}
+ */
+export const NodePoolUpgradeStrategy = {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero: "",
+
+    NodePoolUpgradeReplace: "REPLACE",
+    NodePoolUpgradeInPlace: "INPLACE",
+    NodePoolUpgradeInPlaceWithoutDrain: "INPLACE_WITHOUT_DRAIN",
+    NodePoolUpgradeReplaceMinorInPlacePatch: "REPLACE_MINOR_INPLACE_PATCH",
+    NodePoolUpgradeReplaceMinorInPlacePatchNoDrain: "REPLACE_MINOR_INPLACE_PATCH_WITHOUT_DRAIN",
+};
+
+/**
+ * @readonly
+ * @enum {string}
+ */
+export const NodePortAccess = {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero: "",
+
+    NodePortAccessInternal: "internal",
+    NodePortAccessAllowlist: "allowlist",
+    NodePortAccessPublic: "public",
+};
+
 /**
  * PlayhouseEntry is a slim view of a playhouse cluster for the GUI. The field
  * names match the JSON `playhouse list -o json` emits.
@@ -438,6 +870,21 @@ export class PlayhouseEntry {
         return new PlayhouseEntry(/** @type {Partial<PlayhouseEntry>} */($$parsedSource));
     }
 }
+
+/**
+ * @readonly
+ * @enum {string}
+ */
+export const PodSecurityStandardsProfile = {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero: "",
+
+    PodSecurityStandardsPrivileged: "privileged",
+    PodSecurityStandardsBaseline: "baseline",
+    PodSecurityStandardsRestricted: "restricted",
+};
 
 /**
  * UpdateInput is what the GUI sends for `acloud playhouse update`. A blank or
@@ -574,3 +1021,7 @@ export class UpdateInput {
 
 // Private type creation functions
 const $$createType0 = $Create.Array($Create.Any);
+const $$createType1 = ClusterUpdateChannel.createFrom;
+const $$createType2 = $Create.Nullable($$createType1);
+const $$createType3 = ClusterCloudAccount.createFrom;
+const $$createType4 = $Create.Nullable($$createType3);

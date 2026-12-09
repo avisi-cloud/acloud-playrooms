@@ -5,7 +5,7 @@ import { ShortcutsService } from '../../../../core/services/shortcuts';
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { TagModule } from 'primeng/tag';
@@ -40,6 +40,7 @@ const BACKGROUND_POLL_MS = 15000;
   selector: 'app-playhouse-select-page',
   imports: [
     PageHeadingDirective,
+    RouterLink,
     TooltipModule,
     CommonModule,
     FormsModule,

@@ -48,3 +48,15 @@ func (app *App) PreviewDeletePlayhouse(input playhouse.DeleteInput) []string {
 func (app *App) PreviewUpdatePlayhouse(input playhouse.UpdateInput) []string {
 	return playhouse.PreviewUpdate(input)
 }
+
+func (app *App) GetPlayhouseCluster(input playhouse.ClusterReadInput) (playhouse.ClusterDetails, error) {
+	operationContext, cancel := app.createReadContext()
+	defer cancel()
+	return playhouse.GetCluster(operationContext, input)
+}
+
+func (app *App) ListPlayhouseNodePools(input playhouse.ClusterReadInput) ([]playhouse.NodePoolDetails, error) {
+	operationContext, cancel := app.createReadContext()
+	defer cancel()
+	return playhouse.ListNodePools(operationContext, input)
+}

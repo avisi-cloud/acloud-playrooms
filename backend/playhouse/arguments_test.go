@@ -143,3 +143,32 @@ func assertArguments(t *testing.T, got, want []string) {
 		t.Fatalf("arguments = %s, want %s", strings.Join(got, " "), strings.Join(want, " "))
 	}
 }
+
+func TestClusterReadArguments(t *testing.T) {
+	input := ClusterReadInput{Identity: testClusterIdentity}
+	for _, test := range []struct {
+		name      string
+		arguments []string
+		want      []string
+	}{
+		{"cluster", buildGetClusterArguments(input), []string{"clusters", "get", testClusterIdentity, "-o", "json"}},
+		{"node pools", buildListNodePoolsArguments(input), []string{"node-pools", "get", "--cluster", testClusterIdentity, "-o", "json"}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			if !slices.Equal(test.arguments, test.want) {
+				t.Fatalf("arguments = %q, want %q", test.arguments, test.want)
+			}
+		})
+	}
+}
+
+func TestClusterReadInputRequiresIdentity(t *testing.T) {
+	if err := (ClusterReadInput{Identity: testClusterIdentity}).validate(); err != nil {
+		t.Fatal(err)
+	}
+	for _, identity := range []string{"", "-", "--all-organisations", "playhouse-demo", testClusterIdentity + ",other"} {
+		if err := (ClusterReadInput{Identity: identity}).validate(); err == nil {
+			t.Errorf("accepted %q as a cluster identity", identity)
+		}
+	}
+}

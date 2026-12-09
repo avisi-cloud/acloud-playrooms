@@ -1,0 +1,213 @@
+import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ButtonModule } from 'primeng/button';
+import { PageLoadingService } from '../../../../core/services/page-loading';
+import { PlayroomStateService } from '../../../../core/services/playroom-state';
+import { ScopeService } from '../../../../core/services/scope';
+import { ShortcutsService } from '../../../../core/services/shortcuts';
+import {
+  type ClusterDetails,
+  type NodePoolDetails,
+  type PlayhouseEntry,
+  wailsApi,
+} from '../../../../core/services/wails-api';
+import { PageHeadingDirective } from '../../../../shared/directives/page-heading';
+import { describeError } from '../../../../shared/utils';
+
+const NOT_REPORTED = 'Not reported';
+
+const upgradeStrategies: Record<NodePoolDetails['upgradeStrategy'], string> = {
+  '': NOT_REPORTED,
+  REPLACE: 'Replace',
+  INPLACE: 'In place',
+  INPLACE_WITHOUT_DRAIN: 'In place without drain',
+  REPLACE_MINOR_INPLACE_PATCH: 'Replace for minor, in place for patch',
+  REPLACE_MINOR_INPLACE_PATCH_WITHOUT_DRAIN: 'Replace for minor, in place without drain for patch',
+};
+
+const securityUpdates: Record<NodePoolDetails['securityUpdatesOnJoin'], string> = {
+  '': NOT_REPORTED,
+  OFF: 'Off',
+  INSTALL: 'Security updates',
+  INSTALL_AND_REBOOT: 'Security updates and reboot if needed',
+  UPGRADE: 'All updates',
+  UPGRADE_AND_REBOOT: 'All updates and reboot if needed',
+};
+
+function setting(value: boolean | null | undefined): string {
+  return value == null ? NOT_REPORTED : value ? 'On' : 'Off';
+}
+
+function amount(value: number | null | undefined, unit = ''): string {
+  return value == null ? NOT_REPORTED : `${value}${unit}`;
+}
+
+export function nodePoolSize(pool: NodePoolDetails): string {
+  if (pool.autoScaling == null) return NOT_REPORTED;
+  if (!pool.autoScaling) return amount(pool.minSize);
+  if (pool.minSize == null || pool.maxSize == null) {
+    return `Min ${amount(pool.minSize)} · Max ${amount(pool.maxSize)}`;
+  }
+  return `${pool.minSize}–${pool.maxSize}`;
+}
+
+@Component({
+  selector: 'app-playhouse-detail-page',
+  imports: [ButtonModule, PageHeadingDirective, RouterLink],
+  templateUrl: './playhouse-detail.html',
+  styleUrl: './playhouse-detail.css',
+})
+export class PlayhouseDetailPageComponent {
+  private readonly route = inject(ActivatedRoute);
+  private readonly state = inject(PlayroomStateService);
+  private readonly scope = inject(ScopeService);
+  private readonly pageLoading = inject(PageLoadingService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly params = toSignal(this.route.paramMap, { requireSync: true });
+  private request = 0;
+
+  readonly loading = signal(true);
+  readonly refreshing = signal(false);
+  readonly failure = signal('');
+  readonly clusterFailure = signal('');
+  readonly nodePoolsFailure = signal('');
+  readonly playhouse = signal<PlayhouseEntry | null>(null);
+  readonly cluster = signal<ClusterDetails | null>(null);
+  readonly nodePools = signal<NodePoolDetails[] | null>(null);
+  readonly notReported = NOT_REPORTED;
+
+  readonly overview = computed(() => {
+    const cluster = this.cluster();
+    const playhouse = this.playhouse();
+    return [
+      { label: 'Type', value: cluster?.type || NOT_REPORTED },
+      {
+        label: 'Kubernetes / AME version',
+        value: cluster?.version || playhouse?.Version || NOT_REPORTED,
+      },
+      { label: 'Update channel', value: cluster?.updateChannel?.name || NOT_REPORTED },
+      { label: 'Auto-upgrade', value: setting(cluster?.autoUpgrade) },
+      { label: 'Region', value: cluster?.region || playhouse?.Region || NOT_REPORTED },
+      { label: 'Cloud provider', value: cluster?.cloudProvider || NOT_REPORTED },
+      {
+        label: 'Cloud account',
+        value:
+          cluster?.cloudAccount?.displayName || cluster?.cloudAccount?.identity || NOT_REPORTED,
+      },
+      {
+        label: 'Configured CPU',
+        value: amount(cluster?.cpu, cluster?.cpu === 1 ? ' core' : ' cores'),
+      },
+      { label: 'Configured memory', value: amount(cluster?.memory, ' MiB') },
+      { label: 'Multi-AZ', value: setting(cluster?.enableMultiAvailabilityZones) },
+      { label: 'High availability', value: setting(cluster?.highlyAvailable) },
+      { label: 'NAT gateway', value: setting(cluster?.enableNATGateway) },
+    ];
+  });
+
+  readonly security = computed(() => {
+    const cluster = this.cluster();
+    return [
+      {
+        label: 'Pod Security Standards profile',
+        value: cluster?.podSecurityStandardsProfile || NOT_REPORTED,
+      },
+      { label: 'Network encryption', value: setting(cluster?.enableNetworkEncryption) },
+      { label: 'NodePort access', value: cluster?.nodePortAccess || NOT_REPORTED },
+      { label: 'Monitoring', value: setting(cluster?.monitoring) },
+      { label: 'Logging', value: setting(cluster?.logging) },
+      { label: 'Delete protection', value: setting(cluster?.deleteProtection) },
+    ];
+  });
+
+  constructor() {
+    inject(ShortcutsService).registerPageActions(
+      { refresh: () => void this.refresh() },
+      this.destroyRef,
+    );
+    effect(() => {
+      this.params();
+      this.state.scopeRevision();
+      const switching = this.scope.switching();
+      untracked(() => {
+        this.request++;
+        this.playhouse.set(null);
+        this.cluster.set(null);
+        this.nodePools.set(null);
+        this.loading.set(true);
+        this.refreshing.set(false);
+        if (!switching) void this.refresh();
+      });
+    });
+  }
+
+  poolFacts(pool: NodePoolDetails): { label: string; value: string }[] {
+    return [
+      { label: 'Node size', value: pool.nodeSize || NOT_REPORTED },
+      { label: 'Autoscaling', value: setting(pool.autoScaling) },
+      { label: 'Nodes', value: nodePoolSize(pool) },
+      { label: 'Zone', value: pool.availabilityZone || NOT_REPORTED },
+      {
+        label: 'Upgrade strategy',
+        value: upgradeStrategies[pool.upgradeStrategy] ?? pool.upgradeStrategy,
+      },
+      {
+        label: 'Security updates on join',
+        value: securityUpdates[pool.securityUpdatesOnJoin] ?? pool.securityUpdatesOnJoin,
+      },
+      { label: 'Volume size', value: amount(pool.volumeSize, ' GB') },
+    ];
+  }
+
+  async refresh(): Promise<void> {
+    if (this.refreshing() || this.scope.switching()) return;
+    const request = ++this.request;
+    const identity = this.params().get('identity');
+    const scopeRevision = this.state.scopeRevision();
+    const isCurrent = () =>
+      !this.destroyRef.destroyed &&
+      request === this.request &&
+      identity === this.params().get('identity') &&
+      scopeRevision === this.state.scopeRevision() &&
+      !this.scope.switching();
+
+    this.refreshing.set(true);
+    this.failure.set('');
+    this.clusterFailure.set('');
+    this.nodePoolsFailure.set('');
+    try {
+      await this.pageLoading.runAndShowIndicatorIf(this.loading(), async () => {
+        const playhouses = await wailsApi.listPlayhouses();
+        if (!isCurrent()) return;
+
+        const playhouse = playhouses.find((entry) => entry.Identity === identity) ?? null;
+        if (!playhouse) {
+          this.playhouse.set(null);
+          this.cluster.set(null);
+          this.nodePools.set(null);
+          return;
+        }
+
+        const [cluster, pools] = await Promise.allSettled([
+          wailsApi.getPlayhouseCluster(playhouse.Identity),
+          wailsApi.listPlayhouseNodePools(playhouse.Identity),
+        ]);
+        if (!isCurrent()) return;
+
+        this.playhouse.set(playhouse);
+        this.cluster.set(cluster.status === 'fulfilled' ? cluster.value : null);
+        this.nodePools.set(pools.status === 'fulfilled' ? pools.value : null);
+        if (cluster.status === 'rejected') this.clusterFailure.set(describeError(cluster.reason));
+        if (pools.status === 'rejected') this.nodePoolsFailure.set(describeError(pools.reason));
+      });
+    } catch (error) {
+      if (isCurrent()) this.failure.set(describeError(error));
+    } finally {
+      if (isCurrent()) {
+        this.loading.set(false);
+        this.refreshing.set(false);
+      }
+    }
+  }
+}

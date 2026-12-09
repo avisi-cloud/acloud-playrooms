@@ -16,6 +16,13 @@ describe('Deep links', () => {
     });
   });
 
+  it('parses a playhouse identity', () => {
+    expect(parseDeepLink('acloud-playrooms://playhouse/demo%2Dhouse')).toEqual({
+      action: 'playhouse',
+      identity: 'demo-house',
+    });
+  });
+
   it('copies a room link with encoded names', () => {
     expect(roomDeepLink('demo-house', 'demo%room')).toBe(
       'acloud-playrooms://rooms/demo-house/demo%25room',
@@ -40,6 +47,10 @@ describe('Deep links', () => {
     'acloud-playrooms://rooms/ph/%5Cdemo',
     'acloud-playrooms://rooms/ph/%00demo',
     'acloud-playrooms://rooms/ph/..',
+    'acloud-playrooms://playhouse/',
+    'acloud-playrooms://playhouse/ph/extra',
+    'acloud-playrooms://playhouse/ph?organisation=other',
+    'acloud-playrooms://playhouse/%2Fph',
     'acloud-playrooms://create',
     'acloud-playrooms://create?playhouse=',
     'acloud-playrooms://create?playhouse=ph&playhouse=other',

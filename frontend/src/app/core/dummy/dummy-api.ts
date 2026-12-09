@@ -23,6 +23,8 @@ import {
   dummyImages,
   dummyOrganisations,
   dummyPlayhouses,
+  dummyClusterDetails,
+  dummyNodePools,
   dummyRooms,
   dummyUser,
 } from './fixtures';
@@ -453,6 +455,16 @@ const simulatedApi: typeof liveApi = {
   },
   listPlayroomImages: () => read(dummyImages),
   listPlayhouses: () => read(playhouses[scopeKey()] ?? []),
+  getPlayhouseCluster: async (identity) => {
+    const playhouse = playhouses[scopeKey()]?.find((entry) => entry.Identity === identity);
+    if (!playhouse) throw new Error('Playhouse is unavailable in this organisation.');
+    return read(dummyClusterDetails(playhouse));
+  },
+  listPlayhouseNodePools: async (identity) => {
+    if (!playhouses[scopeKey()]?.some((entry) => entry.Identity === identity))
+      throw new Error('Playhouse is unavailable in this organisation.');
+    return read(dummyNodePools[identity] ?? []);
+  },
   listCloudAccounts: () =>
     read([
       {
