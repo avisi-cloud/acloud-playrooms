@@ -387,3 +387,9 @@
 .layout-badge-button:focus-visible {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--cyan) 30%, transparent);
 }
+
+.playhouse-detail-link {
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
