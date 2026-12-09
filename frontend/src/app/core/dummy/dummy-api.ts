@@ -491,7 +491,7 @@ const simulatedApi: typeof liveApi = {
     entries.push({
       Slug: slug,
       Identity: `demo-${slug}`,
-      Status: 'active',
+      Status: 'running',
       Region: input.Region || 'eu-west-1',
       Version: 'v1.34.1',
       LayoutVersion: 12,

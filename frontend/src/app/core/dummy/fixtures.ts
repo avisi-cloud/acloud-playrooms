@@ -34,7 +34,7 @@ function playhouse(slug: string, region = 'eu-west-1', layoutStatus = 'current')
   return {
     Slug: slug,
     Identity: `demo-${slug}`,
-    Status: 'active',
+    Status: slug === 'playhouse-platform-shared' ? 'starting' : 'running',
     Region: region,
     Version: 'v1.34.1',
     LayoutVersion: layoutStatus === 'outdated' ? 11 : 12,
@@ -189,6 +189,9 @@ export const dummyTemplates = [
 export function dummyClusterDetails(playhouse: PlayhouseEntry): ClusterDetails {
   const details: ClusterDetails = {
     identity: playhouse.Identity,
+    status: playhouse.Status,
+    desiredStatus: 'starting',
+    provisionStatus: playhouse.Status === 'starting' ? 'INITIAL_ADDONS_PROVISIONED' : 'DONE',
     region: playhouse.Region,
     version: playhouse.Version,
     type: '',

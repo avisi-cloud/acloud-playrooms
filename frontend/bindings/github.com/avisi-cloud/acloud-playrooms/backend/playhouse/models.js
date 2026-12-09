@@ -111,6 +111,27 @@ export class ClusterDetails {
              */
             this["identity"] = "";
         }
+        if (!("status" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["status"] = "";
+        }
+        if (!("desiredStatus" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["desiredStatus"] = "";
+        }
+        if (!("provisionStatus" in $$source)) {
+            /**
+             * @member
+             * @type {ClusterProvisionStatus}
+             */
+            this["provisionStatus"] = ClusterProvisionStatus.$zero;
+        }
         if (!("type" in $$source)) {
             /**
              * @member
@@ -247,18 +268,39 @@ export class ClusterDetails {
      * @returns {ClusterDetails}
      */
     static createFrom($$source = {}) {
-        const $$createField3_0 = $$createType2;
-        const $$createField7_0 = $$createType4;
+        const $$createField6_0 = $$createType2;
+        const $$createField10_0 = $$createType4;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("updateChannel" in $$parsedSource) {
-            $$parsedSource["updateChannel"] = $$createField3_0($$parsedSource["updateChannel"]);
+            $$parsedSource["updateChannel"] = $$createField6_0($$parsedSource["updateChannel"]);
         }
         if ("cloudAccount" in $$parsedSource) {
-            $$parsedSource["cloudAccount"] = $$createField7_0($$parsedSource["cloudAccount"]);
+            $$parsedSource["cloudAccount"] = $$createField10_0($$parsedSource["cloudAccount"]);
         }
         return new ClusterDetails(/** @type {Partial<ClusterDetails>} */($$parsedSource));
     }
 }
+
+/**
+ * @readonly
+ * @enum {string}
+ */
+export const ClusterProvisionStatus = {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero: "",
+
+    ClusterProvisionUnknown: "UNKNOWN",
+    ClusterProvisionAccepted: "ACCEPTED",
+    ClusterProvisionOIDCProvisioned: "OIDC_PROVISIONED",
+    ClusterProvisionClusterProvisioned: "CLUSTER_PROVISIONED",
+    ClusterProvisionInitialNodePoolsProvisioned: "INITIAL_NODE_POOLS_PROVISIONED",
+    ClusterProvisionInitialAddonsProvisioned: "INITIAL_ADDONS_PROVISIONED",
+    ClusterProvisionUpdateAccepted: "UPDATE_ACCEPTED",
+    ClusterProvisionUpdatePushed: "UPDATE_PUSHED",
+    ClusterProvisionDone: "DONE",
+};
 
 export class ClusterReadInput {
     /**

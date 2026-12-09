@@ -10,6 +10,12 @@
         <h1 appPageHeading class="page-header-title">
           {{ playhouse()?.Slug || 'Playhouse details' }}<span class="punt">.</span>
         </h1>
+        <div role="status">
+          @if (playhouse()) {
+            @let status = playhouseStatus();
+            <p-tag [value]="status.label" [severity]="status.severity" />
+          }
+        </div>
       </div>
     </div>
     <div class="page-header-right">
