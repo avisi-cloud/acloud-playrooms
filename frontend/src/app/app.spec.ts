@@ -70,14 +70,33 @@ describe('App', () => {
     expect(root.querySelector('.theme-btn')).toBeNull();
     const buttons = [...root.querySelectorAll<HTMLButtonElement>('.sidebar-utilities button')];
     expect(buttons).toHaveLength(2);
-    expect(buttons[0].textContent).toContain('Activity');
-    expect(buttons[1].textContent).toContain('Notifications');
+    expect(buttons[0].getAttribute('aria-label')).toMatch(/^Activity: /);
+    expect(buttons[1].getAttribute('aria-label')).toMatch(/^Notifications: /);
+    expect(buttons[1].getAttribute('aria-haspopup')).toBe('dialog');
     const openActivity = vi.spyOn(fixture.componentInstance.console, 'toggle');
     buttons[0].click();
     expect(openActivity).toHaveBeenCalledOnce();
     buttons[1].click();
     expect(fixture.componentInstance.notify.historyVisible()).toBe(true);
     vi.restoreAllMocks();
+  });
+
+  it('shows Activity state and the Notifications count in the button names', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const app = fixture.componentInstance;
+    expect(app.activityLabel()).toBe('Activity: nothing yet');
+    expect(app.notificationsLabel()).toBe('Notifications: none');
+    expect(root.querySelector('.utility-badge')).toBeNull();
+    app.notify.show({ severity: 'info', summary: 'One' });
+    app.notify.show({ severity: 'info', summary: 'Two' });
+    fixture.detectChanges();
+    expect(app.notificationsLabel()).toBe('Notifications: 2');
+    expect(root.querySelector('.notifications-btn')?.getAttribute('aria-label')).toBe(
+      'Notifications: 2',
+    );
+    expect(root.querySelector('.utility-badge')?.textContent?.trim()).toBe('2');
   });
 
   it('removes and restores the AME Robot immediately', async () => {
