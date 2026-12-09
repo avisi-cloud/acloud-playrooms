@@ -452,27 +452,43 @@
         <button
           type="button"
           class="account-btn"
-          [class.signed-out]="!state.loggedIn()"
           [disabled]="session.signingInOrOut()"
-          [pTooltip]="state.loggedIn() ? 'Account options' : 'Sign in to acloud'"
+          [attr.aria-busy]="session.signingInOrOut()"
+          [attr.aria-label]="accountLabel()"
+          [attr.aria-expanded]="!!authMenu.visible"
+          [attr.aria-controls]="authMenu.visible ? 'account-menu_list' : null"
+          [attr.title]="accountEmail() || null"
+          aria-haspopup="menu"
           (click)="authMenu.toggle($event)"
-          tooltipEvent="both"
         >
-          <div class="account-text">
-            <span class="account-name">{{
-              state.loggedIn() ? state.user() || 'Signed in' : 'Not signed in'
-            }}</span>
-            <span class="account-action">{{
-              session.signingInOrOut() ? 'Working…' : state.loggedIn() ? 'Log out' : 'Log in'
-            }}</span>
-          </div>
+          <span
+            class="account-avatar"
+            [class.account-avatar-neutral]="!accountInitials()"
+            aria-hidden="true"
+          >
+            @if (accountInitials(); as initials) {
+              {{ initials }}
+            } @else {
+              <i class="pi pi-user"></i>
+            }
+          </span>
+          <span class="account-name">{{
+            state.loggedIn() ? accountEmail() || 'Signed in' : 'Not signed in'
+          }}</span>
           @if (session.signingInOrOut()) {
-            <i class="pi pi-spin pi-spinner account-chevron"></i>
+            <i class="pi pi-spin pi-spinner account-indicator" aria-hidden="true"></i>
           } @else {
-            <i class="pi pi-ellipsis-v account-chevron"></i>
+            <i class="pi pi-ellipsis-v account-indicator" aria-hidden="true"></i>
           }
         </button>
-        <p-menu #authMenu [model]="authMenuItems()" [popup]="true" appendTo="body" />
+        <p-menu
+          #authMenu
+          id="account-menu"
+          ariaLabel="Account options"
+          [model]="authMenuItems()"
+          [popup]="true"
+          appendTo="body"
+        />
       </div>
     </div>
   </aside>
