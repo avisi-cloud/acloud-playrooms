@@ -268,14 +268,14 @@ export class ClusterDetails {
      * @returns {ClusterDetails}
      */
     static createFrom($$source = {}) {
-        const $$createField3_0 = $$createType2;
-        const $$createField7_0 = $$createType4;
+        const $$createField6_0 = $$createType2;
+        const $$createField10_0 = $$createType4;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("updateChannel" in $$parsedSource) {
-            $$parsedSource["updateChannel"] = $$createField3_0($$parsedSource["updateChannel"]);
+            $$parsedSource["updateChannel"] = $$createField6_0($$parsedSource["updateChannel"]);
         }
         if ("cloudAccount" in $$parsedSource) {
-            $$parsedSource["cloudAccount"] = $$createField7_0($$parsedSource["cloudAccount"]);
+            $$parsedSource["cloudAccount"] = $$createField10_0($$parsedSource["cloudAccount"]);
         }
         return new ClusterDetails(/** @type {Partial<ClusterDetails>} */($$parsedSource));
     }
