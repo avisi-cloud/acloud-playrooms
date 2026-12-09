@@ -349,6 +349,37 @@ export class ClusterUpdateChannel {
 }
 
 /**
+ * ClusterVersionEntry is one version a playhouse cluster can run, from `cluster-versions get -o json`.
+ */
+export class ClusterVersionEntry {
+    /**
+     * Creates a new ClusterVersionEntry instance.
+     * @param {Partial<ClusterVersionEntry>} [$$source = {}] - The source object to create the ClusterVersionEntry.
+     */
+    constructor($$source = {}) {
+        if (!("version" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["version"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ClusterVersionEntry instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {ClusterVersionEntry}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ClusterVersionEntry(/** @type {Partial<ClusterVersionEntry>} */($$parsedSource));
+    }
+}
+
+/**
  * CreateInput is what the GUI sends for `acloud playhouse create`. A blank or
  * zero field is omitted, so the command's own default or inference applies.
  */
