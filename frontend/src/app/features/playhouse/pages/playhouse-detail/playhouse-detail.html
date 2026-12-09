@@ -1,0 +1,135 @@
+<div class="page-shell">
+  <header class="page-header">
+    <div class="page-header-left">
+      <a class="page-back-btn" routerLink="/playhouse">
+        <i class="pi pi-arrow-left" aria-hidden="true"></i>
+        <span>Playhouses</span>
+      </a>
+      <div class="page-header-divider"></div>
+      <div class="page-header-stack">
+        <h1 appPageHeading class="page-header-title">
+          {{ playhouse()?.Slug || 'Playhouse details' }}<span class="punt">.</span>
+        </h1>
+      </div>
+    </div>
+    <div class="page-header-right">
+      <p-button
+        label="Refresh"
+        icon="pi pi-refresh"
+        size="small"
+        severity="secondary"
+        [outlined]="true"
+        [loading]="refreshing()"
+        [disabled]="loading() || refreshing()"
+        (click)="refresh()"
+      />
+    </div>
+  </header>
+
+  <div class="page-body detail-body">
+    @if (loading()) {
+      <p class="sr-only" role="status">Loading playhouse…</p>
+    } @else if (failure()) {
+      <div class="state-center" role="alert">
+        <h2 class="state-title">Could not list playhouses</h2>
+        <p class="state-text">{{ failure() }}</p>
+        <p-button label="Retry" size="small" (click)="refresh()" />
+      </div>
+    } @else if (!playhouse()) {
+      <div class="state-center">
+        <h2 class="state-title">Playhouse unavailable</h2>
+        <p class="state-text">
+          This playhouse is unavailable in the current context and organisation.
+        </p>
+      </div>
+    } @else {
+      <div class="detail-column">
+        @if (clusterFailure()) {
+          <p class="read-failure" role="alert">
+            Could not read cluster details. {{ clusterFailure() }}
+          </p>
+        }
+        <div class="detail-list">
+          <section class="list-section" aria-labelledby="overview-heading">
+            <h2 class="list-section-head" id="overview-heading">
+              <i class="pi pi-server" aria-hidden="true"></i>
+              Overview
+            </h2>
+            <dl class="facts">
+              @for (fact of overview(); track fact.label) {
+                <div class="list-row">
+                  <dt>{{ fact.label }}</dt>
+                  <dd>
+                    {{ fact.value }}
+                    @if (fact.upgrade?.state === 'available') {
+                      <span class="upgrade-note">
+                        <span class="upgrade-badge" data-state="available">
+                          AME {{ fact.upgrade?.version }} available
+                        </span>
+                        @if (fact.upgrade?.installsAutomatically) {
+                          <span class="upgrade-hint">(installs automatically)</span>
+                        }
+                      </span>
+                    } @else if (fact.upgrade?.state === 'up-to-date') {
+                      <span class="upgrade-note">
+                        <span class="upgrade-badge" data-state="up-to-date">Up to date</span>
+                      </span>
+                    }
+                  </dd>
+                </div>
+              }
+            </dl>
+          </section>
+
+          <section class="list-section" aria-labelledby="security-heading">
+            <h2 class="list-section-head" id="security-heading">
+              <i class="pi pi-shield" aria-hidden="true"></i>
+              Security
+            </h2>
+            <dl class="facts">
+              @for (fact of security(); track fact.label) {
+                <div class="list-row">
+                  <dt>{{ fact.label }}</dt>
+                  <dd>{{ fact.value }}</dd>
+                </div>
+              }
+            </dl>
+          </section>
+
+          <section class="list-section node-pools" aria-labelledby="node-pools-heading">
+            <h2 class="list-section-head" id="node-pools-heading">
+              <i class="pi pi-sitemap" aria-hidden="true"></i>
+              Node pools
+            </h2>
+            @if (nodePoolsFailure()) {
+              <p class="pool-message" role="alert">{{ notReported }}. {{ nodePoolsFailure() }}</p>
+            } @else if (nodePools()?.length === 0) {
+              <p class="pool-message">No node pools.</p>
+            } @else {
+              <div class="pool-list">
+                @for (pool of nodePools(); track pool.identity) {
+                  <div class="pool">
+                    <div class="pool-heading">
+                      <h3>{{ pool.name || notReported }}</h3>
+                      @if (pool.autoScaling && pool.minSize === 0) {
+                        <span class="pool-note">Scales to zero</span>
+                      }
+                    </div>
+                    <dl class="facts">
+                      @for (fact of poolFacts(pool); track fact.label) {
+                        <div class="list-row">
+                          <dt>{{ fact.label }}</dt>
+                          <dd>{{ fact.value }}</dd>
+                        </div>
+                      }
+                    </dl>
+                  </div>
+                }
+              </div>
+            }
+          </section>
+        </div>
+      </div>
+    }
+  </div>
+</div>

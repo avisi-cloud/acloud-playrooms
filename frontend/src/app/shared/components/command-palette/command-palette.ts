@@ -15,12 +15,21 @@ import { PlayroomConnectDialogComponent } from '../playroom-connect-dialog/playr
 import { ConnectTab, Playroom } from '../../models';
 import { PaletteCommand, rankCommands, rememberCommand } from './rank-commands';
 
-const PALETTE_ACTIONS: MenuAction[] = [
+const SCREEN_ACTIONS: MenuAction[] = [
   'playrooms',
   'playhouses',
   'defaults',
   'settings',
+  'settings-general',
+  'settings-notifications',
+  'settings-playrooms',
+  'settings-tools',
+  'settings-about',
   'setup',
+];
+
+const PALETTE_ACTIONS: MenuAction[] = [
+  ...SCREEN_ACTIONS,
   'new-playroom',
   'refresh',
   'theme-light',
@@ -67,9 +76,7 @@ export class CommandPaletteComponent {
     const commands: PaletteCommand[] = PALETTE_ACTIONS.map((action) => ({
       id: action,
       label: APP_ACTIONS[action],
-      category: ['playrooms', 'playhouses', 'defaults', 'settings', 'setup'].includes(action)
-        ? 'Screen'
-        : 'Action',
+      category: SCREEN_ACTIONS.includes(action) ? 'Screen' : 'Action',
       run: () => this.shortcuts.runAction(action),
     }));
     commands.push({

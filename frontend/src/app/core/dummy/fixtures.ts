@@ -2,7 +2,10 @@ import { templateFromCreateForm } from '../../shared/utils/playroom-template';
 import { blankCreateForm } from '../../shared/utils/forms';
 import type { ListingDto } from '../../shared/models';
 import type {
+  ClusterDetails,
+  ClusterVersionEntry,
   ContextEntry,
+  NodePoolDetails,
   OrganisationEntry,
   PlayhouseEntry,
   ImageEntry,
@@ -174,3 +177,95 @@ export const dummyTemplates = [
     ports: ['8080:8080'],
   }),
 ];
+
+export function dummyClusterDetails(playhouse: PlayhouseEntry): ClusterDetails {
+  const details: ClusterDetails = {
+    identity: playhouse.Identity,
+    region: playhouse.Region,
+    version: playhouse.Version,
+    type: '',
+    updateChannel: null,
+    autoUpgrade: null,
+    cloudProvider: '',
+    cloudAccount: null,
+    cpu: null,
+    memory: null,
+    enableMultiAvailabilityZones: null,
+    highlyAvailable: null,
+    enableNATGateway: null,
+    podSecurityStandardsProfile: '',
+    enableNetworkEncryption: null,
+    nodePortAccess: '',
+    monitoring: null,
+    logging: null,
+    deleteProtection: null,
+  };
+  if (
+    playhouse.Identity !== demoClusterIdentity &&
+    playhouse.Identity !== demoUpgradeClusterIdentity
+  )
+    return details;
+  const upgradeAvailable = playhouse.Identity === demoUpgradeClusterIdentity;
+  return {
+    ...details,
+    type: 'development',
+    updateChannel: {
+      name: 'stable',
+      available: upgradeAvailable,
+      kubernetesClusterVersion: upgradeAvailable ? 'v1.35.0' : playhouse.Version,
+    },
+    autoUpgrade: true,
+    cloudProvider: 'openstack',
+    cloudAccount: { identity: 'demo-account', displayName: 'Platform cloud account' },
+    cpu: 8,
+    memory: 16384,
+    enableMultiAvailabilityZones: true,
+    highlyAvailable: false,
+    enableNATGateway: false,
+    podSecurityStandardsProfile: 'baseline',
+    enableNetworkEncryption: true,
+    nodePortAccess: 'allowlist',
+    monitoring: true,
+    logging: false,
+    deleteProtection: true,
+  };
+}
+
+const demoClusterIdentity = 'demo-playhouse-platform-dev';
+const demoUpgradeClusterIdentity = 'demo-playhouse-platform-shared';
+
+export const dummyClusterVersions: ClusterVersionEntry[] = [
+  { version: 'v1.34.1' },
+  { version: 'v1.35.0' },
+];
+
+export const dummyNodePools: Record<string, NodePoolDetails[]> = {
+  [demoClusterIdentity]: [
+    {
+      identity: 'demo-pool-system',
+      name: 'system',
+      clusterIdentity: demoClusterIdentity,
+      nodeSize: 'small',
+      autoScaling: false,
+      minSize: 1,
+      maxSize: 1,
+      availabilityZone: 'eu-west-1a',
+      upgradeStrategy: 'INPLACE',
+      securityUpdatesOnJoin: 'INSTALL',
+      volumeSize: 40,
+    },
+    {
+      identity: 'demo-pool-playrooms',
+      name: 'playrooms',
+      clusterIdentity: demoClusterIdentity,
+      nodeSize: 'medium',
+      autoScaling: true,
+      minSize: 0,
+      maxSize: 4,
+      availabilityZone: 'eu-west-1b',
+      upgradeStrategy: 'REPLACE',
+      securityUpdatesOnJoin: 'INSTALL_AND_REBOOT',
+      volumeSize: null,
+    },
+  ],
+};

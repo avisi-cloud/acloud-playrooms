@@ -60,6 +60,23 @@ describe('CommandPaletteComponent', () => {
     expect(navigate).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ['General', 'general'],
+    ['Notifications & schedule', 'notifications'],
+    ['Playrooms', 'playrooms'],
+    ['Tools & environment', 'tools'],
+    ['About', 'about'],
+  ])('opens %s settings from the palette', (label, path) => {
+    const fixture = TestBed.createComponent(CommandPaletteComponent);
+    const palette = fixture.componentInstance;
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    palette.changeQuery(`Settings: ${label}`);
+    expect(palette.results()[0]).toMatchObject({ label: `Settings: ${label}`, category: 'Screen' });
+    palette.handleKeydown(new KeyboardEvent('keydown', { key: 'Enter' }));
+    palette.runPendingCommand();
+    expect(navigate).toHaveBeenCalledWith(['/settings', path]);
+  });
+
   it('uses the shared connect dialog and lifecycle paths, limiting actions to valid statuses', () => {
     const fixture = TestBed.createComponent(CommandPaletteComponent);
     fixture.detectChanges();

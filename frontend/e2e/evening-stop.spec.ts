@@ -9,7 +9,7 @@ async function openClockPreview(page: Page, path: string) {
 }
 
 test('saves evening stop settings and a per-room Keep running opt-out', async ({ page }) => {
-  await page.goto('/settings');
+  await page.goto('/settings/notifications');
   const enabled = page.locator('#evening-stop-enabled');
   await expect(enabled).not.toBeChecked();
   await enabled.check();
@@ -37,7 +37,7 @@ test('saves evening stop settings and a per-room Keep running opt-out', async ({
 });
 
 test('offers snooze and Keep running tonight in the fast-clock preview', async ({ page }) => {
-  await openClockPreview(page, '/settings?schedule=fast');
+  await openClockPreview(page, '/settings/notifications?schedule=fast');
   await page.locator('#evening-stop-enabled').check();
   await page.clock.runFor(50);
   await expect(page.locator('#evening-stop-enabled')).toBeEnabled();

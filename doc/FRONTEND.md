@@ -47,15 +47,23 @@ src/app/
 `/` redirects to `/setup` until setup has been completed once, and to `/rooms`
 after that.
 
-| Route              | Screen                       |
-| ------------------ | ---------------------------- |
-| `/setup`           | setup                        |
-| `/playhouse`       | playhouse selection          |
-| `/rooms`           | playroom list (guarded)      |
-| `/rooms/:name`     | playroom detail (guarded)    |
-| `/defaults`        | playroom defaults            |
-| `/settings`        | local tools and app settings |
-| `/settings/health` | health check                 |
+| Route                     | Screen                                        |
+| ------------------------- | --------------------------------------------- |
+| `/setup`                  | setup                                         |
+| `/playhouse`              | playhouse selection                           |
+| `/playhouse/:identity`    | playhouse cluster and node pool details       |
+| `/rooms`                  | playroom list (guarded)                       |
+| `/rooms/:name`            | playroom detail (guarded)                     |
+| `/settings/general`       | Appearance, Room cards and Menu bar           |
+| `/settings/notifications` | Notifications, Evening stop and Idle reminder |
+| `/settings/playrooms`     | Playroom templates and Defaults               |
+| `/settings/tools`         | Tool paths and Environment variables          |
+| `/settings/tools/health`  | Health check                                  |
+| `/settings/about`         | Updates and Settings file                     |
+
+`/settings` opens General, `/defaults` opens Playrooms settings, and
+`/settings/health` opens Health check under Tools & environment. The Settings
+navigation and command palette both open the category routes directly.
 
 `core/guards/playhouse-guard.ts` sends the user to `/playhouse` when no
 playhouse is selected and the backend has no cached one.
@@ -67,9 +75,15 @@ and organisation; the app checks a fresh playhouse list and refuses unavailable
 playhouses or a selection changed during validation. It never switches context
 or organisation. A validated link may select a playhouse inside that scope.
 
+- `acloud-playrooms://playhouse/<identity>` opens playhouse details in the current scope.
 - `acloud-playrooms://rooms/<playhouse>/<room>` opens room details.
 - `acloud-playrooms://connect/<playhouse>/<room>` opens the Connect dialog.
 - `acloud-playrooms://create?playhouse=<playhouse>` opens the create drawer.
+
+Settings paths also open directly through the desktop scheme, without requiring
+a playhouse. For example, `acloud-playrooms://settings/tools` opens Tools &
+environment. The Settings, Defaults and Health check aliases use the same
+redirects as their browser routes.
 
 Names are percent encoded. Unknown paths, extra parameters and malformed names
 are refused. Links only open screens: Connect and Create still require the user
@@ -81,6 +95,10 @@ its listener before delivery, including on a cold launch. The router's one-use
 `connect` and `create` parameters open the existing surfaces and are then cleared.
 Dummy mode accepts a `dummy:deep-link` window CustomEvent with the URL as its
 string detail, for browser tests without registering an operating system scheme.
+
+The Playhouses screen and chooser both link to playhouse details. Opening details
+preserves the current playhouse selection. The detail page shows configured cluster
+capacity and node pool settings.
 
 ## Talking to the backend
 

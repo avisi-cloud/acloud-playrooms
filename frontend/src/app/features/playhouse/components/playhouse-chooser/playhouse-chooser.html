@@ -249,6 +249,16 @@
           [disabled]="changingScope()"
         />
         <p-button
+          label="View details"
+          severity="secondary"
+          [text]="true"
+          size="small"
+          (click)="viewPlayhouseDetails()"
+          [disabled]="
+            !selectedPlayhouse()?.Identity || loading() || changingScope() || scope.switching()
+          "
+        />
+        <p-button
           label="Open playhouse"
           icon="pi pi-arrow-right"
           iconPos="right"

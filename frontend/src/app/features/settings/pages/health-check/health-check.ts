@@ -107,7 +107,7 @@ export class HealthCheckPageComponent implements OnInit {
   async runAction(check: HealthCheck): Promise<void> {
     switch (check.Action as HealthAction) {
       case 'open-settings':
-        void this.router.navigate(['/settings']);
+        void this.router.navigate(['/settings', 'tools']);
         return;
       case 'sign-in':
         await this.signIn();
@@ -123,10 +123,6 @@ export class HealthCheckPageComponent implements OnInit {
   async copyResults(): Promise<void> {
     await copyToClipboard(describeHealthChecks(this.checks(), this.appVersion()));
     this.notify.toast('Copied the health check results', 'ok');
-  }
-
-  goBack(): void {
-    void this.router.navigate(['/settings']);
   }
 
   private async signIn(): Promise<void> {

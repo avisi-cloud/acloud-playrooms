@@ -1,9 +1,7 @@
-import { PageHeadingDirective } from '../../../../shared/directives/page-heading';
 import { TooltipModule } from 'primeng/tooltip';
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { UiSessionService } from '../../../../core/services/ui-session';
@@ -154,7 +152,6 @@ const SLIDER_STEP = 0.01;
 @Component({
   selector: 'app-defaults-page',
   imports: [
-    PageHeadingDirective,
     TooltipModule,
     CommonModule,
     FormsModule,
@@ -171,7 +168,6 @@ const SLIDER_STEP = 0.01;
   styleUrl: './defaults.css',
 })
 export class DefaultsPageComponent implements OnInit, OnDestroy {
-  private readonly router = inject(Router);
   private readonly notify = inject(ToastService);
   private readonly console = inject(CliConsoleService);
   private readonly defaults = inject(PlayroomDefaultsService);
@@ -430,10 +426,6 @@ export class DefaultsPageComponent implements OnInit, OnDestroy {
   private async reloadAfterWrite(): Promise<void> {
     this.defaults.forgetCachedDefaults();
     await this.refreshDefaults();
-  }
-
-  goBack(): void {
-    void this.router.navigate(['/rooms']);
   }
 
   sourceSeverity(source: string): 'success' | 'secondary' | 'info' {

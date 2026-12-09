@@ -107,7 +107,8 @@ html.app-dark {
 
 /* Page headings get focus from code after navigation (for screen readers), not
    from the user, so they show no ring. */
-h1[tabindex='-1']:focus-visible {
+h1[tabindex='-1']:focus-visible,
+h2[tabindex='-1']:focus-visible {
   outline: none;
 }
 

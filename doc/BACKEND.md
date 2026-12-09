@@ -279,6 +279,13 @@ command, wrapping the same builder the entry point uses.
 Reads are the same shape with a decode on the end — `List` runs
 `playroom list -o json` with no `OperationID` and unmarshals `Result.Stdout`.
 
+Playhouse details read `clusters get <identity> -o json` and
+`node-pools get --cluster <identity> -o json` for a cluster from the current
+playhouse list. These reads require acloud 0.41 for JSON. With 0.40, the page
+shows the playhouse summary and explains which details are unavailable. The app
+minimum stays at 0.40. Cluster CPU and memory are configured capacity in cores and
+MiB. A null node pool volume size leaves the provider default unreported.
+
 ## `config` — pickers without fzf
 
 `config use-organisation` and `config use-context` look interactive, but fzf is

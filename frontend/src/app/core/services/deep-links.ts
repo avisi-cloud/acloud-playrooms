@@ -1,11 +1,25 @@
 import { DestroyRef, Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
+import {
+  HEALTH_CHECK_PATH,
+  SETTINGS_CATEGORIES,
+} from '../../features/settings/settings-categories';
 import { CONNECT_PLAYROOM_QUERY_PARAM, CREATE_PLAYROOM_QUERY_PARAM } from '../../shared/data';
 import { parseDeepLink } from '../../shared/utils/deep-link';
 import { PlayroomStateService } from './playroom-state';
 import { ScopeService } from './scope';
 import { ToastService } from './toast';
 import { wailsApi } from './wails-api';
+
+const SETTINGS_DEEP_LINKS = new Map(
+  [
+    'defaults',
+    'settings',
+    'settings/health',
+    `settings/${HEALTH_CHECK_PATH}`,
+    ...Object.keys(SETTINGS_CATEGORIES).map((path) => `settings/${path}`),
+  ].map((path) => [`acloud-playrooms://${path}`, `/${path}`]),
+);
 
 @Injectable({ providedIn: 'root' })
 export class DeepLinksService {
@@ -25,8 +39,13 @@ export class DeepLinksService {
 
   async open(url: string): Promise<void> {
     const request = ++this.request;
-    const selection = this.state.captureSelection();
     try {
+      const settingsPath = SETTINGS_DEEP_LINKS.get(url);
+      if (settingsPath) {
+        await this.router.navigateByUrl(settingsPath);
+        return;
+      }
+      const selection = this.state.captureSelection();
       const link = parseDeepLink(url);
       if (this.scope.switching())
         throw new Error(
@@ -45,14 +64,19 @@ export class DeepLinksService {
         organisation !== this.scope.currentOrganisation()
       )
         throw new Error('The current selection changed. Open the link again.');
-      if (
-        !context ||
-        !organisation ||
-        !playhouses.some((playhouse) => playhouse.Slug === link.playhouse)
-      )
+      const target = link.action === 'playhouse' ? link.identity : link.playhouse;
+      const available = playhouses.some(
+        (playhouse) =>
+          (link.action === 'playhouse' ? playhouse.Identity : playhouse.Slug) === target,
+      );
+      if (!context || !organisation || !available)
         throw new Error(
-          `Playhouse "${link.playhouse}" is not available in the current context and organisation. Choose the scope yourself, then open the link again.`,
+          `Playhouse "${target}" is not available in the current context and organisation. Choose the scope yourself, then open the link again.`,
         );
+      if (link.action === 'playhouse') {
+        await this.router.navigate(['/playhouse', link.identity]);
+        return;
+      }
       this.state.selectPlayhouse(link.playhouse);
       await this.router.navigate(link.action === 'create' ? ['/rooms'] : ['/rooms', link.room], {
         queryParams:

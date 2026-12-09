@@ -8,7 +8,7 @@ test("keeps updates in the sidebar, floats What's new and remembers the app chec
     if (!localStorage.getItem(key))
       localStorage.setItem(key, JSON.stringify({ lastSeenAppVersion: '0.28.0' }));
   });
-  await page.goto('/settings?updates=available');
+  await page.goto('/settings/about?updates=available');
   const update = page.getByRole('button', { name: 'Update 0.30.0 available', exact: true });
   await expect(update).toBeVisible();
   const headerTop = (await page.locator('.page-header').boundingBox())!.y;

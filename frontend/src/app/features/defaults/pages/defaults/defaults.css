@@ -1,23 +1,21 @@
-:host {
-  display: block;
-  height: 100%;
+.defaults-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
 }
 
-.settings-view {
-  font-size: 14px;
+.defaults-header h2 {
+  margin: 0 0 6px;
+  color: var(--tx);
+  font-size: 15px;
+  font-weight: 600;
 }
 
-/* ── Body ─────────────────────────────────────────────────────────────────── */
-.settings-body {
-  padding: 22px 28px 40px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--border-2) transparent;
-}
-
-/* Centred, so growing the window does not leave the column pinned left. */
-.settings-column {
-  max-width: 1000px;
-  margin: 0 auto;
+.defaults-header .page-header-actions {
+  width: auto;
 }
 
 .dirty-count {
@@ -274,7 +272,7 @@
   padding: 1px 6px;
 }
 
-@media (max-width: 900px) {
+@container (max-width: 950px) {
   .default-row {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;

@@ -239,6 +239,13 @@ export class PlayhouseChooserComponent implements OnChanges, OnDestroy {
     void this.router.navigate(['/rooms']);
   }
 
+  viewPlayhouseDetails(): void {
+    const identity = this.selectedPlayhouse()?.Identity;
+    if (!identity || this.loading() || this.changingScope() || this.scope.switching()) return;
+    this.close();
+    void this.router.navigate(['/playhouse', identity]);
+  }
+
   managePlayhouses(): void {
     if (this.changingScope()) return;
     this.close();

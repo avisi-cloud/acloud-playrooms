@@ -4,10 +4,21 @@
 
 export {
     CloudAccountEntry,
+    ClusterCloudAccount,
+    ClusterDetails,
+    ClusterReadInput,
+    ClusterType,
+    ClusterUpdateChannel,
+    ClusterVersionEntry,
     CreateInput,
     DeleteInput,
     EnvironmentEntry,
     LayoutStatus,
+    NodePoolDetails,
+    NodePoolSecurityUpdatesOnJoin,
+    NodePoolUpgradeStrategy,
+    NodePortAccess,
     PlayhouseEntry,
+    PodSecurityStandardsProfile,
     UpdateInput
 } from "./models.js";
