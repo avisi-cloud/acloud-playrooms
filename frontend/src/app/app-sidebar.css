@@ -1,4 +1,4 @@
-/* The sidebar: brand, the Working in block, nav, tool statuses, and the
+/* The sidebar: brand, the Working in block, nav, tool warnings, and the
    footer controls for Activity, Notifications and account.
 
    Split out of app.css, which had grown to hold four unrelated things. Loaded
@@ -8,7 +8,7 @@
    SIDEBAR — always light text regardless of theme (sits over background image)
 
    Three text tiers, not one. Everything here used to be #f5f7fa at full
-   opacity — brand name, sub, version, section labels, nav, tool names — so six
+   opacity — brand name, sub, version, section labels, nav, tool warnings — so six
    levels of information rendered identically and nothing receded.
    ════════════════════════════════════════════════════════════════════════ */
 .sidebar {
@@ -267,11 +267,6 @@
   flex-direction: column;
 }
 
-.sidebar-section {
-  padding: 4px 12px;
-  flex-shrink: 0;
-}
-
 .sidebar-label {
   font-size: 11px;
   font-weight: 600;
@@ -377,91 +372,6 @@
 .sidebar summary:focus-visible {
   outline: 2px solid var(--busy-on-dark);
   outline-offset: 3px;
-}
-
-/* Tool status */
-.tools-section {
-  max-height: 180px;
-  padding-top: 10px;
-  overflow-y: auto;
-}
-
-.local-tools-toggle {
-  width: 100%;
-  justify-content: space-between;
-}
-
-.local-tools-toggle [pButtonLabel] {
-  flex: initial;
-}
-
-.tools-section .tool-list {
-  padding: 8px 0;
-}
-
-.tool-list {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.tool-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 20px;
-  color: var(--side-tx-2);
-  font-size: 12px;
-  line-height: 1.2;
-}
-
-.tool-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: rgba(245, 247, 250, 0.28);
-  flex: 0 0 8px;
-}
-
-.tool-dot.installed {
-  background: var(--ok);
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--ok) 14%, transparent),
-    0 0 12px color-mix(in srgb, var(--ok) 72%, transparent);
-  animation: tool-pulse 2.4s ease-in-out infinite;
-}
-
-@keyframes tool-pulse {
-  0%,
-  100% {
-    box-shadow:
-      0 0 0 3px color-mix(in srgb, var(--ok) 14%, transparent),
-      0 0 12px color-mix(in srgb, var(--ok) 72%, transparent);
-  }
-  50% {
-    box-shadow:
-      0 0 0 4px color-mix(in srgb, var(--ok) 22%, transparent),
-      0 0 16px color-mix(in srgb, var(--ok) 95%, transparent);
-  }
-}
-
-.tool-dot.missing {
-  background: rgba(245, 247, 250, 0.25);
-  box-shadow: 0 0 0 1px rgba(245, 247, 250, 0.12);
-}
-
-.tool-dot.unknown {
-  background: var(--warn);
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--warn) 16%, transparent),
-    0 0 10px color-mix(in srgb, var(--warn) 52%, transparent);
-}
-
-.tool-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* Nav links */
@@ -602,15 +512,20 @@
   flex-shrink: 0;
 }
 
-/* The one sidebar entry that is a problem report rather than navigation: shown
-   only when acloud cannot be found, which empties every other screen. */
-.sidebar-link.acloud-missing {
+/* Tool warnings lead to the relevant settings. */
+.sidebar-link.acloud-missing,
+.sidebar-link.local-tools-warning {
   color: var(--bad-on-dark);
 }
 
-.sidebar-link.acloud-missing:hover {
+.sidebar-link.acloud-missing:hover,
+.sidebar-link.local-tools-warning:hover {
   background: color-mix(in srgb, var(--bad-on-dark) 14%, transparent);
   color: var(--bad-on-dark);
+}
+
+.local-tools-warning {
+  margin-inline: 10px;
 }
 
 /* ── Activity and Notifications: compact icon buttons, state in the icon ── */

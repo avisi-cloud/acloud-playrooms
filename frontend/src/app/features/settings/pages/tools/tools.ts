@@ -1,8 +1,10 @@
 import { Component, inject } from '@angular/core';
+import { TitleCasePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { PageHeadingDirective } from '../../../../shared/directives/page-heading';
 import { FieldDescriptionDirective } from '../../../../shared/directives/field-description';
 import { EnvironmentService } from '../../../../core/services/environment';
+import { AcloudSessionService } from '../../../../core/services/acloud-session';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
@@ -14,6 +16,7 @@ import { T3CodePathCardComponent } from '../../components/t3-code-path/t3-code-p
   selector: 'app-tools-settings',
   imports: [
     PageHeadingDirective,
+    TitleCasePipe,
     FieldDescriptionDirective,
     FormsModule,
     ButtonModule,
@@ -28,4 +31,5 @@ import { T3CodePathCardComponent } from '../../components/t3-code-path/t3-code-p
 })
 export class ToolsSettingsComponent {
   readonly environment = inject(EnvironmentService);
+  readonly session = inject(AcloudSessionService);
 }

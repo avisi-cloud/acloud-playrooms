@@ -732,3 +732,92 @@ describe('Create environment confirmation', () => {
     expect(start).not.toHaveBeenCalled();
   });
 });
+
+describe('Create playroom capacity hint', () => {
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [CreatePlayroomDrawerComponent],
+      providers: [MessageService, provideRouter([])],
+    }).compileComponents();
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  const playhouse = {
+    Identity: 'cluster-1',
+    Slug: 'playhouse-demo',
+    Status: 'active',
+    Region: '',
+    Version: '',
+    LayoutVersion: 12,
+    LayoutStatus: 'current',
+  };
+  const emptyPool = {
+    identity: 'pool-1',
+    name: 'playrooms',
+    clusterIdentity: 'cluster-1',
+    nodeSize: 'medium',
+    autoScaling: true,
+    minSize: 0,
+    maxSize: 4,
+    availabilityZone: '',
+    upgradeStrategy: '',
+    securityUpdatesOnJoin: '',
+    volumeSize: null,
+  };
+
+  async function openedDrawer() {
+    const component = drawer();
+    component.playhouse = 'playhouse-demo';
+    component.visible = true;
+    component.form = blankCreateForm('playhouse-demo');
+    await component.loadNodePools();
+    return component;
+  }
+
+  function roomsLoaded(statuses: string[]) {
+    const state = TestBed.inject(PlayroomStateService);
+    state.selectPlayhouse('playhouse-demo');
+    state.setRooms(
+      statuses.map((Status) => listingToRoom({ Name: 'r', Status }, 'playhouse-demo')),
+    );
+    state.markRoomsLoaded('playhouse-demo');
+  }
+
+  it('says a new node is needed for an empty pool that scales from zero', async () => {
+    vi.spyOn(wailsApi, 'listPlayhouses').mockResolvedValue([playhouse]);
+    const read = vi.spyOn(wailsApi, 'listPlayhouseNodePools').mockResolvedValue([emptyPool]);
+    roomsLoaded([]);
+    const component = await openedDrawer();
+    expect(read).toHaveBeenCalledWith('cluster-1');
+    expect(component.capacityHint()?.severity).toBe('info');
+  });
+
+  it('says nothing until the rooms of this playhouse are known', async () => {
+    vi.spyOn(wailsApi, 'listPlayhouses').mockResolvedValue([playhouse]);
+    vi.spyOn(wailsApi, 'listPlayhouseNodePools').mockResolvedValue([emptyPool]);
+    const component = await openedDrawer();
+    expect(component.capacityHint()).toBeNull();
+  });
+
+  it('says nothing when the pools cannot be read, and never blocks Create', async () => {
+    vi.spyOn(wailsApi, 'listPlayhouses').mockResolvedValue([playhouse]);
+    vi.spyOn(wailsApi, 'listPlayhouseNodePools').mockRejectedValue(new Error('offline'));
+    roomsLoaded([]);
+    const component = await openedDrawer();
+    component.form.name = 'demo';
+    expect(component.capacityHint()).toBeNull();
+    expect(component.canCreate()).toBe(true);
+  });
+
+  it('warns for a pool with no nodes without disabling Create', async () => {
+    vi.spyOn(wailsApi, 'listPlayhouses').mockResolvedValue([playhouse]);
+    vi.spyOn(wailsApi, 'listPlayhouseNodePools').mockResolvedValue([
+      { ...emptyPool, autoScaling: false, maxSize: 0 },
+    ]);
+    roomsLoaded(['Ready']);
+    const component = await openedDrawer();
+    component.form.name = 'demo';
+    expect(component.capacityHint()?.severity).toBe('warn');
+    expect(component.canCreate()).toBe(true);
+  });
+});

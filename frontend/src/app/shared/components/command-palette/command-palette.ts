@@ -24,6 +24,7 @@ const SCREEN_ACTIONS: MenuAction[] = [
   'settings-notifications',
   'settings-playrooms',
   'settings-tools',
+  'settings-acloud',
   'settings-about',
   'setup',
 ];

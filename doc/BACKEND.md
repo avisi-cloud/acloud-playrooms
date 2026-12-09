@@ -27,7 +27,7 @@ backend/
     clitest/    test support shared by the command packages
   playroom/     one file per command: input struct + argument builder + entry point
   playhouse/    same
-  config/       context and organisation switching
+  config/       context and organisation switching, ephemeral shell setting
   auth/         acloud auth login (hand-off) and logout
   terminal/     hand-off to the user's terminal for the interactive commands
   tools/        Tailscale discovery, saved path, and child-process PATH
