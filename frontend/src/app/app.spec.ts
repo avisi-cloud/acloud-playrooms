@@ -63,6 +63,36 @@ describe('App', () => {
     ).toBe('/settings');
   });
 
+  describe('local tool warnings', () => {
+    afterEach(() => vi.restoreAllMocks());
+
+    it.each([
+      ['installed', 'installed', true, null],
+      ['missing', 'installed', true, '1 tool missing'],
+      ['missing', 'missing', true, '2 tools missing'],
+      ['installed', 'unknown', true, 'Tool status unknown'],
+      ['missing', 'unknown', true, '1 tool missing'],
+      ['installed', 'missing', false, null],
+      ['missing', 'missing', false, '1 tool missing'],
+    ])(
+      'summarizes SSH %s and Acloud %s when Acloud binary found is %s',
+      async (sshState, acloudState, acloudFound, warning) => {
+        vi.spyOn(wailsApi, 'getToolStatuses').mockResolvedValue([
+          { Name: 'SSH', Command: 'ssh', State: sshState, Path: '', Message: '' },
+          { Name: 'Acloud', Command: 'acloud', State: acloudState, Path: '', Message: '' },
+        ]);
+        vi.spyOn(wailsApi, 'getAcloudBinaryStatus').mockResolvedValue({
+          Found: acloudFound,
+        } as AcloudBinaryStatus);
+        const app = TestBed.createComponent(App).componentInstance;
+
+        await app.session.loadBinaryStatus();
+        await app.session.refreshToolStatuses();
+        expect(app.localToolsWarning()).toBe(warning);
+      },
+    );
+  });
+
   it('keeps Activity and Notifications together without a sidebar theme button', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();

@@ -364,46 +364,12 @@
     </div>
 
     <div class="sidebar-bottom">
-      <div class="sidebar-section tools-section">
-        <button
-          pButton
-          type="button"
-          severity="secondary"
-          [text]="true"
-          size="small"
-          class="local-tools-toggle"
-          [attr.aria-expanded]="showLocalTools"
-          aria-controls="local-tool-statuses"
-          (click)="showLocalTools = !showLocalTools"
-        >
-          <span pButtonLabel>Local tools</span>
-          <i
-            pButtonIcon
-            [class]="showLocalTools ? 'pi pi-angle-up' : 'pi pi-angle-down'"
-            aria-hidden="true"
-          ></i>
-        </button>
-        @if (showLocalTools) {
-          <div id="local-tool-statuses" class="tool-list">
-            @for (tool of session.toolStatuses(); track tool.Command) {
-              <div
-                class="tool-row"
-                [pTooltip]="toolStatusTitle(tool)"
-                tooltipEvent="both"
-                tabindex="0"
-              >
-                <span
-                  class="tool-dot"
-                  [class.installed]="tool.State === 'installed'"
-                  [class.missing]="tool.State === 'missing'"
-                  [class.unknown]="tool.State === 'unknown'"
-                ></span>
-                <span class="tool-name">{{ tool.Name }}</span>
-              </div>
-            }
-          </div>
-        }
-      </div>
+      @if (localToolsWarning(); as warning) {
+        <a class="sidebar-link local-tools-warning" routerLink="/settings/tools">
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          <span>{{ warning }}</span>
+        </a>
+      }
       <div class="sidebar-footer">
         <div class="sidebar-utilities">
           <button

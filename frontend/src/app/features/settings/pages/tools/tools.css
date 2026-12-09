@@ -1,3 +1,73 @@
+.local-tools {
+  margin-bottom: 28px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tool-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tool-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--tx);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.tool-dot {
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--warn);
+  flex: 0 0 8px;
+}
+
+.tool-dot.installed {
+  background: var(--ok);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 14%, transparent);
+}
+
+.tool-dot.missing {
+  background: color-mix(in srgb, var(--tx-3) 50%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--tx-3) 24%, transparent);
+}
+
+.tool-dot.unknown {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 16%, transparent);
+}
+
+.tool-details {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tool-name {
+  font-weight: 600;
+}
+
+.tool-state {
+  margin-inline-start: 8px;
+}
+
+.tool-state,
+.tool-message {
+  color: var(--tx-2);
+  font-size: 12px;
+}
+
+.tool-message {
+  margin: 2px 0 0;
+  white-space: pre-line;
+}
+
 .environment-settings {
   margin-top: 28px;
 }
