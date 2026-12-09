@@ -178,7 +178,8 @@ describe('Playroom details', () => {
   });
 
   it.each([
-    ['tunnel', 'Tunnel (Tailscale)', 'a tunnel over Tailscale'],
+    ['tunnel', 'Port-forward tunnel', 'Kubernetes API server'],
+    ['demo.example.ts.net', 'Tailscale', 'address on your tailnet'],
     [':30022', 'NodePort', 'a port on a cluster node'],
     ['demo.example.test', 'Load balancer', 'hostname or IP'],
     ['', 'Not reported', ''],

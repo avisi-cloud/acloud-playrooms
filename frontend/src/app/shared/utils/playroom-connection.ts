@@ -1,12 +1,17 @@
-export type PlayroomConnectionType = 'tunnel' | 'nodeport' | 'loadbalancer' | 'unknown';
+export type PlayroomConnectionType =
+  'tunnel' | 'tailscale' | 'nodeport' | 'loadbalancer' | 'unknown';
 
 export const PLAYROOM_CONNECTIONS: Record<
   PlayroomConnectionType,
   { label: string; description: string }
 > = {
   tunnel: {
-    label: 'Tunnel (Tailscale)',
-    description: 'SSH uses a tunnel over Tailscale.',
+    label: 'Port-forward tunnel',
+    description: 'SSH goes through the Kubernetes API server; Connect sets it up.',
+  },
+  tailscale: {
+    label: 'Tailscale',
+    description: 'SSH uses the playroom’s address on your tailnet.',
   },
   nodeport: {
     label: 'NodePort',
@@ -28,6 +33,8 @@ export function playroomConnectionType(sshHost: string | null | undefined): Play
   const host = sshHost?.trim() ?? '';
   if (!host) return 'unknown';
   if (host === 'tunnel') return 'tunnel';
+  // Tailscale rooms get a MagicDNS name from the Tailscale load balancer class.
+  if (/\.ts\.net$/i.test(host)) return 'tailscale';
   if (/^[\w.-]+$/.test(host) || isIpv6Address(host)) return 'loadbalancer';
 
   const endpoint = /^(.*):(\d{1,5})$/.exec(host);
