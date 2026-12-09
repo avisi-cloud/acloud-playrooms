@@ -15,6 +15,14 @@ describe('Playhouse delete protection', () => {
   beforeEach(() => {
     vi.spyOn(wailsApi, 'listPlayhouses').mockResolvedValue([protectedPlayhouse]);
     vi.spyOn(wailsApi, 'getPlayhouseCluster').mockResolvedValue(protectedCluster);
+    // The page also reads each cluster for its status column; these tests count
+    // only the protection reads.
+    vi.spyOn(
+      PlayhouseSelectPageComponent.prototype as unknown as {
+        readPlayhouseStatuses(): Promise<void>;
+      },
+      'readPlayhouseStatuses',
+    ).mockResolvedValue();
     TestBed.configureTestingModule({
       imports: [PlayhouseSelectPageComponent],
       providers: [MessageService, provideRouter([])],
