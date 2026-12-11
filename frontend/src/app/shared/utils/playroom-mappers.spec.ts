@@ -135,8 +135,17 @@ describe('listingToRoom', () => {
     expect(renderPortForwards(undefined)).toBe('');
   });
 
-  it('defaults a missing disk type to persistent rather than blank', () => {
-    expect(listingToRoom(base, 'ph').diskType).toBe('persistent');
+  it.each([undefined, '', 'network'])(
+    'keeps unreported or unsupported disk type %s unknown',
+    (DiskType) => {
+      const room = listingToRoom({ ...base, DiskType }, 'ph');
+      expect(room.diskType).toBe('');
+      expect(room.ephemeral).toBe(false);
+    },
+  );
+
+  it.each(['persistent', 'ephemeral'] as const)('preserves reported %s storage', (DiskType) => {
+    expect(listingToRoom({ ...base, DiskType }, 'ph').diskType).toBe(DiskType);
   });
 
   it('tolerates a listing with nothing but a name', () => {
@@ -188,6 +197,7 @@ describe('createFormFromRoom', () => {
     const form = createFormFromRoom(listingToRoom({ Name: 'bare' }, 'ph'));
     expect(form.image).toBeUndefined();
     expect(form.storage).toBeUndefined();
+    expect(form.ephemeral).toBeUndefined();
     expect(form.cpuReq).toBeUndefined();
     expect(form.cpuLim).toBeUndefined();
     expect(form.memReq).toBeUndefined();
@@ -203,6 +213,17 @@ describe('createFormFromRoom', () => {
     expect(form.workspaceNamespace).toBeUndefined();
     expect(form.noWait).toBeUndefined();
   });
+
+  it.each([undefined, '', 'network'])(
+    'leaves storage kind %s at the configured default when creating similar',
+    (DiskType) => {
+      const form = createFormFromRoom(listingToRoom({ ...listing, DiskType }, 'ph'));
+      expect(form).not.toHaveProperty('ephemeral');
+      expect(form.storage).toBe('30Gi');
+      expect({ ephemeral: true, ...form }.ephemeral).toBe(true);
+      expect({ ephemeral: false, ...form }.ephemeral).toBe(false);
+    },
+  );
 
   it('copies persistent storage and explicitly empty ports', () => {
     const form = createFormFromRoom(

@@ -49,7 +49,8 @@ export function listingToRoom(listing: ListingDto, playhouse: string): Playroom 
     rawStatus: mapped === 'ready' || mapped === 'stopped' ? '' : listing.Status || '',
     disk: listing.DiskSize || '',
     diskUsed: listing.DiskUsed || '',
-    diskType: listing.DiskType || 'persistent',
+    diskType:
+      listing.DiskType === 'persistent' || listing.DiskType === 'ephemeral' ? listing.DiskType : '',
     host: listing.SSHHost || '',
     image: listing.Image || '',
     cpuReq: listing.CPURequest || '',
