@@ -756,6 +756,13 @@ export class NodePoolDetails {
              */
             this["nodeSize"] = "";
         }
+        if (!("labels" in $$source)) {
+            /**
+             * @member
+             * @type {{ [_ in string]?: string }}
+             */
+            this["labels"] = {};
+        }
         if (!("autoScaling" in $$source)) {
             /**
              * @member
@@ -815,7 +822,11 @@ export class NodePoolDetails {
      * @returns {NodePoolDetails}
      */
     static createFrom($$source = {}) {
+        const $$createField4_0 = $$createType5;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("labels" in $$parsedSource) {
+            $$parsedSource["labels"] = $$createField4_0($$parsedSource["labels"]);
+        }
         return new NodePoolDetails(/** @type {Partial<NodePoolDetails>} */($$parsedSource));
     }
 }
@@ -1098,3 +1109,4 @@ const $$createType1 = ClusterUpdateChannel.createFrom;
 const $$createType2 = $Create.Nullable($$createType1);
 const $$createType3 = ClusterCloudAccount.createFrom;
 const $$createType4 = $Create.Nullable($$createType3);
+const $$createType5 = $Create.Map($Create.Any, $Create.Any);

@@ -34,6 +34,7 @@ import {
 } from '../../../../core/services/playroom-lifecycle';
 import { PageLoadingService } from '../../../../core/services/page-loading';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
+import { PlayroomNodeStartService } from '../../../../core/services/playroom-node-start';
 import { wailsApi } from '../../../../core/services/wails-api';
 import { UiSessionService } from '../../../../core/services/ui-session';
 import {
@@ -92,6 +93,7 @@ export class RoomsPageComponent implements OnInit, OnDestroy {
   private readonly notify = inject(ToastService);
   private readonly pageLoading = inject(PageLoadingService);
   readonly state = inject(PlayroomStateService);
+  readonly nodeStart = inject(PlayroomNodeStartService);
   @ViewChild('roomActions') private roomActions?: PlayroomActionsHostComponent;
 
   readonly session = inject(UiSessionService);
