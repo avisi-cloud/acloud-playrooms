@@ -40,6 +40,7 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
   { label: 'Preferred action', path: 'general', id: 'preferred-action' },
   { label: 'Menu bar', path: 'general', id: 'menu-bar-title' },
   { label: 'Keep running in the menu bar', path: 'general', id: 'keep-running-in-menu-bar' },
+  { label: 'Open at login', path: 'general', id: 'open-at-login' },
   { label: 'Notifications', path: 'notifications', id: 'notifications-title' },
   { label: 'Desktop notifications', path: 'notifications', id: 'desktop-notifications' },
   { label: 'Dock badge', path: 'notifications', id: 'dock-badge' },

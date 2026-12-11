@@ -238,18 +238,33 @@ Dummy mode logs notification requests and badge counts instead of using macOS.
 
 `core/services/menu-bar.ts` pushes the current playhouse's room list to the
 native menu bar whenever the list, its loaded state or a room's running task
-changes; age ticks alone do not rebuild it. Go never reads the list itself. Rooms
-are sorted by name and carry the room card's status label. A room chosen there
+changes, or when a room's shown age changes (each minute for rooms under an hour,
+not on every tick). Go never reads the list itself. Rooms are sorted by name and
+carry the room card's status label, the SSH host, the connection label from
+`PLAYROOM_CONNECTIONS`, the age from `formatAge` and the forwarded ports with the
+link `forwardedPortUrl` allows, so the port-link rule stays in one place. A room
+action chosen there
 comes back as a `menu-bar:action` event and runs through the room card's paths:
 start and stop through `PlayroomLifecycleService`, connect and open through
 `PlayroomConnectService`. Connect skips the dialog and uses what it would open
 on: the configured user and agent forwarding, and the last terminal. Open uses the
-last editor. A request for a room that is gone, in another playhouse, in another
-status or busy runs nothing; it shows the window with a warning. Connect and open
+last editor. Each room also carries `SSHCommand` (`sshCommand(name)`, the text the
+card copies) for the native Copy SSH command row. Create similar shows the window and
+navigates to `/rooms/<name>?create-similar=1`; the room details page opens the drawer
+once the room is known (`CREATE_SIMILAR_QUERY_PARAM`, read like the connect
+parameter) and clears the parameter. A request for a room that is gone, in another
+playhouse, in another status (Create similar accepts any) or busy runs nothing; it shows the window with a warning. Connect and open
 failures also show the window, with the same fixes as the connect dialog.
 
 Settings → Menu bar saves **Keep running in the menu bar** (off by default) and
 sends it to Go at startup and on change. Dummy mode logs both pushes.
+
+**Open at login** (off by default) sits under it. macOS owns the value, so
+`GeneralSettingsComponent` reads it with `getOpenAtLogin` each time the page
+opens and keeps it out of the cache and the settings file. After a change it
+reads the value back; on a failure it shows `notify.failure` and the switch
+returns to what macOS reports. An unreadable value shows Not reported with the
+switch disabled. Dummy mode keeps the value in memory and logs changes.
 
 Before this, every call site passed `String(error)` — which prefixes a thrown
 error with its class name, so the JSON a rejected binding call carries stopped
@@ -601,17 +616,46 @@ command for that room, playhouse and scope revision in this app session; it is
 not a durable history. Switching scope never reassigns an in-flight command's
 association.
 
+Room details fold unreported rows behind one **Show N more details** button
+below the sections (`unreportedDetailFields()` in
+`shared/utils/room-detail-fields.ts`):
+
+1. A row is _unreported_ when acloud gave no value for it.
+2. Unreported rows are folded, except rows about reaching or acting on the room:
+   Connection type, SSH host, Forwarded ports and Room configuration. These
+   always show, also when unknown.
+3. Notices are never folded: the status banner, the disposable home folder
+   warning, the ports hint and section notes.
+4. A reported value is never folded, including "None", "none" and "No commands
+   this session".
+5. Copy details keeps every field.
+
+Age folds together with Created, because it is derived from it. Unknown values
+say **Not reported**. A section whose rows are all folded keeps its heading and
+shows one **Not reported** line. The button says **Hide details that are not
+reported** when open, uses `aria-expanded` and `aria-controls`, and is not
+shown when nothing is folded. Open or closed is page state only: it folds again
+when another room opens.
+
 The room list refreshes itself in the background. `nextRefreshDelay()` in
 `core/services/playroom-lifecycle.ts` decides when, and is the one place to
 change it:
 
-- every 10 seconds while a room is in a transitional state, every 60 seconds
-  otherwise;
-- paused while the window is hidden or minimised (`document.visibilitychange`),
-  with one read straight away when it is shown again;
+- every 10 seconds while a room is in a transitional state or a started room
+  has not settled yet, every 60 seconds otherwise;
+- slower while the window is hidden or minimised (`document.visibilitychange`):
+  every 30 seconds while a room changes, every 5 minutes otherwise, with one
+  read straight away when it is shown again. The menu bar and the "ready"
+  notifications read this list, so it never stops;
 - after failed reads in a row it waits 60 seconds, 2 minutes, then 5 minutes
-  until a read succeeds. Only the first failed poll in a row raises a
-  notification; a failure the user's own Refresh already reported raises none.
+  until a read succeeds, never faster than the delay above. Only the first
+  failed poll in a row raises a notification; a failure the user's own Refresh
+  already reported raises none.
+
+The room detail's own 10-second read and the playhouse list's 15-second poll
+skip their ticks while the window is hidden (`repeatWhileTheWindowIsVisible`).
+The playhouse list reads once when the window is shown again; the room detail
+does not, because the room list read above already runs then.
 
 Polling starts with the first read a screen makes for the current playhouse,
 so nothing polls before setup or a playhouse choice. Editing rooms locally
