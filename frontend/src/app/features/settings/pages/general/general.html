@@ -96,9 +96,9 @@
     <div class="appearance-toggle">
       <p-toggleswitch
         inputId="open-at-login"
-        [ngModel]="openAtLogin() ?? false"
+        [ngModel]="openAtLogin() === 'on'"
         (ngModelChange)="setOpenAtLogin($event)"
-        [disabled]="openAtLogin() === null || savingOpenAtLogin()"
+        [disabled]="openAtLogin() === 'not-reported' || savingOpenAtLogin()"
         aria-describedby="open-at-login-hint"
       />
       <span>{{ openAtLoginLabel() }}</span>
@@ -106,5 +106,11 @@
     <p class="field-hint" id="open-at-login-hint">
       Starts Acloud Playrooms in the menu bar when you log in.
     </p>
+    @if (openAtLogin() === 'requires-approval') {
+      <p class="field-hint" id="open-at-login-approval">
+        macOS needs your approval. Allow Acloud Playrooms in System Settings → General → Login
+        Items.
+      </p>
+    }
   </div>
 </section>
