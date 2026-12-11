@@ -174,6 +174,31 @@ for the menu bar.
 Revisit if the delays feel too slow in the menu bar, or if the Wails desktop
 build turns out to throttle hidden timers.
 
+### Ask once before closing into the menu bar — 2026-12-11
+
+Issue #182 replaces #71's “off by default” closing rule: on the first close,
+ask **Keep Acloud Playrooms running in the menu bar?**, with **Keep running** as
+the default and **Quit** as the other answer. The existing Settings switch stays.
+Keep the boolean setting and add a device-local `keepRunningInMenuBarChoiceMade`
+marker rather than changing the settings-file format. An existing `true` is an
+explicit choice; an existing `false` or missing value asks once because older
+cache writes stored defaults as well as deliberate choices. Both answers and
+subsequent Settings changes mark the choice made. Cancel or an unknown response
+leaves the window open and does not record an answer.
+
+Use a native dialog from a goroutine after cancelling the close hook, so asking
+never blocks the hook or waits for frontend work on the main thread. The dialog
+can ask even if Angular has stopped responding. After an answer, Angular saves
+and acknowledges the existing setting before Go hides or quits. If that
+acknowledgement never arrives, log and quit after five seconds, allowing another
+question next launch if the answer was not saved. Before preferences have ever
+arrived, a close exits normally to keep failed startup escapable. Explicit Quit
+and ⌘Q bypass the question. Keep running continues to use the Dock hide path
+from #174; restoring the window is unchanged.
+
+Export only the On/Off setting. A reviewed import that changes it counts as a
+choice; an unchanged import makes no hidden change to the choice marker.
+
 ### The menu bar icon reflects only owned rooms
 
 Only the signed-in user's own rooms in the selected, loaded playhouse affect the

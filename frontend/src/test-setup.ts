@@ -30,6 +30,7 @@ beforeEach(() => {
   });
   vi.spyOn(wailsApi, 'setMenuBarRooms').mockResolvedValue();
   vi.spyOn(wailsApi, 'setKeepRunningInMenuBar').mockResolvedValue();
+  vi.spyOn(wailsApi, 'onWindowCloseChoice').mockReturnValue(() => undefined);
   vi.spyOn(wailsApi, 'setWindowTitle').mockResolvedValue();
 });
 

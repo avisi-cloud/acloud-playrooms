@@ -87,3 +87,39 @@ describe('playroom overview preferences', () => {
     expect(readCache()).toMatchObject({ playroomView: 'list', groupByOwner: true });
   });
 });
+
+describe('keep running in the menu bar choice', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => localStorage.clear());
+
+  it.each([
+    {},
+    { keepRunningInMenuBar: false },
+    { keepRunningInMenuBar: false, keepRunningInMenuBarChoiceMade: 'unknown' },
+  ])('asks for an absent or legacy false choice: %j', (stored) => {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(stored));
+    expect(readCache().keepRunningInMenuBarChoiceMade).toBe(false);
+  });
+
+  it('treats a saved true as an existing choice', () => {
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ keepRunningInMenuBar: true }));
+    expect(readCache().keepRunningInMenuBarChoiceMade).toBe(true);
+  });
+
+  it('does not turn a legacy false into a choice when other settings change', () => {
+    updateCache({ lastTheme: 'light' });
+    expect(readCache().keepRunningInMenuBarChoiceMade).toBe(false);
+  });
+
+  it.each([true, false])(
+    'remembers an explicit %j answer through other cache updates',
+    (keepRunningInMenuBar) => {
+      updateCache({ keepRunningInMenuBar, keepRunningInMenuBarChoiceMade: true });
+      updateCache({ lastTheme: 'light' });
+      expect(readCache()).toMatchObject({
+        keepRunningInMenuBar,
+        keepRunningInMenuBarChoiceMade: true,
+      });
+    },
+  );
+});
