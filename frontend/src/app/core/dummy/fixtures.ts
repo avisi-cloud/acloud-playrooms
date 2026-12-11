@@ -83,8 +83,10 @@ function room(name: string, extra: Partial<ListingDto> = {}): ListingDto {
   };
 }
 
-export const dummyRooms: Record<string, ListingDto[]> = {
-  'development/platform/playhouse-platform-dev': [
+const platformDev = 'development/platform/playhouse-platform-dev';
+
+const dummyRooms: Record<string, ListingDto[]> = {
+  [platformDev]: [
     room('api-development', {
       SSHHost: 'api-development.example.ts.net',
       CPUUsed: '120m',
@@ -137,6 +139,28 @@ export const dummyRooms: Record<string, ListingDto[]> = {
     room('release-validation', { Status: 'Stopped', SSHHost: '' }),
   ],
 };
+
+export function dummyRoomsForPreview(roomCount: string | null): Record<string, ListingDto[]> {
+  const platformRooms = dummyRooms[platformDev];
+  switch (roomCount) {
+    case '1':
+    case '3':
+      return { ...dummyRooms, [platformDev]: platformRooms.slice(0, Number(roomCount)) };
+    case '10':
+      return {
+        ...dummyRooms,
+        [platformDev]: [
+          ...platformRooms,
+          room('cli-development'),
+          room('release-preview', { Image: 'claude-code' }),
+          room('database-migration', { Status: 'Stopped', SSHHost: '' }),
+          room('documentation', { DiskType: 'ephemeral' }),
+        ],
+      };
+    default:
+      return dummyRooms;
+  }
+}
 
 export const dummyImages: ImageEntry[] = [
   {

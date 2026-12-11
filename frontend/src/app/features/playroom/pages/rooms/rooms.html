@@ -325,10 +325,11 @@
           [hidden]="groupByOwner() && collapsedOwners().includes(group.owner)"
         >
           @if (playroomView() === 'grid') {
-            <div class="room-grid">
+            <div class="room-grid" [class.room-grid-large]="cardSize() === 'large'">
               @for (room of group.rooms; track room.name) {
                 <app-playroom-card
                   [room]="room"
+                  [size]="cardSize()"
                   [selectMode]="selectMode()"
                   [selected]="canSelect(room) && selectedNames().includes(room.name)"
                   [selectionDisabled]="bulkRunning() || !canSelect(room)"
