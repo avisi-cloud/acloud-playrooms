@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { listingToRoom, readCache, updateCache } from '../../shared/utils';
 import { describeMenuBarRooms, MenuBarService } from './menu-bar';
@@ -27,10 +27,103 @@ describe('describeMenuBarRooms', () => {
       Playhouse: 'ph',
       Loaded: true,
       Rooms: [
-        { Name: 'api', Status: 'ready', StatusLabel: 'Ready', PendingOperation: '' },
-        { Name: 'odd', Status: 'unknown', StatusLabel: 'Hibernating', PendingOperation: '' },
-        { Name: 'web', Status: 'stopped', StatusLabel: 'Stopped', PendingOperation: 'Starting' },
+        expect.objectContaining({
+          Name: 'api',
+          Status: 'ready',
+          StatusLabel: 'Ready',
+          PendingOperation: '',
+        }),
+        expect.objectContaining({
+          Name: 'odd',
+          Status: 'unknown',
+          StatusLabel: 'Hibernating',
+          PendingOperation: '',
+        }),
+        expect.objectContaining({
+          Name: 'web',
+          Status: 'stopped',
+          StatusLabel: 'Stopped',
+          PendingOperation: 'Starting',
+        }),
       ],
+    });
+  });
+
+  it('fills the SSH command the room card copies', () => {
+    expect(
+      describeMenuBarRooms('ph', 'ph', [room('Ready', 'api')], () => '').Rooms[0].SSHCommand,
+    ).toBe('ssh playroom-api');
+  });
+
+  it('fills the host, connection, age and port links the room details show', () => {
+    const tailnet = listingToRoom(
+      {
+        Name: 'api',
+        Status: 'Ready',
+        SSHHost: 'api.tail1234.ts.net',
+        CreatedAt: new Date(Date.now() - 185 * 60000).toISOString(),
+        Ports: [
+          { Port: 8080, TargetPort: 80 },
+          { Port: 5432, TargetPort: 5432 },
+        ],
+      },
+      'ph',
+    );
+    expect(describeMenuBarRooms('ph', 'ph', [tailnet], () => '').Rooms[0]).toEqual({
+      Name: 'api',
+      Status: 'ready',
+      StatusLabel: 'Ready',
+      PendingOperation: '',
+      Host: 'api.tail1234.ts.net',
+      ConnectionLabel: 'Tailscale',
+      AgeLabel: '3h',
+      PortsReported: true,
+      SSHCommand: 'ssh playroom-api',
+      PortForwards: [
+        { Port: 8080, TargetPort: 80, URL: 'http://api.tail1234.ts.net:8080' },
+        { Port: 5432, TargetPort: 5432, URL: 'http://api.tail1234.ts.net:5432' },
+      ],
+    });
+  });
+
+  it('gives no port links off the tailnet, and keeps unreported facts unreported', () => {
+    const nodePort = listingToRoom(
+      {
+        Name: 'web',
+        Status: 'Ready',
+        SSHHost: '10.0.0.5:30022',
+        Ports: [{ Port: 3000, TargetPort: 3000 }],
+      },
+      'ph',
+    );
+    const tunnel = listingToRoom(
+      { Name: 'tun', Status: 'Ready', SSHHost: 'tunnel', Ports: [] },
+      'ph',
+    );
+    const bare = listingToRoom({ Name: 'zzz', Status: 'Creating' }, 'ph');
+    const [tun, web, zzz] = describeMenuBarRooms(
+      'ph',
+      'ph',
+      [nodePort, tunnel, bare],
+      () => '',
+    ).Rooms;
+    expect(web).toMatchObject({
+      ConnectionLabel: 'NodePort',
+      PortsReported: true,
+      PortForwards: [{ Port: 3000, TargetPort: 3000, URL: '' }],
+    });
+    expect(tun).toMatchObject({
+      Host: 'tunnel',
+      ConnectionLabel: 'Port-forward tunnel',
+      PortsReported: true,
+      PortForwards: [],
+    });
+    expect(zzz).toMatchObject({
+      Host: '',
+      ConnectionLabel: 'Not reported',
+      AgeLabel: '',
+      PortsReported: false,
+      PortForwards: [],
     });
   });
 
@@ -106,19 +199,29 @@ describe('MenuBarService', () => {
     expect(wailsApi.setKeepRunningInMenuBar).toHaveBeenLastCalledWith(true);
   });
 
-  it('pushes the room list when it changes, and not when only ages tick', () => {
+  it('pushes the room list when it changes, and when the shown age changes, not on every tick', () => {
     TestBed.tick();
     expect(wailsApi.setMenuBarRooms).toHaveBeenCalledTimes(1);
     expect(vi.mocked(wailsApi.setMenuBarRooms).mock.calls[0][0].Rooms.map((r) => r.Name)).toEqual([
       'demo',
       'idle',
     ]);
-    state.setRooms(state.rooms().map((entry) => ({ ...entry, ageMin: entry.ageMin + 1 })));
-    TestBed.tick();
-    expect(wailsApi.setMenuBarRooms).toHaveBeenCalledTimes(1);
-    state.setRooms([room('Ready', 'demo')]);
+    const created = new Date().toISOString();
+    const withAge = (ageMin: number) =>
+      state.setRooms(state.rooms().map((entry) => ({ ...entry, createdAt: created, ageMin })));
+    withAge(120);
     TestBed.tick();
     expect(wailsApi.setMenuBarRooms).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(wailsApi.setMenuBarRooms).mock.lastCall?.[0].Rooms[0].AgeLabel).toBe('2h');
+    withAge(121);
+    TestBed.tick();
+    expect(wailsApi.setMenuBarRooms).toHaveBeenCalledTimes(2);
+    withAge(180);
+    TestBed.tick();
+    expect(wailsApi.setMenuBarRooms).toHaveBeenCalledTimes(3);
+    state.setRooms([room('Ready', 'demo')]);
+    TestBed.tick();
+    expect(wailsApi.setMenuBarRooms).toHaveBeenCalledTimes(4);
     expect(vi.mocked(wailsApi.setMenuBarRooms).mock.lastCall?.[0].Rooms).toHaveLength(1);
   });
 
@@ -151,6 +254,30 @@ describe('MenuBarService', () => {
     expect(lifecycle.start).toHaveBeenCalledWith(expect.objectContaining({ name: 'idle' }));
     await service.runMenuBarRequest(request('stop'));
     expect(lifecycle.stop).toHaveBeenCalledWith(expect.objectContaining({ name: 'demo' }));
+  });
+
+  it.each([
+    ['ready', 'demo'],
+    ['stopped', 'idle'],
+  ])(
+    'opens the Create similar drawer of a %s room, after showing the window',
+    async (_status, name) => {
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      await service.runMenuBarRequest(request('create-similar', name));
+      expect(wailsApi.showMainWindow).toHaveBeenCalled();
+      expect(navigate).toHaveBeenCalledWith(['/rooms', name], {
+        queryParams: { 'create-similar': '1' },
+      });
+    },
+  );
+
+  it('does not open Create similar for a room that is gone or busy', async () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    await service.runMenuBarRequest(request('create-similar', 'missing'));
+    vi.spyOn(lifecycle, 'pendingOperation').mockReturnValue('Stopping');
+    await service.runMenuBarRequest(request('create-similar'));
+    expect(navigate).not.toHaveBeenCalled();
+    expect(notify.toast).toHaveBeenCalledTimes(2);
   });
 
   it.each([

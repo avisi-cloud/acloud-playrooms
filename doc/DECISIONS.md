@@ -21,7 +21,9 @@ it, update the entry.
 
 - [A settings file replaces, it does not merge](#a-settings-file-replaces-it-does-not-merge)
 - [Evening stops run inside the app](#evening-stops-run-inside-the-app)
+- [Open at login starts in the menu bar](#open-at-login-starts-in-the-menu-bar)
 
+- [A hidden window refreshes the room list slowly](#a-hidden-window-refreshes-the-room-list-slowly)
 - [The menu bar shows the frontend's room list](#the-menu-bar-shows-the-frontends-room-list)
 - [Git repositories are checked before creation](#git-repositories-are-checked-before-creation)
 
@@ -121,19 +123,73 @@ A wall-clock tick gap over 90 seconds also treats a delayed read as missed rathe
 than guessing that a late automatic stop is safe. Revisit if the CLI gains a
 server-side scheduler or reliable connection activity.
 
+### Open at login starts in the menu bar
+
+Settings → General → Open at login uses Wails' `app.Autostart` rather than our
+own `SMAppService` cgo (macOS 13+ only) or our own LaunchAgent. It picks
+`SMAppService` for the bundled app on macOS 13 and later, which lists the app
+under System Settings → General → Login Items, and a LaunchAgent on macOS 12 and
+for dev builds. macOS owns the state: the switch asks it each time and the value
+is not in the cache or the settings file, so a change in System Settings shows.
+
+A login launch starts with the window hidden; only the menu bar icon shows. The
+window is created hidden and shown after its first page load, unless the login
+item started the app. The LaunchAgent passes `--launched-at-login`;
+`SMAppService` cannot pass arguments, so the launch Apple Event's
+`keyAELaunchedAsLogInItem` flag is read while AppKit finishes launching. A normal
+launch looks the same as before. Wails still activates the app at launch, so a
+login launch may take focus without showing a window.
+
+On the LaunchAgent path Wails loads the agent right away and it has `RunAtLoad`,
+so turning the switch on starts the app a second time. Wails' single-instance
+guard ends that copy: the running app keeps running, ignores a login item
+launch, and shows its window for any other second launch. The guard is per
+executable path, so a dev build can still run next to the installed app; a
+second copy of the same executable no longer opens its own window.
+
+Revisit if the Apple Event flag is not set for `SMAppService` launches, if the
+settings file should carry the value, or once the Dock icon can hide at a login
+launch.
+
+### A hidden window refreshes the room list slowly
+
+A hidden window reports `document.visibilityState` `hidden` and keeps its timers
+running (#170), so the room list keeps refreshing from the frontend while the
+window is hidden: every 30 seconds while a room changes state or a started room
+has not settled, every 5 minutes otherwise. That keeps the menu bar current and
+lets "ready" notifications arrive, without spending `acloud` calls at the
+visible rate on a list nobody looks at. Screen-only polls (room detail,
+playhouse list) skip their ticks while hidden. Go still runs no list of its own
+for the menu bar.
+
+Revisit if the delays feel too slow in the menu bar, or if the Wails desktop
+build turns out to throttle hidden timers.
+
 ### The menu bar shows the frontend's room list
 
 The menu bar icon lists the rooms the frontend already holds; Go does not run
 `playroom list` a second time. With Keep running in the menu bar on, closing the
-window hides it rather than destroying it, so the webview, its polling and the
-room list keep running. That a hidden WKWebView keeps its timers and events
-running has not been verified in the desktop build yet. The list is as fresh as
-the frontend's last read; nothing polls just for the menu bar. Connect runs
-without the dialog, using the choices the dialog would open on. The icon is
-always shown; only closing behaviour has a switch.
+window hides it rather than destroying it, so the webview and the room list keep
+running. A Dock click or opening the app again from Finder or Spotlight shows,
+restores and focuses the hidden window.
 
-Revisit if a hidden window stops updating the list, if the list needs to refresh
-on its own while nothing is changing, or if people ask to hide the icon.
+What a hidden WKWebView does was checked on 2026-12-11 (macOS 27.2) with a bare
+WKWebView in a window hidden by `orderOut:`, the call Wails' `Hide` makes:
+`document.visibilityState` turns `hidden` and `visibilitychange` fires. Timers
+keep running for the 3.5 minutes measured: a 1-second interval slows to about 2
+seconds, 10- and 60-second timers stay within about a second. Scripts run from
+native code, the way Wails delivers Go events, still run. Because the page
+reports `hidden`, the room list does not refresh while the window is hidden, so
+the menu bar shows the last read until the window is shown again (#171 changes
+that). This has not been repeated in the Wails desktop build yet.
+
+The list is as fresh as the frontend's last read; nothing polls just for the
+menu bar. Connect runs without the dialog, using the choices the dialog would
+open on. The icon is always shown; only closing behaviour has a switch.
+
+Revisit if the Wails desktop build behaves differently from the check above, if
+the list needs to refresh on its own while nothing is changing, or if people ask
+to hide the icon.
 
 ### Git repositories are checked before creation
 

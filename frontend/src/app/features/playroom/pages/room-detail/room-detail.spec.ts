@@ -1,10 +1,12 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { BehaviorSubject, of } from 'rxjs';
 import { By } from '@angular/platform-browser';
 import { PlayroomActionsHostComponent } from '../../../../shared/components';
 import { CliConsoleService } from '../../../../core/services/cli-console';
+import { PlayroomLifecycleService } from '../../../../core/services/playroom-lifecycle';
+import { ToastService } from '../../../../core/services/toast';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
 import { wailsApi } from '../../../../core/services/wails-api';
 import { ListingDto } from '../../../../shared/models';
@@ -77,18 +79,71 @@ describe('Playroom details', () => {
     return fixture;
   }
 
-  it('copies a link and updates its button after the clipboard resolves', async () => {
+  function chooseMenuItem(fixture: ComponentFixture<RoomDetailPageComponent>, label: string) {
+    fixture.componentInstance
+      .moreMenuItems()
+      .find((entry) => entry.label === label)
+      ?.command?.({});
+  }
+
+  it('copies a link from the more menu and confirms it with a toast', async () => {
     const copy = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal('navigator', { userAgent: navigator.userAgent, clipboard: { writeText: copy } });
     try {
       const fixture = await render();
-      await fixture.componentInstance.copyLink();
-      await fixture.whenStable();
+      const toast = vi.spyOn(TestBed.inject(ToastService), 'toast');
+      chooseMenuItem(fixture, 'Copy link');
+      await vi.waitFor(() => expect(toast).toHaveBeenCalledWith('Copied the link to demo', 'ok'));
       expect(copy).toHaveBeenCalledWith('acloud-playrooms://rooms/ph/demo');
-      expect(fixture.componentInstance.linkCopied()).toBe(true);
-      expect(fixture.nativeElement.querySelector('.page-header-right').textContent).toContain(
-        'Copied',
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('keeps copying available while an operation runs and disables the other menu items', async () => {
+    vi.spyOn(TestBed.inject(PlayroomLifecycleService), 'pendingOperation').mockReturnValue(
+      'Stopping',
+    );
+    const copy = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { userAgent: navigator.userAgent, clipboard: { writeText: copy } });
+    try {
+      const fixture = await render();
+      const more = fixture.nativeElement.querySelector(
+        'button[aria-label="More actions for playroom demo"]',
+      ) as HTMLButtonElement;
+      expect(more.disabled).toBe(false);
+      const items = fixture.componentInstance.moreMenuItems();
+      expect(items.map((item) => (item.separator ? '---' : item.label))).toEqual([
+        'Copy link',
+        'Copy details',
+        '---',
+        'Create similar',
+        'Delete playroom',
+      ]);
+      expect(items.filter((item) => item.disabled).map((item) => item.label)).toEqual([
+        'Create similar',
+        'Delete playroom',
+      ]);
+      chooseMenuItem(fixture, 'Copy link');
+      await vi.waitFor(() => expect(copy).toHaveBeenCalledWith('acloud-playrooms://rooms/ph/demo'));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('reports a failed copy instead of confirming it', async () => {
+    const copy = vi.fn().mockRejectedValue(new Error('denied'));
+    vi.stubGlobal('navigator', { userAgent: navigator.userAgent, clipboard: { writeText: copy } });
+    try {
+      const fixture = await render();
+      const notify = TestBed.inject(ToastService);
+      const toast = vi.spyOn(notify, 'toast');
+      const failure = vi.spyOn(notify, 'failure');
+      chooseMenuItem(fixture, 'Copy link');
+      await vi.waitFor(() =>
+        expect(failure).toHaveBeenCalledWith('Could not copy link', expect.anything()),
       );
+      expect(toast).not.toHaveBeenCalled();
     } finally {
       vi.unstubAllGlobals();
     }
@@ -121,6 +176,25 @@ describe('Playroom details', () => {
     await fixture.whenStable();
     expect(host.showConnect).toBe(true);
     expect(connect).not.toHaveBeenCalled();
+  });
+
+  it('opens Create similar once after the room loads, then clears the request', async () => {
+    TestBed.overrideProvider(ActivatedRoute, {
+      useValue: {
+        paramMap: of(convertToParamMap({ name: 'demo' })),
+        queryParamMap: of(convertToParamMap({ 'create-similar': '1' })),
+      },
+    });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const fixture = await render();
+    const host = fixture.debugElement.query(By.directive(PlayroomActionsHostComponent))
+      .componentInstance as PlayroomActionsHostComponent;
+    expect(host.showCreateSimilar).toBe(true);
+    expect(host.room?.name).toBe('demo');
+    expect(navigate).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({ queryParams: { 'create-similar': null }, replaceUrl: true }),
+    );
   });
 
   it('clears a Connect request for a missing room without opening a dialog', async () => {
@@ -161,10 +235,10 @@ describe('Playroom details', () => {
       [...root.querySelectorAll('.section-title')].map((heading) => heading.textContent?.trim()),
     ).toEqual(['Connection', 'Resources', 'Storage & security', 'Metadata']);
     expect(
-      [...root.querySelectorAll('.actions-row p-button')]
-        .slice(0, 5)
-        .map((button) => button.textContent?.trim()),
-    ).toEqual(['Connect', 'Open in editor', 'Stop', 'Edit', 'Copy details']);
+      [...root.querySelectorAll('.actions-row button')].map(
+        (button) => button.textContent?.trim() || button.getAttribute('aria-label'),
+      ),
+    ).toEqual(['Connect', 'Open in editor', 'Stop', 'Edit', 'More actions for playroom demo']);
     expect(root.querySelectorAll('.port-row')).toHaveLength(2);
     expect(root.querySelector('.port-row')?.textContent).toContain('8080');
     expect(root.querySelector('time')?.getAttribute('datetime')).toBe('2026-10-23T09:00:00.000Z');
@@ -181,6 +255,8 @@ describe('Playroom details', () => {
     ['Stopped', ['Not reported', 'Not reported', 'Not reported']],
   ] as const)('shows CPU, memory and home-folder usage for a %s room', async (Status, expected) => {
     const fixture = await render({ Status, CPUUsed: '120m', MemUsed: '', DiskUsed: '3.2Gi' });
+    fixture.componentInstance.showUnreported.set(true);
+    fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
     const rows = [...root.querySelectorAll('.list-row')];
     const usage = ['CPU usage', 'Memory usage', 'Home folder usage'].map((label) =>
@@ -241,6 +317,9 @@ describe('Playroom details', () => {
     const fixture = await render({ CreatedAt: null, DiskType: 'persistent', Ports: null });
     expect(fixture.nativeElement.querySelector('time')).toBeNull();
     expect(fixture.componentInstance.ageLabel()).toBe('Not reported');
+    expect(fixture.componentInstance.unreportedFields()).toEqual(
+      expect.arrayContaining(['created', 'age']),
+    );
     expect(fixture.nativeElement.querySelector('.storage-warning')).toBeNull();
     expect(fixture.nativeElement.querySelectorAll('.port-row')).toHaveLength(0);
   });
@@ -342,16 +421,32 @@ describe('Playroom details', () => {
       const fixture = await render();
       await fixture.componentInstance.copySshCommand();
       expect(copy).toHaveBeenLastCalledWith('ssh playroom-demo');
-      await fixture.componentInstance.copyDetails();
+      const toast = vi.spyOn(TestBed.inject(ToastService), 'toast');
+      chooseMenuItem(fixture, 'Copy details');
+      await vi.waitFor(() =>
+        expect(toast).toHaveBeenCalledWith('Copied the details of demo', 'ok'),
+      );
       expect(copy).toHaveBeenLastCalledWith(
         expect.stringContaining('App version: 0.29.1\nAcloud version: 0.40.0'),
       );
       expect(fixture.componentInstance.sshCopied()).toBe(true);
-      expect(fixture.componentInstance.detailsCopied()).toBe(true);
     } finally {
       vi.unstubAllGlobals();
     }
   });
+
+  it('shows Refresh and Pin as icon-only header buttons with accessible names', async () => {
+    const fixture = await render();
+    const header = fixture.nativeElement.querySelector('.page-header-right') as HTMLElement;
+    const iconButtons = [...header.querySelectorAll('button')].slice(0, 2);
+    expect(iconButtons.map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Refresh playroom demo',
+      'Pin playroom demo',
+    ]);
+    expect(iconButtons.map((button) => button.textContent?.trim())).toEqual(['', '']);
+    expect(header.textContent).not.toContain('Copy link');
+  });
+
   it('pins and unpins the room from details', async () => {
     const fixture = await render();
     const state = TestBed.inject(PlayroomStateService);
@@ -368,5 +463,140 @@ describe('Playroom details', () => {
       ) as HTMLButtonElement
     ).click();
     expect(state.isPinned('ph', 'demo')).toBe(false);
+  });
+
+  function rowValue(fixture: { nativeElement: HTMLElement }, label: string) {
+    const row = [...fixture.nativeElement.querySelectorAll('.list-row')].find(
+      (candidate) => candidate.querySelector('span')?.textContent?.trim() === label,
+    );
+    return row?.querySelector('strong')?.textContent?.trim();
+  }
+
+  function unreportedToggle(fixture: { nativeElement: HTMLElement }) {
+    return fixture.nativeElement.querySelector('.unreported-toggle button') as HTMLButtonElement;
+  }
+
+  it('shows no fold button when every detail is reported', async () => {
+    const fixture = await render({ CPUUsed: '120m', MemUsed: '1Gi', DiskUsed: '3Gi' });
+    expect(fixture.componentInstance.unreportedFields()).toEqual([]);
+    expect(unreportedToggle(fixture)).toBeNull();
+    expect(rowValue(fixture, 'Image')).toBe('opencode');
+  });
+
+  it('folds unreported rows, counts them and reveals them with the button', async () => {
+    const fixture = await render({
+      CPUUsed: '120m',
+      MemUsed: '1Gi',
+      DiskUsed: '3Gi',
+      System: '',
+      CreatedAt: null,
+    });
+    const toggle = unreportedToggle(fixture);
+    expect(toggle.textContent?.trim()).toBe('Show 3 more details');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    const controlled = fixture.nativeElement.querySelector(
+      `#${toggle.getAttribute('aria-controls')}`,
+    );
+    expect(controlled?.classList).toContain('detail-list');
+    expect(rowValue(fixture, 'System files')).toBeUndefined();
+    expect(rowValue(fixture, 'Created')).toBeUndefined();
+    expect(rowValue(fixture, 'Age')).toBeUndefined();
+
+    toggle.focus();
+    toggle.click();
+    fixture.detectChanges();
+    expect(unreportedToggle(fixture)).toBe(toggle);
+    expect(document.activeElement).toBe(toggle);
+    expect(toggle.textContent?.trim()).toBe('Hide details that are not reported');
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(rowValue(fixture, 'System files')).toBe('Not reported');
+    expect(rowValue(fixture, 'Created')).toBe('Not reported');
+    expect(rowValue(fixture, 'Age')).toBe('Not reported');
+
+    toggle.click();
+    fixture.detectChanges();
+    expect(rowValue(fixture, 'System files')).toBeUndefined();
+  });
+
+  it('keeps reported values like none and empty ports, and rows about reaching the room', async () => {
+    const fixture = await render({
+      SSHHost: '',
+      CPURequest: 'none',
+      Ports: [],
+      Outdated: true,
+      CPUUsed: '120m',
+      MemUsed: '1Gi',
+      DiskUsed: '3Gi',
+    });
+    expect(unreportedToggle(fixture)).toBeNull();
+    expect(rowValue(fixture, 'CPU reserved')).toBe('none');
+    expect(rowValue(fixture, 'Forwarded ports')).toBe('None');
+    expect(rowValue(fixture, 'Activity')).toBe('No commands this session');
+    expect(rowValue(fixture, 'Room configuration')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.ssh-empty')?.textContent).toBe('not yet assigned');
+  });
+
+  it('always shows connection rows and notices, even when they are unknown', async () => {
+    const fixture = await render({ SSHHost: '', Ports: undefined, Status: 'Pending' });
+    const root = fixture.nativeElement as HTMLElement;
+    expect(rowValue(fixture, 'Forwarded ports')).toBe('Not reported');
+    expect(root.querySelector('.ssh-empty')?.textContent).toBe('not yet assigned');
+    expect(
+      [...root.querySelectorAll('.connection-command-head')]
+        .find((row) => row.textContent?.includes('Connection type'))
+        ?.querySelector('strong')?.textContent,
+    ).toBe('Not reported');
+    expect(root.querySelector('.status-banner')).not.toBeNull();
+    expect(root.querySelector('.storage-warning')).not.toBeNull();
+    expect(unreportedToggle(fixture)).not.toBeNull();
+  });
+
+  it('keeps a fully folded section with one Not reported line', async () => {
+    const fixture = await render({
+      Status: 'Stopped',
+      Image: '',
+      CPURequest: '',
+      CPULimit: '',
+      MemRequest: '',
+      MemLimit: '',
+      DiskSize: '',
+      DiskType: '',
+      System: '',
+      CapabilityProfile: '',
+    });
+    const root = fixture.nativeElement as HTMLElement;
+    const sections = [...root.querySelectorAll('.list-section')];
+    const resources = sections.find((section) =>
+      section.querySelector('.section-title')?.textContent?.includes('Resources'),
+    )!;
+    expect(resources.querySelector('.unreported-section-row')?.textContent?.trim()).toBe(
+      'Not reported',
+    );
+    expect(resources.querySelectorAll('.list-row')).toHaveLength(1);
+    const storage = sections.find((section) =>
+      section.querySelector('.section-title')?.textContent?.includes('Storage'),
+    )!;
+    // The listing mapper turns a missing storage type into persistent, so that row stays.
+    expect(storage.querySelector('.unreported-section-row')).toBeNull();
+    expect(rowValue(fixture, 'Storage type')).toBe('persistent');
+
+    unreportedToggle(fixture).click();
+    fixture.detectChanges();
+    expect(root.querySelector('.unreported-section-row')).toBeNull();
+    expect(rowValue(fixture, 'Image')).toBe('Not reported');
+    expect(rowValue(fixture, 'Capabilities')).toBe('Not reported');
+  });
+
+  it('folds the rows again when another room opens', async () => {
+    const fixture = await render({ System: '' });
+    fixture.componentInstance.toggleUnreported();
+    expect(fixture.componentInstance.showUnreported()).toBe(true);
+    TestBed.inject(PlayroomStateService).noteScopeChange();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.showUnreported()).toBe(false);
+    fixture.componentInstance.toggleUnreported();
+    fixture.componentInstance.roomName.set('other');
+    fixture.detectChanges();
+    expect(fixture.componentInstance.showUnreported()).toBe(false);
   });
 });

@@ -35,6 +35,8 @@ const templates = structuredClone(dummyTemplates);
 let context = 'development';
 let organisation = 'platform';
 let signedIn = true;
+// The desktop app asks macOS; the preview keeps it in memory.
+let openAtLogin = false;
 const playhouses = structuredClone(dummyPlayhouses);
 const rooms = structuredClone(
   dummyRoomsForPreview(new URLSearchParams(location.search).get('rooms')),
@@ -447,6 +449,11 @@ const simulatedApi: typeof liveApi = {
   },
   showMainWindow: () => Promise.resolve(),
   onMenuBarAction: () => () => undefined,
+  getOpenAtLogin: () => read(openAtLogin),
+  setOpenAtLogin: async (open) => {
+    console.info('Dummy open at login', open);
+    openAtLogin = open;
+  },
   onMenuAction: () => () => undefined,
   setWindowTheme: () => Promise.resolve(),
   openUrlInDefaultBrowser: async (url) => {
