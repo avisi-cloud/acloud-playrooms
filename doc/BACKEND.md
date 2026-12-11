@@ -648,8 +648,7 @@ approval as not enabled, so `login_item_status_darwin.go` reads the
 `SMAppService` status for that case. They call
 Wails' `app.Autostart` through the small `desktopLoginItem` interface, so tests
 use a fake and never register a real login item. macOS keeps the state; nothing
-stores it. The bundled app on macOS 13 and later uses `SMAppService`; macOS 12
-and unbundled dev builds get a LaunchAgent plist in `~/Library/LaunchAgents`
+stores it. The bundled app uses `SMAppService`; unbundled dev builds get a LaunchAgent plist in `~/Library/LaunchAgents`
 (named after the bundle ID, or `wails.autostart.acloud-playrooms`). Turning it
 on passes `--launched-at-login`, which only the LaunchAgent can carry. Turning
 the switch off removes the plist again, also for a dev build.

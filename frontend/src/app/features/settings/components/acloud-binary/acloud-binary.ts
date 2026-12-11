@@ -101,7 +101,7 @@ export class AcloudBinaryCardComponent implements OnInit {
 
   /** Opens the native picker, then saves what was chosen. */
   async browse(): Promise<void> {
-    let chosen = '';
+    let chosen: string;
     try {
       chosen = await wailsApi.browseForAcloudBinary();
     } catch (error) {

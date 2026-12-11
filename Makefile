@@ -31,8 +31,11 @@ endif
 
 .DEFAULT_GOAL := build
 
+# Also rebuild when wails3 was built with another Go than the repo's toolchain:
+# its binding generator then warns about newer standard-library sources.
 tools:
-	@if [ ! -x "$(WAILS3)" ] || ! "$(WAILS3)" version 2>&1 | grep -Fq "$(WAILS_VERSION)"; then \
+	@if [ ! -x "$(WAILS3)" ] || ! "$(WAILS3)" version 2>&1 | grep -Fq "$(WAILS_VERSION)" \
+		|| ! go version "$(WAILS3)" | grep -Fq "$$(go env GOVERSION)"; then \
 		go install github.com/wailsapp/wails/v3/cmd/wails3@$(WAILS_VERSION); \
 	fi
 

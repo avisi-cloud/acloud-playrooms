@@ -130,7 +130,7 @@ export class AcloudSessionService {
    * anything that can change who is signed in.
    */
   async refreshSignedInUser(): Promise<void> {
-    let signedIn = false;
+    let signedIn: boolean;
     try {
       signedIn = await wailsApi.isLoggedIn();
     } catch {
