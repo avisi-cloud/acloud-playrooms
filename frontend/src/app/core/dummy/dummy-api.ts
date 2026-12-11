@@ -26,7 +26,7 @@ import {
   dummyClusterDetails,
   dummyClusterVersions,
   dummyNodePools,
-  dummyRooms,
+  dummyRoomsForPreview,
   dummyUser,
 } from './fixtures';
 
@@ -36,7 +36,9 @@ let context = 'development';
 let organisation = 'platform';
 let signedIn = true;
 const playhouses = structuredClone(dummyPlayhouses);
-const rooms = structuredClone(dummyRooms);
+const rooms = structuredClone(
+  dummyRoomsForPreview(new URLSearchParams(location.search).get('rooms')),
+);
 const defaults = structuredClone(dummyDefaults);
 const scopeKey = () => `${context}/${organisation}`;
 const roomKey = (playhouse: string) => `${scopeKey()}/${playhouse}`;

@@ -754,6 +754,7 @@ describe('Create playroom capacity hint', () => {
   const emptyPool = {
     identity: 'pool-1',
     name: 'playrooms',
+    labels: { playroom: 'true' },
     clusterIdentity: 'cluster-1',
     nodeSize: 'medium',
     autoScaling: true,

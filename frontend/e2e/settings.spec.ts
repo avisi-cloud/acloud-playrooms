@@ -1,5 +1,40 @@
 import { expect, test } from '@playwright/test';
 
+test('searches settings across categories and opens the focused setting', async ({ page }) => {
+  await page.goto('/settings/general');
+  const search = page.getByRole('searchbox', { name: 'Search settings' });
+  const results = page.getByRole('list', { name: 'Settings search results' });
+  const defaults = page.getByRole('region', { name: 'Defaults', exact: true });
+
+  await search.fill('storage');
+  await expect(
+    results.getByRole('button', { name: 'Storage Playrooms', exact: true }),
+  ).toBeVisible();
+  await expect(results.getByRole('button', { name: 'Credential storage acloud' })).toBeVisible();
+  await results.getByRole('button', { name: 'Storage Playrooms', exact: true }).click();
+  await expect(page).toHaveURL('/settings/playrooms#default-storage');
+  await expect(defaults.getByText('Storage', { exact: true })).toBeFocused();
+  await expect(search).toHaveValue('');
+
+  await search.fill('privileged mode');
+  await search.press('Tab');
+  await expect(results.getByRole('button', { name: 'Privileged mode Playrooms' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(defaults.getByText('Privileged mode', { exact: true })).toBeFocused();
+  await expect(defaults.getByText('Privileged mode', { exact: true })).toBeInViewport();
+
+  await search.fill('zzz-no-match');
+  await expect(page.getByText('No matching settings.')).toBeVisible();
+  await expect(results).toHaveCount(0);
+  await search.fill('');
+  await expect(page.getByRole('heading', { name: 'Defaults', exact: true })).toBeVisible();
+
+  await search.fill('desktop notifications');
+  await search.press('Enter');
+  await expect(page).toHaveURL('/settings/notifications#desktop-notifications');
+  await expect(page.getByRole('switch', { name: 'Desktop notifications' })).toBeFocused();
+});
+
 test('opens Defaults in two clicks from the sidebar Settings button', async ({ page }) => {
   await page.goto('/rooms');
   await expect(page.getByRole('navigation', { name: 'Preferences' })).toHaveCount(0);

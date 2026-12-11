@@ -100,14 +100,24 @@
   --playroom-card-height: 228px;
 
   display: grid;
-  grid-template-columns: repeat(auto-fill, var(--playroom-card-width));
+  grid-template-columns: repeat(auto-fill, min(100%, var(--playroom-card-width)));
   gap: 16px;
   align-items: start;
   justify-content: start;
 }
 .room-grid > * {
-  width: var(--playroom-card-width);
   height: var(--playroom-card-height);
+}
+
+.room-grid-large {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  align-items: stretch;
+}
+.room-grid-large > * {
+  width: 100%;
+  max-width: 480px;
+  min-height: 290px;
+  height: auto;
 }
 
 /* Discoverability for the keyboard shortcuts this screen binds. Quiet enough

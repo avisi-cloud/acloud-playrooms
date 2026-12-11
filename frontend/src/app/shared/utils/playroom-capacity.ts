@@ -1,12 +1,10 @@
 import type { Playroom, StatusKey } from '../models/playroom';
 
-/** The pools acloud creates for new playrooms; a plain room lands on the first, a privileged one on the second. */
-export const PLAYROOM_POOL_NAME = 'playrooms';
-export const PRIVILEGED_PLAYROOM_POOL_NAME = 'playrooms-privileged';
+type PlayroomPoolLabel = 'playroom' | 'playroom-privileged';
 
 /** The node pool facts that can be known; null is "not reported". */
 export interface PoolCapacityFacts {
-  name: string;
+  labels: Readonly<Partial<Record<PlayroomPoolLabel, string>>> | null;
   autoScaling: boolean | null;
   minSize: number | null;
   maxSize: number | null;
@@ -30,6 +28,52 @@ function someRoomIsOnANode(rooms: readonly Playroom[]): boolean {
   return rooms.some((room) => !STATUSES_NOT_ON_A_NODE.includes(room.status));
 }
 
+function findPlayroomPool(
+  pools: readonly PoolCapacityFacts[],
+  label: PlayroomPoolLabel,
+): PoolCapacityFacts | undefined {
+  const matchingPools = pools.filter((pool) => pool.labels?.[label] === 'true');
+  return matchingPools.length === 1 ? matchingPools[0] : undefined;
+}
+
+export function waitingPlayroomPoolLabel(room: Playroom): PlayroomPoolLabel | null {
+  const waiting =
+    (room.status === 'starting' && !room.host) ||
+    (room.status === 'creating' && room.rawStatus === 'Pending');
+  if (!waiting) return null;
+
+  switch (room.capabilityProfile) {
+    case 'privileged':
+      return 'playroom-privileged';
+    case 'default':
+    case 'minimal':
+    case 'standard':
+      return 'playroom';
+    default:
+      return null;
+  }
+}
+
+export function describePlayroomNodeStart(
+  pools: readonly PoolCapacityFacts[] | null,
+  room: Playroom,
+): string | null {
+  const label = waitingPlayroomPoolLabel(room);
+  if (!label || !pools) return null;
+  const pool = findPlayroomPool(pools, label);
+  if (
+    !pool ||
+    pool.minSize !== 0 ||
+    !pool.autoScaling ||
+    pool.maxSize === null ||
+    pool.maxSize <= 0
+  )
+    return null;
+
+  // The CLI reports pool settings but does not report whether a node is ready.
+  return 'Starting a node can take a few minutes.';
+}
+
 /**
  * Acloud reports no CPU or memory per node and no current node count, so only
  * what the pool settings and the room list prove is said; anything else is no hint.
@@ -41,8 +85,7 @@ export function describePlayroomCapacity(
   privileged: boolean,
 ): CapacityHint | null {
   if (!pools || !rooms) return null;
-  const poolName = privileged ? PRIVILEGED_PLAYROOM_POOL_NAME : PLAYROOM_POOL_NAME;
-  const pool = pools.find((candidate) => candidate.name === poolName);
+  const pool = findPlayroomPool(pools, privileged ? 'playroom-privileged' : 'playroom');
   if (!pool || pool.autoScaling === null || pool.minSize === null || pool.maxSize === null)
     return null;
 

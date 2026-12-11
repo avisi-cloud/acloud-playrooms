@@ -2,6 +2,9 @@ import { Directive, Input, OnChanges, OnDestroy, SimpleChanges, inject } from '@
 import { Drawer } from 'primeng/drawer';
 import { Dialog } from 'primeng/dialog';
 
+const initialFocusSelector =
+  '[data-initial-focus], input:not([disabled]), [role="combobox"], textarea, button:not([disabled])';
+
 /** Complements PrimeNG's focus trap: name the actual portalled panel, move
  * focus inside on open, and return it to its invoker on dismissal. */
 @Directive({ selector: 'p-drawer[appOverlayFocus], p-dialog[appOverlayFocus]' })
@@ -20,15 +23,19 @@ export class OverlayFocusDirective implements OnChanges, OnDestroy {
       panel.setAttribute('aria-modal', 'true');
       panel.setAttribute('aria-label', this.appOverlayFocus);
       panel.removeAttribute('aria-labelledby');
-      const field = panel.querySelector<HTMLElement>(
-        '[data-initial-focus], input:not([disabled]), [role="combobox"], textarea, button:not([disabled])',
-      );
-      (field ?? panel).focus();
+      const content: HTMLElement = this.dialog?.contentViewChild?.nativeElement ?? panel;
+      const field = content.querySelector<HTMLElement>(initialFocusSelector);
+      (field ?? panel.querySelector<HTMLElement>(initialFocusSelector) ?? panel).focus();
     });
   });
   private readonly hidden = (this.drawer ?? this.dialog)!.onHide.subscribe(() => {
     if (this.opener?.isConnected) this.opener.focus({ preventScroll: true });
   });
+
+  constructor() {
+    // PrimeNG focuses the first field again after its transition, stealing focus from a control opened meanwhile.
+    if (this.dialog) this.dialog.focusOnShow = false;
+  }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['appOverlayVisible'] && this.appOverlayVisible)

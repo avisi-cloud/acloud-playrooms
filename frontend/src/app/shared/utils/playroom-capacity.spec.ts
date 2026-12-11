@@ -1,17 +1,17 @@
 import { Playroom } from '../models/playroom';
 import { listingToRoom } from './playroom-mappers';
 import {
-  PRIVILEGED_PLAYROOM_POOL_NAME,
   PoolCapacityFacts,
   describePlayroomCapacity,
+  describePlayroomNodeStart,
 } from './playroom-capacity';
 
-function room(status: string): Playroom {
-  return listingToRoom({ Name: 'r', Status: status } as never, 'p');
+function room(status: string, capabilityProfile = 'minimal'): Playroom {
+  return listingToRoom({ Name: 'r', Status: status, CapabilityProfile: capabilityProfile }, 'p');
 }
 
 function pool(overrides: Partial<PoolCapacityFacts> = {}): PoolCapacityFacts {
-  return { name: 'playrooms', autoScaling: true, minSize: 0, maxSize: 4, ...overrides };
+  return { labels: { playroom: 'true' }, autoScaling: true, minSize: 0, maxSize: 4, ...overrides };
 }
 
 describe('describePlayroomCapacity', () => {
@@ -21,7 +21,7 @@ describe('describePlayroomCapacity', () => {
   });
 
   it('says nothing when the pool is missing or its settings are not reported', () => {
-    expect(describePlayroomCapacity([pool({ name: 'system' })], [], false)).toBeNull();
+    expect(describePlayroomCapacity([pool({ labels: {} })], [], false)).toBeNull();
     expect(describePlayroomCapacity([pool({ autoScaling: null })], [], false)).toBeNull();
     expect(describePlayroomCapacity([pool({ minSize: null })], [], false)).toBeNull();
     expect(describePlayroomCapacity([pool({ maxSize: null })], [], false)).toBeNull();
@@ -71,9 +71,54 @@ describe('describePlayroomCapacity', () => {
   it('reads the privileged pool for a privileged room', () => {
     const pools = [
       pool(),
-      pool({ name: PRIVILEGED_PLAYROOM_POOL_NAME, autoScaling: false, maxSize: 0 }),
+      pool({ labels: { 'playroom-privileged': 'true' }, autoScaling: false, maxSize: 0 }),
     ];
     expect(describePlayroomCapacity(pools, [], false)?.severity).toBe('info');
     expect(describePlayroomCapacity(pools, [], true)?.severity).toBe('warn');
+  });
+});
+
+describe('describePlayroomNodeStart', () => {
+  const pending = room('Pending');
+  const hint = 'Starting a node can take a few minutes.';
+
+  it('explains a possible scale-up while starting or pending', () => {
+    expect(describePlayroomNodeStart([pool()], pending)).toBe(hint);
+    expect(describePlayroomNodeStart([pool()], { ...room('Stopped'), status: 'starting' })).toBe(
+      hint,
+    );
+  });
+
+  it.each(['ContainerCreating', 'PodInitializing', 'Ready', 'Stopped', 'ImagePullBackOff'])(
+    'omits the hint when the reported status is %s',
+    (status) => {
+      expect(describePlayroomNodeStart([pool()], room(status))).toBeNull();
+    },
+  );
+
+  it('omits the hint when a pool cannot scale from zero or its settings are unknown', () => {
+    expect(describePlayroomNodeStart(null, pending)).toBeNull();
+    for (const settings of [
+      { minSize: 1 },
+      { minSize: null },
+      { maxSize: 0 },
+      { maxSize: null },
+      { autoScaling: false },
+      { autoScaling: null },
+    ]) {
+      expect(describePlayroomNodeStart([pool(settings)], pending)).toBeNull();
+    }
+  });
+
+  it('uses the dedicated pool labels and requires a reported capability profile', () => {
+    const privileged = room('Pending', 'privileged');
+    const privilegedPool = pool({ labels: { 'playroom-privileged': 'true' } });
+    expect(describePlayroomNodeStart([pool(), privilegedPool], privileged)).toBe(hint);
+    expect(describePlayroomNodeStart([pool()], privileged)).toBeNull();
+    expect(describePlayroomNodeStart([privilegedPool, privilegedPool], privileged)).toBeNull();
+    expect(describePlayroomNodeStart([privilegedPool], pending)).toBeNull();
+    const unlabeledPlayroomPool = { ...pool({ labels: null }), name: 'playrooms' };
+    expect(describePlayroomNodeStart([unlabeledPlayroomPool], pending)).toBeNull();
+    expect(describePlayroomNodeStart([pool()], room('Pending', ''))).toBeNull();
   });
 });
