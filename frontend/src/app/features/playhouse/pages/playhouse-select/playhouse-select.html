@@ -388,7 +388,13 @@
                         />
                       </td>
                       <td class="col-identity">
-                        <span class="mono muted">{{ playhouse.Identity || '-' }}</span>
+                        <span
+                          class="mono muted identity-value"
+                          [pTooltip]="playhouse.Identity || ''"
+                          [tooltipDisabled]="!playhouse.Identity"
+                          tooltipEvent="both"
+                          >{{ playhouse.Identity || '-' }}</span
+                        >
                       </td>
                     </tr>
                   }
