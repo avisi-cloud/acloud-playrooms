@@ -234,13 +234,14 @@ describe('Playroom details', () => {
     expect(
       [...root.querySelectorAll('.section-title')].map((heading) => heading.textContent?.trim()),
     ).toEqual(['Connection', 'Resources', 'Storage & security', 'Metadata']);
+    expect(root.querySelector('.reach-title')?.textContent?.trim()).toBe('How to reach it');
     expect(
       [...root.querySelectorAll('.actions-row button')].map(
         (button) => button.textContent?.trim() || button.getAttribute('aria-label'),
       ),
     ).toEqual(['Connect', 'Open in editor', 'Stop', 'Edit', 'More actions for playroom demo']);
-    expect(root.querySelectorAll('.port-row')).toHaveLength(2);
-    expect(root.querySelector('.port-row')?.textContent).toContain('8080');
+    expect(root.querySelectorAll('.port-chip')).toHaveLength(2);
+    expect(root.querySelector('.port-chip')?.textContent).toContain('8080');
     expect(root.querySelector('time')?.getAttribute('datetime')).toBe('2026-10-23T09:00:00.000Z');
     expect(root.querySelector('.storage-warning')?.textContent).toContain(
       'wiped whenever this playroom restarts',
@@ -335,7 +336,12 @@ describe('Playroom details', () => {
       if (!SSHHost) expect(row.textContent).toContain('not yet assigned');
       else expect(row.textContent).not.toContain('not yet assigned');
     }
-    if (description) expect(row.nextElementSibling?.textContent).toContain(description);
+    const connection = [...root.querySelectorAll('.list-section')].find((section) =>
+      section.querySelector('.section-title')?.textContent?.includes('Connection'),
+    )!;
+    expect(connection.contains(row)).toBe(false);
+    expect(row.closest('.reach-block')).not.toBeNull();
+    if (description) expect(connection.textContent).toContain(description);
   });
 
   it('copies the exact SSH host and shows Copied', async () => {
@@ -401,7 +407,7 @@ describe('Playroom details', () => {
       expect.arrayContaining(['created', 'age']),
     );
     expect(fixture.nativeElement.querySelector('.storage-warning')).toBeNull();
-    expect(fixture.nativeElement.querySelectorAll('.port-row')).toHaveLength(0);
+    expect(fixture.nativeElement.querySelectorAll('.port-chip')).toHaveLength(0);
   });
 
   it('opens only a command associated with the room in the current scope', async () => {
@@ -452,18 +458,17 @@ describe('Playroom details', () => {
     vi.stubGlobal('navigator', { userAgent: navigator.userAgent, clipboard: { writeText: copy } });
     try {
       const fixture = await render({ SSHHost: 'demo.example.ts.net' });
-      const link = fixture.nativeElement.querySelector('.port-row a') as HTMLAnchorElement;
+      const link = fixture.nativeElement.querySelector('.port-chip a') as HTMLAnchorElement;
       expect(link.getAttribute('href')).toBe('http://demo.example.ts.net:80');
-      expect(link.textContent).toContain('Port 80 → container port 8080');
+      expect(link.textContent).toContain('80 → 8080');
       expect(fixture.nativeElement.querySelector('.ports-hint')).toBeNull();
-      expect(fixture.nativeElement.querySelectorAll('.ports-label')).toHaveLength(1);
       link.click();
       await fixture.whenStable();
       expect(open).toHaveBeenCalledWith('http://demo.example.ts.net:80');
       await fixture.componentInstance.copyPort(80);
       expect(copy).toHaveBeenCalledWith('http://demo.example.ts.net:80');
       fixture.detectChanges();
-      expect(fixture.nativeElement.querySelector('.port-row').textContent).toContain('Copied');
+      expect(fixture.nativeElement.querySelector('.port-chip .pi-check')).not.toBeNull();
     } finally {
       vi.unstubAllGlobals();
     }
@@ -474,12 +479,10 @@ describe('Playroom details', () => {
     vi.stubGlobal('navigator', { userAgent: navigator.userAgent, clipboard: { writeText: copy } });
     try {
       const fixture = await render();
-      expect(fixture.nativeElement.querySelector('.port-row a')).toBeNull();
+      expect(fixture.nativeElement.querySelector('.port-chip a')).toBeNull();
       const root = fixture.nativeElement as HTMLElement;
-      expect(root.querySelector('.port-row')?.textContent).toContain(
-        'Port 80 → container port 8080',
-      );
-      expect(root.querySelector('.port-row .section-note')).toBeNull();
+      expect(root.querySelector('.port-chip')?.textContent).toContain('80 → 8080');
+      expect(root.querySelector('.port-chip [aria-label="Copy port 80"]')).not.toBeNull();
       expect(root.querySelectorAll('.ports-hint')).toHaveLength(1);
       expect(root.querySelector('.ports-hint')?.textContent?.trim()).toBe(
         'Reachable on the tailnet only.',

@@ -636,7 +636,9 @@ supported. Room cards show update availability, and room details show configurat
 status. Outdated disposable rooms say Recreate to update; no numeric room version
 is inferred from the CLI's `Outdated` flag.
 
-Room details separate Connection, Resources, Storage & security, and Metadata.
+Room details open with a full-width How to reach it block (SSH host with
+its connection path, SSH command and forwarded ports as chips), then separate
+Connection, Resources, Storage & security, and Metadata.
 The header has icon-only Refresh and Pin buttons with tooltips; the actions row
 has one filled status action, outlined secondary actions and a ⋯ menu. They
 retain the reported creation time and individual port mappings, show CLI
@@ -714,8 +716,8 @@ a toast instead, and stay available while an operation runs. Copy details
 exports the reported configuration, app launch version and the same acloud
 version as the sidebar as plain text; missing facts say Not reported.
 
-Forwarded ports link to `http://<host>:<Port>` in the default browser and offer
-a copy button. The CLI listing has no exposure field: only a reported MagicDNS
+Forwarded ports are chips in How to reach it. A chip links to
+`http://<host>:<Port>` in the default browser and has a copy button. The CLI listing has no exposure field: only a reported MagicDNS
 host ending in `.ts.net` enables a link and identifies Tailscale in copied details.
 Other ports retain their numbers and say Reachable on the tailnet only; copying
 one copies the exposed port number. Dummy mode simulates browser opening and
