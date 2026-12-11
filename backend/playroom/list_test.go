@@ -1,7 +1,10 @@
 package playroom
 
 import (
+	"context"
 	"encoding/json"
+	"github.com/avisi-cloud/acloud-playrooms/backend/cli/clitest"
+	"strings"
 	"testing"
 )
 
@@ -50,5 +53,81 @@ func TestListingDecodesTheJSONPlayroomListPrints(t *testing.T) {
 	}
 	if rows[1].CPUUsed != "" || rows[1].MemUsed != "" || rows[1].DiskUsed != "" {
 		t.Errorf("stopped room: got usage %q / %q / %q, want empty", rows[1].CPUUsed, rows[1].MemUsed, rows[1].DiskUsed)
+	}
+}
+
+func TestListSurvivesOddOutput(t *testing.T) {
+	tests := []struct {
+		name    string
+		stdout  string
+		wantErr string
+		check   func(t *testing.T, rows []Listing)
+	}{
+		{name: "empty", stdout: "", wantErr: "`acloud playroom list` printed nothing"},
+		{name: "not json", stdout: "Error: not logged in\n", wantErr: `"Error: not logged in"`},
+		{name: "object", stdout: `{"rooms":[]}`, wantErr: "`acloud playroom list`"},
+		{name: "null", stdout: "null", check: func(t *testing.T, rows []Listing) {
+			if len(rows) != 0 {
+				t.Errorf("rows = %v", rows)
+			}
+		}},
+		{name: "empty list", stdout: "[]", check: func(t *testing.T, rows []Listing) {
+			if len(rows) != 0 {
+				t.Errorf("rows = %v", rows)
+			}
+		}},
+		{name: "bad dates leave that room's date unreported", stdout: `[
+			{"name":"a","createdAt":"2026-10-23T09:00:00Z"},
+			{"name":"b","createdAt":""},
+			{"name":"c","createdAt":"yesterday"},
+			{"name":"d","createdAt":null},
+			{"name":"e"},
+			{"name":"f","createdAt":"0001-01-01T00:00:00Z"},
+			{"name":"g","createdAt":5}]`, check: func(t *testing.T, rows []Listing) {
+			if len(rows) != 7 {
+				t.Fatalf("got %d rows, want 7", len(rows))
+			}
+			if rows[0].CreatedAt == nil || rows[0].CreatedAt.Year() != 2026 {
+				t.Errorf("a: CreatedAt = %v", rows[0].CreatedAt)
+			}
+			for _, row := range rows[1:] {
+				if row.CreatedAt != nil {
+					t.Errorf("%s: CreatedAt = %v, want unreported", row.Name, row.CreatedAt)
+				}
+			}
+			for i, name := range []string{"a", "b", "c", "d", "e", "f", "g"} {
+				if rows[i].Name != name {
+					t.Errorf("row %d = %q, want %q", i, rows[i].Name, name)
+				}
+			}
+		}},
+		{name: "unknown fields and missing fields stay as they are", stdout: `[{"name":"a","futureField":{"x":1}}]`, check: func(t *testing.T, rows []Listing) {
+			if len(rows) != 1 || rows[0].Name != "a" || rows[0].Status != "" || rows[0].CreatedAt != nil {
+				t.Errorf("rows = %+v", rows)
+			}
+		}},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			clitest.FakeAcloud(t, test.stdout)
+			rows, err := List(context.Background(), ListInput{})
+			if test.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), test.wantErr) {
+					t.Fatalf("err = %v, want it to contain %q", err, test.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			test.check(t, rows)
+		})
+	}
+}
+
+func TestListingKeepsAnUnreportedDateAsNull(t *testing.T) {
+	data, err := json.Marshal(Listing{Name: "a"})
+	if err != nil || !strings.Contains(string(data), `"CreatedAt":null`) {
+		t.Fatalf("got %s, %v", data, err)
 	}
 }
