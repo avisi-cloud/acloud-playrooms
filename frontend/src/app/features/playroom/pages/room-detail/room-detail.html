@@ -141,8 +141,6 @@
           </div>
         }
 
-        <app-room-keep-running [room]="room()!" />
-
         <!-- Action buttons -->
         <section class="actions-row">
           @if (actions.pendingOperation(roomName()); as pending) {
@@ -203,6 +201,7 @@
           <!-- Copying and Delete live behind the overflow so the status action
                stays the one prominent button. It stays enabled while an
                operation runs, so copying still works. -->
+          <app-room-keep-running [room]="room()!" />
           <div class="actions-end">
             <p-button
               icon="pi pi-ellipsis-h"

@@ -3,8 +3,14 @@
   height: 100%;
 }
 
+/* Header and body share one content width, so their left and right edges line up. */
 .detail-view {
+  --detail-content-width: 880px;
+  --detail-side-padding: max(26px, calc((100% - var(--detail-content-width)) / 2));
   font-size: 14px;
+}
+.detail-view > .page-header {
+  padding-inline: var(--detail-side-padding);
 }
 .read-failure {
   margin: 0 auto 16px;
@@ -53,14 +59,9 @@
    cross the whole panel to pair them.
    ───────────────────────────────────────────────────────────────────────── */
 .detail-body {
-  padding: 24px 26px 36px;
+  padding: 24px var(--detail-side-padding) 36px;
   scrollbar-width: thin;
   scrollbar-color: var(--border-2) transparent;
-}
-
-.detail-column {
-  max-width: 880px;
-  margin: 0 auto;
 }
 
 .state-icon {
@@ -159,6 +160,11 @@
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+/* Keep running pushes itself and the overflow button to the right. */
+app-room-keep-running:not(:empty) + .actions-end {
+  margin-left: 0;
 }
 
 :host ::ng-deep .detail-more-btn.p-button {
