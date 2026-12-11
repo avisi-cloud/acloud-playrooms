@@ -403,18 +403,19 @@ func TestMenuBarRendersRoomsAsSubmenusAndTextAsDisabledRows(t *testing.T) {
 	}
 }
 
-func TestClosingTheWindowKeepsTheAppRunningOnlyWhenTheSettingIsOn(t *testing.T) {
+func TestClosingTheWindowUsesTheSavedChoice(t *testing.T) {
 	app := &App{}
-	if app.keepRunningInMenuBar.Load() {
-		t.Fatal("keep running in the menu bar must start off")
+	app.SetKeepRunningInMenuBar(false, false)
+	if app.windowClose.action() != windowCloseAsk {
+		t.Fatal("an unanswered false must ask")
 	}
-	app.SetKeepRunningInMenuBar(true)
-	if !app.keepRunningInMenuBar.Load() {
-		t.Fatal("the setting was not stored")
+	app.SetKeepRunningInMenuBar(true, true)
+	if app.windowClose.action() != windowCloseKeepRunning {
+		t.Fatal("keep running was not stored")
 	}
-	app.SetKeepRunningInMenuBar(false)
-	if app.keepRunningInMenuBar.Load() {
-		t.Fatal("the setting was not cleared")
+	app.SetKeepRunningInMenuBar(false, true)
+	if app.windowClose.action() != windowCloseQuit {
+		t.Fatal("quit was not stored")
 	}
 }
 

@@ -444,8 +444,15 @@ const simulatedApi: typeof liveApi = {
   setMenuBarRooms: async (rooms) => {
     console.info('Dummy menu bar rooms', rooms);
   },
-  setKeepRunningInMenuBar: async (keepRunning) => {
-    console.info('Dummy keep running in the menu bar', keepRunning);
+  setKeepRunningInMenuBar: async (keepRunning, choiceMade) => {
+    console.info('Dummy keep running in the menu bar', keepRunning, { choiceMade });
+  },
+  onWindowCloseChoice: (handler) => {
+    const receive = (event: Event) => {
+      if (event instanceof CustomEvent && typeof event.detail === 'boolean') handler(event.detail);
+    };
+    window.addEventListener('dummy:window-close-choice', receive);
+    return () => window.removeEventListener('dummy:window-close-choice', receive);
   },
   showMainWindow: () => Promise.resolve(),
   onMenuBarAction: () => () => undefined,
