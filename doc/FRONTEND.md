@@ -636,7 +636,9 @@ supported. Room cards show update availability, and room details show configurat
 status. Outdated disposable rooms say Recreate to update; no numeric room version
 is inferred from the CLI's `Outdated` flag.
 
-Room details separate Connection, Resources, Storage & security, and Metadata.
+Room details open with a full-width How to reach it block (SSH host with
+its connection path, SSH command and forwarded ports as chips), then separate
+Connection, Resources, Storage & security, and Metadata.
 The header has icon-only Refresh and Pin buttons with tooltips; the actions row
 has one filled status action, outlined secondary actions and a ⋯ menu. They
 retain the reported creation time and individual port mappings, show CLI
@@ -714,8 +716,8 @@ a toast instead, and stay available while an operation runs. Copy details
 exports the reported configuration, app launch version and the same acloud
 version as the sidebar as plain text; missing facts say Not reported.
 
-Forwarded ports link to `http://<host>:<Port>` in the default browser and offer
-a copy button. The CLI listing has no exposure field: only a reported MagicDNS
+Forwarded ports are chips in How to reach it. A chip links to
+`http://<host>:<Port>` in the default browser and has a copy button. The CLI listing has no exposure field: only a reported MagicDNS
 host ending in `.ts.net` enables a link and identifies Tailscale in copied details.
 Other ports retain their numbers and say Reachable on the tailnet only; copying
 one copies the exposed port number. Dummy mode simulates browser opening and
@@ -785,9 +787,11 @@ playhouse" and "Switch organisation", which opens the playhouse chooser.
 The playroom delete dialog lists what goes with the room, one line each, through
 the dialog's `consequences` input: the home folder with its size, and whether its
 storage is persistent or ephemeral. `listDeleteConsequences()` builds the list
-from what the room reports only: an unreported size and a storage type other
-than those two get no line (`listingToRoom` still reads a missing `DiskType` as
-persistent). `playroom list` reports no workspace namespace, so none is listed.
+from what the room reports only: it omits an unreported size and leaves out the
+storage line unless the type is persistent or ephemeral. A missing `DiskType` stays unreported:
+room details folds the Storage type row and shows **Not reported** when expanded,
+the card hides its storage icon, and Create similar leaves the storage kind at
+its configured default. `playroom list` reports no workspace namespace, so none is listed.
 
 The shell's styles are four component stylesheets rather than one, listed in
 `styleUrls` on the App component: `app.css` (the frame), `app-sidebar.css`,
