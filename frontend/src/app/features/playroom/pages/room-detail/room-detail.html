@@ -219,6 +219,102 @@
           </div>
         </section>
 
+        <!-- How to reach it -->
+        <section class="reach-block" aria-labelledby="reach-title">
+          <h2 id="reach-title" class="reach-title">How to reach it</h2>
+          <div class="list-row ssh-row">
+            <span>SSH host</span>
+            <div class="ssh-value">
+              <strong>{{ connection().label }}</strong>
+              @if (connection().copyableHost; as host) {
+                <span aria-hidden="true">·</span>
+                <strong class="ssh-host">{{ host }}</strong>
+                <p-button
+                  [label]="hostCopied() ? 'Copied' : undefined"
+                  icon="pi pi-copy"
+                  severity="secondary"
+                  [text]="true"
+                  size="small"
+                  styleClass="copy-btn"
+                  [pTooltip]="hostCopied() ? 'Copied' : 'Copy SSH host'"
+                  [ariaLabel]="'Copy SSH host for ' + roomName()"
+                  (click)="copyHost()"
+                  tooltipEvent="both"
+                />
+              } @else if (connection().type !== 'tunnel') {
+                <strong class="ssh-empty">not yet assigned</strong>
+              }
+            </div>
+          </div>
+          <div class="reach-command">
+            <div class="connection-command-head">
+              <span>SSH command</span>
+              <p-button
+                [label]="sshCopied() ? 'Copied' : 'Copy'"
+                icon="pi pi-copy"
+                severity="secondary"
+                [text]="true"
+                size="small"
+                ariaLabel="Copy SSH command"
+                (click)="copySshCommand()"
+              />
+            </div>
+            <code class="connection-command-text ssh-command-text"
+              >ssh {{ sshAlias(roomName()) }}</code
+            >
+            <p class="section-note">Works after the first Connect or Open.</p>
+          </div>
+          <div class="list-row ports-row">
+            <span id="reach-ports-label">Forwarded ports</span>
+            @if (room()!.portForwards; as forwards) {
+              @if (forwards.length) {
+                <ul class="port-chips" aria-labelledby="reach-ports-label">
+                  @for (forward of forwards; track $index) {
+                    <li class="port-chip">
+                      @if (forwardedPortUrl(room()!, forward.Port); as url) {
+                        <a
+                          class="port-chip-link"
+                          [href]="url"
+                          (click)="openPort($event, forward.Port)"
+                          [attr.aria-label]="'Open port ' + forward.Port + ' in browser'"
+                          >{{ forward.Port }} → {{ forward.TargetPort }}
+                          <i class="pi pi-external-link" aria-hidden="true"></i
+                        ></a>
+                      } @else {
+                        <span class="port-chip-text"
+                          >{{ forward.Port }} → {{ forward.TargetPort }}</span
+                        >
+                      }
+                      <p-button
+                        [icon]="copiedPort() === forward.Port ? 'pi pi-check' : 'pi pi-copy'"
+                        severity="secondary"
+                        [text]="true"
+                        size="small"
+                        styleClass="copy-btn"
+                        [pTooltip]="
+                          copiedPort() === forward.Port ? 'Copied' : 'Copy port ' + forward.Port
+                        "
+                        [ariaLabel]="'Copy port ' + forward.Port"
+                        (click)="copyPort(forward.Port)"
+                        tooltipEvent="both"
+                      />
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <strong>None</strong>
+              }
+            } @else {
+              <strong>{{ room()!.ports || 'Not reported' }}</strong>
+            }
+          </div>
+          @if (room()!.portForwards?.length && !hasTailnetHost(room()!)) {
+            <p class="section-note section-note--padded ports-hint">
+              Reachable on the tailnet only.
+            </p>
+          }
+        </section>
+
         <!-- Info list -->
         <div class="detail-list" id="room-detail-list">
           <div class="list-section">
@@ -226,92 +322,8 @@
               <div class="card-icon-wrap"><i class="pi pi-desktop card-icon"></i></div>
               <h2 class="section-title">Connection</h2>
             </div>
-            <div class="list-row ssh-row">
-              <span>SSH host</span>
-              <div class="ssh-value">
-                <strong>{{ connection().label }}</strong>
-                @if (connection().copyableHost; as host) {
-                  <span aria-hidden="true">·</span>
-                  <strong class="ssh-host">{{ host }}</strong>
-                  <p-button
-                    [label]="hostCopied() ? 'Copied' : undefined"
-                    icon="pi pi-copy"
-                    severity="secondary"
-                    [text]="true"
-                    size="small"
-                    styleClass="copy-btn"
-                    [pTooltip]="hostCopied() ? 'Copied' : 'Copy SSH host'"
-                    [ariaLabel]="'Copy SSH host for ' + roomName()"
-                    (click)="copyHost()"
-                    tooltipEvent="both"
-                  />
-                } @else if (connection().type !== 'tunnel') {
-                  <strong class="ssh-empty">not yet assigned</strong>
-                }
-              </div>
-            </div>
             @if (connection().description; as description) {
               <p class="section-note section-note--padded">{{ description }}</p>
-            }
-            <div class="connection-command">
-              <div class="connection-command-head">
-                <span>SSH command</span>
-                <p-button
-                  [label]="sshCopied() ? 'Copied' : 'Copy'"
-                  icon="pi pi-copy"
-                  severity="secondary"
-                  [text]="true"
-                  size="small"
-                  ariaLabel="Copy SSH command"
-                  (click)="copySshCommand()"
-                />
-              </div>
-              <code class="connection-command-text ssh-command-text"
-                >ssh {{ sshAlias(roomName()) }}</code
-              >
-              <p class="section-note">Works after the first Connect or Open.</p>
-            </div>
-            @if (room()!.portForwards; as forwards) {
-              @if (forwards.length) {
-                <p class="ports-label">Forwarded ports</p>
-              }
-              @for (forward of forwards; track $index) {
-                <div class="list-row port-row">
-                  <div class="port-description">
-                    @if (forwardedPortUrl(room()!, forward.Port); as url) {
-                      <a
-                        [href]="url"
-                        (click)="openPort($event, forward.Port)"
-                        [attr.aria-label]="'Open port ' + forward.Port + ' in browser'"
-                        >Port {{ forward.Port }} → container port {{ forward.TargetPort }}
-                        <i class="pi pi-external-link" aria-hidden="true"></i
-                      ></a>
-                    } @else {
-                      <span>Port {{ forward.Port }} → container port {{ forward.TargetPort }}</span>
-                    }
-                  </div>
-                  <p-button
-                    [label]="copiedPort() === forward.Port ? 'Copied' : 'Copy'"
-                    icon="pi pi-copy"
-                    severity="secondary"
-                    [text]="true"
-                    size="small"
-                    [ariaLabel]="'Copy port ' + forward.Port"
-                    (click)="copyPort(forward.Port)"
-                  />
-                </div>
-              } @empty {
-                <div class="list-row"><span>Forwarded ports</span><strong>None</strong></div>
-              }
-              @if (forwards.length && !hasTailnetHost(room()!)) {
-                <p class="section-note section-note--padded ports-hint">
-                  Reachable on the tailnet only.
-                </p>
-              }
-            } @else {
-              <div class="list-row">
-                <span>Forwarded ports</span><strong>{{ room()!.ports || 'Not reported' }}</strong>
-              </div>
             }
             <div class="connection-command">
               <div class="connection-command-head">

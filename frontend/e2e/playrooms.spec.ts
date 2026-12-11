@@ -120,6 +120,7 @@ test('opens a room and returns to the overview', async ({ page }) => {
   await openRoom(page, 'api-development');
   await expect(page).toHaveURL('/rooms/api-development');
   await expect(page.getByRole('heading', { level: 1, name: 'api-development.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'How to reach it', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Connection', exact: true })).toBeVisible();
   await page.getByRole('button', { name: /\bPlayrooms$/ }).click();
   await expect(page).toHaveURL('/rooms');
