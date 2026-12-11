@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, ElementRef, afterRenderEffect, inject } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { EveningStopService } from '../../../core/services/evening-stop';
 
@@ -38,7 +38,12 @@ import { EveningStopService } from '../../../core/services/evening-stop';
   `,
   template: `
     @for (notice of schedule.notices(); track notice.ID) {
-      <section class="schedule-notice" role="status" aria-label="Playroom reminder">
+      <section
+        class="schedule-notice"
+        role="status"
+        tabindex="-1"
+        [attr.aria-label]="'Playroom reminder: ' + notice.Title"
+      >
         <p>{{ notice.Title }}</p>
         <div class="reminder-actions">
           @if (notice.Kind === 'warning') {
@@ -76,4 +81,18 @@ import { EveningStopService } from '../../../core/services/evening-stop';
 })
 export class ScheduleNoticesComponent {
   readonly schedule = inject(EveningStopService);
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+
+  constructor() {
+    let shown = 0;
+    // A removed notice must not drop keyboard focus onto the page body while others remain.
+    afterRenderEffect(() => {
+      const count = this.schedule.notices().length;
+      const removed = count < shown;
+      shown = count;
+      if (removed && document.activeElement === document.body) {
+        this.host.nativeElement.querySelector<HTMLElement>('section')?.focus();
+      }
+    });
+  }
 }
