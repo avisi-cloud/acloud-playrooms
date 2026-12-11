@@ -59,3 +59,12 @@ export function playroomConnectionType(sshHost: string | null | undefined): Play
   }
   return 'unknown';
 }
+
+export function describeSshHost(sshHost: string | null | undefined) {
+  const type = playroomConnectionType(sshHost);
+  return {
+    type,
+    ...PLAYROOM_CONNECTIONS[type],
+    copyableHost: type === 'tunnel' || !sshHost?.trim() ? null : sshHost,
+  };
+}

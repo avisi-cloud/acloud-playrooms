@@ -29,7 +29,7 @@ import {
   statusDescription as formatStatusDescription,
   showsStartupProgress,
 } from '../../utils';
-import { PLAYROOM_CONNECTIONS, playroomConnectionType } from '../../utils/playroom-connection';
+import { describeSshHost } from '../../utils/playroom-connection';
 
 /**
  * A single playroom card for the overview grid. Presentational: it emits an
@@ -48,6 +48,7 @@ export class PlayroomCardComponent implements OnDestroy {
   @Output() doubleClickRoom = new EventEmitter<string>();
   private clickTimer?: ReturnType<typeof setTimeout>;
   readonly sshCopied = signal(false);
+  readonly hostCopied = signal(false);
 
   ngOnDestroy(): void {
     clearTimeout(this.clickTimer);
@@ -87,6 +88,7 @@ export class PlayroomCardComponent implements OnDestroy {
 
   @Input({ required: true })
   set room(value: Playroom) {
+    if (value.name !== this.room.name || value.host !== this.room.host) this.hostCopied.set(false);
     this.roomSignal.set(value);
   }
   get room(): Playroom {
@@ -117,10 +119,16 @@ export class PlayroomCardComponent implements OnDestroy {
   readonly shortImage = computed(() => shortImageName(this.roomSignal().image ?? ''));
   // Only a shortened image needs the full reference in a tooltip.
   readonly imageShortened = computed(() => this.shortImage() !== (this.roomSignal().image ?? ''));
-  readonly connection = computed(() => {
-    const type = playroomConnectionType(this.roomSignal().host);
-    return { type, ...PLAYROOM_CONNECTIONS[type] };
-  });
+  readonly connection = computed(() => describeSshHost(this.roomSignal().host));
+
+  async copyHost(): Promise<void> {
+    const { name, host } = this.room;
+    const copyableHost = this.connection().copyableHost;
+    if (!copyableHost) return;
+    await copyToClipboard(copyableHost);
+    if (this.room.name === name && this.room.host === host) this.hostCopied.set(true);
+  }
+
   readonly reportedUsage = computed(() => {
     const { cpu, memory, disk } = this.usage();
     return [

@@ -59,10 +59,7 @@ import {
   ownerLabel as formatOwnerLabel,
   describeError,
 } from '../../../../shared/utils';
-import {
-  PLAYROOM_CONNECTIONS,
-  playroomConnectionType,
-} from '../../../../shared/utils/playroom-connection';
+import { describeSshHost } from '../../../../shared/utils/playroom-connection';
 import {
   FULLY_FOLDABLE_DETAIL_SECTIONS,
   FoldableDetailField,
@@ -117,6 +114,7 @@ export class RoomDetailPageComponent implements OnDestroy {
   readonly forwardedPortUrl = forwardedPortUrl;
   readonly hasTailnetHost = hasTailnetHost;
   readonly sshCopied = signal(false);
+  readonly hostCopied = signal(false);
   readonly copiedPort = signal<number | null>(null);
 
   async copySshCommand(): Promise<void> {
@@ -173,9 +171,7 @@ export class RoomDetailPageComponent implements OnDestroy {
     const room = this.room();
     return room ? describePlayroomUsage(room) : null;
   });
-  readonly connection = computed(
-    () => PLAYROOM_CONNECTIONS[playroomConnectionType(this.room()?.host)],
-  );
+  readonly connection = computed(() => describeSshHost(this.room()?.host));
   readonly latestActivityId = computed(() => {
     const room = this.room();
     return room
@@ -285,6 +281,7 @@ export class RoomDetailPageComponent implements OnDestroy {
       this.connectionCommandFailure.set('');
       this.commandCopied.set(false);
       this.sshCopied.set(false);
+      this.hostCopied.set(false);
       this.copiedPort.set(null);
       if (!target.name || !target.playhouse) return;
       let active = true;
@@ -418,7 +415,10 @@ export class RoomDetailPageComponent implements OnDestroy {
 
   async copyHost(): Promise<void> {
     const room = this.room();
-    if (room?.host) await copyToClipboard(room.host);
+    const host = this.connection().copyableHost;
+    if (!room || !host) return;
+    await copyToClipboard(host);
+    if (this.room()?.name === room.name && this.room()?.host === host) this.hostCopied.set(true);
   }
 
   retryConnectionCommand(): void {

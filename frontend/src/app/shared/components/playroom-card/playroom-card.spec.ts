@@ -221,11 +221,73 @@ describe('PlayroomCardComponent', () => {
           .query(By.css('.card-connection-badge'))
           .injector.get(Tooltip).content;
         expect(tooltip).toBe(`${label} — ${PLAYROOM_CONNECTIONS[type].description}`);
-        expect(root.querySelector('.card-host')?.textContent).toBe(host);
-        expect(root.querySelector('.card-connection')?.textContent).not.toContain(label);
+        expect(root.querySelector('.card-host')?.textContent ?? null).toBe(
+          type === 'tunnel' ? null : host,
+        );
+        if (type === 'tunnel') {
+          expect(root.querySelector('.card-connection')?.textContent).toContain(label);
+        } else {
+          expect(root.querySelector('.card-connection')?.textContent).not.toContain(label);
+        }
       }
     },
   );
+
+  it.each(['compact', 'large'])(
+    'copies the exact SSH host without opening a %s card',
+    async (size) => {
+      vi.useFakeTimers();
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      vi.stubGlobal('navigator', { userAgent: navigator.userAgent, clipboard: { writeText } });
+      const fixture = TestBed.createComponent(PlayroomCardComponent);
+      try {
+        fixture.componentRef.setInput('room', { ...room, host: '1.2.3.4:30022' });
+        fixture.componentRef.setInput('size', size);
+        const open = vi.fn();
+        const connect = vi.fn();
+        fixture.componentInstance.openRoom.subscribe(open);
+        fixture.componentInstance.doubleClickRoom.subscribe(connect);
+        fixture.detectChanges();
+        const button = fixture.nativeElement.querySelector(
+          '[aria-label="Copy SSH host for demo"]',
+        ) as HTMLButtonElement;
+        expect(button).not.toBeNull();
+        button.click();
+        button.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+        await vi.advanceTimersByTimeAsync(600);
+        fixture.detectChanges();
+        expect(writeText).toHaveBeenCalledExactlyOnceWith('1.2.3.4:30022');
+        expect(button.textContent).toContain('Copied');
+        expect(open).not.toHaveBeenCalled();
+        expect(connect).not.toHaveBeenCalled();
+        fixture.componentRef.setInput('room', { ...room, host: 'other.example' });
+        fixture.detectChanges();
+        expect(button.textContent).not.toContain('Copied');
+      } finally {
+        fixture.destroy();
+        vi.unstubAllGlobals();
+        vi.useRealTimers();
+      }
+    },
+  );
+
+  it.each(['tunnel', '', '  '])('does not show or copy a non-address host %s', async (host) => {
+    const writeText = vi.fn();
+    vi.stubGlobal('navigator', { userAgent: navigator.userAgent, clipboard: { writeText } });
+    try {
+      const fixture = TestBed.createComponent(PlayroomCardComponent);
+      fixture.componentRef.setInput('room', { ...room, host });
+      fixture.detectChanges();
+      expect(
+        fixture.nativeElement.querySelector('[aria-label="Copy SSH host for demo"]'),
+      ).toBeNull();
+      expect(fixture.nativeElement.querySelector('.card-host')).toBeNull();
+      await fixture.componentInstance.copyHost();
+      expect(writeText).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 
   it('keeps Not reported without a badge when the connection type is unknown', () => {
     const fixture = TestBed.createComponent(PlayroomCardComponent);
