@@ -16,6 +16,61 @@ import (
 //go:embed assets/menu-bar-icon.png
 var menuBarIcon []byte
 
+//go:embed assets/menu-bar-icon-busy.png
+var menuBarIconBusyImage []byte
+
+//go:embed assets/menu-bar-icon-failed.png
+var menuBarIconFailedImage []byte
+
+type menuBarIconState string
+
+const (
+	menuBarIconNormal menuBarIconState = "normal"
+	menuBarIconBusy   menuBarIconState = "busy"
+	menuBarIconFailed menuBarIconState = "failed"
+)
+
+// describeMenuBarIcon keeps failures visible until the owned room leaves the failed state.
+func describeMenuBarIcon(rooms MenuBarRooms) menuBarIconState {
+	if !rooms.SignedIn || rooms.Playhouse == "" || !rooms.Loaded {
+		return menuBarIconNormal
+	}
+	state := menuBarIconNormal
+	for _, room := range rooms.Rooms {
+		if !room.Mine {
+			continue
+		}
+		if room.Status == MenuBarRoomFailed {
+			return menuBarIconFailed
+		}
+		if room.PendingOperation != "" || room.Status == MenuBarRoomCreating || room.Status == MenuBarRoomStarting || room.Status == MenuBarRoomDeleting {
+			state = menuBarIconBusy
+		}
+	}
+	return state
+}
+
+type menuBarTray interface {
+	SetTemplateIcon([]byte) *application.SystemTray
+}
+
+// updateIcon needs the mutex held, so repeated room pushes cannot reset the same icon.
+func (bar *menuBar) updateIcon() {
+	state := describeMenuBarIcon(bar.rooms)
+	if state == bar.iconState {
+		return
+	}
+	icon := menuBarIcon
+	switch state {
+	case menuBarIconBusy:
+		icon = menuBarIconBusyImage
+	case menuBarIconFailed:
+		icon = menuBarIconFailedImage
+	}
+	bar.tray.SetTemplateIcon(icon)
+	bar.iconState = state
+}
+
 // menuBarStatusTone is the colour of a room's status dot; it mirrors STATUS[status].tone in status.ts.
 type menuBarStatusTone string
 
@@ -73,7 +128,9 @@ func (status MenuBarRoomStatus) validate() error {
 
 // MenuBarRoom is one room as the room list shows it.
 type MenuBarRoom struct {
-	Name   string
+	Name string
+	// Mine is true only for a reported owner matching the signed-in user.
+	Mine   bool
 	Status MenuBarRoomStatus
 	// StatusLabel is the status text the room card shows.
 	StatusLabel string
@@ -419,6 +476,8 @@ func routeMenuBarRequest(request menuBarRequest, handlers menuBarHandlers) {
 
 // menuBar keeps one tray menu and rebuilds its rows when the room list or Tailscale changes.
 type menuBar struct {
+	tray      menuBarTray
+	iconState menuBarIconState
 	mutex     sync.Mutex
 	menu      *application.Menu
 	choose    func(menuBarRequest)
@@ -432,8 +491,8 @@ func startMenuBar(app *application.App, choose func(menuBarRequest)) *menuBar {
 	bar.poller = newTailscalePoller(bar.showTailscale)
 	bar.render()
 	tray := app.SystemTray.New()
-	tray.SetTemplateIcon(menuBarIcon)
-	tray.SetTooltip("Acloud Playrooms")
+	bar.tray = tray
+	bar.updateIcon()
 	tray.SetMenu(bar.menu)
 	return bar
 }
@@ -448,6 +507,7 @@ func (bar *menuBar) render() {
 func (bar *menuBar) ShowRooms(rooms MenuBarRooms) {
 	bar.mutex.Lock()
 	bar.rooms = rooms
+	bar.updateIcon()
 	if !rooms.UsesTailscale {
 		bar.tailscale = tailscaleReading{}
 	}

@@ -24,6 +24,7 @@ it, update the entry.
 - [Open at login starts in the menu bar](#open-at-login-starts-in-the-menu-bar)
 
 - [A hidden window refreshes the room list slowly](#a-hidden-window-refreshes-the-room-list-slowly)
+- [The menu bar icon reflects only owned rooms](#the-menu-bar-icon-reflects-only-owned-rooms)
 - [The menu bar shows the frontend's room list](#the-menu-bar-shows-the-frontends-room-list)
 - [Git repositories are checked before creation](#git-repositories-are-checked-before-creation)
 
@@ -168,6 +169,21 @@ for the menu bar.
 
 Revisit if the delays feel too slow in the menu bar, or if the Wails desktop
 build turns out to throttle hidden timers.
+
+### The menu bar icon reflects only owned rooms
+
+Only the signed-in user's own rooms in the selected, loaded playhouse affect the
+tray icon. Ownership must be reported and exactly match the current user, using
+the same comparison as Mine in the room list. Unreported ownership does not count.
+Failed wins over busy, even when a failed room has a running task, and persists
+until the room list changes. Busy means creating, starting, deleting, or a running
+task (including stopping). No-host and unknown alone leave the icon normal.
+Signing out, clearing the playhouse, or awaiting its list resets the icon.
+
+Use black-and-alpha template shapes: a dot for busy and an exclamation mark for
+failed. Wails keeps the macOS template flag, so colour cannot signal these states.
+There is no text label, animation, or extra room polling; update the icon only
+when its state changes.
 
 ### The menu bar shows the frontend's room list
 
