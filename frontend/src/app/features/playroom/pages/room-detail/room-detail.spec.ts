@@ -123,6 +123,25 @@ describe('Playroom details', () => {
     expect(connect).not.toHaveBeenCalled();
   });
 
+  it('opens Create similar once after the room loads, then clears the request', async () => {
+    TestBed.overrideProvider(ActivatedRoute, {
+      useValue: {
+        paramMap: of(convertToParamMap({ name: 'demo' })),
+        queryParamMap: of(convertToParamMap({ 'create-similar': '1' })),
+      },
+    });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const fixture = await render();
+    const host = fixture.debugElement.query(By.directive(PlayroomActionsHostComponent))
+      .componentInstance as PlayroomActionsHostComponent;
+    expect(host.showCreateSimilar).toBe(true);
+    expect(host.room?.name).toBe('demo');
+    expect(navigate).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({ queryParams: { 'create-similar': null }, replaceUrl: true }),
+    );
+  });
+
   it('clears a Connect request for a missing room without opening a dialog', async () => {
     TestBed.overrideProvider(ActivatedRoute, {
       useValue: {

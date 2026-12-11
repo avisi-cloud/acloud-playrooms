@@ -546,7 +546,11 @@ forwarded port and age; a fact that is not reported says so. Clicking the host
 copies it (a `tunnel` host gets no row), clicking a port opens its link or, without
 one, copies the port number; other facts are disabled text. After a separator, a
 Ready room offers Connect, Open in editor and Stop and a Stopped room offers Start;
-rooms with a running task get no actions. Open Acloud Playrooms, New Playroom and
+rooms with a running task get no actions. Every other room then ends, after a
+separator, with Copy SSH command (a `copy` request carrying `MenuBarRoom.SSHCommand`,
+which the frontend builds so Go never knows the `playroom-` alias; tooltip "Works
+after the first Connect or Open.") and Create similar (a `create-similar` room action
+for the frontend). Open Acloud Playrooms, New Playroom and
 Quit follow. `routeMenuBarRequest` shows the window, quits, copies
 (`app.Clipboard.SetText`) and opens links (`app.Browser.OpenURL`) natively, so they
 work while the window is hidden; it sends New Playroom through the existing

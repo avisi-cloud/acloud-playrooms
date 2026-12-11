@@ -49,7 +49,7 @@ export type MenuBarRooms = appModels.MenuBarRooms;
 
 /** A room action chosen in the menu bar, for the room list it was built from. */
 export interface MenuBarRequest {
-  action: 'connect' | 'open-in-editor' | 'start' | 'stop';
+  action: 'connect' | 'open-in-editor' | 'start' | 'stop' | 'create-similar';
   room: string;
   playhouse: string;
 }

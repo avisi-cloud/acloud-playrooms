@@ -32,13 +32,18 @@ import { PlayroomStateService } from '../../../../core/services/playroom-state';
 import { PlayroomNodeStartService } from '../../../../core/services/playroom-node-start';
 import { PlayroomActionsHostComponent } from '../../../../shared/components';
 import { PlayroomBreadcrumbComponent } from '../../components/playroom-breadcrumb/playroom-breadcrumb';
-import { CONNECT_PLAYROOM_QUERY_PARAM, STATUS } from '../../../../shared/data';
+import {
+  CONNECT_PLAYROOM_QUERY_PARAM,
+  CREATE_SIMILAR_QUERY_PARAM,
+  STATUS,
+} from '../../../../shared/data';
 import { ConnectTab, Playroom } from '../../../../shared/models';
 import { describePlayroomUsage } from '../../../../shared/utils/playroom-usage';
 import { repeatWhileTheWindowIsVisible } from '../../../../shared/utils/repeat-while-visible';
 import {
   Severity,
   sshAlias,
+  sshCommand,
   forwardedPortUrl,
   hasTailnetHost,
   describeRoomAsText,
@@ -87,6 +92,7 @@ export class RoomDetailPageComponent implements OnDestroy {
   private readonly nodeStart = inject(PlayroomNodeStartService);
   private readonly roomActions = viewChild<PlayroomActionsHostComponent>('roomActions');
   private readonly connectRequested = signal(false);
+  private readonly createSimilarRequested = signal(false);
   readonly linkCopied = signal(false);
 
   async copyLink(): Promise<void> {
@@ -111,7 +117,7 @@ export class RoomDetailPageComponent implements OnDestroy {
   async copySshCommand(): Promise<void> {
     const room = this.room();
     if (!room) return;
-    await copyToClipboard(`ssh ${sshAlias(room.name)}`);
+    await copyToClipboard(sshCommand(room.name));
     this.sshCopied.set(true);
   }
 
@@ -198,9 +204,10 @@ export class RoomDetailPageComponent implements OnDestroy {
   private readonly stopPolling: () => void;
 
   constructor() {
-    this.route.queryParamMap
-      .pipe(takeUntilDestroyed(inject(DestroyRef)))
-      .subscribe((params) => this.connectRequested.set(params.has(CONNECT_PLAYROOM_QUERY_PARAM)));
+    this.route.queryParamMap.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((params) => {
+      this.connectRequested.set(params.has(CONNECT_PLAYROOM_QUERY_PARAM));
+      this.createSimilarRequested.set(params.has(CREATE_SIMILAR_QUERY_PARAM));
+    });
     effect(() => {
       const requested = this.connectRequested();
       const room = this.room();
@@ -213,6 +220,23 @@ export class RoomDetailPageComponent implements OnDestroy {
         void this.router.navigate([], {
           relativeTo: this.route,
           queryParams: { [CONNECT_PLAYROOM_QUERY_PARAM]: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+      });
+    });
+    effect(() => {
+      const requested = this.createSimilarRequested();
+      const room = this.room();
+      const host = this.roomActions();
+      const roomsLoaded = this.state.roomsLoadedFor() === this.state.playhouse();
+      if (!requested || !host || (!room && !roomsLoaded)) return;
+      untracked(() => {
+        this.createSimilarRequested.set(false);
+        if (room) host.openCreateSimilar(room);
+        void this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: { [CREATE_SIMILAR_QUERY_PARAM]: null },
           queryParamsHandling: 'merge',
           replaceUrl: true,
         });

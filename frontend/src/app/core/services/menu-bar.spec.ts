@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { listingToRoom, readCache, updateCache } from '../../shared/utils';
 import { describeMenuBarRooms, MenuBarService } from './menu-bar';
@@ -49,6 +49,12 @@ describe('describeMenuBarRooms', () => {
     });
   });
 
+  it('fills the SSH command the room card copies', () => {
+    expect(
+      describeMenuBarRooms('ph', 'ph', [room('Ready', 'api')], () => '').Rooms[0].SSHCommand,
+    ).toBe('ssh playroom-api');
+  });
+
   it('fills the host, connection, age and port links the room details show', () => {
     const tailnet = listingToRoom(
       {
@@ -72,6 +78,7 @@ describe('describeMenuBarRooms', () => {
       ConnectionLabel: 'Tailscale',
       AgeLabel: '3h',
       PortsReported: true,
+      SSHCommand: 'ssh playroom-api',
       PortForwards: [
         { Port: 8080, TargetPort: 80, URL: 'http://api.tail1234.ts.net:8080' },
         { Port: 5432, TargetPort: 5432, URL: 'http://api.tail1234.ts.net:5432' },
@@ -247,6 +254,30 @@ describe('MenuBarService', () => {
     expect(lifecycle.start).toHaveBeenCalledWith(expect.objectContaining({ name: 'idle' }));
     await service.runMenuBarRequest(request('stop'));
     expect(lifecycle.stop).toHaveBeenCalledWith(expect.objectContaining({ name: 'demo' }));
+  });
+
+  it.each([
+    ['ready', 'demo'],
+    ['stopped', 'idle'],
+  ])(
+    'opens the Create similar drawer of a %s room, after showing the window',
+    async (_status, name) => {
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      await service.runMenuBarRequest(request('create-similar', name));
+      expect(wailsApi.showMainWindow).toHaveBeenCalled();
+      expect(navigate).toHaveBeenCalledWith(['/rooms', name], {
+        queryParams: { 'create-similar': '1' },
+      });
+    },
+  );
+
+  it('does not open Create similar for a room that is gone or busy', async () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    await service.runMenuBarRequest(request('create-similar', 'missing'));
+    vi.spyOn(lifecycle, 'pendingOperation').mockReturnValue('Stopping');
+    await service.runMenuBarRequest(request('create-similar'));
+    expect(navigate).not.toHaveBeenCalled();
+    expect(notify.toast).toHaveBeenCalledTimes(2);
   });
 
   it.each([

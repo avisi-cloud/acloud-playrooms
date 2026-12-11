@@ -19,7 +19,7 @@ import { describePlayroomUsage } from '../../utils/playroom-usage';
 import {
   describeOutdated,
   copyToClipboard,
-  sshAlias,
+  sshCommand,
   formatAge,
   ownerLabel as formatOwnerLabel,
   statusLabel as formatStatusLabel,
@@ -76,7 +76,7 @@ export class PlayroomCardComponent implements OnDestroy {
   }
 
   async copySshCommand(): Promise<void> {
-    await copyToClipboard(`ssh ${sshAlias(this.room.name)}`);
+    await copyToClipboard(sshCommand(this.room.name));
     this.sshCopied.set(true);
   }
 

@@ -247,8 +247,12 @@ comes back as a `menu-bar:action` event and runs through the room card's paths:
 start and stop through `PlayroomLifecycleService`, connect and open through
 `PlayroomConnectService`. Connect skips the dialog and uses what it would open
 on: the configured user and agent forwarding, and the last terminal. Open uses the
-last editor. A request for a room that is gone, in another playhouse, in another
-status or busy runs nothing; it shows the window with a warning. Connect and open
+last editor. Each room also carries `SSHCommand` (`sshCommand(name)`, the text the
+card copies) for the native Copy SSH command row. Create similar shows the window and
+navigates to `/rooms/<name>?create-similar=1`; the room details page opens the drawer
+once the room is known (`CREATE_SIMILAR_QUERY_PARAM`, read like the connect
+parameter) and clears the parameter. A request for a room that is gone, in another
+playhouse, in another status (Create similar accepts any) or busy runs nothing; it shows the window with a warning. Connect and open
 failures also show the window, with the same fixes as the connect dialog.
 
 Settings → Menu bar saves **Keep running in the menu bar** (off by default) and
