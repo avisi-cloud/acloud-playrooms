@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable, effect, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, effect, inject, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { CREATE_SIMILAR_QUERY_PARAM } from '../../shared/data';
 import { Playroom, StatusKey } from '../../shared/models';
@@ -19,11 +19,13 @@ import { PlayroomConnectService } from './playroom-connect';
 import { PlayroomDefaultsService } from './playroom-defaults';
 import { PlayroomLifecycleService } from './playroom-lifecycle';
 import { PlayroomSelection, PlayroomStateService } from './playroom-state';
+import { ScopeService } from './scope';
 import { ToastService } from './toast';
 import { MenuBarRequest, MenuBarRooms, wailsApi } from './wails-api';
 
 /** The status each menu bar action needs, as the room card offers it; Create similar needs none. */
 const STATUS_FOR_ACTION: Record<MenuBarRequest['action'], StatusKey | null> = {
+  'switch-playhouse': null,
   'create-similar': null,
   connect: 'ready',
   'open-in-editor': 'ready',
@@ -36,10 +38,14 @@ export function describeMenuBarRooms(
   roomsLoadedFor: string | null,
   rooms: Playroom[],
   pendingOperation: (name: string) => string,
+  playhouses: string[] = [],
+  playhousesLoaded = false,
 ): MenuBarRooms {
   const loaded = !!playhouse && roomsLoadedFor === playhouse;
   return {
     Playhouse: playhouse,
+    Playhouses: [...playhouses].sort((left, right) => left.localeCompare(right)),
+    PlayhousesLoaded: playhousesLoaded,
     Loaded: loaded,
     Rooms: loaded
       ? rooms
@@ -71,6 +77,7 @@ export function describeMenuBarRooms(
  */
 @Injectable({ providedIn: 'root' })
 export class MenuBarService {
+  private readonly scope = inject(ScopeService);
   private readonly state = inject(PlayroomStateService);
   private readonly lifecycle = inject(PlayroomLifecycleService);
   private readonly connections = inject(PlayroomConnectService);
@@ -84,11 +91,17 @@ export class MenuBarService {
   constructor() {
     this.sendKeepRunningInMenuBar(this.keepRunningInMenuBar());
     effect(() => {
+      this.state.scopeRevision();
+      untracked(() => void this.scope.loadPlayhousesForMenu());
+    });
+    effect(() => {
       const rooms = describeMenuBarRooms(
         this.state.playhouse(),
         this.state.roomsLoadedFor(),
         this.state.rooms(),
         (name) => this.lifecycle.pendingOperation(name),
+        this.scope.playhouses().map((playhouse) => playhouse.Slug),
+        this.scope.playhousesLoaded(),
       );
       // Ages tick every minute; rebuild the native menu only when the shown text changes.
       const shown = JSON.stringify(rooms);
@@ -109,6 +122,7 @@ export class MenuBarService {
   }
 
   async runMenuBarRequest(request: MenuBarRequest): Promise<void> {
+    if (request.action === 'switch-playhouse') return this.switchPlayhouse(request.playhouse);
     const room = this.state
       .rooms()
       .find((entry) => entry.name === request.room && entry.playhouse === request.playhouse);
@@ -140,6 +154,20 @@ export class MenuBarService {
       case 'create-similar':
         return this.createSimilar(room);
     }
+  }
+
+  private async switchPlayhouse(slug: string): Promise<void> {
+    if (this.scope.switching() || !this.scope.playhouses().some((entry) => entry.Slug === slug)) {
+      this.showMainWindow();
+      this.notify.toast(
+        `Nothing ran: playhouse "${slug}" is unavailable or a scope switch is running.`,
+        'warn',
+      );
+      return;
+    }
+    if (slug === this.state.playhouse()) return;
+    this.state.selectPlayhouse(slug);
+    await this.router.navigate(['/rooms']);
   }
 
   /** The details screen opens the drawer, as it does for a connect link. */

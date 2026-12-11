@@ -2,6 +2,7 @@ import { Tooltip } from 'primeng/tooltip';
 import { vi } from 'vitest';
 
 import { By } from '@angular/platform-browser';
+import { PlayroomActionsHostComponent } from '../../../../shared/components/playroom-actions-host/playroom-actions-host';
 import { ShortcutsService } from '../../../../core/services/shortcuts';
 import { CreatePlayroomDrawerComponent } from '../../components/create-playroom-drawer/create-playroom-drawer';
 import { TestBed } from '@angular/core/testing';
@@ -279,6 +280,21 @@ describe('RoomsPageComponent', () => {
     await fixture.whenStable();
 
     expect(playhousesRead()).toEqual(['playhouse-a']);
+  });
+
+  it('closes create and room overlays when the playhouse changes while the page is reused', async () => {
+    const state = TestBed.inject(PlayroomStateService);
+    state.selectPlayhouse('playhouse-a');
+    const fixture = TestBed.createComponent(RoomsPageComponent);
+    await fixture.whenStable();
+    fixture.componentInstance.showCreate = true;
+    const host = fixture.debugElement.query(By.directive(PlayroomActionsHostComponent))
+      .componentInstance as PlayroomActionsHostComponent;
+    host.showConnect = true;
+    state.selectPlayhouse('playhouse-b');
+    await fixture.whenStable();
+    expect(host.showConnect).toBe(false);
+    expect(fixture.componentInstance.showCreate).toBe(false);
   });
 
   it('reads them again for a playhouse chosen while it is already open', async () => {

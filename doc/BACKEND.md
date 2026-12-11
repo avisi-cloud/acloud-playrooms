@@ -535,7 +535,12 @@ image) with a menu built from `MenuBarRooms`, which the frontend sends through
 `App.SetMenuBarRooms`. An unknown status or a room without a name is refused.
 A port link that is not `http://` or `https://`, or forwarded ports on a room
 whose ports are not reported, are refused too. `describeMenuBar` turns the list
-into rows: the playhouse, then each room as a submenu. A coloured status dot
+into rows: a playhouse submenu, then each room as a submenu.
+The playhouse submenu uses `Playhouses` and `PlayhousesLoaded` to distinguish an
+unread list from an empty one. Plain action items use `SetChecked` for the current
+playhouse, so a refused switch cannot tick another item before validation.
+`switch-playhouse` requests carry the target slug to the frontend without showing
+the window. A coloured status dot
 precedes each room's `name — status` label. `menuBarStatusToneOf` mirrors the room
 card's `STATUS[status].tone` (`status.ts`) and shows a running task as busy. The
 dots are `assets/menu-bar-status-<tone>.png` (32×32 px at 144 dpi, so 16 pt), set

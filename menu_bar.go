@@ -101,7 +101,9 @@ type MenuBarPortForward struct {
 
 // MenuBarRooms is the frontend's room list for the current playhouse.
 type MenuBarRooms struct {
-	Playhouse string
+	Playhouse        string
+	Playhouses       []string
+	PlayhousesLoaded bool
 	// Loaded is false until a room list for Playhouse has come back.
 	Loaded bool
 	Rooms  []MenuBarRoom
@@ -130,16 +132,17 @@ func (rooms MenuBarRooms) validate() error {
 type menuBarAction string
 
 const (
-	menuBarConnect       menuBarAction = "connect"
-	menuBarOpenInEditor  menuBarAction = "open-in-editor"
-	menuBarStart         menuBarAction = "start"
-	menuBarStop          menuBarAction = "stop"
-	menuBarCreateSimilar menuBarAction = "create-similar"
-	menuBarOpenWindow    menuBarAction = "open-window"
-	menuBarNewPlayroom   menuBarAction = "new-playroom"
-	menuBarQuit          menuBarAction = "quit"
-	menuBarCopy          menuBarAction = "copy"
-	menuBarOpenURL       menuBarAction = "open-url"
+	menuBarSwitchPlayhouse menuBarAction = "switch-playhouse"
+	menuBarConnect         menuBarAction = "connect"
+	menuBarOpenInEditor    menuBarAction = "open-in-editor"
+	menuBarStart           menuBarAction = "start"
+	menuBarStop            menuBarAction = "stop"
+	menuBarCreateSimilar   menuBarAction = "create-similar"
+	menuBarOpenWindow      menuBarAction = "open-window"
+	menuBarNewPlayroom     menuBarAction = "new-playroom"
+	menuBarQuit            menuBarAction = "quit"
+	menuBarCopy            menuBarAction = "copy"
+	menuBarOpenURL         menuBarAction = "open-url"
 )
 
 // menuBarRequest is what a click asks for; room actions travel to the frontend as is.
@@ -157,6 +160,7 @@ type menuBarRequest struct {
 type menuBarItem struct {
 	Label     string
 	Separator bool
+	Checked   bool
 	Request   *menuBarRequest
 	// Tooltip says what a click does where the label cannot.
 	Tooltip string
@@ -167,16 +171,15 @@ type menuBarItem struct {
 
 // describeMenuBar turns the room list into rows, so the native menu holds no decisions.
 func describeMenuBar(rooms MenuBarRooms) []menuBarItem {
-	items := []menuBarItem{}
+	items := []menuBarItem{describeMenuBarPlayhouses(rooms)}
 	switch {
 	case rooms.Playhouse == "":
-		items = append(items, menuBarItem{Label: "No playhouse selected"})
+		// The playhouse submenu already says no playhouse is selected.
 	case !rooms.Loaded:
-		items = append(items, menuBarItem{Label: rooms.Playhouse}, menuBarItem{Label: "Playrooms not loaded yet"})
+		items = append(items, menuBarItem{Label: "Playrooms not loaded yet"})
 	case len(rooms.Rooms) == 0:
-		items = append(items, menuBarItem{Label: rooms.Playhouse}, menuBarItem{Label: "No playrooms"})
+		items = append(items, menuBarItem{Label: "No playrooms"})
 	default:
-		items = append(items, menuBarItem{Label: rooms.Playhouse})
 		for _, room := range rooms.Rooms {
 			items = append(items, describeMenuBarRoom(rooms.Playhouse, room))
 		}
@@ -188,6 +191,25 @@ func describeMenuBar(rooms MenuBarRooms) []menuBarItem {
 		menuBarItem{Separator: true},
 		menuBarItem{Label: "Quit Acloud Playrooms", Request: &menuBarRequest{Action: menuBarQuit}},
 	)
+}
+
+func describeMenuBarPlayhouses(rooms MenuBarRooms) menuBarItem {
+	label := "No playhouse selected"
+	if rooms.Playhouse != "" {
+		label = "Playhouse: " + rooms.Playhouse
+	}
+	rows := []menuBarItem{}
+	switch {
+	case !rooms.PlayhousesLoaded:
+		rows = append(rows, menuBarItem{Label: "Playhouses not loaded yet"})
+	case len(rooms.Playhouses) == 0:
+		rows = append(rows, menuBarItem{Label: "No playhouses"})
+	default:
+		for _, slug := range rooms.Playhouses {
+			rows = append(rows, menuBarItem{Label: slug, Checked: slug == rooms.Playhouse, Request: &menuBarRequest{Action: menuBarSwitchPlayhouse, Playhouse: slug}})
+		}
+	}
+	return menuBarItem{Label: label, Submenu: rows}
 }
 
 // describeMenuBarRoom shows the room's facts, then the same actions as the room card's buttons.
@@ -307,7 +329,7 @@ func renderMenuBar(menu *application.Menu, items []menuBarItem, choose func(menu
 			menu.Append(application.NewMenuFromItems(row))
 		case item.Request != nil:
 			request := *item.Request
-			row := menu.Add(item.Label).OnClick(func(_ *application.Context) { choose(request) })
+			row := menu.Add(item.Label).SetChecked(item.Checked).OnClick(func(_ *application.Context) { choose(request) })
 			if item.Tooltip != "" {
 				row.SetTooltip(item.Tooltip)
 			}
@@ -345,7 +367,7 @@ func routeMenuBarRequest(request menuBarRequest, handlers menuBarHandlers) {
 		if err := handlers.openURL(request.URL); err != nil {
 			log.Printf("menu bar: could not open %s: %v", request.URL, err)
 		}
-	case menuBarConnect, menuBarOpenInEditor, menuBarStart, menuBarStop, menuBarCreateSimilar:
+	case menuBarSwitchPlayhouse, menuBarConnect, menuBarOpenInEditor, menuBarStart, menuBarStop, menuBarCreateSimilar:
 		handlers.sendToFrontend(request)
 	default:
 		log.Printf("menu bar: ignoring unknown action %q", request.Action)

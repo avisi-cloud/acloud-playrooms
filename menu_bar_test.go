@@ -36,7 +36,7 @@ func TestMenuBarListsEveryRoomAsASubmenu(t *testing.T) {
 	})
 
 	want := []string{
-		"playhouse-platform-dev",
+		"Playhouse: playhouse-platform-dev",
 		"api — Ready",
 		"docs — Stopped",
 		"web — Creating",
@@ -50,8 +50,8 @@ func TestMenuBarListsEveryRoomAsASubmenu(t *testing.T) {
 	if got := labelsOf(items); !reflect.DeepEqual(got, want) {
 		t.Fatalf("labels = %q, want %q", got, want)
 	}
-	if items[0].Request != nil || items[0].Submenu != nil {
-		t.Error("the playhouse heading must be plain text")
+	if items[0].Request != nil || items[0].Submenu == nil {
+		t.Error("the playhouse heading must be a submenu")
 	}
 	for _, room := range items[1:5] {
 		if room.Submenu == nil || room.Request != nil {
@@ -204,8 +204,8 @@ func TestMenuBarSaysWhyItHasNoRooms(t *testing.T) {
 		want  []string
 	}{
 		{MenuBarRooms{}, []string{"No playhouse selected"}},
-		{MenuBarRooms{Playhouse: "playhouse-platform-dev"}, []string{"playhouse-platform-dev", "Playrooms not loaded yet"}},
-		{MenuBarRooms{Playhouse: "playhouse-platform-dev", Loaded: true}, []string{"playhouse-platform-dev", "No playrooms"}},
+		{MenuBarRooms{Playhouse: "playhouse-platform-dev"}, []string{"Playhouse: playhouse-platform-dev", "Playrooms not loaded yet"}},
+		{MenuBarRooms{Playhouse: "playhouse-platform-dev", Loaded: true}, []string{"Playhouse: playhouse-platform-dev", "No playrooms"}},
 	} {
 		got := labelsOf(describeMenuBar(test.rooms))
 		if !reflect.DeepEqual(got[:len(test.want)], test.want) || got[len(test.want)] != "---" {
@@ -289,6 +289,7 @@ func TestMenuBarRoutesWindowActionsNativelyAndRoomActionsToTheFrontend(t *testin
 	}{
 		{menuBarRequest{Action: menuBarOpenWindow}, []string{"show window"}},
 		{menuBarRequest{Action: menuBarNewPlayroom}, []string{"show window", "menu new-playroom"}},
+		{menuBarRequest{Action: menuBarSwitchPlayhouse, Playhouse: "other"}, []string{"frontend switch-playhouse  other"}},
 		{menuBarRequest{Action: menuBarQuit}, []string{"quit"}},
 		{menuBarRequest{Action: menuBarConnect, Room: "api", Playhouse: "ph"}, []string{"frontend connect api ph"}},
 		{menuBarRequest{Action: menuBarOpenInEditor, Room: "api", Playhouse: "ph"}, []string{"frontend open-in-editor api ph"}},
@@ -321,8 +322,8 @@ func TestMenuBarRendersRoomsAsSubmenusAndTextAsDisabledRows(t *testing.T) {
 		},
 	}), func(request menuBarRequest) { chosen = append(chosen, request) })
 
-	if menu.FindByLabel("playhouse-platform-dev").Enabled() {
-		t.Error("the playhouse heading must not be clickable")
+	if menu.FindByLabel("Playhouse: playhouse-platform-dev").GetSubmenu() == nil {
+		t.Error("the playhouse heading must be a submenu")
 	}
 	for _, label := range []string{"api — Ready", "web — Creating"} {
 		if room := menu.FindByLabel(label); room == nil || room.GetSubmenu() == nil {
@@ -372,4 +373,46 @@ type recordingMenuBar struct {
 
 func (menuBar *recordingMenuBar) ShowRooms(rooms MenuBarRooms) {
 	menuBar.shown = append(menuBar.shown, rooms)
+}
+
+func TestMenuBarPlayhouses(t *testing.T) {
+	for _, test := range []struct {
+		rooms  MenuBarRooms
+		labels []string
+	}{
+		{MenuBarRooms{}, []string{"Playhouses not loaded yet"}},
+		{MenuBarRooms{PlayhousesLoaded: true}, []string{"No playhouses"}},
+		{MenuBarRooms{Playhouse: "ph", Playhouses: []string{"other", "ph"}, PlayhousesLoaded: true}, []string{"other", "ph"}},
+	} {
+		row := describeMenuBar(test.rooms)[0]
+		if got := labelsOf(row.Submenu); !reflect.DeepEqual(got, test.labels) {
+			t.Fatalf("labels = %q, want %q", got, test.labels)
+		}
+		for _, item := range row.Submenu {
+			if !test.rooms.PlayhousesLoaded || len(test.rooms.Playhouses) == 0 {
+				if item.Request != nil {
+					t.Fatal("placeholder must be disabled")
+				}
+				continue
+			}
+			if item.Checked != (item.Label == test.rooms.Playhouse) {
+				t.Fatalf("wrong checkmark on %q", item.Label)
+			}
+			if *item.Request != (menuBarRequest{Action: menuBarSwitchPlayhouse, Playhouse: item.Label}) {
+				t.Fatalf("wrong request: %+v", item.Request)
+			}
+		}
+	}
+}
+
+func TestMenuBarRendersCurrentPlayhouseCheckedWithoutRadioItems(t *testing.T) {
+	menu := application.NewMenu()
+	defer menu.Destroy()
+	renderMenuBar(menu, describeMenuBar(MenuBarRooms{Playhouse: "ph", Playhouses: []string{"ph", "other"}, PlayhousesLoaded: true}), func(menuBarRequest) {})
+	for _, slug := range []string{"ph", "other"} {
+		item := menu.FindByLabel(slug)
+		if item == nil || !item.Enabled() || item.IsRadio() || item.IsCheckbox() || item.Checked() != (slug == "ph") {
+			t.Fatalf("wrong playhouse row for %s", slug)
+		}
+	}
 }
