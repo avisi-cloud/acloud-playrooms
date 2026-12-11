@@ -36,6 +36,29 @@ func runFakeCommand(script string) {
 		fmt.Fprintln(os.Stdout, os.Getenv("FORWARDED_DEMO"))
 		fmt.Fprintln(os.Stderr, "Error: "+os.Getenv("FORWARDED_DEMO"))
 		os.Exit(3)
+	case "large-stdout", "large-stderr", "exact-limit":
+		output := os.Stdout
+		if script == "large-stderr" {
+			output = os.Stderr
+		}
+		fmt.Fprint(output, strings.Repeat(strings.Repeat("x", 4095)+"\n", maxCapture/4096))
+		if script != "exact-limit" {
+			fmt.Fprint(output, "x\n")
+		}
+		os.Exit(0)
+	case "large-json-stdout", "large-json-stderr":
+		fmt.Fprint(os.Stdout, "[]")
+		output := os.Stdout
+		if script == "large-json-stderr" {
+			output = os.Stderr
+		}
+		fmt.Fprint(output, strings.Repeat(" ", maxCapture+1))
+		os.Exit(0)
+	case "long-line":
+		fmt.Fprintln(os.Stdout, strings.Repeat("x", maxLine+1))
+		fmt.Fprintln(os.Stdout, strings.Repeat("y", maxLine+1))
+		fmt.Fprintln(os.Stdout, "after long lines")
+		os.Exit(0)
 	case "ok":
 		fmt.Fprintln(os.Stdout, "resolved playhouse")
 		fmt.Fprintln(os.Stderr, "a warning")
@@ -407,5 +430,103 @@ func TestRunnerForwardsEnvironmentAndRedactsEveryOutput(t *testing.T) {
 	}
 	if os.Getenv("FORWARDED_DEMO") != "" || os.Getenv("UNREQUESTED_DEMO") != "app-value" {
 		t.Fatal("parent environment changed")
+	}
+}
+
+func TestRunReportsCaptureLimits(t *testing.T) {
+	for _, operationID := range []string{"", "capture-limit"} {
+		for _, script := range []string{"ok", "exact-limit", "large-stdout", "large-stderr"} {
+			t.Run(operationID+"/"+script, func(t *testing.T) {
+				events := &eventRecorder{}
+				runner := fakeRunner(t, script, WithEmitter(events.emit))
+				result, err := runner.Run(context.Background(), []string{"version"}, Options{OperationID: operationID})
+				if err != nil {
+					t.Fatal(err)
+				}
+				wantStdout := script == "large-stdout"
+				wantStderr := script == "large-stderr"
+				if result.StdoutTruncated != wantStdout || result.StderrTruncated != wantStderr {
+					t.Fatalf("truncated stdout/stderr = %v/%v, want %v/%v", result.StdoutTruncated, result.StderrTruncated, wantStdout, wantStderr)
+				}
+				if (wantStdout || script == "exact-limit") && len(result.Stdout) != maxCapture {
+					t.Errorf("stdout length = %d, want %d", len(result.Stdout), maxCapture)
+				}
+				if wantStderr && len(result.Stderr) != maxCapture {
+					t.Errorf("stderr length = %d, want %d", len(result.Stderr), maxCapture)
+				}
+				var warnings int
+				for _, event := range events.snapshot() {
+					if event.Type == EventOutput && strings.Contains(event.Line, "captured output was cut") {
+						warnings++
+						if wantStdout && event.Stream != StreamStdout || wantStderr && event.Stream != StreamStderr {
+							t.Error("warning has the wrong stream")
+						}
+					}
+				}
+				wantWarnings := 0
+				if operationID != "" && (wantStdout || wantStderr) {
+					wantWarnings = 1
+				}
+				if warnings != wantWarnings {
+					t.Errorf("capture warnings = %d, want %d", warnings, wantWarnings)
+				}
+			})
+		}
+	}
+}
+
+func TestRunSkipsLongLinesAndResumesStreaming(t *testing.T) {
+	events := &eventRecorder{}
+	runner := fakeRunner(t, "long-line", WithEmitter(events.emit))
+	result, err := runner.Run(context.Background(), []string{"version"}, Options{OperationID: "long-line"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := strings.Repeat("x", maxLine+1) + "\n" + strings.Repeat("y", maxLine+1) + "\nafter long lines\n"
+	if result.Stdout != want || result.StdoutTruncated || result.StderrTruncated {
+		t.Fatal("long lines should be captured byte-exactly without reaching the capture limit")
+	}
+	var lines []string
+	for _, event := range events.snapshot() {
+		if event.Type == EventOutput {
+			lines = append(lines, event.Line)
+		}
+	}
+	if len(lines) != 2 || !strings.Contains(lines[0], "long lines were skipped") || lines[1] != "after long lines" {
+		t.Fatalf("streamed lines = %q, want one warning and the following normal line", lines)
+	}
+}
+
+func TestValidateOutputRejectsEitherTruncatedStream(t *testing.T) {
+	for _, result := range []Result{{}, {StdoutTruncated: true}, {StderrTruncated: true}, {StdoutTruncated: true, StderrTruncated: true}} {
+		err := result.ValidateOutput()
+		if result.StdoutTruncated || result.StderrTruncated {
+			if err == nil || err.Error() != "acloud printed more than 4 MiB; the output was cut" {
+				t.Fatalf("ValidateOutput(%+v) = %v", result, err)
+			}
+		} else if err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestConsumeKeepsLineEndingsInCapture(t *testing.T) {
+	events := &eventRecorder{}
+	runner := New(WithEmitter(events.emit))
+	var capture boundedBuffer
+	output := "first\r\n\nlast without newline"
+	runner.consume(strings.NewReader(output), StreamStderr, "line-endings", nil, &capture)
+	if capture.String() != output || capture.truncated {
+		t.Fatal("capture changed line endings or reported truncation")
+	}
+	got := events.snapshot()
+	want := []string{"first", "", "last without newline"}
+	if len(got) != len(want) {
+		t.Fatalf("got %d lines, want %d", len(got), len(want))
+	}
+	for i, line := range want {
+		if got[i].Line != line || got[i].Stream != StreamStderr {
+			t.Errorf("event %d = %+v, want stderr line %q", i, got[i], line)
+		}
 	}
 }

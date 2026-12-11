@@ -91,9 +91,11 @@ type Options struct {
 
 // Result is what a finished command produced.
 type Result struct {
-	Stdout   string
-	Stderr   string
-	ExitCode int
+	Stdout          string
+	Stderr          string
+	StdoutTruncated bool
+	StderrTruncated bool
+	ExitCode        int
 }
 
 // Run executes `acloud <arguments...>` and waits for it to finish. A non-zero
@@ -186,7 +188,11 @@ func (runner *Runner) Run(ctx context.Context, arguments []string, options Optio
 	streams.Wait()
 
 	waitErr := cmd.Wait()
-	result := Result{Stdout: stdoutCapture.String(), Stderr: stderrCapture.String(), ExitCode: exitCode(waitErr)}
+	result := Result{
+		Stdout: stdoutCapture.String(), Stderr: stderrCapture.String(),
+		StdoutTruncated: stdoutCapture.truncated, StderrTruncated: stderrCapture.truncated,
+		ExitCode: exitCode(waitErr),
+	}
 
 	if len(options.Environment) > 0 {
 		result.Stdout = redactWith(result.Stdout, secrets)

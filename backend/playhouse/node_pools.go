@@ -53,6 +53,9 @@ func ListNodePools(ctx context.Context, input ClusterReadInput) ([]NodePoolDetai
 	if err != nil {
 		return nil, explainNodePoolReadError(err)
 	}
+	if err := result.ValidateOutput(); err != nil {
+		return nil, err
+	}
 	return decodeNodePools(result.Stdout, input.Identity)
 }
 

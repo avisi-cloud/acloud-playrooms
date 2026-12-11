@@ -20,6 +20,9 @@ func ListOrganisations(ctx context.Context) ([]OrganisationEntry, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := result.ValidateOutput(); err != nil {
+		return nil, err
+	}
 	var entries []OrganisationEntry
 	if err := json.Unmarshal([]byte(result.Stdout), &entries); err != nil {
 		return nil, fmt.Errorf("parse organisations output: %w", err)
