@@ -22,6 +22,7 @@ it, update the entry.
 - [A settings file replaces, it does not merge](#a-settings-file-replaces-it-does-not-merge)
 - [Evening stops run inside the app](#evening-stops-run-inside-the-app)
 
+- [A hidden window refreshes the room list slowly](#a-hidden-window-refreshes-the-room-list-slowly)
 - [The menu bar shows the frontend's room list](#the-menu-bar-shows-the-frontends-room-list)
 - [Git repositories are checked before creation](#git-repositories-are-checked-before-creation)
 
@@ -120,6 +121,20 @@ notification offers an explicit Stop action that rechecks ownership and scope.
 A wall-clock tick gap over 90 seconds also treats a delayed read as missed rather
 than guessing that a late automatic stop is safe. Revisit if the CLI gains a
 server-side scheduler or reliable connection activity.
+
+### A hidden window refreshes the room list slowly
+
+A hidden window reports `document.visibilityState` `hidden` and keeps its timers
+running (#170), so the room list keeps refreshing from the frontend while the
+window is hidden: every 30 seconds while a room changes state or a started room
+has not settled, every 5 minutes otherwise. That keeps the menu bar current and
+lets "ready" notifications arrive, without spending `acloud` calls at the
+visible rate on a list nobody looks at. Screen-only polls (room detail,
+playhouse list) skip their ticks while hidden. Go still runs no list of its own
+for the menu bar.
+
+Revisit if the delays feel too slow in the menu bar, or if the Wails desktop
+build turns out to throttle hidden timers.
 
 ### The menu bar shows the frontend's room list
 
