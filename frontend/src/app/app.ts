@@ -174,6 +174,7 @@ export class App implements OnInit {
       ? { label: 'Log out', icon: 'pi pi-sign-out', command: () => void this.signOut() }
       : { label: 'Log in', icon: 'pi pi-sign-in', command: () => void this.signIn() },
     { separator: true },
+    { label: 'Settings', icon: 'pi pi-cog', routerLink: '/settings' },
     {
       label: 'Keyboard shortcuts',
       icon: 'pi pi-bolt',
