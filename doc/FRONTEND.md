@@ -250,6 +250,13 @@ failures also show the window, with the same fixes as the connect dialog.
 Settings → Menu bar saves **Keep running in the menu bar** (off by default) and
 sends it to Go at startup and on change. Dummy mode logs both pushes.
 
+**Open at login** (off by default) sits under it. macOS owns the value, so
+`GeneralSettingsComponent` reads it with `getOpenAtLogin` each time the page
+opens and keeps it out of the cache and the settings file. After a change it
+reads the value back; on a failure it shows `notify.failure` and the switch
+returns to what macOS reports. An unreadable value shows Not reported with the
+switch disabled. Dummy mode keeps the value in memory and logs changes.
+
 Before this, every call site passed `String(error)` — which prefixes a thrown
 error with its class name, so the JSON a rejected binding call carries stopped
 looking like JSON, and the whole blob

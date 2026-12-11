@@ -50,6 +50,8 @@ func RunDesktopApplication(appVersion string) error {
 		MinWidth:         900,
 		MinHeight:        650,
 		BackgroundColour: windowBackgroundColour(local.CachedTheme()),
+		// Shown after the first page load unless macOS opened the app at login.
+		Hidden: true,
 		Mac: application.MacWindow{
 			TitleBar: application.MacTitleBar{
 				AppearsTransparent: true,
@@ -60,6 +62,8 @@ func RunDesktopApplication(appVersion string) error {
 		},
 		URL: "/",
 	})
+	startMainWindowUnlessLaunchedAtLogin(window)
+	appService.loginItem = app.Autostart
 
 	showMainWindow := func() {
 		window.Show()

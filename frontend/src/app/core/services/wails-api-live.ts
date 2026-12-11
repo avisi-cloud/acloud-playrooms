@@ -158,6 +158,10 @@ export const wailsApi = {
   onMenuBarAction: (handler: (request: MenuBarRequest) => void): (() => void) =>
     Events.On('menu-bar:action', (event) => handler(event.data as MenuBarRequest)),
 
+  // Open at login: macOS owns the state, so it is read each time and never cached.
+  getOpenAtLogin: (): Promise<boolean> => app.GetOpenAtLogin(),
+  setOpenAtLogin: (open: boolean): Promise<void> => app.SetOpenAtLogin(open),
+
   // Window
   setWindowTitle: (title: string): Promise<void> => Window.SetTitle(title),
   onMenuAction: (handler: (action: string) => void): (() => void) =>

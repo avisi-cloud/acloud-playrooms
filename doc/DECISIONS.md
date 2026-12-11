@@ -21,6 +21,7 @@ it, update the entry.
 
 - [A settings file replaces, it does not merge](#a-settings-file-replaces-it-does-not-merge)
 - [Evening stops run inside the app](#evening-stops-run-inside-the-app)
+- [Open at login starts in the menu bar](#open-at-login-starts-in-the-menu-bar)
 
 - [The menu bar shows the frontend's room list](#the-menu-bar-shows-the-frontends-room-list)
 - [Git repositories are checked before creation](#git-repositories-are-checked-before-creation)
@@ -120,6 +121,29 @@ notification offers an explicit Stop action that rechecks ownership and scope.
 A wall-clock tick gap over 90 seconds also treats a delayed read as missed rather
 than guessing that a late automatic stop is safe. Revisit if the CLI gains a
 server-side scheduler or reliable connection activity.
+
+### Open at login starts in the menu bar
+
+Settings → General → Open at login uses Wails' `app.Autostart` rather than our
+own `SMAppService` cgo (macOS 13+ only) or our own LaunchAgent. It picks
+`SMAppService` for the bundled app on macOS 13 and later, which lists the app
+under System Settings → General → Login Items, and a LaunchAgent on macOS 12 and
+for dev builds. macOS owns the state: the switch asks it each time and the value
+is not in the cache or the settings file, so a change in System Settings shows.
+
+A login launch starts with the window hidden; only the menu bar icon shows. The
+window is created hidden and shown after its first page load, unless the login
+item started the app. The LaunchAgent passes `--launched-at-login`;
+`SMAppService` cannot pass arguments, so the launch Apple Event's
+`keyAELaunchedAsLogInItem` flag is read while AppKit finishes launching. A normal
+launch looks the same as before. Wails still activates the app at launch, so a
+login launch may take focus without showing a window.
+
+On the LaunchAgent path Wails loads the agent right away and it has `RunAtLoad`,
+so turning the switch on also starts a second, hidden copy at once. Revisit if
+the Apple Event flag is not set for `SMAppService` launches, if that second copy
+matters on macOS 12, if the settings file should carry the value, or once the
+Dock icon can hide at a login launch.
 
 ### The menu bar shows the frontend's room list
 
