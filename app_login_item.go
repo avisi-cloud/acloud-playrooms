@@ -5,6 +5,8 @@ package gui
 import (
 	"errors"
 	"fmt"
+	"log"
+	"sync"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -18,16 +20,41 @@ type desktopLoginItem interface {
 
 var errLoginItemUnavailable = errors.New("open at login is unavailable")
 
+// OpenAtLoginState is what macOS says about the login item.
+type OpenAtLoginState string
+
+const (
+	OpenAtLoginOn               OpenAtLoginState = "on"
+	OpenAtLoginOff              OpenAtLoginState = "off"
+	OpenAtLoginRequiresApproval OpenAtLoginState = "requires-approval"
+	OpenAtLoginNotReported      OpenAtLoginState = "not-reported"
+)
+
+// loginItemRequiresApproval reports whether macOS holds the login item until the user approves it; tests replace it.
+var loginItemRequiresApproval = systemLoginItemRequiresApproval
+
+var logLoginItemUnreadable sync.Once
+
 // GetOpenAtLogin asks macOS every time, because the user can also change it in System Settings.
-func (app *App) GetOpenAtLogin() (bool, error) {
+// An unreadable state is a value, not an error, so the Settings page does not fail on every visit.
+func (app *App) GetOpenAtLogin() OpenAtLoginState {
 	if app.loginItem == nil {
-		return false, errLoginItemUnavailable
+		logLoginItemUnreadable.Do(func() { log.Printf("Open at login not reported: %v", errLoginItemUnavailable) })
+		return OpenAtLoginNotReported
 	}
 	open, err := app.loginItem.IsEnabled()
 	if err != nil {
-		return false, fmt.Errorf("could not read open at login: %w", err)
+		logLoginItemUnreadable.Do(func() { log.Printf("Open at login not reported: %v", err) })
+		return OpenAtLoginNotReported
 	}
-	return open, nil
+	switch {
+	case open:
+		return OpenAtLoginOn
+	case loginItemRequiresApproval():
+		return OpenAtLoginRequiresApproval
+	default:
+		return OpenAtLoginOff
+	}
 }
 
 // SetOpenAtLogin registers or removes the login item; macOS keeps the state, not the settings file.

@@ -8,7 +8,7 @@ import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
 import { ToastService } from '../../../../core/services/toast';
 import { wailsApi } from '../../../../core/services/wails-api';
-import type { PreferredAction, ThemePreference } from '../../../../shared/models';
+import type { OpenAtLoginState, PreferredAction, ThemePreference } from '../../../../shared/models';
 
 @Component({
   selector: 'app-general-settings',
@@ -36,21 +36,23 @@ export class GeneralSettingsComponent implements OnInit {
     { label: 'Dark', value: 'dark', icon: 'pi-moon' },
     { label: 'System', value: 'system', icon: 'pi-desktop' },
   ];
-  /** Null until macOS reports it; the user can also change it in System Settings. */
-  readonly openAtLogin = signal<boolean | null>(null);
+  /** Not reported until macOS answers; the user can also change it in System Settings. */
+  readonly openAtLogin = signal<OpenAtLoginState>('not-reported');
   readonly savingOpenAtLogin = signal(false);
-  readonly openAtLoginLabel = computed(() => {
-    const open = this.openAtLogin();
-    if (open === null) return 'Not reported';
-    return open ? 'On' : 'Off';
-  });
+  readonly openAtLoginLabels: Record<OpenAtLoginState, string> = {
+    on: 'On',
+    off: 'Off',
+    'requires-approval': 'Requires approval',
+    'not-reported': 'Not reported',
+  };
+  readonly openAtLoginLabel = computed(() => this.openAtLoginLabels[this.openAtLogin()]);
 
   ngOnInit(): void {
     void this.readOpenAtLogin();
   }
 
   async setOpenAtLogin(open: boolean): Promise<void> {
-    this.openAtLogin.set(open);
+    this.openAtLogin.set(open ? 'on' : 'off');
     this.savingOpenAtLogin.set(true);
     try {
       await wailsApi.setOpenAtLogin(open);
@@ -66,8 +68,9 @@ export class GeneralSettingsComponent implements OnInit {
     try {
       this.openAtLogin.set(await wailsApi.getOpenAtLogin());
     } catch (error) {
-      this.openAtLogin.set(null);
-      this.notify.failure('Could not read Open at login', error);
+      // The Go side reports an unreadable state as a value; this only covers a failed call.
+      this.openAtLogin.set('not-reported');
+      console.warn('Could not read Open at login', error);
     }
   }
 }

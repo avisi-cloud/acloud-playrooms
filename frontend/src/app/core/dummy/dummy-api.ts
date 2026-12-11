@@ -6,7 +6,7 @@ import {
 import { readCache } from '../../shared/utils/cache';
 import { DummySchedule } from './schedule';
 import { simulateActivity } from './activity-events';
-import type { ListingDto } from '../../shared/models';
+import type { ListingDto, OpenAtLoginState } from '../../shared/models';
 import type {
   wailsApi as liveApi,
   HealthCheck,
@@ -36,7 +36,7 @@ let context = 'development';
 let organisation = 'platform';
 let signedIn = true;
 // The desktop app asks macOS; the preview keeps it in memory.
-let openAtLogin = false;
+let openAtLogin: OpenAtLoginState = 'off';
 const playhouses = structuredClone(dummyPlayhouses);
 const rooms = structuredClone(
   dummyRoomsForPreview(new URLSearchParams(location.search).get('rooms')),
@@ -452,7 +452,7 @@ const simulatedApi: typeof liveApi = {
   getOpenAtLogin: () => read(openAtLogin),
   setOpenAtLogin: async (open) => {
     console.info('Dummy open at login', open);
-    openAtLogin = open;
+    openAtLogin = open ? 'on' : 'off';
   },
   onMenuAction: () => () => undefined,
   setWindowTheme: () => Promise.resolve(),

@@ -284,6 +284,23 @@ export class MenuBarRooms {
     }
 }
 
+/**
+ * OpenAtLoginState is what macOS says about the login item.
+ * @readonly
+ * @enum {string}
+ */
+export const OpenAtLoginState = {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero: "",
+
+    OpenAtLoginOn: "on",
+    OpenAtLoginOff: "off",
+    OpenAtLoginRequiresApproval: "requires-approval",
+    OpenAtLoginNotReported: "not-reported",
+};
+
 // Private type creation functions
 const $$createType0 = MenuBarPortForward.createFrom;
 const $$createType1 = $Create.Array($$createType0);

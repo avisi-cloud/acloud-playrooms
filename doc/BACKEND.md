@@ -607,7 +607,12 @@ wake the Mac. Tests inject time and use fake commands and notification services.
 
 ## Open at login
 
-`app_login_item.go` exposes `GetOpenAtLogin` and `SetOpenAtLogin`. They call
+`app_login_item.go` exposes `GetOpenAtLogin` and `SetOpenAtLogin`.
+`GetOpenAtLogin` returns an `OpenAtLoginState` (on, off, requires-approval,
+not-reported) and never an error; an unavailable or unreadable service is
+not-reported with one log line. Wails reports a login item that waits for
+approval as not enabled, so `login_item_status_darwin.go` reads the
+`SMAppService` status for that case. They call
 Wails' `app.Autostart` through the small `desktopLoginItem` interface, so tests
 use a fake and never register a real login item. macOS keeps the state; nothing
 stores it. The bundled app on macOS 13 and later uses `SMAppService`; macOS 12

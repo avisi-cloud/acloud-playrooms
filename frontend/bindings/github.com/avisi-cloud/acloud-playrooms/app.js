@@ -262,7 +262,8 @@ export function GetEnvironmentPresence(entries, readVariablesFromLoginShell) {
 
 /**
  * GetOpenAtLogin asks macOS every time, because the user can also change it in System Settings.
- * @returns {$CancellablePromise<boolean>}
+ * An unreadable state is a value, not an error, so the Settings page does not fail on every visit.
+ * @returns {$CancellablePromise<$models.OpenAtLoginState>}
  */
 export function GetOpenAtLogin() {
     return $Call.ByID(1582335109);
