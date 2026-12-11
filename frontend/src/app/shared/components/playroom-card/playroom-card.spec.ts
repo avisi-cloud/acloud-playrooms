@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { Tooltip } from 'primeng/tooltip';
 import { Playroom } from '../../models';
 import { PlayroomCardComponent } from './playroom-card';
 
@@ -100,6 +102,38 @@ describe('PlayroomCardComponent', () => {
     expect(stop).toHaveBeenCalledExactlyOnceWith('demo');
     expect(openDetails).not.toHaveBeenCalled();
   });
+
+  it.each([
+    [false, 'Persistent storage', 'pi pi-save', 'Persistent storage — the disk survives a stop'],
+    [
+      true,
+      'Ephemeral storage',
+      'pi pi-stopwatch',
+      'Ephemeral storage — the disk is discarded when the playroom goes',
+    ],
+  ])(
+    'shows storage kind (ephemeral %s) as an icon on compact and large cards',
+    (ephemeral, name, icon, description) => {
+      const fixture = TestBed.createComponent(PlayroomCardComponent);
+      const root = fixture.nativeElement as HTMLElement;
+      fixture.componentRef.setInput('room', { ...room, ephemeral });
+
+      for (const size of ['compact', 'large']) {
+        fixture.componentRef.setInput('size', size);
+        fixture.detectChanges();
+        const chip = root.querySelector<HTMLElement>('.card-storage-kind');
+        expect(chip?.getAttribute('role')).toBe('img');
+        expect(chip?.getAttribute('aria-label')).toBe(name);
+        expect(chip?.tabIndex).toBe(0);
+        expect(chip?.querySelector('i')?.className).toBe(icon);
+        expect(chip?.textContent?.trim()).toBe('');
+        const tooltip = fixture.debugElement
+          .query(By.css('.card-storage-kind'))
+          .injector.get(Tooltip).content;
+        expect(tooltip).toBe(description);
+      }
+    },
+  );
 
   it('opens Update from the outdated badge without opening the card', () => {
     const fixture = TestBed.createComponent(PlayroomCardComponent);

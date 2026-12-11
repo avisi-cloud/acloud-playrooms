@@ -19,9 +19,15 @@
   <!-- ── Dark navy header ── -->
   <div class="card-head" [attr.data-initial]="initial">
     <ng-template #storageKind>
-      <span class="card-flavor" [pTooltip]="flavorTitle()" tooltipEvent="both" tabindex="0">{{
-        flavorLabel()
-      }}</span>
+      <span
+        class="card-storage-kind"
+        role="img"
+        [attr.aria-label]="storageKindName()"
+        [pTooltip]="storageKindDescription()"
+        tooltipEvent="both"
+        tabindex="0"
+        ><i [class]="storageKindIcon()" aria-hidden="true"></i
+      ></span>
     </ng-template>
     <div class="card-head-top">
       @if (selectMode) {

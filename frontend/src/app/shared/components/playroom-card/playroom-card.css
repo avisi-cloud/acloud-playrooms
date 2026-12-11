@@ -83,19 +83,21 @@
   gap: 10px;
 }
 
-.card-flavor {
+.card-storage-kind {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 999px;
-  padding: 2px 9px;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
   color: var(--idle-on-dark);
-  flex-shrink: 0;
-  white-space: nowrap;
+}
+
+.card-storage-kind > i {
+  font-size: 10px;
 }
 
 .card-name {
@@ -469,7 +471,7 @@ button.card-outdated:focus-visible {
 .stopped
   :is(
     .card-sub,
-    .card-flavor,
+    .card-storage-kind,
     .card-status-lbl,
     .card-host,
     .card-raw-status,
@@ -479,7 +481,7 @@ button.card-outdated:focus-visible {
   ) {
   color: var(--tx-2);
 }
-.stopped :is(.card-flavor, .card-outdated) {
+.stopped :is(.card-storage-kind, .card-outdated) {
   background: transparent;
   border-color: var(--border-2);
 }
