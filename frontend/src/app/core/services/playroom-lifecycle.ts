@@ -18,6 +18,9 @@ import { UiSessionService } from './ui-session';
 
 export const REFRESH_DELAY_WHILE_A_ROOM_CHANGES_MS = 10_000;
 export const REFRESH_DELAY_MS = 60_000;
+/** Slower while hidden: the menu bar and notifications still need the list, nobody watches it. */
+export const REFRESH_DELAY_WHILE_HIDDEN_AND_A_ROOM_CHANGES_MS = 30_000;
+export const REFRESH_DELAY_WHILE_HIDDEN_MS = 300_000;
 /** The waits after the first, second and third failed read in a row; later ones keep the last. */
 export const REFRESH_BACK_OFF_MS = [60_000, 120_000, 300_000] as const;
 
@@ -27,14 +30,19 @@ export interface RefreshConditions {
   failedReadsInARow: number;
 }
 
-/** Milliseconds until the room list reads itself again, or null while the window is hidden. */
-export function nextRefreshDelay(conditions: RefreshConditions): number | null {
-  if (!conditions.windowVisible) return null;
-  if (conditions.failedReadsInARow > 0)
-    return REFRESH_BACK_OFF_MS[
-      Math.min(conditions.failedReadsInARow, REFRESH_BACK_OFF_MS.length) - 1
-    ];
-  return conditions.roomChanging ? REFRESH_DELAY_WHILE_A_ROOM_CHANGES_MS : REFRESH_DELAY_MS;
+/** Milliseconds until the room list reads itself again; a back-off never reads faster than the window's own delay. */
+export function nextRefreshDelay(conditions: RefreshConditions): number {
+  const delay = conditions.windowVisible
+    ? conditions.roomChanging
+      ? REFRESH_DELAY_WHILE_A_ROOM_CHANGES_MS
+      : REFRESH_DELAY_MS
+    : conditions.roomChanging
+      ? REFRESH_DELAY_WHILE_HIDDEN_AND_A_ROOM_CHANGES_MS
+      : REFRESH_DELAY_WHILE_HIDDEN_MS;
+  if (conditions.failedReadsInARow === 0) return delay;
+  const backOff =
+    REFRESH_BACK_OFF_MS[Math.min(conditions.failedReadsInARow, REFRESH_BACK_OFF_MS.length) - 1];
+  return Math.max(backOff, delay);
 }
 
 export type BulkOperation = 'start' | 'stop' | 'update' | 'delete';
@@ -203,7 +211,6 @@ export class PlayroomLifecycleService {
     if (
       this.destroyed ||
       this.readsInFlight > 0 ||
-      !this.windowVisible() ||
       !lastRead ||
       !this.state.isCurrentSelection(selection) ||
       !this.state.isCurrentSelection(lastRead.selection)

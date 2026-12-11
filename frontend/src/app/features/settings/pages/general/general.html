@@ -91,4 +91,20 @@
       Closing the window keeps the app running. Quit from the menu bar icon or with ⌘Q.
     </p>
   </div>
+  <div class="field-group">
+    <label class="field-label" for="open-at-login">Open at login</label>
+    <div class="appearance-toggle">
+      <p-toggleswitch
+        inputId="open-at-login"
+        [ngModel]="openAtLogin() ?? false"
+        (ngModelChange)="setOpenAtLogin($event)"
+        [disabled]="openAtLogin() === null || savingOpenAtLogin()"
+        aria-describedby="open-at-login-hint"
+      />
+      <span>{{ openAtLoginLabel() }}</span>
+    </div>
+    <p class="field-hint" id="open-at-login-hint">
+      Starts Acloud Playrooms in the menu bar when you log in.
+    </p>
+  </div>
 </section>

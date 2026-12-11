@@ -112,6 +112,18 @@ describe('PlayroomRowComponent', () => {
     expect(image.injector.get(Tooltip).content).toBe(fullImage);
   });
 
+  it('puts the card status icon before the label and the raw status in its tooltip', () => {
+    const fixture = createRow();
+    fixture.componentRef.setInput('room', { ...room, status: 'failed', rawStatus: 'ErrImagePull' });
+    fixture.detectChanges();
+    const status = fixture.debugElement.query(By.css('.row-status'));
+    expect((status.nativeElement as HTMLElement).textContent?.trim()).toBe('Failed');
+    expect(status.nativeElement.querySelector('i').className).toBe('pi pi-exclamation-triangle');
+    expect(status.injector.get(Tooltip).content).toBe(
+      'Provisioning failed. Reported status: ErrImagePull',
+    );
+  });
+
   it('opens details by keyboard and single click, and runs the preferred action on double click', async () => {
     vi.useFakeTimers();
     const fixture = createRow();

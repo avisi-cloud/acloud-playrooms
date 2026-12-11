@@ -11,7 +11,9 @@
   [attr.role]="selectMode ? 'group' : 'link'"
   tabindex="0"
   [attr.aria-label]="(selectMode ? 'Select playroom ' : 'Open playroom ') + room.name"
-  [attr.aria-describedby]="nodeStartHint ? 'node-start-hint-' + room.name : null"
+  [attr.aria-describedby]="
+    showsStartupProgress() && nodeStartHint ? 'node-start-hint-' + room.name : null
+  "
   (click)="onCardClick($event)"
   (dblclick)="onCardDoubleClick($event)"
   (keydown)="onCardKeydown($event)"
@@ -66,24 +68,13 @@
     </div>
     <div class="card-status-row">
       <span
-        class="card-dot"
+        class="card-status-chip"
         [ngClass]="statusMap[room.status]?.tone"
-        [class.pulse-dot]="
-          room.status === 'creating' || room.status === 'starting' || room.status === 'deleting'
-        "
-      ></span>
-      <span class="card-status-lbl" [ngClass]="statusMap[room.status]?.tone">{{
-        statusLabel()
-      }}</span>
-      @if (room.rawStatus && room.rawStatus.toLowerCase() !== statusLabel().toLowerCase()) {
-        <span
-          class="card-raw-status"
-          [pTooltip]="room.rawStatus"
-          tooltipEvent="both"
-          tabindex="0"
-          >{{ room.rawStatus }}</span
-        >
-      }
+        [pTooltip]="statusTooltip()"
+        tooltipEvent="both"
+        tabindex="0"
+        ><i [class]="statusIconClass()" aria-hidden="true"></i>{{ statusLabel() }}</span
+      >
       @if (outdatedBadge(); as badge) {
         @if (badge.opensUpdate && !pendingOperation) {
           <button
@@ -103,16 +94,13 @@
         }
       }
     </div>
-    @if (nodeStartHint) {
-      <div class="card-status-hint" [id]="'node-start-hint-' + room.name">{{ nodeStartHint }}</div>
-    }
   </div>
 
   <!-- ── Light body ── -->
   <div
     class="card-body"
     [class.has-usage]="reportedUsage().length"
-    [class.has-node-start-hint]="nodeStartHint"
+    [class.has-startup-progress]="showsStartupProgress()"
   >
     <div class="card-metadata">
       @if (size === 'large') {
@@ -143,12 +131,26 @@
           </div>
         }
       </div>
-      <div class="card-connection">
-        <span>{{ connectionLabel() }}</span>
-        @if (room.host) {
-          <span class="card-host">{{ room.host }}</span>
-        }
-      </div>
+      @if (showsStartupProgress()) {
+        <div class="card-progress">
+          <i [class]="statusIconClass()" aria-hidden="true"></i>
+          <div class="card-progress-text">
+            <div>{{ statusDescription() }}</div>
+            @if (nodeStartHint) {
+              <div class="card-progress-hint" [id]="'node-start-hint-' + room.name">
+                {{ nodeStartHint }}
+              </div>
+            }
+          </div>
+        </div>
+      } @else {
+        <div class="card-connection">
+          <span>{{ connectionLabel() }}</span>
+          @if (room.host) {
+            <span class="card-host">{{ room.host }}</span>
+          }
+        </div>
+      }
     </div>
     @if (reportedUsage().length) {
       <div class="card-usage" role="group" aria-label="Live usage">

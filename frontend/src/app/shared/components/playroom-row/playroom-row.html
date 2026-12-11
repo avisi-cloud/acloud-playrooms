@@ -43,10 +43,10 @@
   <span
     class="row-status"
     [ngClass]="statusMap[room.status]?.tone"
-    [pTooltip]="room.rawStatus"
+    [pTooltip]="statusTooltip()"
     tooltipEvent="both"
     tabindex="0"
-    >{{ statusLabel() }}</span
+    ><i [class]="statusIconClass()" aria-hidden="true"></i>{{ statusLabel() }}</span
   >
   @if (outdatedBadge(); as badge) {
     @if (badge.opensUpdate && !pendingOperation) {
