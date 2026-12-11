@@ -34,6 +34,7 @@ import {
 } from '../../../../core/services/playroom-lifecycle';
 import { PageLoadingService } from '../../../../core/services/page-loading';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
+import { PlayroomNodeStartService } from '../../../../core/services/playroom-node-start';
 import { wailsApi } from '../../../../core/services/wails-api';
 import { UiSessionService } from '../../../../core/services/ui-session';
 import {
@@ -56,6 +57,8 @@ import { describeError, formatTimeSince } from '../../../../shared/utils';
 import { CreatePlayroomDrawerComponent } from '../../components/create-playroom-drawer/create-playroom-drawer';
 import { ConfirmDeleteDialog } from '../../../../shared/components/confirm-delete-dialog/confirm-delete-dialog';
 import { PlayroomBreadcrumbComponent } from '../../components/playroom-breadcrumb/playroom-breadcrumb';
+
+const maxRoomsForLargeCards = 3;
 
 /**
  * Playroom overview: search, the card grid, and the create/connect/update/
@@ -92,6 +95,7 @@ export class RoomsPageComponent implements OnInit, OnDestroy {
   private readonly notify = inject(ToastService);
   private readonly pageLoading = inject(PageLoadingService);
   readonly state = inject(PlayroomStateService);
+  readonly nodeStart = inject(PlayroomNodeStartService);
   @ViewChild('roomActions') private roomActions?: PlayroomActionsHostComponent;
 
   readonly session = inject(UiSessionService);
@@ -363,6 +367,9 @@ export class RoomsPageComponent implements OnInit, OnDestroy {
       (room) => this.state.isPinned(room.playhouse, room.name),
     );
   });
+  readonly cardSize = computed(() =>
+    this.filteredRooms().length <= maxRoomsForLargeCards ? 'large' : 'compact',
+  );
 
   private findRoomByName(name: string): Playroom | undefined {
     return this.state

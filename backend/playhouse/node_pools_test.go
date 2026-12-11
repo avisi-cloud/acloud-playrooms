@@ -10,6 +10,7 @@ import (
 func TestDecodeNodePoolDetails(t *testing.T) {
 	output := `[{
 		"identity":"pool1","name":"playrooms","clusterIdentity":"` + testClusterIdentity + `",
+		"labels":{"playroom":"true"},
 		"autoScaling":true,"minSize":0,"maxSize":4,"nodeSize":"cpx31","availabilityZone":"fsn1-dc14",
 		"upgradeStrategy":"REPLACE","securityUpdatesOnJoin":"INSTALL_AND_REBOOT","volumeSize":null
 	},{
@@ -22,6 +23,7 @@ func TestDecodeNodePoolDetails(t *testing.T) {
 	}
 	first, second := pools[0], pools[1]
 	if first.Identity != "pool1" || first.Name != "playrooms" || first.NodeSize != "cpx31" ||
+		first.Labels["playroom"] != "true" || second.Labels != nil ||
 		first.AvailabilityZone != "fsn1-dc14" || first.UpgradeStrategy != NodePoolUpgradeReplace ||
 		first.SecurityUpdatesOnJoin != NodePoolSecurityUpdatesInstallAndReboot ||
 		first.AutoScaling == nil || !*first.AutoScaling || first.MinSize == nil || *first.MinSize != 0 ||

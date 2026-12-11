@@ -29,6 +29,7 @@ import { PageLoadingService } from '../../../../core/services/page-loading';
 import { CliConsoleService } from '../../../../core/services/cli-console';
 import { wailsApi } from '../../../../core/services/wails-api';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
+import { PlayroomNodeStartService } from '../../../../core/services/playroom-node-start';
 import { PlayroomActionsHostComponent } from '../../../../shared/components';
 import { PlayroomBreadcrumbComponent } from '../../components/playroom-breadcrumb/playroom-breadcrumb';
 import { CONNECT_PLAYROOM_QUERY_PARAM, STATUS } from '../../../../shared/data';
@@ -82,6 +83,7 @@ export class RoomDetailPageComponent implements OnDestroy {
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly console = inject(CliConsoleService);
   readonly state = inject(PlayroomStateService);
+  private readonly nodeStart = inject(PlayroomNodeStartService);
   private readonly roomActions = viewChild<PlayroomActionsHostComponent>('roomActions');
   private readonly connectRequested = signal(false);
   readonly linkCopied = signal(false);
@@ -315,7 +317,7 @@ export class RoomDetailPageComponent implements OnDestroy {
 
   statusDescription(): string {
     const r = this.room();
-    return r ? statusDescription(r) : '';
+    return r ? (this.nodeStart.hintFor(r) ?? statusDescription(r)) : '';
   }
 
   ownerLabel(): string {
