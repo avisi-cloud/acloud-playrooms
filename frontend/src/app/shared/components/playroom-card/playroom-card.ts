@@ -23,6 +23,8 @@ import {
   formatAge,
   ownerLabel as formatOwnerLabel,
   statusLabel as formatStatusLabel,
+  statusIconClass as formatStatusIconClass,
+  statusTooltip as formatStatusTooltip,
 } from '../../utils';
 import { PLAYROOM_CONNECTIONS, playroomConnectionType } from '../../utils/playroom-connection';
 
@@ -149,6 +151,14 @@ export class PlayroomCardComponent implements OnDestroy {
 
   statusLabel(): string {
     return formatStatusLabel(this.room);
+  }
+
+  statusIconClass(): string {
+    return formatStatusIconClass(this.room.status);
+  }
+
+  statusTooltip(): string {
+    return formatStatusTooltip(this.room);
   }
 
   /** Enter and Space open the card; Space must not also scroll the grid. */

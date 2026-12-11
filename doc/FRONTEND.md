@@ -574,8 +574,11 @@ the header, with full names in tooltips available on hover and keyboard focus.
 
 `mapStatus()` in `shared/utils/playroom-mappers.ts` folds backend status strings
 into the GUI's status keys, and `shared/data/status.ts` holds their labels,
-tones and descriptions. When the backend gains a status, update both together —
-cards, tags, polling and copy all read from them.
+tones, icons and descriptions. When the backend gains a status, update both together —
+cards, tags, polling and copy all read from them. Cards show the status as one
+chip with icon and label, and list rows put the same icon before the label. Only
+the spinner of a busy status turns. The raw CLI status is in the tooltip
+(`statusTooltip()`), not printed next to the label.
 
 An unrecognised status maps to `unknown` rather than to a guess. It keeps
 polling, because the alternative — calling it `creating` — told users a room was

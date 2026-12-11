@@ -58,24 +58,13 @@
     </div>
     <div class="card-status-row">
       <span
-        class="card-dot"
+        class="card-status-chip"
         [ngClass]="statusMap[room.status]?.tone"
-        [class.pulse-dot]="
-          room.status === 'creating' || room.status === 'starting' || room.status === 'deleting'
-        "
-      ></span>
-      <span class="card-status-lbl" [ngClass]="statusMap[room.status]?.tone">{{
-        statusLabel()
-      }}</span>
-      @if (room.rawStatus && room.rawStatus.toLowerCase() !== statusLabel().toLowerCase()) {
-        <span
-          class="card-raw-status"
-          [pTooltip]="room.rawStatus"
-          tooltipEvent="both"
-          tabindex="0"
-          >{{ room.rawStatus }}</span
-        >
-      }
+        [pTooltip]="statusTooltip()"
+        tooltipEvent="both"
+        tabindex="0"
+        ><i [class]="statusIconClass()" aria-hidden="true"></i>{{ statusLabel() }}</span
+      >
       @if (outdatedBadge(); as badge) {
         @if (badge.opensUpdate && !pendingOperation) {
           <button
