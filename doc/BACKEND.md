@@ -580,10 +580,16 @@ use a fake and never register a real login item. macOS keeps the state; nothing
 stores it. The bundled app on macOS 13 and later uses `SMAppService`; macOS 12
 and unbundled dev builds get a LaunchAgent plist in `~/Library/LaunchAgents`
 (named after the bundle ID, or `wails.autostart.acloud-playrooms`). Turning it
-on passes `--launched-at-login`, which only the LaunchAgent can carry. Wails
-loads that LaunchAgent at once and it has `RunAtLoad`, so on that path turning
-the switch on also starts a second, hidden copy right away. Turning the switch
-off removes the plist again, also for a dev build.
+on passes `--launched-at-login`, which only the LaunchAgent can carry. Turning
+the switch off removes the plist again, also for a dev build.
+
+Wails loads that LaunchAgent at once and it has `RunAtLoad`, so turning the
+switch on starts the executable a second time. `single_instance.go` sets Wails'
+`SingleInstance` with an ID per executable path (`singleInstanceID`), so a dev
+build and the installed app still run side by side. A second copy of the same
+executable sends its arguments to the running app and exits before it creates a
+window or menu bar icon. The running app ignores a `--launched-at-login` launch
+and shows its window for any other (`handleSecondLaunch`).
 
 `run.go` creates the main window with `Hidden: true`.
 `startMainWindowUnlessLaunchedAtLogin` (`login_launch.go`) shows it after the

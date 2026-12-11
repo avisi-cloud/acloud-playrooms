@@ -140,10 +140,15 @@ launch looks the same as before. Wails still activates the app at launch, so a
 login launch may take focus without showing a window.
 
 On the LaunchAgent path Wails loads the agent right away and it has `RunAtLoad`,
-so turning the switch on also starts a second, hidden copy at once. Revisit if
-the Apple Event flag is not set for `SMAppService` launches, if that second copy
-matters on macOS 12, if the settings file should carry the value, or once the
-Dock icon can hide at a login launch.
+so turning the switch on starts the app a second time. Wails' single-instance
+guard ends that copy: the running app keeps running, ignores a login item
+launch, and shows its window for any other second launch. The guard is per
+executable path, so a dev build can still run next to the installed app; a
+second copy of the same executable no longer opens its own window.
+
+Revisit if the Apple Event flag is not set for `SMAppService` launches, if the
+settings file should carry the value, or once the Dock icon can hide at a login
+launch.
 
 ### The menu bar shows the frontend's room list
 

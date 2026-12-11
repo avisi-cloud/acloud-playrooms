@@ -36,6 +36,7 @@ func RunDesktopApplication(appVersion string) error {
 		Mac: application.MacOptions{
 			ApplicationShouldTerminateAfterLastWindowClosed: true,
 		},
+		SingleInstance: singleInstanceOptions(appService),
 	})
 
 	emitMenuAction := func(action menuAction) {
