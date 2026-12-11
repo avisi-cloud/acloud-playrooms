@@ -164,8 +164,8 @@ export function dummyRoomsForPreview(roomCount: string | null): Record<string, L
         ...dummyRooms,
         [platformDev]: [
           ...platformRooms,
-          room('cli-development'),
-          room('release-preview', { Image: 'claude-code' }),
+          room('cli-development', { Status: 'NotReady', SSHHost: '' }),
+          room('release-preview', { Image: 'claude-code', Status: 'Hibernating' }),
           room('database-migration', { Status: 'Stopped', SSHHost: '' }),
           room('documentation', { DiskType: 'ephemeral' }),
         ],

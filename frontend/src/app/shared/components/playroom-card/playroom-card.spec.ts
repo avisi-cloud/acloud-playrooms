@@ -1,6 +1,12 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { Tooltip } from 'primeng/tooltip';
 import { Playroom } from '../../models';
 import { PlayroomCardComponent } from './playroom-card';
+
+/** Angular may reorder classes when a binding changes, so compare them as a set. */
+const iconClasses = (chip: HTMLElement): string[] =>
+  [...(chip.querySelector('i')?.classList ?? [])].sort();
 
 const room: Playroom = {
   name: 'demo',
@@ -48,6 +54,37 @@ describe('PlayroomCardComponent', () => {
     fixture.detectChanges();
     expect(root.querySelector('[aria-label="Live usage"]')).toBeNull();
   });
+
+  it.each(['compact', 'large'] as const)(
+    'shows the status as one icon chip with the raw status in its tooltip on a %s card',
+    (size) => {
+      const fixture = TestBed.createComponent(PlayroomCardComponent);
+      fixture.componentRef.setInput('size', size);
+      fixture.componentRef.setInput('room', {
+        ...room,
+        status: 'creating',
+        rawStatus: 'Pending',
+      });
+      fixture.detectChanges();
+
+      const chip = fixture.debugElement.query(By.css('.card-status-chip'));
+      const element = chip.nativeElement as HTMLElement;
+      expect(element.textContent?.trim()).toBe('Creating');
+      expect(element.getAttribute('tabindex')).toBe('0');
+      expect(iconClasses(element)).toEqual(['pi', 'pi-spin', 'pi-spinner']);
+      expect(element.querySelector('i')?.getAttribute('aria-hidden')).toBe('true');
+      expect(chip.injector.get(Tooltip).content).toBe(
+        'Provisioning · waiting for readiness. Reported status: Pending',
+      );
+      expect(fixture.nativeElement.textContent).not.toContain('Pending');
+
+      fixture.componentRef.setInput('room', room);
+      fixture.detectChanges();
+      expect(element.textContent?.trim()).toBe('Ready');
+      expect(iconClasses(element)).toEqual(['pi', 'pi-check-circle']);
+      expect(chip.injector.get(Tooltip).content).toBe('Running · host assigned');
+    },
+  );
 
   it('emits the connect action without opening the card', () => {
     const fixture = TestBed.createComponent(PlayroomCardComponent);

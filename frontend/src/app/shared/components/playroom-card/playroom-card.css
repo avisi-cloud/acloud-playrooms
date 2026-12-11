@@ -133,76 +133,39 @@
   font-size: 11px;
 }
 
-/* Status dot */
-.card-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
+/* One chip per status: icon and label, so status never rests on colour alone.
+   The raw CLI status is in its tooltip. Only the busy spinner moves. */
+.card-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   flex-shrink: 0;
-  position: relative;
-}
-.card-dot.ok {
-  background: var(--ok-on-dark);
-}
-.card-dot.busy {
-  background: var(--busy-on-dark);
-}
-.card-dot.warn {
-  background: var(--warn-on-dark);
-}
-.card-dot.bad {
-  background: var(--bad-on-dark);
-}
-.card-dot.idle {
-  background: var(--idle-on-dark);
-}
-
-/* Ready is a steady state, so it gets a steady dot. It used to run an infinite
-   ping — one permanent animation per ready room — which is also backwards:
-   a ping reads as activity. The transitional statuses keep the quieter blink. */
-.card-dot.pulse-dot {
-  animation: blink 1.2s ease-in-out infinite;
-}
-@keyframes blink {
-  0%,
-  100% {
-    opacity: 0.4;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-.card-status-lbl {
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
   font-size: 11px;
-  font-weight: 500;
-  flex-shrink: 0;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
 }
-.card-status-lbl.ok {
+.card-status-chip i {
+  font-size: 10px;
+}
+.card-status-chip.ok {
   color: var(--ok-on-dark);
 }
-.card-status-lbl.busy {
+.card-status-chip.busy {
   color: var(--busy-on-dark);
 }
-.card-status-lbl.warn {
+.card-status-chip.warn {
   color: var(--warn-on-dark);
 }
-.card-status-lbl.bad {
+.card-status-chip.bad {
   color: var(--bad-on-dark);
 }
-.card-status-lbl.idle {
+.card-status-chip.idle {
   color: var(--idle-on-dark);
-}
-
-/* What the backend actually said, when it isn't a state we map. */
-.card-raw-status {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--idle-on-dark);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 0;
 }
 
 /* ── Card body (theme surface) ── */
@@ -351,7 +314,7 @@
 .large .card-name {
   font-size: 19px;
 }
-.large :is(.card-sub, .card-status-lbl) {
+.large :is(.card-sub, .card-status-chip) {
   font-size: 12px;
 }
 .large .card-sub {
@@ -467,24 +430,12 @@ button.card-outdated:focus-visible {
   color: var(--tx);
 }
 .stopped
-  :is(
-    .card-sub,
-    .card-flavor,
-    .card-status-lbl,
-    .card-host,
-    .card-raw-status,
-    .card-pin,
-    .card-outdated,
-    .punt
-  ) {
+  :is(.card-sub, .card-flavor, .card-status-chip, .card-host, .card-pin, .card-outdated, .punt) {
   color: var(--tx-2);
 }
-.stopped :is(.card-flavor, .card-outdated) {
+.stopped :is(.card-flavor, .card-status-chip, .card-outdated) {
   background: transparent;
   border-color: var(--border-2);
-}
-.stopped .card-dot {
-  background: var(--tx-2);
 }
 :host ::ng-deep .stopped .card-primary-btn.p-button {
   background: var(--surf-3);

@@ -39,6 +39,21 @@ export function statusDescription(room: Playroom): string {
   return STATUS[room.status]?.desc || '';
 }
 
+/** Only the spinner turns, so a steady status never reads as activity. */
+export function statusIconClass(status: StatusKey): string {
+  const icon = STATUS[status].icon;
+  return icon === 'pi pi-spinner' ? `${icon} pi-spin` : icon;
+}
+
+/** The raw CLI status goes here, so the visible label stays short and scannable. */
+export function statusTooltip(room: Playroom): string {
+  const reportedStatus =
+    room.rawStatus && room.rawStatus.toLowerCase() !== statusLabel(room).toLowerCase()
+      ? `Reported status: ${room.rawStatus}`
+      : '';
+  return [statusDescription(room), reportedStatus].filter(Boolean).join('. ');
+}
+
 /** "you" for the current user, otherwise the local-part of the owner email,
     with an "· ephemeral" suffix for ephemeral rooms. */
 export function ownerLabel(room: Playroom, currentUser: string): string {
