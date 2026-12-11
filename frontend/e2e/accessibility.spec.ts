@@ -111,6 +111,23 @@ for (const theme of ['light', 'dark']) {
       await expect(dialog).toBeHidden();
     });
 
+    test('returns focus from a dialog opened from a menu item to the menu button', async ({
+      page,
+    }) => {
+      await page.goto('/rooms/api-development');
+      const trigger = page.getByRole('button', {
+        name: 'More actions for playroom api-development',
+        exact: true,
+      });
+      await trigger.click();
+      await page.getByRole('menuitem', { name: 'Delete playroom', exact: true }).click();
+      const dialog = page.getByRole('dialog', { name: 'Delete api-development', exact: true });
+      await expect(dialog).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await expect(trigger).toBeFocused();
+    });
+
     test('returns focus from the delete confirmation to its opener', async ({ page }) => {
       await page.goto('/playhouse');
       const opener = page.getByRole('button', {
