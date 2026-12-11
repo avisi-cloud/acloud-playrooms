@@ -1,5 +1,31 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
+
+async function expectNoAxeViolations(page: Page) {
+  // Axe must not measure colours mid-animation (a fading drawer blends them).
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
+      .every((animation) => animation.playState !== 'running'),
+  );
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+    .analyze();
+  expect(
+    results.violations.map((violation) => ({
+      rule: violation.id,
+      targets: violation.nodes.map((node) => node.target.join(' ')),
+      summary: violation.nodes.map((node) => node.any[0]?.message ?? node.failureSummary),
+    })),
+  ).toEqual([]);
+}
+
+async function expectFocusInside(overlay: Locator) {
+  await expect
+    .poll(() => overlay.evaluate((element) => element.contains(document.activeElement)))
+    .toBe(true);
+}
 
 for (const theme of ['light', 'dark']) {
   test.describe(`${theme} accessibility`, () => {
@@ -26,19 +52,147 @@ for (const theme of ['light', 'dark']) {
         await page.goto(route);
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
         await expect(page.getByRole('main')).toHaveAttribute('aria-busy', 'false');
-        // Axe must not measure colours mid-animation (a fading drawer blends them).
-        await page.waitForFunction(() =>
-          document
-            .getAnimations()
-            .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
-            .every((animation) => animation.playState !== 'running'),
-        );
-        const results = await new AxeBuilder({ page })
-          .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
-          .analyze();
-        expect(results.violations).toEqual([]);
+        await expectNoAxeViolations(page);
       });
     }
+
+    test('checks the list view, grouped by owner', async ({ page }) => {
+      await page.goto('/rooms');
+      await page.getByRole('button', { name: 'List', exact: true }).click();
+      await expect(page.getByRole('table', { name: 'Playrooms', exact: true })).toBeVisible();
+      await expectNoAxeViolations(page);
+      await page.getByRole('checkbox', { name: 'Group by owner', exact: true }).check();
+      await expect(page.getByRole('table', { name: 'Mine', exact: true })).toBeVisible();
+      await expectNoAxeViolations(page);
+    });
+
+    test('checks the empty state of a filter that matches nothing', async ({ page }) => {
+      await page.goto('/rooms');
+      await page.getByRole('textbox', { name: 'Search playrooms' }).fill('no-such-playroom');
+      await expect(page.getByRole('heading', { name: 'No playrooms match' })).toBeVisible();
+      await expectNoAxeViolations(page);
+    });
+
+    test('checks the details of a failed room', async ({ page }) => {
+      await page.goto('/rooms/failed-image-build');
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await expect(page.getByRole('main')).toHaveAttribute('aria-busy', 'false');
+      await expectNoAxeViolations(page);
+    });
+
+    test('checks room details with the folded rows shown', async ({ page }) => {
+      await page.goto('/rooms/failed-image-build');
+      await expect(page.getByRole('main')).toHaveAttribute('aria-busy', 'false');
+      const toggle = page.locator('button[aria-controls="room-detail-list"]');
+      await expect(toggle).toHaveText(/^Show \d+ more details?$/);
+      await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      await expectNoAxeViolations(page);
+    });
+
+    test('checks the playhouse details', async ({ page }) => {
+      await page.goto('/playhouse/demo-playhouse-platform-dev');
+      await expect(page.getByRole('heading', { name: 'playhouse-platform-dev.' })).toBeVisible();
+      await expect(page.getByRole('main')).toHaveAttribute('aria-busy', 'false');
+      await expectNoAxeViolations(page);
+    });
+
+    test('checks the delete confirmation of a playroom', async ({ page }) => {
+      await page.goto('/rooms/api-development');
+      await page
+        .getByRole('button', { name: 'More actions for playroom api-development', exact: true })
+        .click();
+      await page.getByRole('menuitem', { name: 'Delete playroom', exact: true }).click();
+      const dialog = page.getByRole('dialog', { name: 'Delete api-development', exact: true });
+      await expect(dialog).toBeVisible();
+      await expectFocusInside(dialog);
+      await expectNoAxeViolations(page);
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+    });
+
+    test('returns focus from the delete confirmation to its opener', async ({ page }) => {
+      await page.goto('/playhouse');
+      const opener = page.getByRole('button', {
+        name: 'Delete playhouse playhouse-platform-shared',
+      });
+      await opener.click();
+      const dialog = page.getByRole('dialog', { name: 'Delete playhouse-platform-shared' });
+      await expect(dialog).toBeVisible();
+      await expectFocusInside(dialog);
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await expect(opener).toBeFocused();
+    });
+
+    test('checks the connect dialog and returns focus to its opener', async ({ page }) => {
+      await page.goto('/rooms/api-development');
+      const opener = page.getByRole('button', { name: /\bConnect$/ });
+      await opener.click();
+      const dialog = page.getByRole('dialog', { name: 'Connect to api-development', exact: true });
+      await expect(dialog).toBeVisible();
+      await expectFocusInside(dialog);
+      await expectNoAxeViolations(page);
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await expect(opener).toBeFocused();
+    });
+
+    test('checks the command palette and returns focus to the page', async ({ page }) => {
+      await page.goto('/rooms');
+      const opener = page.getByRole('button', { name: /Create Playroom$/ });
+      await expect(opener).toBeEnabled();
+      await opener.focus();
+      await page.keyboard.press('Meta+k');
+      const palette = page.getByRole('dialog', { name: 'Command palette', exact: true });
+      await expect(palette).toBeVisible();
+      await expectFocusInside(palette);
+      await expectNoAxeViolations(page);
+      await page.keyboard.press('Escape');
+      await expect(palette).toBeHidden();
+      await expect(opener).toBeFocused();
+    });
+
+    test('checks the activity console and returns focus to its opener', async ({ page }) => {
+      await page.goto('/rooms');
+      const opener = page.getByRole('button', { name: /^Activity:/ });
+      await opener.click();
+      const console = page.getByRole('region', { name: 'Activity log' });
+      await expect(console).toBeVisible();
+      await expectFocusInside(console);
+      await expectNoAxeViolations(page);
+      await page.keyboard.press('Escape');
+      await expect(console).toBeHidden();
+      await expect(opener).toBeFocused();
+    });
+
+    test('checks the update drawer and returns focus to its opener', async ({ page }) => {
+      await page.goto('/settings/about?updates=available');
+      const opener = page.getByRole('button', { name: 'Update 0.30.0 available', exact: true });
+      await opener.click();
+      const drawer = page.getByRole('dialog', { name: 'Available updates', exact: true });
+      await expect(drawer).toBeVisible();
+      await expectFocusInside(drawer);
+      await expectNoAxeViolations(page);
+      await page.keyboard.press('Escape');
+      await expect(drawer).toBeHidden();
+      await expect(opener).toBeFocused();
+    });
+
+    test('checks the reminder notice', async ({ page }) => {
+      const start = new Date('2026-11-23T12:00:00Z');
+      await page.clock.install({ time: start });
+      await page.clock.pauseAt(new Date(start.getTime() + 1000));
+      await page.goto('/settings/notifications?schedule=fast');
+      await page.clock.runFor(5500);
+      await page.locator('#evening-stop-enabled').check();
+      await page.clock.runFor(50);
+      await expect(page.locator('#evening-stop-enabled')).toBeEnabled();
+      await page.clock.runFor(1000);
+      await expect(page.getByRole('status', { name: 'Playroom reminder' })).toBeVisible();
+      await page.clock.resume();
+      await expectNoAxeViolations(page);
+    });
 
     test('checks the create form and its stable image name', async ({ page }) => {
       await page.goto('/rooms');
@@ -46,17 +200,7 @@ for (const theme of ['light', 'dark']) {
       const dialog = page.getByRole('dialog', { name: 'Create playroom', exact: true });
       await expect(dialog).toBeVisible();
       await expect(dialog.locator('#create-image')).toHaveAccessibleName('Image');
-      // Axe must not measure colours mid-animation (a fading drawer blends them).
-      await page.waitForFunction(() =>
-        document
-          .getAnimations()
-          .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
-          .every((animation) => animation.playState !== 'running'),
-      );
-      const results = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
-        .analyze();
-      expect(results.violations).toEqual([]);
+      await expectNoAxeViolations(page);
     });
 
     test('names card actions and announces a reported status change', async ({ page }) => {

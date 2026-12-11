@@ -10,7 +10,7 @@
     aria-label="Close activity log"
     (click)="console.close()"
   ></button>
-  <section class="cli-log" role="region" aria-label="Activity log">
+  <section class="cli-log" role="region" aria-label="Activity log" tabindex="-1">
     <header class="cli-log__head">
       <span class="cli-log__title">
         @if (console.isRunning()) {
