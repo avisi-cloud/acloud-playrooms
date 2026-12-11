@@ -327,7 +327,11 @@ describe('PlayroomCardComponent', () => {
     (ephemeral, name, icon, description) => {
       const fixture = TestBed.createComponent(PlayroomCardComponent);
       const root = fixture.nativeElement as HTMLElement;
-      fixture.componentRef.setInput('room', { ...room, ephemeral });
+      fixture.componentRef.setInput('room', {
+        ...room,
+        diskType: ephemeral ? 'ephemeral' : 'persistent',
+        ephemeral,
+      });
 
       for (const size of ['compact', 'large']) {
         fixture.componentRef.setInput('size', size);
@@ -345,6 +349,15 @@ describe('PlayroomCardComponent', () => {
       }
     },
   );
+
+  it.each(['compact', 'large'])('hides unreported storage on a %s card', (size) => {
+    const fixture = TestBed.createComponent(PlayroomCardComponent);
+    fixture.componentRef.setInput('room', { ...room, diskType: '', ephemeral: false });
+    fixture.componentRef.setInput('size', size);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.card-storage-kind')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('Persistent storage');
+  });
 
   it('opens Update from the outdated badge without opening the card', () => {
     const fixture = TestBed.createComponent(PlayroomCardComponent);

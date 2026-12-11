@@ -1,4 +1,5 @@
 import { listDeleteConsequences } from './delete-consequences';
+import { listingToRoom } from './playroom-mappers';
 
 describe('listDeleteConsequences', () => {
   it('lists the home folder with its reported size and persistent storage', () => {
@@ -25,6 +26,8 @@ describe('listDeleteConsequences', () => {
     expect(listDeleteConsequences({ disk: '20Gi', diskType: '' })).toEqual([
       'The home folder /home/playroom (20Gi) and everything in it',
     ]);
-    expect(listDeleteConsequences({ disk: '20Gi', diskType: 'network' })).toHaveLength(1);
+    expect(listDeleteConsequences(listingToRoom({ Name: 'demo', DiskSize: '20Gi' }, 'ph'))).toEqual(
+      ['The home folder /home/playroom (20Gi) and everything in it'],
+    );
   });
 });

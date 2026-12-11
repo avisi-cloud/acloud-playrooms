@@ -31,7 +31,7 @@ export interface Playroom {
   ageMin: number;
   createdAt?: string | null;
   disk: string;
-  diskType: string;
+  diskType: 'persistent' | 'ephemeral' | '';
   host: string;
   image: string;
   cpuReq: string;

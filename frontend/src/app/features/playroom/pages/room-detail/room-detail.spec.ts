@@ -654,15 +654,17 @@ describe('Playroom details', () => {
     const storage = sections.find((section) =>
       section.querySelector('.section-title')?.textContent?.includes('Storage'),
     )!;
-    // The listing mapper turns a missing storage type into persistent, so that row stays.
-    expect(storage.querySelector('.unreported-section-row')).toBeNull();
-    expect(rowValue(fixture, 'Storage type')).toBe('persistent');
+    expect(storage.querySelector('.unreported-section-row')?.textContent?.trim()).toBe(
+      'Not reported',
+    );
+    expect(rowValue(fixture, 'Storage type')).toBeUndefined();
 
     unreportedToggle(fixture).click();
     fixture.detectChanges();
     expect(root.querySelector('.unreported-section-row')).toBeNull();
     expect(rowValue(fixture, 'Image')).toBe('Not reported');
     expect(rowValue(fixture, 'Capabilities')).toBe('Not reported');
+    expect(rowValue(fixture, 'Storage type')).toBe('Not reported');
   });
 
   it('folds the rows again when another room opens', async () => {

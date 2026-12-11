@@ -785,9 +785,11 @@ playhouse" and "Switch organisation", which opens the playhouse chooser.
 The playroom delete dialog lists what goes with the room, one line each, through
 the dialog's `consequences` input: the home folder with its size, and whether its
 storage is persistent or ephemeral. `listDeleteConsequences()` builds the list
-from what the room reports only: an unreported size and a storage type other
-than those two get no line (`listingToRoom` still reads a missing `DiskType` as
-persistent). `playroom list` reports no workspace namespace, so none is listed.
+from what the room reports only: it omits an unreported size and leaves out the
+storage line unless the type is persistent or ephemeral. A missing `DiskType` stays unreported:
+room details folds the Storage type row and shows **Not reported** when expanded,
+the card hides its storage icon, and Create similar leaves the storage kind at
+its configured default. `playroom list` reports no workspace namespace, so none is listed.
 
 The shell's styles are four component stylesheets rather than one, listed in
 `styleUrls` on the App component: `app.css` (the frame), `app-sidebar.css`,
