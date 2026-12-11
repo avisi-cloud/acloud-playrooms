@@ -307,6 +307,26 @@
   font-family: var(--font-sans);
   padding: 2px 8px;
   border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* Short values stay on one line so rows keep about the same height. */
+.ph-table .col-region,
+.ph-table .col-version {
+  white-space: nowrap;
+}
+/* max-width 0 lets the column shrink to the room left over instead of
+   pushing the table wider than its panel. */
+.ph-table td.col-identity {
+  width: 18%;
+  min-width: 96px;
+  max-width: 0;
+}
+.identity-value {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .select-footer-hint {
@@ -327,10 +347,9 @@
   color: var(--link);
 }
 
-/* Identity and Version fold into the slug cell here. The table panel is now
-   the full width of the page body, so it holds all six columns until the
-   window is near its own 900px minimum. */
-@media (max-width: 1000px) {
+/* Identity and Version fold into the slug cell here. All six columns need
+   about 900px of panel, which is a 1180px window with the sidebar open. */
+@media (max-width: 1180px) {
   .ph-table .col-identity,
   .ph-table .col-version {
     display: none;
