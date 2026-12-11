@@ -91,7 +91,7 @@ Or download the universal macOS DMG from the
 [latest release](https://github.com/avisi-cloud/acloud-playrooms/releases/latest),
 open it, and drag **Acloud Playrooms** onto **Applications** in the installer
 window. Eject the disk image after copying. The same
-download supports Apple Silicon and Intel Macs running macOS 13 or later.
+download supports Apple Silicon and Intel Macs running macOS 15 (Sequoia) or later.
 The ZIP is also available if you prefer to copy the app manually.
 
 > [!NOTE]
