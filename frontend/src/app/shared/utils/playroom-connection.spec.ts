@@ -1,4 +1,4 @@
-import { playroomConnectionType } from './playroom-connection';
+import { PLAYROOM_CONNECTIONS, playroomConnectionType } from './playroom-connection';
 
 describe('playroomConnectionType', () => {
   it.each([
@@ -18,5 +18,16 @@ describe('playroomConnectionType', () => {
     ['1.2.3.4:unassigned', 'unknown'],
   ])('classifies %s as %s', (sshHost, type) => {
     expect(playroomConnectionType(sshHost)).toBe(type);
+  });
+});
+
+describe('PLAYROOM_CONNECTIONS', () => {
+  it('gives every known connection type its own icon and unknown none', () => {
+    const { unknown, ...known } = PLAYROOM_CONNECTIONS;
+    const icons = Object.values(known).map(({ icon }) => icon);
+
+    expect(icons.every((icon) => /^pi pi-[\w-]+$/.test(icon))).toBe(true);
+    expect(new Set(icons).size).toBe(icons.length);
+    expect(unknown.icon).toBe('');
   });
 });

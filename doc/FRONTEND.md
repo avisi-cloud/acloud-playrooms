@@ -560,6 +560,10 @@ playhouse; pins come first within every sort and persist across launches. A
 successful list load drops pins for rooms no longer reported, while failed or
 pending reads leave them intact. Old caches start with no pins. Stopped cards
 use quieter theme surfaces and neutral text and actions without reduced opacity.
+Cards show the connection type from `playroomConnectionType()` as an icon badge
+before the host; the label and description are in a keyboard-reachable tooltip.
+Icons live with the labels in `PLAYROOM_CONNECTIONS`. An unknown type keeps the
+text **Not reported**.
 
 The overview's **Grid / List** buttons and **Group by owner** checkbox are saved
 in `CacheState` as `playroomView` and `groupByOwner`. Existing caches open an

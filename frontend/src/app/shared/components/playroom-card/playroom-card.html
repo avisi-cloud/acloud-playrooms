@@ -145,7 +145,19 @@
         </div>
       } @else {
         <div class="card-connection">
-          <span>{{ connectionLabel() }}</span>
+          @if (connection().type === 'unknown') {
+            <span class="card-connection-unknown">{{ connection().label }}</span>
+          } @else {
+            <span
+              class="card-connection-badge"
+              role="img"
+              [attr.aria-label]="'Connection: ' + connection().label"
+              [pTooltip]="connection().label + ' — ' + connection().description"
+              tooltipEvent="both"
+              tabindex="0"
+              ><i [class]="connection().icon" aria-hidden="true"></i
+            ></span>
+          }
           @if (room.host) {
             <span class="card-host">{{ room.host }}</span>
           }

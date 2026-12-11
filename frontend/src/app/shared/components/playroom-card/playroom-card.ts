@@ -117,9 +117,10 @@ export class PlayroomCardComponent implements OnDestroy {
   readonly shortImage = computed(() => shortImageName(this.roomSignal().image ?? ''));
   // Only a shortened image needs the full reference in a tooltip.
   readonly imageShortened = computed(() => this.shortImage() !== (this.roomSignal().image ?? ''));
-  readonly connectionLabel = computed(
-    () => PLAYROOM_CONNECTIONS[playroomConnectionType(this.roomSignal().host)].label,
-  );
+  readonly connection = computed(() => {
+    const type = playroomConnectionType(this.roomSignal().host);
+    return { type, ...PLAYROOM_CONNECTIONS[type] };
+  });
   readonly reportedUsage = computed(() => {
     const { cpu, memory, disk } = this.usage();
     return [
