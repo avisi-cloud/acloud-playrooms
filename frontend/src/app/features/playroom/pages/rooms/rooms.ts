@@ -282,6 +282,7 @@ export class RoomsPageComponent implements OnInit, OnDestroy {
       },
       inject(DestroyRef),
     );
+    let selectionWasObserved = false;
     // Reads the rooms on arrival and on every playhouse change. An effect
     // rather than ngOnInit, which does not fire again on a reused component.
     effect(() => {
@@ -290,6 +291,8 @@ export class RoomsPageComponent implements OnInit, OnDestroy {
       untracked(() => {
         this.selectedNames.set([]);
         this.selectionAnchor = '';
+        if (selectionWasObserved) this.closeOverlays();
+        selectionWasObserved = true;
         this.collapsedOwners.set([]);
         this.bulkDeleteNames.set([]);
         void this.refreshRooms();

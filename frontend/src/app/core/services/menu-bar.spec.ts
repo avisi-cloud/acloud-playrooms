@@ -7,8 +7,9 @@ import { PlayroomConnectService } from './playroom-connect';
 import { PlayroomDefaultsService } from './playroom-defaults';
 import { PlayroomLifecycleService } from './playroom-lifecycle';
 import { PlayroomStateService } from './playroom-state';
+import { ScopeService } from './scope';
 import { ToastService } from './toast';
-import { MenuBarRequest, wailsApi } from './wails-api';
+import { MenuBarRequest, PlayhouseEntry, wailsApi } from './wails-api';
 
 const room = (status: string, name = 'demo', playhouse = 'ph') =>
   listingToRoom({ Name: name, Status: status }, playhouse);
@@ -25,6 +26,8 @@ describe('describeMenuBarRooms', () => {
       describeMenuBarRooms('ph', 'ph', rooms, (name) => (name === 'web' ? 'Starting' : '')),
     ).toEqual({
       Playhouse: 'ph',
+      Playhouses: [],
+      PlayhousesLoaded: false,
       Loaded: true,
       Rooms: [
         expect.objectContaining({
@@ -47,6 +50,16 @@ describe('describeMenuBarRooms', () => {
         }),
       ],
     });
+  });
+
+  it('sends sorted playhouse slugs and distinguishes an empty list from an unread list', () => {
+    const slugs = ['zulu', 'alpha'];
+    expect(describeMenuBarRooms('ph', null, [], () => '', slugs, true)).toMatchObject({
+      Playhouses: ['alpha', 'zulu'],
+      PlayhousesLoaded: true,
+    });
+    expect(slugs).toEqual(['zulu', 'alpha']);
+    expect(describeMenuBarRooms('', null, [], () => '', [], true).PlayhousesLoaded).toBe(true);
   });
 
   it('fills the SSH command the room card copies', () => {
@@ -131,6 +144,8 @@ describe('describeMenuBarRooms', () => {
     const rooms = [room('Ready')];
     expect(describeMenuBarRooms('ph', null, rooms, () => '')).toEqual({
       Playhouse: 'ph',
+      Playhouses: [],
+      PlayhousesLoaded: false,
       Loaded: false,
       Rooms: [],
     });
@@ -155,6 +170,7 @@ describe('MenuBarService', () => {
 
   beforeEach(() => {
     localStorage.clear();
+    vi.spyOn(wailsApi, 'listPlayhouses').mockResolvedValue([]);
     vi.spyOn(wailsApi, 'setMenuBarRooms').mockResolvedValue();
     vi.spyOn(wailsApi, 'setKeepRunningInMenuBar').mockResolvedValue();
     vi.spyOn(wailsApi, 'showMainWindow').mockResolvedValue();
@@ -223,6 +239,76 @@ describe('MenuBarService', () => {
     TestBed.tick();
     expect(wailsApi.setMenuBarRooms).toHaveBeenCalledTimes(4);
     expect(vi.mocked(wailsApi.setMenuBarRooms).mock.lastCall?.[0].Rooms).toHaveLength(1);
+  });
+
+  const playhouse = (Slug: string): PlayhouseEntry => ({
+    Identity: Slug,
+    Slug,
+    Status: 'active',
+    Region: 'eu',
+    Version: '1',
+    LayoutVersion: null,
+    LayoutStatus: '',
+  });
+
+  it('reads playhouses at startup and again after a scope change, without polling on playhouse changes', async () => {
+    vi.mocked(wailsApi.listPlayhouses).mockResolvedValue([playhouse('zulu'), playhouse('alpha')]);
+    TestBed.tick();
+    expect(wailsApi.listPlayhouses).toHaveBeenCalledTimes(1);
+    await Promise.resolve();
+    TestBed.tick();
+    expect(vi.mocked(wailsApi.setMenuBarRooms).mock.lastCall?.[0]).toMatchObject({
+      Playhouses: ['alpha', 'zulu'],
+      PlayhousesLoaded: true,
+    });
+    const reads = vi.mocked(wailsApi.listPlayhouses).mock.calls.length;
+    state.selectPlayhouse('other');
+    TestBed.tick();
+    expect(wailsApi.listPlayhouses).toHaveBeenCalledTimes(reads);
+    state.noteScopeChange();
+    TestBed.tick();
+    expect(wailsApi.listPlayhouses).toHaveBeenCalledTimes(reads + 1);
+  });
+
+  it('switches through state and navigates to load rooms without showing the window', async () => {
+    vi.mocked(wailsApi.listPlayhouses).mockResolvedValue([playhouse('other')]);
+    await TestBed.inject(ScopeService).loadPlayhousesForMenu();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    await service.runMenuBarRequest({ action: 'switch-playhouse', playhouse: 'other' });
+    expect(state.playhouse()).toBe('other');
+    expect(readCache().lastPlayhouse).toBe('other');
+    expect(state.rooms()).toEqual([]);
+    expect(state.roomsLoadedFor()).toBeNull();
+    expect(navigate).toHaveBeenCalledWith(['/rooms']);
+    expect(wailsApi.showMainWindow).not.toHaveBeenCalled();
+  });
+
+  it.each(['unknown', 'switching'])(
+    'refuses a playhouse switch when %s and shows a warning',
+    async (reason) => {
+      const scope = TestBed.inject(ScopeService);
+      vi.mocked(wailsApi.listPlayhouses).mockResolvedValue([playhouse('other')]);
+      await scope.loadPlayhousesForMenu();
+      vi.spyOn(scope, 'switching').mockReturnValue(reason === 'switching');
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      await service.runMenuBarRequest({
+        action: 'switch-playhouse',
+        playhouse: reason === 'unknown' ? 'missing' : 'other',
+      });
+      expect(state.playhouse()).toBe('ph');
+      expect(navigate).not.toHaveBeenCalled();
+      expect(wailsApi.showMainWindow).toHaveBeenCalled();
+      expect(notify.toast).toHaveBeenCalledWith(expect.stringContaining('Nothing ran'), 'warn');
+    },
+  );
+
+  it('does nothing when the current playhouse is chosen again', async () => {
+    vi.mocked(wailsApi.listPlayhouses).mockResolvedValue([playhouse('ph')]);
+    await TestBed.inject(ScopeService).loadPlayhousesForMenu();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    await service.runMenuBarRequest({ action: 'switch-playhouse', playhouse: 'ph' });
+    expect(state.rooms()).toHaveLength(2);
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it('connects with the configured user and the last terminal, without the window', async () => {

@@ -49,6 +49,35 @@ describe('ScopeService', () => {
     expect(state.scopeRevision()).toBe(revisionBefore + 1);
   });
 
+  it('distinguishes an unread list from an empty list and keeps loaded data on a failed refresh', async () => {
+    expect(scope.playhousesLoaded()).toBe(false);
+    vi.spyOn(wailsApi, 'listPlayhouses').mockResolvedValue([]);
+    await scope.loadPlayhousesForMenu();
+    expect(scope.playhousesLoaded()).toBe(true);
+    vi.mocked(wailsApi.listPlayhouses).mockRejectedValue(new Error('offline'));
+    await scope.loadPlayhousesForMenu();
+    expect(scope.playhousesLoaded()).toBe(true);
+    scope.forgetEverythingBelongingToPreviousScope();
+    expect(scope.playhousesLoaded()).toBe(false);
+    await scope.loadPlayhousesForMenu();
+    expect(scope.playhousesLoaded()).toBe(false);
+  });
+
+  it('ignores a playhouse list that arrives after its scope was left', async () => {
+    let finish!: (entries: PlayhouseEntry[]) => void;
+    vi.spyOn(wailsApi, 'listPlayhouses').mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const loading = scope.loadPlayhousesForMenu();
+    scope.forgetEverythingBelongingToPreviousScope();
+    finish([playhouse('old')]);
+    await loading;
+    expect(scope.playhouses()).toEqual([]);
+    expect(scope.playhousesLoaded()).toBe(false);
+  });
+
   it('does nothing when the picker chooses what is already selected', async () => {
     const switchOrganisation = vi.spyOn(wailsApi, 'switchOrganisation');
     vi.spyOn(wailsApi, 'getCurrentContext').mockResolvedValue('ctx');

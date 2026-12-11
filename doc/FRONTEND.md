@@ -256,6 +256,17 @@ parameter) and clears the parameter. A request for a room that is gone, in anoth
 playhouse, in another status (Create similar accepts any) or busy runs nothing; it shows the window with a warning. Connect and open
 failures also show the window, with the same fixes as the connect dialog.
 
+`MenuBarService` reads playhouses through `ScopeService.loadPlayhousesForMenu` at
+startup and after each `scopeRevision` change, with no extra timer. It sends sorted
+slugs and `playhousesLoaded` to distinguish “No playhouses” from “Playhouses not
+loaded yet”. A `switch-playhouse` action refuses a running scope switch or an
+unknown slug, showing the window with a warning. Otherwise it calls
+`selectPlayhouse` and navigates to `/rooms` so the new rooms load even when another
+screen was open, without showing the window. Choosing the current playhouse does
+nothing. The rooms page closes its overlays when the selection changes. Hidden
+WKWebView room loading still needs desktop verification. Dummy mode uses its
+existing playhouse fixtures and logs their slugs with the menu payload.
+
 Settings → Menu bar saves **Keep running in the menu bar** (off by default) and
 sends it to Go at startup and on change. Dummy mode logs both pushes.
 

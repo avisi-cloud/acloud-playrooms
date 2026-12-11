@@ -194,6 +194,20 @@ export class MenuBarRooms {
              */
             this["Playhouse"] = "";
         }
+        if (!("Playhouses" in $$source)) {
+            /**
+             * @member
+             * @type {string[]}
+             */
+            this["Playhouses"] = [];
+        }
+        if (!("PlayhousesLoaded" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["PlayhousesLoaded"] = false;
+        }
         if (!("Loaded" in $$source)) {
             /**
              * Loaded is false until a room list for Playhouse has come back.
@@ -219,10 +233,14 @@ export class MenuBarRooms {
      * @returns {MenuBarRooms}
      */
     static createFrom($$source = {}) {
-        const $$createField2_0 = $$createType3;
+        const $$createField1_0 = $$createType2;
+        const $$createField4_0 = $$createType4;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("Playhouses" in $$parsedSource) {
+            $$parsedSource["Playhouses"] = $$createField1_0($$parsedSource["Playhouses"]);
+        }
         if ("Rooms" in $$parsedSource) {
-            $$parsedSource["Rooms"] = $$createField2_0($$parsedSource["Rooms"]);
+            $$parsedSource["Rooms"] = $$createField4_0($$parsedSource["Rooms"]);
         }
         return new MenuBarRooms(/** @type {Partial<MenuBarRooms>} */($$parsedSource));
     }
@@ -231,5 +249,6 @@ export class MenuBarRooms {
 // Private type creation functions
 const $$createType0 = MenuBarPortForward.createFrom;
 const $$createType1 = $Create.Array($$createType0);
-const $$createType2 = MenuBarRoom.createFrom;
-const $$createType3 = $Create.Array($$createType2);
+const $$createType2 = $Create.Array($Create.Any);
+const $$createType3 = MenuBarRoom.createFrom;
+const $$createType4 = $Create.Array($$createType3);

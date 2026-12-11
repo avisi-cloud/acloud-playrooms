@@ -47,10 +47,10 @@ export type ScheduleEvent = localModels.ScheduleEvent;
 export type ScheduleAction = localModels.ScheduleAction;
 export type MenuBarRooms = appModels.MenuBarRooms;
 
-/** A room action chosen in the menu bar, for the room list it was built from. */
+/** An action chosen in the menu bar, for the scope it was built from. */
 export interface MenuBarRequest {
-  action: 'connect' | 'open-in-editor' | 'start' | 'stop' | 'create-similar';
-  room: string;
+  action: 'switch-playhouse' | 'connect' | 'open-in-editor' | 'start' | 'stop' | 'create-similar';
+  room?: string;
   playhouse: string;
 }
 

@@ -30,6 +30,7 @@ export class ScopeService {
   private readonly _organisations = signal<OrganisationEntry[]>([]);
   private readonly _currentOrganisation = signal<string>('');
   private readonly _playhouses = signal<PlayhouseEntry[]>([]);
+  private readonly _playhousesLoaded = signal(false);
   private readonly _loadingPlayhouses = signal<boolean>(false);
   private readonly _switching = signal<boolean>(false);
 
@@ -38,6 +39,7 @@ export class ScopeService {
   readonly organisations = this._organisations.asReadonly();
   readonly currentOrganisation = this._currentOrganisation.asReadonly();
   readonly playhouses = this._playhouses.asReadonly();
+  readonly playhousesLoaded = this._playhousesLoaded.asReadonly();
   readonly loadingPlayhouses = this._loadingPlayhouses.asReadonly();
   readonly switching = this._switching.asReadonly();
 
@@ -74,8 +76,10 @@ export class ScopeService {
     this._loadingPlayhouses.set(true);
     try {
       const playhouses = await wailsApi.listPlayhouses();
-      if (sequence === this.menuReadSequence && revision === this.state.scopeRevision())
+      if (sequence === this.menuReadSequence && revision === this.state.scopeRevision()) {
         this._playhouses.set(playhouses);
+        this._playhousesLoaded.set(true);
+      }
     } catch {
       /* the menu keeps what it had */
     } finally {
@@ -142,6 +146,7 @@ export class ScopeService {
     this.state.setRooms([]);
     this.state.setRoomsCount(0);
     this._playhouses.set([]);
+    this._playhousesLoaded.set(false);
     this.state.noteScopeChange();
   }
 }
