@@ -82,7 +82,7 @@
   <span>Memory {{ room.memReq || 'Not reported' }} / {{ room.memLim || 'Not reported' }}</span>
   <span>Disk {{ room.disk || 'Not reported' }}</span>
 </td>
-<td class="room-age">{{ room.createdAt ? ageLabel() : 'Not reported' }}</td>
+<td class="room-age">{{ ageLabel() }}</td>
 <td class="room-ports">
   <span class="row-ports" [pTooltip]="room.ports" tooltipEvent="both" tabindex="0">{{
     room.ports || (room.portForwards === undefined ? 'Not reported' : 'None')

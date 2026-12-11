@@ -35,7 +35,7 @@
     </div>
   </header>
 
-  <div class="page-body detail-body">
+  <div class="page-body detail-body" role="region" aria-label="Playhouse details" tabindex="0">
     @if (loading()) {
       <p class="sr-only" role="status">Loading playhouse…</p>
     } @else if (failure()) {

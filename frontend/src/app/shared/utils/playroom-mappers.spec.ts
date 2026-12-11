@@ -60,6 +60,14 @@ describe('listingToRoom', () => {
     expect(listingToRoom({ ...base, CreatedAt: tenMinutesAgo }, 'ph').ageMin).toBe(10);
   });
 
+  it('leaves the age unknown when the creation date is missing, empty or malformed', () => {
+    for (const CreatedAt of [undefined, '', 'not a date', '0001-01-01T00:00:00Z']) {
+      const mapped = listingToRoom({ ...base, CreatedAt }, 'ph');
+      expect(mapped.ageMin).toBeNull();
+      expect(mapped.createdAt).toBeNull();
+    }
+  });
+
   it('never reports a negative age for a clock skewed into the future', () => {
     const future = new Date(Date.now() + 5 * 60_000).toISOString();
     expect(listingToRoom({ ...base, CreatedAt: future }, 'ph').ageMin).toBe(0);

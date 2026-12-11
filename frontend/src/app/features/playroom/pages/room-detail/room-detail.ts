@@ -51,7 +51,7 @@ import {
   describeRoomAsText,
   describeOutdated,
   renderCapabilities,
-  formatAge,
+  formatRoomAge,
   copyToClipboard,
   isTransitional,
   statusDescription,
@@ -346,7 +346,7 @@ export class RoomDetailPageComponent implements OnDestroy {
 
   ageLabel(): string {
     const room = this.room();
-    return room?.createdAt ? formatAge(room.ageMin) : 'Not reported';
+    return formatRoomAge(room?.ageMin ?? null);
   }
 
   statusSeverity(): Severity {

@@ -1,7 +1,7 @@
 import { listingToRoom } from './playroom-mappers';
 import { groupPlayroomsByOwner, sortPlayrooms } from './playroom-overview';
 
-const room = (name: string, owner = '', ageMin = 0, status = 'Ready') => ({
+const room = (name: string, owner = '', ageMin: number | null = 0, status = 'Ready') => ({
   ...listingToRoom({ Name: name, Owner: owner, Status: status }, 'playhouse-platform-dev'),
   ageMin,
 });
@@ -18,6 +18,15 @@ describe('sortPlayrooms', () => {
       expect(rooms.map((candidate) => candidate.name)).toEqual(['zeta', 'alpha', 'beta']);
     });
   }
+
+  it('puts rooms with an unknown age last when sorting by age', () => {
+    const rooms = [room('alpha', '', null), room('zeta', '', 4), room('beta', '', null)];
+    expect(sortPlayrooms(rooms, 'age', () => false).map((candidate) => candidate.name)).toEqual([
+      'zeta',
+      'alpha',
+      'beta',
+    ]);
+  });
 
   it('sorts ages ascending and statuses alphabetically within pinned and unpinned rooms', () => {
     const rooms = [

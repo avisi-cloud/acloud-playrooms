@@ -76,7 +76,23 @@ export class CliConsoleComponent {
 
   private readonly output = viewChild<ElementRef<HTMLElement>>('output');
 
+  private opener: HTMLElement | null = null;
+  private wasVisible = false;
+
   constructor() {
+    // A dialog-like panel moves focus in on open and gives it back on close.
+    effect(() => {
+      const visible = this.console.visible();
+      if (visible === this.wasVisible) return;
+      this.wasVisible = visible;
+      if (visible) {
+        this.opener = document.activeElement as HTMLElement | null;
+        setTimeout(() => document.querySelector<HTMLElement>('.cli-log')?.focus());
+        return;
+      }
+      if (this.opener?.isConnected) this.opener.focus({ preventScroll: true });
+      this.opener = null;
+    });
     // Follow new output the way a terminal does, and jump to the command the
     // panel was opened for when there is one.
     effect(() => {

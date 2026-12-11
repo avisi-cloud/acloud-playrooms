@@ -108,6 +108,14 @@ const AvisiPreset = definePreset(Aura, {
     button: {
       colorScheme: {
         light: {
+          // PrimeNG's solid secondary text (surface.600) is 3.8:1 on its surface.100 fill.
+          root: {
+            secondary: {
+              color: '{surface.800}',
+              hoverColor: '{surface.900}',
+              activeColor: '{surface.900}',
+            },
+          },
           text: {
             secondary: {
               color: 'var(--tx-2)',
