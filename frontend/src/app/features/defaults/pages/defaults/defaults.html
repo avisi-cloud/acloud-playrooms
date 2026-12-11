@@ -74,31 +74,33 @@
           >
             <!-- Label, the playroom config key, source badge and reset -->
             <div class="row-label">
-              <span class="option-name" [id]="'default-' + row.Key" tabindex="-1">{{
-                row.label
-              }}</span>
+              <div class="row-title">
+                <span class="option-name" [id]="'default-' + row.Key" tabindex="-1">{{
+                  row.label
+                }}</span>
+                @if (row.Source !== 'built-in') {
+                  <p-tag
+                    [value]="row.Source"
+                    [severity]="sourceSeverity(row.Source)"
+                    [rounded]="true"
+                    styleClass="source-tag"
+                  />
+                }
+                @if (row.dirty) {
+                  <button
+                    class="reset-btn"
+                    type="button"
+                    pTooltip="Revert to built-in"
+                    [attr.aria-label]="'Revert ' + row.label + ' to its built-in value'"
+                    (click)="markDirty(row.Key, row.Builtin)"
+                    tooltipEvent="both"
+                  >
+                    <i class="pi pi-undo"></i>
+                  </button>
+                }
+              </div>
               @if (!row.labelSpellsOutKey) {
                 <small class="flag-ref">{{ row.Key }}</small>
-              }
-              @if (row.Source !== 'built-in') {
-                <p-tag
-                  [value]="row.Source"
-                  [severity]="sourceSeverity(row.Source)"
-                  [rounded]="true"
-                  styleClass="source-tag"
-                />
-              }
-              @if (row.dirty) {
-                <button
-                  class="reset-btn"
-                  type="button"
-                  pTooltip="Revert to built-in"
-                  [attr.aria-label]="'Revert ' + row.label + ' to its built-in value'"
-                  (click)="markDirty(row.Key, row.Builtin)"
-                  tooltipEvent="both"
-                >
-                  <i class="pi pi-undo"></i>
-                </button>
               }
             </div>
 

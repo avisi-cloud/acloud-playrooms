@@ -42,6 +42,10 @@
   border-bottom: 1px solid var(--border);
 }
 
+.settings-view {
+  --default-control-height: 34px;
+}
+
 /* ── Default row ──────────────────────────────────────────────────────────
    Three columns: the key, a capped control, and the built-in reference. It was
    `180px 1fr`, which handed the control everything left over — a ~1050px text
@@ -50,7 +54,7 @@
    ───────────────────────────────────────────────────────────────────────── */
 .default-row {
   display: grid;
-  grid-template-columns: 220px minmax(0, 400px) minmax(0, 1fr);
+  grid-template-columns: 180px minmax(0, 340px) minmax(9rem, 1fr);
   gap: 20px;
   align-items: start;
   padding: 12px;
@@ -66,10 +70,16 @@
 
 .row-label {
   display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding-top: 6px;
+}
+.row-title {
+  display: flex;
   align-items: center;
   gap: 7px;
   flex-wrap: wrap;
-  padding-top: 6px;
 }
 /* The plain name; the config key beside it is the mono .flag-ref, as on the drawers. */
 .option-name {
@@ -77,7 +87,7 @@
   font-weight: 500;
   color: var(--tx);
 }
-/* The row's gap already spaces it, and a key wrapped under a long name lines up with it. */
+/* The key always sits under the name, so it lines up whatever the name's length. */
 .row-label .flag-ref {
   margin-left: 0;
 }
@@ -192,10 +202,18 @@
   transform: translateX(-100%);
 }
 
-/* ── Select ───────────────────────────────────────────────────────────────── */
+/* ── Select ───────────────────────────────────────────────────────────────
+   The select's value takes the same size as a text input's, so rows with a
+   select are no taller than rows with an input. The theme sets the label
+   itself, so the size is set on it and not only on the select.
+   ───────────────────────────────────────────────────────────────────────── */
 :host ::ng-deep .p-select {
+  height: var(--default-control-height);
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-size: 12.5px;
+}
+:host ::ng-deep .p-select .p-select-label {
+  font-size: 12.5px;
 }
 
 /* ── Toggle ───────────────────────────────────────────────────────────────── */
@@ -212,6 +230,7 @@
 /* ── Text input ───────────────────────────────────────────────────────────── */
 .text-input {
   width: 100%;
+  height: var(--default-control-height);
   font-size: 12.5px;
   font-family: var(--font-mono);
 }

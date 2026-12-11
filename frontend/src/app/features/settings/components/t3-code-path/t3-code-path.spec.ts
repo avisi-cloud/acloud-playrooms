@@ -51,6 +51,15 @@ describe('T3 Code path', () => {
     expect(fixture.nativeElement.querySelector('.is-broken')).toBeNull();
   });
 
+  it('says optional once on the collapsed row', async () => {
+    vi.mocked(wailsApi.getT3CodePathStatus).mockResolvedValue(
+      status({ Found: false, Path: '', Version: '', Source: 'none', IsApplication: false }),
+    );
+    const fixture = await render();
+    const summary = fixture.nativeElement.querySelector('#t3-code-path-summary') as HTMLElement;
+    expect(summary.textContent?.match(/optional/gi)).toHaveLength(1);
+  });
+
   it('keeps a broken saved selection visible and offers automatic discovery', async () => {
     vi.mocked(wailsApi.getT3CodePathStatus).mockResolvedValue(
       status({

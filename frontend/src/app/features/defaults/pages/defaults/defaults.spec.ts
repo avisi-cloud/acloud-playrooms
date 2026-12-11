@@ -103,6 +103,22 @@ describe('Defaults sliders', () => {
     expect(root.querySelector('app-t3-code-path')).toBeNull();
   });
 
+  it('puts the key under the label, whatever the label length', async () => {
+    vi.mocked(wailsApi.getPlayroomDefaults).mockResolvedValue([
+      { Key: 'cpu-request', Value: '250m', Builtin: '250m', Source: 'built-in' },
+      { Key: 'workspace-namespace', Value: 'false', Builtin: 'false', Source: 'built-in' },
+    ]);
+    const fixture = TestBed.createComponent(DefaultsPageComponent);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const labels = (fixture.nativeElement as HTMLElement).querySelectorAll('.row-label');
+    expect(labels.length).toBe(2);
+    for (const label of Array.from(labels)) {
+      const parts = Array.from(label.children);
+      expect(parts.map((part) => part.className)).toEqual(['row-title', 'flag-ref']);
+    }
+  });
+
   function sliderFor(key = 'storage') {
     const fixture = TestBed.createComponent(DefaultsPageComponent);
     const component = fixture.componentInstance;
