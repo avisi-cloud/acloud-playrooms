@@ -530,6 +530,17 @@ target to the frontend, which checks the original selection before navigating.
 
 ## Menu bar
 
+The tray uses black-and-alpha 44×44 template PNGs (22 pt at @2x): normal,
+busy (dot), and failed (exclamation mark). `describeMenuBarIcon` considers only
+`Mine` rooms while signed in with a selected, loaded playhouse. The frontend
+sets `Mine` only when a reported owner exactly matches the signed-in user;
+unreported ownership does not count. Failed beats busy, including a failed room
+with a running task. Creating, starting, deleting, or any running task is busy;
+no-host and unknown alone do not change the icon. Failed follows the room list
+and does not clear when the menu opens. `menuBar` retains the tray and calls
+`SetTemplateIcon` only when the state changes. No label is added; the ineffective
+macOS tray tooltip is removed.
+
 `menu_bar.go` adds one system tray icon (`assets/menu-bar-icon.png`, a template
 image) with a menu built from `MenuBarRooms`, which the frontend sends through
 `App.SetMenuBarRooms`. An unknown status or a room without a name is refused.

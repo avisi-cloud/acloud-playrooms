@@ -75,6 +75,7 @@ export function describeMenuBarRooms(
           .sort((left, right) => left.name.localeCompare(right.name))
           .map((room) => ({
             Name: room.name,
+            Mine: identity.signedIn && !!identity.account && room.owner === identity.account,
             Status: room.status,
             StatusLabel: statusLabel(room),
             PendingOperation: pendingOperation(room.name),
