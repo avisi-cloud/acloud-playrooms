@@ -441,11 +441,21 @@ describe('nextRefreshDelay', () => {
     expect(nextRefreshDelay({ ...visible, roomChanging: true })).toBe(10_000);
   });
 
-  it('pauses while the window is hidden', () => {
-    expect(nextRefreshDelay({ ...visible, windowVisible: false })).toBeNull();
-    expect(
-      nextRefreshDelay({ windowVisible: false, roomChanging: true, failedReadsInARow: 2 }),
-    ).toBeNull();
+  it('reads every five minutes while the window is hidden, and every 30 seconds while a room changes state', () => {
+    const hidden = { ...visible, windowVisible: false };
+    expect(nextRefreshDelay(hidden)).toBe(300_000);
+    expect(nextRefreshDelay({ ...hidden, roomChanging: true })).toBe(30_000);
+  });
+
+  it('backs off while hidden, but never reads faster than the hidden delay', () => {
+    const after = (roomChanging: boolean, failedReadsInARow: number) =>
+      nextRefreshDelay({ windowVisible: false, roomChanging, failedReadsInARow });
+    expect([after(true, 1), after(true, 2), after(true, 3), after(true, 10)]).toEqual([
+      60_000, 120_000, 300_000, 300_000,
+    ]);
+    expect([after(false, 1), after(false, 2), after(false, 3)]).toEqual([
+      300_000, 300_000, 300_000,
+    ]);
   });
 
   it('backs off after failures, also while a room changes, and stays at five minutes', () => {
@@ -533,18 +543,50 @@ describe('background refresh of the room list', () => {
     expect(listPlayrooms).toHaveBeenCalledTimes(1);
   });
 
-  it('pauses while the window is hidden and reads once when it is shown again', async () => {
+  it('reads every five minutes while the window is hidden and once when it is shown again', async () => {
     await firstRead();
     await setWindowVisibility('hidden');
-    await advance(10 * 60_000);
+    await advance(299_000);
     expect(listPlayrooms).not.toHaveBeenCalled();
+    await advance(1_000);
+    expect(listPlayrooms).toHaveBeenCalledTimes(1);
+    await advance(300_000);
+    expect(listPlayrooms).toHaveBeenCalledTimes(2);
 
     await setWindowVisibility('visible');
-    expect(listPlayrooms).toHaveBeenCalledTimes(1);
+    expect(listPlayrooms).toHaveBeenCalledTimes(3);
     await advance(59_000);
-    expect(listPlayrooms).toHaveBeenCalledTimes(1);
+    expect(listPlayrooms).toHaveBeenCalledTimes(3);
     await advance(1_000);
-    expect(listPlayrooms).toHaveBeenCalledTimes(2);
+    expect(listPlayrooms).toHaveBeenCalledTimes(4);
+  });
+
+  it('settles a start and notifies while the window is hidden', async () => {
+    const finished = vi.spyOn(TestBed.inject(DesktopNotificationsService), 'roomFinished');
+    vi.spyOn(TestBed.inject(CliConsoleService), 'run').mockImplementation(async (_title, run) =>
+      run('op'),
+    );
+    vi.spyOn(wailsApi, 'startPlayroom').mockResolvedValue();
+    listPlayrooms.mockResolvedValue([{ Name: 'demo', Status: 'Stopped' }]);
+    await firstRead();
+    await setWindowVisibility('hidden');
+    listPlayrooms.mockResolvedValue([{ Name: 'demo', Status: 'Starting' }]);
+    await actions.start(listingToRoom({ Name: 'demo', Status: 'Stopped' }, 'ph'));
+    await advance(0);
+    listPlayrooms.mockClear();
+
+    listPlayrooms.mockResolvedValue([{ Name: 'demo', Status: 'Ready' }]);
+    await advance(29_000);
+    expect(listPlayrooms).not.toHaveBeenCalled();
+    expect(finished).not.toHaveBeenCalled();
+    await advance(1_000);
+    expect(listPlayrooms).toHaveBeenCalledTimes(1);
+    expect(finished).toHaveBeenCalledExactlyOnceWith(
+      'start',
+      'demo',
+      TestBed.inject(PlayroomStateService).captureSelection(),
+      false,
+    );
   });
 
   it('drops a poll while another read is still running', async () => {

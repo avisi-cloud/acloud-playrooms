@@ -19,10 +19,15 @@ import { describePlayroomUsage } from '../../utils/playroom-usage';
 import {
   describeOutdated,
   copyToClipboard,
-  sshAlias,
+  sshCommand,
   formatAge,
+  shortImageName,
   ownerLabel as formatOwnerLabel,
   statusLabel as formatStatusLabel,
+  statusIconClass as formatStatusIconClass,
+  statusTooltip as formatStatusTooltip,
+  statusDescription as formatStatusDescription,
+  showsStartupProgress,
 } from '../../utils';
 import { describeSshHost } from '../../utils/playroom-connection';
 
@@ -77,7 +82,7 @@ export class PlayroomCardComponent implements OnDestroy {
   }
 
   async copySshCommand(): Promise<void> {
-    await copyToClipboard(`ssh ${sshAlias(this.room.name)}`);
+    await copyToClipboard(sshCommand(this.room.name));
     this.sshCopied.set(true);
   }
 
@@ -107,8 +112,13 @@ export class PlayroomCardComponent implements OnDestroy {
   @Output() deleteRoom = new EventEmitter<string>();
 
   readonly statusMap = STATUS;
+  readonly showsStartupProgress = computed(() => showsStartupProgress(this.roomSignal().status));
+  readonly statusDescription = computed(() => formatStatusDescription(this.roomSignal()));
   readonly outdatedBadge = computed(() => describeOutdated(this.roomSignal()));
   readonly usage = computed(() => describePlayroomUsage(this.roomSignal()));
+  readonly shortImage = computed(() => shortImageName(this.roomSignal().image ?? ''));
+  // Only a shortened image needs the full reference in a tooltip.
+  readonly imageShortened = computed(() => this.shortImage() !== (this.roomSignal().image ?? ''));
   readonly connection = computed(() => describeSshHost(this.roomSignal().host));
 
   async copyHost(): Promise<void> {
@@ -158,6 +168,14 @@ export class PlayroomCardComponent implements OnDestroy {
 
   statusLabel(): string {
     return formatStatusLabel(this.room);
+  }
+
+  statusIconClass(): string {
+    return formatStatusIconClass(this.room.status);
+  }
+
+  statusTooltip(): string {
+    return formatStatusTooltip(this.room);
   }
 
   /** Enter and Space open the card; Space must not also scroll the grid. */

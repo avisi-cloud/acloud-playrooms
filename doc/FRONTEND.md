@@ -88,8 +88,9 @@ redirects as their browser routes.
 
 Names are percent encoded. Unknown paths, extra parameters and malformed names
 are refused. Links only open screens: Connect and Create still require the user
-to submit the existing dialog or drawer. **Copy link** in room details copies the
-room URL. Links intentionally carry no credentials, context or organisation.
+to submit the existing dialog or drawer. **Copy link** in the room details ⋯
+menu copies the room URL. Links intentionally carry no credentials, context or
+organisation.
 
 `DeepLinksService` starts after shell initialization. Native URL events wait for
 its listener before delivery, including on a cold launch. The router's one-use
@@ -237,18 +238,33 @@ Dummy mode logs notification requests and badge counts instead of using macOS.
 
 `core/services/menu-bar.ts` pushes the current playhouse's room list to the
 native menu bar whenever the list, its loaded state or a room's running task
-changes; age ticks alone do not rebuild it. Go never reads the list itself. Rooms
-are sorted by name and carry the room card's status label. A room chosen there
+changes, or when a room's shown age changes (each minute for rooms under an hour,
+not on every tick). Go never reads the list itself. Rooms are sorted by name and
+carry the room card's status label, the SSH host, the connection label from
+`PLAYROOM_CONNECTIONS`, the age from `formatAge` and the forwarded ports with the
+link `forwardedPortUrl` allows, so the port-link rule stays in one place. A room
+action chosen there
 comes back as a `menu-bar:action` event and runs through the room card's paths:
 start and stop through `PlayroomLifecycleService`, connect and open through
 `PlayroomConnectService`. Connect skips the dialog and uses what it would open
 on: the configured user and agent forwarding, and the last terminal. Open uses the
-last editor. A request for a room that is gone, in another playhouse, in another
-status or busy runs nothing; it shows the window with a warning. Connect and open
+last editor. Each room also carries `SSHCommand` (`sshCommand(name)`, the text the
+card copies) for the native Copy SSH command row. Create similar shows the window and
+navigates to `/rooms/<name>?create-similar=1`; the room details page opens the drawer
+once the room is known (`CREATE_SIMILAR_QUERY_PARAM`, read like the connect
+parameter) and clears the parameter. A request for a room that is gone, in another
+playhouse, in another status (Create similar accepts any) or busy runs nothing; it shows the window with a warning. Connect and open
 failures also show the window, with the same fixes as the connect dialog.
 
 Settings → Menu bar saves **Keep running in the menu bar** (off by default) and
 sends it to Go at startup and on change. Dummy mode logs both pushes.
+
+**Open at login** (off by default) sits under it. macOS owns the value, so
+`GeneralSettingsComponent` reads it with `getOpenAtLogin` each time the page
+opens and keeps it out of the cache and the settings file. After a change it
+reads the value back; on a failure it shows `notify.failure` and the switch
+returns to what macOS reports. An unreadable value shows Not reported with the
+switch disabled. Dummy mode keeps the value in memory and logs changes.
 
 Before this, every call site passed `String(error)` — which prefixes a thrown
 error with its class name, so the JSON a rejected binding call carries stopped
@@ -563,9 +579,12 @@ inherits the card's presentational inputs, outputs and action behavior; its Size
 column shows CPU and memory request / limit plus disk allocation. Missing row
 metadata says **Not reported**; reported empty ports say **None**. Owners use
 the same **you** / owner label as cards, with full owner names in title tooltips.
-Name and Image truncate with title tooltips. The table fits its container with
-compact icon actions always at the right; below 850px of table space, Size is
-hidden and remains available in room details.
+Name and Image truncate with title tooltips. Cards and rows show the short image
+name from `shortImageName` (last path segment plus tag, for example
+`opencode:latest`); the full reference stays in the tooltip, and search, Create
+similar, copy details and room details keep the full value. The table fits its
+container with compact icon actions always at the right; below 850px of table
+space, Size is hidden and remains available in room details.
 
 `sortPlayrooms` and `groupPlayroomsByOwner` are pure helpers. Groups show Mine
 first only for a known current user, then full owner names alphabetically and
@@ -584,8 +603,11 @@ the header, with full names in tooltips available on hover and keyboard focus.
 
 `mapStatus()` in `shared/utils/playroom-mappers.ts` folds backend status strings
 into the GUI's status keys, and `shared/data/status.ts` holds their labels,
-tones and descriptions. When the backend gains a status, update both together —
-cards, tags, polling and copy all read from them.
+tones, icons and descriptions. When the backend gains a status, update both together —
+cards, tags, polling and copy all read from them. Cards show the status as one
+chip with icon and label, and list rows put the same icon before the label. Only
+the spinner of a busy status turns. The raw CLI status is in the tooltip
+(`statusTooltip()`), not printed next to the label.
 
 An unrecognised status maps to `unknown` rather than to a guess. It keeps
 polling, because the alternative — calling it `creating` — told users a room was
@@ -599,7 +621,9 @@ status. Outdated disposable rooms say Recreate to update; no numeric room versio
 is inferred from the CLI's `Outdated` flag.
 
 Room details separate Connection, Resources, Storage & security, and Metadata.
-They retain the reported creation time and individual port mappings, show CLI
+The header has icon-only Refresh and Pin buttons with tooltips; the actions row
+has one filled status action, outlined secondary actions and a ⋯ menu. They
+retain the reported creation time and individual port mappings, show CLI
 failure reasons, and explain disposable home-folder retention. The copyable
 connection command comes from the backend builder with agent forwarding off;
 preview failures are visible and retryable. Resource requests and limits appear
@@ -608,17 +632,46 @@ command for that room, playhouse and scope revision in this app session; it is
 not a durable history. Switching scope never reassigns an in-flight command's
 association.
 
+Room details fold unreported rows behind one **Show N more details** button
+below the sections (`unreportedDetailFields()` in
+`shared/utils/room-detail-fields.ts`):
+
+1. A row is _unreported_ when acloud gave no value for it.
+2. Unreported rows are folded, except rows about reaching or acting on the room:
+   Connection type, SSH host, Forwarded ports and Room configuration. These
+   always show, also when unknown.
+3. Notices are never folded: the status banner, the disposable home folder
+   warning, the ports hint and section notes.
+4. A reported value is never folded, including "None", "none" and "No commands
+   this session".
+5. Copy details keeps every field.
+
+Age folds together with Created, because it is derived from it. Unknown values
+say **Not reported**. A section whose rows are all folded keeps its heading and
+shows one **Not reported** line. The button says **Hide details that are not
+reported** when open, uses `aria-expanded` and `aria-controls`, and is not
+shown when nothing is folded. Open or closed is page state only: it folds again
+when another room opens.
+
 The room list refreshes itself in the background. `nextRefreshDelay()` in
 `core/services/playroom-lifecycle.ts` decides when, and is the one place to
 change it:
 
-- every 10 seconds while a room is in a transitional state, every 60 seconds
-  otherwise;
-- paused while the window is hidden or minimised (`document.visibilitychange`),
-  with one read straight away when it is shown again;
+- every 10 seconds while a room is in a transitional state or a started room
+  has not settled yet, every 60 seconds otherwise;
+- slower while the window is hidden or minimised (`document.visibilitychange`):
+  every 30 seconds while a room changes, every 5 minutes otherwise, with one
+  read straight away when it is shown again. The menu bar and the "ready"
+  notifications read this list, so it never stops;
 - after failed reads in a row it waits 60 seconds, 2 minutes, then 5 minutes
-  until a read succeeds. Only the first failed poll in a row raises a
-  notification; a failure the user's own Refresh already reported raises none.
+  until a read succeeds, never faster than the delay above. Only the first
+  failed poll in a row raises a notification; a failure the user's own Refresh
+  already reported raises none.
+
+The room detail's own 10-second read and the playhouse list's 15-second poll
+skip their ticks while the window is hidden (`repeatWhileTheWindowIsVisible`).
+The playhouse list reads once when the window is shown again; the room detail
+does not, because the room list read above already runs then.
 
 Polling starts with the first read a screen makes for the current playhouse,
 so nothing polls before setup or a playhouse choice. Editing rooms locally
@@ -640,9 +693,10 @@ reads exactly once: the effect's first run is that read.
 
 Room details and each card’s menu copy `ssh playroom-<name>`. The alias works
 after the first Connect or Open, which writes the SSH configuration. Copy buttons
-show Copied. Copy details exports the reported configuration, app launch version
-and the same acloud version as the sidebar as plain text; missing facts say
-Not reported.
+show Copied; Copy link and Copy details in the room details ⋯ menu confirm with
+a toast instead, and stay available while an operation runs. Copy details
+exports the reported configuration, app launch version and the same acloud
+version as the sidebar as plain text; missing facts say Not reported.
 
 Forwarded ports link to `http://<host>:<Port>` in the default browser and offer
 a copy button. The CLI listing has no exposure field: only a reported MagicDNS

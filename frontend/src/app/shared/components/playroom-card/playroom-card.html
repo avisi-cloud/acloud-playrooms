@@ -11,7 +11,9 @@
   [attr.role]="selectMode ? 'group' : 'link'"
   tabindex="0"
   [attr.aria-label]="(selectMode ? 'Select playroom ' : 'Open playroom ') + room.name"
-  [attr.aria-describedby]="nodeStartHint ? 'node-start-hint-' + room.name : null"
+  [attr.aria-describedby]="
+    showsStartupProgress() && nodeStartHint ? 'node-start-hint-' + room.name : null
+  "
   (click)="onCardClick($event)"
   (dblclick)="onCardDoubleClick($event)"
   (keydown)="onCardKeydown($event)"
@@ -53,29 +55,26 @@
       @if (size === 'large') {
         <ng-container [ngTemplateOutlet]="storageKind" />
       } @else if (room.image) {
-        <span class="card-sep"> · </span>{{ room.image }}
+        <span class="card-sep"> · </span
+        ><span
+          class="card-image"
+          [pTooltip]="room.image"
+          [tooltipDisabled]="!imageShortened()"
+          tooltipEvent="both"
+          [attr.tabindex]="imageShortened() ? 0 : null"
+          >{{ shortImage() }}</span
+        >
       }
     </div>
     <div class="card-status-row">
       <span
-        class="card-dot"
+        class="card-status-chip"
         [ngClass]="statusMap[room.status]?.tone"
-        [class.pulse-dot]="
-          room.status === 'creating' || room.status === 'starting' || room.status === 'deleting'
-        "
-      ></span>
-      <span class="card-status-lbl" [ngClass]="statusMap[room.status]?.tone">{{
-        statusLabel()
-      }}</span>
-      @if (room.rawStatus && room.rawStatus.toLowerCase() !== statusLabel().toLowerCase()) {
-        <span
-          class="card-raw-status"
-          [pTooltip]="room.rawStatus"
-          tooltipEvent="both"
-          tabindex="0"
-          >{{ room.rawStatus }}</span
-        >
-      }
+        [pTooltip]="statusTooltip()"
+        tooltipEvent="both"
+        tabindex="0"
+        ><i [class]="statusIconClass()" aria-hidden="true"></i>{{ statusLabel() }}</span
+      >
       @if (outdatedBadge(); as badge) {
         @if (badge.opensUpdate && !pendingOperation) {
           <button
@@ -95,23 +94,27 @@
         }
       }
     </div>
-    @if (nodeStartHint) {
-      <div class="card-status-hint" [id]="'node-start-hint-' + room.name">{{ nodeStartHint }}</div>
-    }
   </div>
 
   <!-- ── Light body ── -->
   <div
     class="card-body"
     [class.has-usage]="reportedUsage().length"
-    [class.has-node-start-hint]="nodeStartHint"
+    [class.has-startup-progress]="showsStartupProgress()"
   >
     <div class="card-metadata">
       @if (size === 'large') {
         <div class="card-info-item">
           <i class="pi pi-box card-info-icon" aria-hidden="true"></i>
           <span class="card-info-label">Image</span>
-          <span class="card-info-val">{{ room.image || 'Not reported' }}</span>
+          <span
+            class="card-info-val"
+            [pTooltip]="room.image"
+            [tooltipDisabled]="!imageShortened()"
+            tooltipEvent="both"
+            [attr.tabindex]="imageShortened() ? 0 : null"
+            >{{ shortImage() || 'Not reported' }}</span
+          >
         </div>
       }
       <div class="card-info-row">
@@ -128,40 +131,54 @@
           </div>
         }
       </div>
-      <div class="card-connection">
-        @if (connection().type === 'unknown') {
-          <span class="card-connection-unknown">{{ connection().label }}</span>
-        } @else {
-          <span
-            class="card-connection-badge"
-            role="img"
-            [attr.aria-label]="'Connection: ' + connection().label"
-            [pTooltip]="connection().label + ' — ' + connection().description"
-            tooltipEvent="both"
-            tabindex="0"
-            ><i [class]="connection().icon" aria-hidden="true"></i
-          ></span>
-        }
-        @if (connection().copyableHost; as host) {
-          <span class="card-host" [pTooltip]="host" tooltipEvent="both" tabindex="0">{{
-            host
-          }}</span>
-          <p-button
-            [label]="hostCopied() ? 'Copied' : undefined"
-            icon="pi pi-copy"
-            severity="secondary"
-            [text]="true"
-            size="small"
-            styleClass="copy-btn"
-            [pTooltip]="hostCopied() ? 'Copied' : 'Copy SSH host'"
-            [ariaLabel]="'Copy SSH host for ' + room.name"
-            (click)="$event.stopPropagation(); copyHost()"
-            tooltipEvent="both"
-          />
-        } @else if (connection().type !== 'unknown') {
-          <span>{{ connection().label }}</span>
-        }
-      </div>
+      @if (showsStartupProgress()) {
+        <div class="card-progress">
+          <i [class]="statusIconClass()" aria-hidden="true"></i>
+          <div class="card-progress-text">
+            <div>{{ statusDescription() }}</div>
+            @if (nodeStartHint) {
+              <div class="card-progress-hint" [id]="'node-start-hint-' + room.name">
+                {{ nodeStartHint }}
+              </div>
+            }
+          </div>
+        </div>
+      } @else {
+        <div class="card-connection">
+          @if (connection().type === 'unknown') {
+            <span class="card-connection-unknown">{{ connection().label }}</span>
+          } @else {
+            <span
+              class="card-connection-badge"
+              role="img"
+              [attr.aria-label]="'Connection: ' + connection().label"
+              [pTooltip]="connection().label + ' — ' + connection().description"
+              tooltipEvent="both"
+              tabindex="0"
+              ><i [class]="connection().icon" aria-hidden="true"></i
+            ></span>
+          }
+          @if (connection().copyableHost; as host) {
+            <span class="card-host" [pTooltip]="host" tooltipEvent="both" tabindex="0">{{
+              host
+            }}</span>
+            <p-button
+              [label]="hostCopied() ? 'Copied' : undefined"
+              icon="pi pi-copy"
+              severity="secondary"
+              [text]="true"
+              size="small"
+              styleClass="copy-btn"
+              [pTooltip]="hostCopied() ? 'Copied' : 'Copy SSH host'"
+              [ariaLabel]="'Copy SSH host for ' + room.name"
+              (click)="$event.stopPropagation(); copyHost()"
+              tooltipEvent="both"
+            />
+          } @else if (connection().type !== 'unknown') {
+            <span>{{ connection().label }}</span>
+          }
+        </div>
+      }
     </div>
     @if (reportedUsage().length) {
       <div class="card-usage" role="group" aria-label="Live usage">

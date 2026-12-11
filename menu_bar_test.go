@@ -3,6 +3,7 @@
 package gui
 
 import (
+	"bytes"
 	"reflect"
 	"strings"
 	"testing"
@@ -22,7 +23,7 @@ func labelsOf(items []menuBarItem) []string {
 	return labels
 }
 
-func TestMenuBarListsRoomsWithTheActionsOfTheirRoomCard(t *testing.T) {
+func TestMenuBarListsEveryRoomAsASubmenu(t *testing.T) {
 	items := describeMenuBar(MenuBarRooms{
 		Playhouse: "playhouse-platform-dev",
 		Loaded:    true,
@@ -49,19 +50,150 @@ func TestMenuBarListsRoomsWithTheActionsOfTheirRoomCard(t *testing.T) {
 	if got := labelsOf(items); !reflect.DeepEqual(got, want) {
 		t.Fatalf("labels = %q, want %q", got, want)
 	}
-	if got := labelsOf(items[1].RoomActions); !reflect.DeepEqual(got, []string{"Connect", "Open in editor", "Stop"}) {
-		t.Errorf("ready room actions = %q", got)
+	if items[0].Request != nil || items[0].Submenu != nil {
+		t.Error("the playhouse heading must be plain text")
 	}
-	wantRequest := menuBarRequest{Action: menuBarConnect, Room: "api", Playhouse: "playhouse-platform-dev"}
-	if got := *items[1].RoomActions[0].Request; got != wantRequest {
-		t.Errorf("connect request = %+v, want %+v", got, wantRequest)
+	for _, room := range items[1:5] {
+		if room.Submenu == nil || room.Request != nil {
+			t.Errorf("%q must be a submenu", room.Label)
+		}
 	}
-	if got := labelsOf(items[2].RoomActions); !reflect.DeepEqual(got, []string{"Start"}) {
-		t.Errorf("stopped room actions = %q", got)
+	wantTones := []menuBarStatusTone{"", menuBarToneOK, menuBarToneIdle, menuBarToneBusy, menuBarToneBusy, "", "", "", "", ""}
+	for index, item := range items {
+		if item.StatusTone != wantTones[index] {
+			t.Errorf("%q: tone = %q, want %q", item.Label, item.StatusTone, wantTones[index])
+		}
 	}
-	for _, index := range []int{0, 3, 4} {
-		if items[index].Request != nil || items[index].RoomActions != nil {
-			t.Errorf("%q must be plain text", items[index].Label)
+}
+
+func TestMenuBarRoomToneMatchesTheRoomCardStatusTone(t *testing.T) {
+	for _, test := range []struct {
+		room MenuBarRoom
+		want menuBarStatusTone
+	}{
+		{MenuBarRoom{Status: MenuBarRoomReady}, menuBarToneOK},
+		{MenuBarRoom{Status: MenuBarRoomCreating}, menuBarToneBusy},
+		{MenuBarRoom{Status: MenuBarRoomStarting}, menuBarToneBusy},
+		{MenuBarRoom{Status: MenuBarRoomNoHost}, menuBarToneWarn},
+		{MenuBarRoom{Status: MenuBarRoomStopped}, menuBarToneIdle},
+		{MenuBarRoom{Status: MenuBarRoomDeleting}, menuBarToneBusy},
+		{MenuBarRoom{Status: MenuBarRoomFailed}, menuBarToneBad},
+		{MenuBarRoom{Status: MenuBarRoomUnknown}, menuBarToneBusy},
+		{MenuBarRoom{Status: MenuBarRoomReady, PendingOperation: "Stopping"}, menuBarToneBusy},
+		{MenuBarRoom{Status: MenuBarRoomStopped, PendingOperation: "Starting"}, menuBarToneBusy},
+	} {
+		if got := menuBarStatusToneOf(test.room); got != test.want {
+			t.Errorf("%+v: tone = %q, want %q", test.room, got, test.want)
+		}
+	}
+}
+
+func TestMenuBarHasAPNGDotForEveryTone(t *testing.T) {
+	pngSignature := []byte("\x89PNG\r\n\x1a\n")
+	for _, tone := range []menuBarStatusTone{menuBarToneOK, menuBarToneBusy, menuBarToneWarn, menuBarToneIdle, menuBarToneBad} {
+		// SetBitmap panics on an empty image, so every tone needs real bytes.
+		if dot := menuBarStatusDots[tone]; !bytes.HasPrefix(dot, pngSignature) {
+			t.Errorf("tone %q has no PNG dot", tone)
+		}
+	}
+}
+
+func TestMenuBarRoomSubmenuShowsFactsThenTheActionsOfTheRoomCard(t *testing.T) {
+	info := []string{"Connection: Not reported", "SSH host: Not reported", "Forwarded ports: Not reported", "Age: Not reported"}
+	shared := []string{"---", "Copy SSH command", "Create similar"}
+	for _, test := range []struct {
+		room MenuBarRoom
+		want []string
+	}{
+		{MenuBarRoom{Name: "api", Status: MenuBarRoomReady, StatusLabel: "Ready", SSHCommand: "ssh playroom-api"},
+			append(append(append([]string{"Status: Ready"}, info...), "---", "Connect", "Open in editor", "Stop"), shared...)},
+		{MenuBarRoom{Name: "docs", Status: MenuBarRoomStopped, StatusLabel: "Stopped", SSHCommand: "ssh playroom-docs"},
+			append(append(append([]string{"Status: Stopped"}, info...), "---", "Start"), shared...)},
+		{MenuBarRoom{Name: "web", Status: MenuBarRoomCreating, StatusLabel: "Creating", SSHCommand: "ssh playroom-web"},
+			append(append([]string{"Status: Creating"}, info...), shared...)},
+		{MenuBarRoom{Name: "web", Status: MenuBarRoomFailed, StatusLabel: "Failed", SSHCommand: "ssh playroom-web"},
+			append(append([]string{"Status: Failed"}, info...), shared...)},
+		{MenuBarRoom{Name: "worker", Status: MenuBarRoomReady, StatusLabel: "Ready", PendingOperation: "Stopping", SSHCommand: "ssh playroom-worker"},
+			append([]string{"Status: Stopping…"}, info...)},
+	} {
+		got := labelsOf(describeMenuBarRoom("ph", test.room).Submenu)
+		if !reflect.DeepEqual(got, test.want) {
+			t.Errorf("%+v: rows = %q, want %q", test.room, got, test.want)
+		}
+	}
+
+	rows := describeMenuBarRoom("ph", MenuBarRoom{Name: "api", Status: MenuBarRoomReady, StatusLabel: "Ready", SSHCommand: "ssh playroom-api"}).Submenu
+	if want := (menuBarRequest{Action: menuBarConnect, Room: "api", Playhouse: "ph"}); *rows[6].Request != want {
+		t.Errorf("connect request = %+v, want %+v", *rows[6].Request, want)
+	}
+	copySSH, createSimilar := rows[len(rows)-2], rows[len(rows)-1]
+	if want := (menuBarRequest{Action: menuBarCopy, Text: "ssh playroom-api"}); *copySSH.Request != want {
+		t.Errorf("copy request = %+v, want the frontend's SSH command %+v", *copySSH.Request, want)
+	}
+	if copySSH.Tooltip != "Works after the first Connect or Open." {
+		t.Errorf("copy tooltip = %q", copySSH.Tooltip)
+	}
+	if want := (menuBarRequest{Action: menuBarCreateSimilar, Room: "api", Playhouse: "ph"}); *createSimilar.Request != want {
+		t.Errorf("create similar request = %+v, want %+v", *createSimilar.Request, want)
+	}
+}
+
+func TestMenuBarRoomInfoCopiesTheHostAndOpensOrCopiesPorts(t *testing.T) {
+	rows := describeMenuBarRoom("ph", MenuBarRoom{
+		Name:            "api",
+		Status:          MenuBarRoomReady,
+		StatusLabel:     "Ready",
+		Host:            "api.tail1234.ts.net",
+		ConnectionLabel: "Tailscale",
+		AgeLabel:        "3h",
+		PortsReported:   true,
+		PortForwards: []MenuBarPortForward{
+			{Port: 8080, TargetPort: 80, URL: "http://api.tail1234.ts.net:8080"},
+			{Port: 5432, TargetPort: 5432},
+		},
+	}).Submenu
+
+	want := []string{"Status: Ready", "Connection: Tailscale", "SSH host: api.tail1234.ts.net", "Port 8080 → 80", "Port 5432 → 5432", "Age: 3h"}
+	if got := labelsOf(rows[:6]); !reflect.DeepEqual(got, want) {
+		t.Fatalf("rows = %q, want %q", got, want)
+	}
+	for index, wantRequest := range map[int]menuBarRequest{
+		2: {Action: menuBarCopy, Text: "api.tail1234.ts.net"},
+		3: {Action: menuBarOpenURL, URL: "http://api.tail1234.ts.net:8080"},
+		4: {Action: menuBarCopy, Text: "5432"},
+	} {
+		if rows[index].Request == nil || *rows[index].Request != wantRequest {
+			t.Errorf("%q: request = %+v, want %+v", rows[index].Label, rows[index].Request, wantRequest)
+		}
+		if rows[index].Tooltip == "" {
+			t.Errorf("%q must say what a click does", rows[index].Label)
+		}
+	}
+	for _, index := range []int{0, 1, 5} {
+		if rows[index].Request != nil {
+			t.Errorf("%q must be plain text", rows[index].Label)
+		}
+	}
+}
+
+func TestMenuBarRoomInfoShowsNoHostRowForATunnelAndSaysWhenNoPortsAreForwarded(t *testing.T) {
+	rows := describeMenuBarRoomInfo(MenuBarRoom{
+		Name:            "api",
+		Status:          MenuBarRoomCreating,
+		StatusLabel:     "Creating",
+		Host:            "tunnel",
+		ConnectionLabel: "Port-forward tunnel",
+		AgeLabel:        "5m",
+		PortsReported:   true,
+	}, "Creating")
+
+	want := []string{"Status: Creating", "Connection: Port-forward tunnel", "Forwarded ports: None", "Age: 5m"}
+	if got := labelsOf(rows); !reflect.DeepEqual(got, want) {
+		t.Fatalf("rows = %q, want %q", got, want)
+	}
+	for _, row := range rows {
+		if row.Request != nil {
+			t.Errorf("%q must be plain text", row.Label)
 		}
 	}
 }
@@ -96,6 +228,28 @@ func TestMenuBarRefusesAnUnknownRoomStatus(t *testing.T) {
 	}
 }
 
+func TestMenuBarRefusesPortLinksThatAreNotWebAddresses(t *testing.T) {
+	app := &App{menuBar: &recordingMenuBar{}}
+	room := func(url string) MenuBarRoom {
+		return MenuBarRoom{Name: "api", Status: MenuBarRoomReady, PortsReported: true, PortForwards: []MenuBarPortForward{{Port: 8080, TargetPort: 80, URL: url}}}
+	}
+	for _, url := range []string{"file:///etc/passwd", "javascript:alert(1)", "api.tail1234.ts.net:8080"} {
+		err := app.SetMenuBarRooms(MenuBarRooms{Playhouse: "ph", Loaded: true, Rooms: []MenuBarRoom{room(url)}})
+		if err == nil {
+			t.Errorf("%q must be refused", url)
+		}
+	}
+	for _, url := range []string{"", "http://api.tail1234.ts.net:8080", "https://api.tail1234.ts.net:8443"} {
+		if err := app.SetMenuBarRooms(MenuBarRooms{Playhouse: "ph", Loaded: true, Rooms: []MenuBarRoom{room(url)}}); err != nil {
+			t.Errorf("%q: %v", url, err)
+		}
+	}
+	unreported := MenuBarRoom{Name: "api", Status: MenuBarRoomReady, PortForwards: []MenuBarPortForward{{Port: 8080, TargetPort: 80}}}
+	if err := app.SetMenuBarRooms(MenuBarRooms{Playhouse: "ph", Loaded: true, Rooms: []MenuBarRoom{unreported}}); err == nil {
+		t.Error("forwarded ports that are not reported must be refused")
+	}
+}
+
 func TestMenuBarShowsTheRoomListItIsGiven(t *testing.T) {
 	menuBar := &recordingMenuBar{}
 	app := &App{menuBar: menuBar}
@@ -114,6 +268,14 @@ func TestMenuBarShowsTheRoomListItIsGiven(t *testing.T) {
 func TestMenuBarRoutesWindowActionsNativelyAndRoomActionsToTheFrontend(t *testing.T) {
 	var calls []string
 	handlers := menuBarHandlers{
+		copyText: func(text string) bool {
+			calls = append(calls, "copy "+text)
+			return true
+		},
+		openURL: func(url string) error {
+			calls = append(calls, "open "+url)
+			return nil
+		},
 		showWindow:     func() { calls = append(calls, "show window") },
 		emitMenuAction: func(action menuAction) { calls = append(calls, "menu "+string(action)) },
 		quit:           func() { calls = append(calls, "quit") },
@@ -132,6 +294,10 @@ func TestMenuBarRoutesWindowActionsNativelyAndRoomActionsToTheFrontend(t *testin
 		{menuBarRequest{Action: menuBarOpenInEditor, Room: "api", Playhouse: "ph"}, []string{"frontend open-in-editor api ph"}},
 		{menuBarRequest{Action: menuBarStart, Room: "api", Playhouse: "ph"}, []string{"frontend start api ph"}},
 		{menuBarRequest{Action: menuBarStop, Room: "api", Playhouse: "ph"}, []string{"frontend stop api ph"}},
+		{menuBarRequest{Action: menuBarCreateSimilar, Room: "api", Playhouse: "ph"}, []string{"frontend create-similar api ph"}},
+		{menuBarRequest{Action: menuBarCopy, Text: "ssh playroom-api"}, []string{"copy ssh playroom-api"}},
+		{menuBarRequest{Action: menuBarCopy, Text: "api.tail1234.ts.net"}, []string{"copy api.tail1234.ts.net"}},
+		{menuBarRequest{Action: menuBarOpenURL, URL: "http://api.tail1234.ts.net:8080"}, []string{"open http://api.tail1234.ts.net:8080"}},
 		{menuBarRequest{Action: "reboot"}, nil},
 	} {
 		calls = nil
@@ -149,19 +315,28 @@ func TestMenuBarRendersRoomsAsSubmenusAndTextAsDisabledRows(t *testing.T) {
 	renderMenuBar(menu, describeMenuBar(MenuBarRooms{
 		Playhouse: "playhouse-platform-dev",
 		Loaded:    true,
-		Rooms:     []MenuBarRoom{{Name: "api", Status: MenuBarRoomReady, StatusLabel: "Ready"}},
+		Rooms: []MenuBarRoom{
+			{Name: "api", Status: MenuBarRoomReady, StatusLabel: "Ready", Host: "api.tail1234.ts.net"},
+			{Name: "web", Status: MenuBarRoomCreating, StatusLabel: "Creating"},
+		},
 	}), func(request menuBarRequest) { chosen = append(chosen, request) })
 
 	if menu.FindByLabel("playhouse-platform-dev").Enabled() {
 		t.Error("the playhouse heading must not be clickable")
 	}
-	room := menu.FindByLabel("api — Ready")
-	if room == nil || room.GetSubmenu() == nil {
-		t.Fatal("a room with actions must be a submenu")
+	for _, label := range []string{"api — Ready", "web — Creating"} {
+		if room := menu.FindByLabel(label); room == nil || room.GetSubmenu() == nil {
+			t.Errorf("%q must be a submenu", label)
+		}
 	}
-	for _, label := range []string{"Connect", "Open in editor", "Stop", "Open Acloud Playrooms", "New Playroom", "Quit Acloud Playrooms"} {
+	for _, label := range []string{"SSH host: api.tail1234.ts.net", "Connect", "Open in editor", "Stop", "Open Acloud Playrooms", "New Playroom", "Quit Acloud Playrooms"} {
 		if item := menu.FindByLabel(label); item == nil || !item.Enabled() {
 			t.Errorf("missing enabled item %q", label)
+		}
+	}
+	for _, label := range []string{"Status: Ready", "Status: Creating", "Age: Not reported"} {
+		if item := menu.FindByLabel(label); item == nil || item.Enabled() {
+			t.Errorf("%q must be a disabled row", label)
 		}
 	}
 }

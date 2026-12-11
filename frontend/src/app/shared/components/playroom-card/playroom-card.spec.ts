@@ -1,9 +1,13 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Tooltip } from 'primeng/tooltip';
 import { Playroom } from '../../models';
 import { PLAYROOM_CONNECTIONS } from '../../utils/playroom-connection';
 import { PlayroomCardComponent } from './playroom-card';
+
+/** Angular may reorder classes when a binding changes, so compare them as a set. */
+const iconClasses = (chip: HTMLElement): string[] =>
+  [...(chip.querySelector('i')?.classList ?? [])].sort();
 
 const room: Playroom = {
   name: 'demo',
@@ -50,6 +54,95 @@ describe('PlayroomCardComponent', () => {
     fixture.componentRef.setInput('room', room);
     fixture.detectChanges();
     expect(root.querySelector('[aria-label="Live usage"]')).toBeNull();
+  });
+
+  it.each(['compact', 'large'] as const)(
+    'shows the status as one icon chip with the raw status in its tooltip on a %s card',
+    (size) => {
+      const fixture = TestBed.createComponent(PlayroomCardComponent);
+      fixture.componentRef.setInput('size', size);
+      fixture.componentRef.setInput('room', {
+        ...room,
+        status: 'creating',
+        rawStatus: 'Pending',
+      });
+      fixture.detectChanges();
+
+      const chip = fixture.debugElement.query(By.css('.card-status-chip'));
+      const element = chip.nativeElement as HTMLElement;
+      expect(element.textContent?.trim()).toBe('Creating');
+      expect(element.getAttribute('tabindex')).toBe('0');
+      expect(iconClasses(element)).toEqual(['pi', 'pi-spin', 'pi-spinner']);
+      expect(element.querySelector('i')?.getAttribute('aria-hidden')).toBe('true');
+      expect(chip.injector.get(Tooltip).content).toBe(
+        'Provisioning · waiting for readiness. Reported status: Pending',
+      );
+      expect(fixture.nativeElement.textContent).not.toContain('Pending');
+
+      fixture.componentRef.setInput('room', room);
+      fixture.detectChanges();
+      expect(element.textContent?.trim()).toBe('Ready');
+      expect(iconClasses(element)).toEqual(['pi', 'pi-check-circle']);
+      expect(chip.injector.get(Tooltip).content).toBe('Running · host assigned');
+    },
+  );
+
+  describe.each(['compact', 'large'] as const)('%s startup progress', (size) => {
+    it.each([
+      ['creating', 'Provisioning · waiting for readiness'],
+      ['starting', 'Scaled to 1 · waiting for readiness'],
+    ] as const)('shows %s progress and preserves the actions row', (status, description) => {
+      const fixture = TestBed.createComponent(PlayroomCardComponent);
+      fixture.componentRef.setInput('size', size);
+      fixture.componentRef.setInput('room', { ...room, status, host: '' });
+      fixture.detectChanges();
+      const root = fixture.nativeElement as HTMLElement;
+      const progress = root.querySelector<HTMLElement>('.card-progress')!;
+      expect(progress.textContent?.trim()).toBe(description);
+      expect(iconClasses(progress)).toEqual(['pi', 'pi-spin', 'pi-spinner']);
+      expect(progress.querySelector('i')?.getAttribute('aria-hidden')).toBe('true');
+      expect(progress.hasAttribute('role')).toBe(false);
+      expect(root.querySelector('.card-connection')).toBeNull();
+      expect(root.querySelector('article')?.hasAttribute('aria-describedby')).toBe(false);
+      expect(root.querySelectorAll('.card-actions button')).toHaveLength(1);
+      expect(root.querySelector('.card-actions button')?.getAttribute('aria-label')).toBe(
+        'More actions for playroom demo',
+      );
+
+      const hint = 'Starting a node can take a few minutes.';
+      fixture.componentRef.setInput('nodeStartHint', hint);
+      fixture.componentRef.setInput('pendingOperation', 'Starting');
+      fixture.detectChanges();
+      expect(progress.querySelector('.card-progress-hint')?.textContent?.trim()).toBe(hint);
+      const hintId = root.querySelector('article')?.getAttribute('aria-describedby');
+      expect(progress.querySelector('.card-progress-hint')?.id).toBe(hintId);
+      expect(root.querySelector('.card-head')?.textContent).not.toContain(hint);
+      expect(root.querySelector('.card-actions [role="status"]')?.textContent).toBe('Starting…');
+      expect(root.querySelector<HTMLButtonElement>('.card-actions button')?.disabled).toBe(true);
+
+      fixture.componentRef.setInput('nodeStartHint', null);
+      fixture.detectChanges();
+      expect(progress.querySelector('.card-progress-hint')).toBeNull();
+      expect(root.querySelector('article')?.hasAttribute('aria-describedby')).toBe(false);
+
+      fixture.componentRef.setInput('room', room);
+      fixture.detectChanges();
+      expect(root.querySelector('.card-progress')).toBeNull();
+      expect(root.querySelector('.card-connection')).not.toBeNull();
+    });
+
+    it.each(['ready', 'stopped', 'failed', 'deleting', 'no-host', 'unknown'] as const)(
+      'keeps the connection line for %s',
+      (status) => {
+        const fixture = TestBed.createComponent(PlayroomCardComponent);
+        fixture.componentRef.setInput('size', size);
+        fixture.componentRef.setInput('room', { ...room, status });
+        fixture.detectChanges();
+        const root = fixture.nativeElement as HTMLElement;
+        expect(root.querySelector('.card-progress')).toBeNull();
+        expect(root.querySelector('.card-connection')).not.toBeNull();
+      },
+    );
   });
 
   it('emits the connect action without opening the card', () => {
@@ -315,6 +408,51 @@ describe('PlayroomCardComponent', () => {
         .querySelector('[aria-label="Unpin playroom demo"]')
         .getAttribute('aria-pressed'),
     ).toBe('true');
+  });
+});
+
+describe('Card image name', () => {
+  const fullImage = 'registry.example.test/playrooms/opencode:latest';
+
+  function imageTooltip(fixture: ComponentFixture<PlayroomCardComponent>, selector: string) {
+    return fixture.debugElement.query(By.css(selector)).injector.get(Tooltip);
+  }
+
+  it.each([
+    ['compact', '.card-sub .card-image'],
+    ['large', '.card-metadata .card-info-val'],
+  ] as const)(
+    'shows the short name on a %s card with the full image in a keyboard tooltip',
+    (size, selector) => {
+      const fixture = TestBed.createComponent(PlayroomCardComponent);
+      fixture.componentRef.setInput('room', { ...room, image: fullImage });
+      fixture.componentRef.setInput('size', size);
+      fixture.detectChanges();
+
+      const image = fixture.nativeElement.querySelector(selector) as HTMLElement;
+      expect(image.textContent?.trim()).toBe('opencode:latest');
+      expect(image.getAttribute('tabindex')).toBe('0');
+      const tooltip = imageTooltip(fixture, selector);
+      expect(tooltip.content).toBe(fullImage);
+      expect(tooltip.disabled).toBe(false);
+    },
+  );
+
+  it('leaves a short image without a tooltip and shows Not reported for no image', () => {
+    const fixture = TestBed.createComponent(PlayroomCardComponent);
+    fixture.componentRef.setInput('room', room);
+    fixture.componentRef.setInput('size', 'large');
+    fixture.detectChanges();
+    const selector = '.card-metadata .card-info-val';
+    const image = fixture.nativeElement.querySelector(selector) as HTMLElement;
+
+    expect(image.textContent?.trim()).toBe('default');
+    expect(image.hasAttribute('tabindex')).toBe(false);
+    expect(imageTooltip(fixture, selector).disabled).toBe(true);
+
+    fixture.componentRef.setInput('room', { ...room, image: '' });
+    fixture.detectChanges();
+    expect(image.textContent?.trim()).toBe('Not reported');
   });
 });
 
