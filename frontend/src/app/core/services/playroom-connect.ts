@@ -77,7 +77,7 @@ export class PlayroomConnectService {
     try {
       return (await wailsApi.previewConnectPlayroom(input)).join(' ');
     } catch {
-      return `acloud playroom connect ${input.Name ?? ''}`.trim();
+      return 'Command not reported';
     }
   }
 }
