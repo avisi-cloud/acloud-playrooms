@@ -25,6 +25,8 @@ import {
   statusLabel as formatStatusLabel,
   statusIconClass as formatStatusIconClass,
   statusTooltip as formatStatusTooltip,
+  statusDescription as formatStatusDescription,
+  showsStartupProgress,
 } from '../../utils';
 import { PLAYROOM_CONNECTIONS, playroomConnectionType } from '../../utils/playroom-connection';
 
@@ -107,6 +109,8 @@ export class PlayroomCardComponent implements OnDestroy {
   @Output() deleteRoom = new EventEmitter<string>();
 
   readonly statusMap = STATUS;
+  readonly showsStartupProgress = computed(() => showsStartupProgress(this.roomSignal().status));
+  readonly statusDescription = computed(() => formatStatusDescription(this.roomSignal()));
   readonly outdatedBadge = computed(() => describeOutdated(this.roomSignal()));
   readonly usage = computed(() => describePlayroomUsage(this.roomSignal()));
   readonly connectionLabel = computed(
