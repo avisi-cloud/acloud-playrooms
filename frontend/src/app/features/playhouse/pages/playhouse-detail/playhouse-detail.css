@@ -244,3 +244,9 @@
     padding-inline: 12px;
   }
 }
+
+.status-stale {
+  margin: 4px 0 0;
+  color: var(--tx-2);
+  font-size: 12.5px;
+}

@@ -15,6 +15,9 @@
             @let status = playhouseStatus();
             <p-tag [value]="status.label" [severity]="status.severity" />
           }
+          @if (statusStale()) {
+            <p class="status-stale">Could not refresh the status. Showing the last known status.</p>
+          }
         </div>
       </div>
     </div>

@@ -119,17 +119,38 @@ describe('Playhouse details', () => {
     await vi.advanceTimersByTimeAsync(10000);
     fixture.detectChanges();
     expect(status?.textContent).toContain('Stopping');
+    expect(status?.textContent).toContain('Could not refresh the status');
     expect(fixture.componentInstance.clusterFailure()).toBe('');
     expect(fixture.componentInstance.refreshing()).toBe(false);
 
     await vi.advanceTimersByTimeAsync(10000);
     fixture.detectChanges();
     expect(status?.textContent).toContain('Stopped');
+    expect(status?.textContent).not.toContain('Could not refresh');
 
     await vi.advanceTimersByTimeAsync(20000);
     expect(wailsApi.getPlayhouseCluster).toHaveBeenCalledTimes(3);
     expect(wailsApi.listPlayhouses).toHaveBeenCalledTimes(1);
     expect(wailsApi.listPlayhouseNodePools).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the last known status when a manual refresh cannot read the cluster', async () => {
+    const fixture = await render();
+    const root: HTMLElement = fixture.nativeElement;
+    const status = root.querySelector('header [role="status"]');
+    expect(status?.textContent).toContain('Running');
+    expect(status?.textContent).not.toContain('Could not refresh');
+
+    vi.mocked(wailsApi.getPlayhouseCluster).mockRejectedValue(new Error('offline'));
+    await fixture.componentInstance.refresh();
+    fixture.detectChanges();
+    expect(status?.textContent).toContain('Running');
+    expect(status?.textContent).toContain('Could not refresh the status');
+
+    vi.mocked(wailsApi.getPlayhouseCluster).mockResolvedValue(cluster);
+    await fixture.componentInstance.refresh();
+    fixture.detectChanges();
+    expect(status?.textContent).not.toContain('Could not refresh');
   });
 
   it('stops polling when the page is left and discards a pending result', async () => {

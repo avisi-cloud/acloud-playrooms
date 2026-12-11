@@ -75,6 +75,8 @@ export class PlayhouseDetailPageComponent {
   readonly refreshing = signal(false);
   readonly failure = signal('');
   readonly clusterFailure = signal('');
+  /** True when the last status read failed and the shown status is the last known one. */
+  readonly statusStale = signal(false);
   readonly nodePoolsFailure = signal('');
   readonly playhouse = signal<PlayhouseEntry | null>(null);
   readonly cluster = signal<ClusterDetails | null>(null);
@@ -148,6 +150,7 @@ export class PlayhouseDetailPageComponent {
         this.cluster.set(null);
         this.nodePools.set(null);
         this.clusterVersions.set(null);
+        this.statusStale.set(false);
         this.loading.set(true);
         this.refreshing.set(false);
         if (!switching) void this.refresh();
@@ -166,12 +169,21 @@ export class PlayhouseDetailPageComponent {
         .pipe(
           exhaustMap(() =>
             this.isCurrentRequest(request, identity, scopeRevision)
-              ? from(wailsApi.getPlayhouseCluster(identity)).pipe(catchError(() => EMPTY))
+              ? from(wailsApi.getPlayhouseCluster(identity)).pipe(
+                  catchError(() => {
+                    if (this.isCurrentRequest(request, identity, scopeRevision)) {
+                      this.statusStale.set(true);
+                    }
+                    return EMPTY;
+                  }),
+                )
               : EMPTY,
           ),
         )
         .subscribe((cluster) => {
-          if (this.isCurrentRequest(request, identity, scopeRevision)) this.cluster.set(cluster);
+          if (!this.isCurrentRequest(request, identity, scopeRevision)) return;
+          this.cluster.set(cluster);
+          this.statusStale.set(false);
         });
       onCleanup(() => poll.unsubscribe());
     });
@@ -228,7 +240,10 @@ export class PlayhouseDetailPageComponent {
         if (!isCurrent()) return;
 
         this.playhouse.set(playhouse);
-        this.cluster.set(cluster.status === 'fulfilled' ? cluster.value : null);
+        // A failed re-read keeps the last known cluster, so the status does not fall back to unknown.
+        const lastKnown = this.cluster();
+        this.cluster.set(cluster.status === 'fulfilled' ? cluster.value : lastKnown);
+        this.statusStale.set(cluster.status === 'rejected' && lastKnown !== null);
         this.nodePools.set(pools.status === 'fulfilled' ? pools.value : null);
         // Older acloud cannot list versions; the badge then says nothing instead of failing the page.
         this.clusterVersions.set(
