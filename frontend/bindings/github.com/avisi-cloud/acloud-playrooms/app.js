@@ -625,10 +625,11 @@ export function SetDockBadge(count) {
 /**
  * SetKeepRunningInMenuBar is pushed by the frontend, which saves the setting.
  * @param {boolean} keepRunning
+ * @param {boolean} choiceMade
  * @returns {$CancellablePromise<void>}
  */
-export function SetKeepRunningInMenuBar(keepRunning) {
-    return $Call.ByID(1611150140, keepRunning);
+export function SetKeepRunningInMenuBar(keepRunning, choiceMade) {
+    return $Call.ByID(1611150140, keepRunning, choiceMade);
 }
 
 /**

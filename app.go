@@ -6,7 +6,6 @@ import (
 	"context"
 	"runtime"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -28,7 +27,7 @@ type App struct {
 	notificationLock            sync.Mutex
 	notificationPermissionAsked bool
 	menuBar                     desktopMenuBar
-	keepRunningInMenuBar        atomic.Bool
+	windowClose                 windowCloseState
 	showMainWindow              func()
 	loginItem                   desktopLoginItem
 }

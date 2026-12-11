@@ -291,7 +291,7 @@ describe('Settings page', () => {
     toggle.click();
     await fixture.whenStable();
     expect(readCache().keepRunningInMenuBar).toBe(true);
-    expect(send).toHaveBeenLastCalledWith(true);
+    expect(send).toHaveBeenLastCalledWith(true, true);
   });
 
   it('offers three theme tiles and saves a single selection when a tile is clicked', async () => {

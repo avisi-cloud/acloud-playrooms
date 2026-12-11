@@ -15,6 +15,7 @@ export const defaultCache: CacheState = {
   notifications: true,
   dockBadge: 'failed',
   keepRunningInMenuBar: false,
+  keepRunningInMenuBarChoiceMade: false,
   pinnedRooms: {},
   lastPlayhouse: runtimeMode.dummy ? 'playhouse-platform-dev' : '',
   lastPlayroom: '',
@@ -31,7 +32,13 @@ export const defaultCache: CacheState = {
 export function readCache(): CacheState {
   try {
     const raw = localStorage.getItem(CACHE_KEY);
-    return raw ? { ...defaultCache, ...JSON.parse(raw) } : { ...defaultCache };
+    const stored = raw ? (JSON.parse(raw) as Partial<CacheState>) : {};
+    return {
+      ...defaultCache,
+      ...stored,
+      keepRunningInMenuBarChoiceMade:
+        stored.keepRunningInMenuBar === true || stored.keepRunningInMenuBarChoiceMade === true,
+    };
   } catch {
     return { ...defaultCache };
   }
