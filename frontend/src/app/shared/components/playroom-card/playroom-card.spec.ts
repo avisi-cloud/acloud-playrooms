@@ -56,6 +56,38 @@ describe('PlayroomCardComponent', () => {
     expect(root.querySelector('[aria-label="Live usage"]')).toBeNull();
   });
 
+  it('keeps age and disk in fixed slots, with Not reported for an unknown disk', () => {
+    const fixture = TestBed.createComponent(PlayroomCardComponent);
+    const root = fixture.nativeElement as HTMLElement;
+    const factText = (slot: string) =>
+      root.querySelector(`.${slot}`)?.textContent?.replace(/\s+/g, ' ');
+
+    for (const withUsage of [{ diskUsed: '1Gi' }, {}]) {
+      fixture.componentRef.setInput('room', { ...room, ...withUsage });
+      fixture.detectChanges();
+      expect(factText('card-fact-age')).toContain('Age');
+      expect(factText('card-fact-disk')).toContain('10Gi');
+    }
+
+    fixture.componentRef.setInput('room', { ...room, disk: '' });
+    fixture.detectChanges();
+    expect(factText('card-fact-disk')).toContain('Not reported');
+  });
+
+  it('keeps an empty usage band for the divider when no usage is reported', () => {
+    const fixture = TestBed.createComponent(PlayroomCardComponent);
+    const root = fixture.nativeElement as HTMLElement;
+    fixture.componentRef.setInput('room', room);
+    fixture.detectChanges();
+    const band = root.querySelector('.card-usage-none');
+    expect(band?.getAttribute('aria-hidden')).toBe('true');
+    expect(band?.textContent?.trim()).toBe('');
+
+    fixture.componentRef.setInput('room', { ...room, memUsed: '1Gi' });
+    fixture.detectChanges();
+    expect(root.querySelector('.card-usage-none')).toBeNull();
+  });
+
   it('shows the status as one icon chip with the raw status in its tooltip', () => {
     const fixture = TestBed.createComponent(PlayroomCardComponent);
     fixture.componentRef.setInput('room', {

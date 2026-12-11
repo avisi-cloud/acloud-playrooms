@@ -113,3 +113,39 @@ test('keeps the same card width for owner groups and a single filtered room', as
   const [filtered] = await expectAlignedCards(page);
   expect(filtered.right - filtered.left).toBeCloseTo(fullGridWidth, 0);
 });
+
+test('puts each fact and the status badges at the same place on every card', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto('/rooms');
+  await expect(roomCards(page)).toHaveCount(roomCount);
+
+  const cards = await roomCards(page).evaluateAll((elements) =>
+    elements.map((card) => {
+      const cardBox = card.getBoundingClientRect();
+      const place = (selector: string) => {
+        const box = card.querySelector(selector)?.getBoundingClientRect();
+        return box ? { x: box.left - cardBox.left, height: box.height } : null;
+      };
+      const chip = card.querySelector('app-playroom-status-chip')!.getBoundingClientRect();
+      const update = card.querySelector('.card-outdated')?.getBoundingClientRect();
+      return {
+        age: place('.card-fact-age'),
+        disk: place('.card-fact-disk'),
+        connection: place('.card-connection, .card-progress'),
+        chipHeight: chip.height,
+        updateHeight: update?.height ?? null,
+        updateTop: update ? update.top - chip.top : null,
+      };
+    }),
+  );
+
+  for (const card of cards) {
+    expect(card.age).toEqual(cards[0].age);
+    expect(card.disk).toEqual(cards[0].disk);
+    expect(card.connection).toEqual(cards[0].connection);
+    if (card.updateHeight !== null) {
+      expect(card.updateHeight).toBeCloseTo(card.chipHeight, 0);
+      expect(card.updateTop).toBeCloseTo(0, 0);
+    }
+  }
+});
