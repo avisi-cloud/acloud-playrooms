@@ -162,7 +162,8 @@ export function dummyRoomsForPreview(roomCount: string | null): Record<string, L
         ...dummyRooms,
         [platformDev]: [
           ...platformRooms,
-          room('cli-development'),
+          // Usage without a limit: shown as text only, no meter.
+          room('cli-development', { CPULimit: '', CPUUsed: '600m', MemUsed: '900Mi' }),
           room('release-preview', { Image: 'claude-code' }),
           room('database-migration', { Status: 'Stopped', SSHHost: '' }),
           room('documentation', { DiskType: 'ephemeral' }),

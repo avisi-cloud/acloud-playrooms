@@ -15,7 +15,8 @@ import { ButtonModule } from 'primeng/button';
 import { MenuModule } from 'primeng/menu';
 import { STATUS } from '../../data';
 import { Playroom } from '../../models';
-import { describePlayroomUsage } from '../../utils/playroom-usage';
+import { measurePlayroomUsage } from '../../utils/playroom-usage';
+import { UsageMeterComponent } from '../usage-meter/usage-meter';
 import {
   describeOutdated,
   copyToClipboard,
@@ -32,7 +33,7 @@ import { PLAYROOM_CONNECTIONS, playroomConnectionType } from '../../utils/playro
  */
 @Component({
   selector: 'app-playroom-card',
-  imports: [TooltipModule, CommonModule, ButtonModule, MenuModule],
+  imports: [TooltipModule, CommonModule, ButtonModule, MenuModule, UsageMeterComponent],
   templateUrl: './playroom-card.html',
   styleUrl: './playroom-card.css',
   // PlayroomStateService rebuilds room objects rather than mutating them, so the
@@ -106,17 +107,17 @@ export class PlayroomCardComponent implements OnDestroy {
 
   readonly statusMap = STATUS;
   readonly outdatedBadge = computed(() => describeOutdated(this.roomSignal()));
-  readonly usage = computed(() => describePlayroomUsage(this.roomSignal()));
+  readonly usage = computed(() => measurePlayroomUsage(this.roomSignal()));
   readonly connectionLabel = computed(
     () => PLAYROOM_CONNECTIONS[playroomConnectionType(this.roomSignal().host)].label,
   );
   readonly reportedUsage = computed(() => {
     const { cpu, memory, disk } = this.usage();
     return [
-      { label: 'CPU used', value: cpu },
-      { label: 'Memory used', value: memory },
-      { label: 'Disk used', value: disk },
-    ].filter(({ value }) => value !== null);
+      { label: 'CPU used', measure: cpu },
+      { label: 'Memory used', measure: memory },
+      { label: 'Disk used', measure: disk },
+    ].flatMap(({ label, measure }) => (measure ? [{ label, ...measure }] : []));
   });
 
   private readonly roomSignal = signal<Playroom>({} as Playroom);

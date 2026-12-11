@@ -120,7 +120,7 @@
           <span class="card-info-label">Age</span>
           <span class="card-info-val">{{ ageLabel() }}</span>
         </div>
-        @if (!usage().disk) {
+        @if (!usage().disk?.text) {
           <div class="card-info-item">
             <i class="pi pi-database card-info-icon"></i>
             <span class="card-info-label">Disk</span>
@@ -140,7 +140,20 @@
         @for (metric of reportedUsage(); track metric.label) {
           <div class="card-usage-item">
             <span class="card-info-label">{{ metric.label }}</span>
-            <span class="card-usage-value">{{ metric.value }}</span>
+            <span
+              class="card-usage-value"
+              [pTooltip]="size === 'compact' ? metric.text : undefined"
+              tooltipEvent="both"
+              [attr.tabindex]="size === 'compact' ? 0 : null"
+              >{{ metric.text }}</span
+            >
+            @if (metric.usedFraction !== null) {
+              <app-usage-meter
+                [label]="metric.label"
+                [text]="metric.text"
+                [fraction]="metric.usedFraction"
+              />
+            }
           </div>
         }
       </div>

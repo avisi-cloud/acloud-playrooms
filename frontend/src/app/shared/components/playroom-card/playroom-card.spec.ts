@@ -49,6 +49,20 @@ describe('PlayroomCardComponent', () => {
     expect(root.querySelector('[aria-label="Live usage"]')).toBeNull();
   });
 
+  it('draws a meter only when usage and limit are both reported', () => {
+    const fixture = TestBed.createComponent(PlayroomCardComponent);
+    const root = fixture.nativeElement as HTMLElement;
+    fixture.componentRef.setInput('room', { ...room, memUsed: '1Gi', cpuUsed: '1', cpuLim: '' });
+    fixture.detectChanges();
+
+    const meters = root.querySelectorAll('[role="meter"]');
+    expect(meters).toHaveLength(1);
+    expect(meters[0].getAttribute('aria-label')).toBe('Memory used');
+    expect(meters[0].getAttribute('aria-valuenow')).toBe('50');
+    expect(meters[0].getAttribute('aria-valuetext')).toBe('1 / 2 GiB');
+    expect(root.querySelector('[aria-label="Live usage"]')?.textContent).toContain('1 cores');
+  });
+
   it('emits the connect action without opening the card', () => {
     const fixture = TestBed.createComponent(PlayroomCardComponent);
     const component = fixture.componentInstance;
