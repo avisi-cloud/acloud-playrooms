@@ -68,6 +68,19 @@ describe('describeMenuBarRooms', () => {
     ).toBe('ssh playroom-api');
   });
 
+  it.each([
+    ['  \t', '', 'Not reported'],
+    [' tunnel ', 'tunnel', 'Port-forward tunnel'],
+    [' api.tail1234.ts.net ', 'api.tail1234.ts.net', 'Tailscale'],
+  ])('trims the host %j before sending it to the native menu', (host, expectedHost, connection) => {
+    const entry = { ...room('Ready'), host };
+    expect(describeMenuBarRooms('ph', 'ph', [entry], () => '').Rooms[0]).toMatchObject({
+      Host: expectedHost,
+      ConnectionLabel: connection,
+    });
+    expect(entry.host).toBe(host);
+  });
+
   it('fills the host, connection, age and port links the room details show', () => {
     const tailnet = listingToRoom(
       {
