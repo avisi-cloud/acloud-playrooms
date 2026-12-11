@@ -533,12 +533,20 @@ target to the frontend, which checks the original selection before navigating.
 `menu_bar.go` adds one system tray icon (`assets/menu-bar-icon.png`, a template
 image) with a menu built from `MenuBarRooms`, which the frontend sends through
 `App.SetMenuBarRooms`. An unknown status or a room without a name is refused.
-`describeMenuBar` turns the list into rows: the playhouse, then each room. A Ready
-room offers Connect, Open in editor and Stop; a Stopped room offers Start; others,
-and rooms with a running task, are plain text. Open Acloud Playrooms, New Playroom
-and Quit follow. `routeMenuBarRequest` shows the window and quits natively, sends
-New Playroom through the existing `menu:action` event, and emits room actions as
-`menu-bar:action` for the frontend to run.
+A port link that is not `http://` or `https://`, or forwarded ports on a room
+whose ports are not reported, are refused too. `describeMenuBar` turns the list
+into rows: the playhouse, then each room as a submenu. The submenu starts with the
+room's facts: status (or the running task), connection, SSH host, one row per
+forwarded port and age; a fact that is not reported says so. Clicking the host
+copies it (a `tunnel` host gets no row), clicking a port opens its link or, without
+one, copies the port number; other facts are disabled text. After a separator, a
+Ready room offers Connect, Open in editor and Stop and a Stopped room offers Start;
+rooms with a running task get no actions. Open Acloud Playrooms, New Playroom and
+Quit follow. `routeMenuBarRequest` shows the window, quits, copies
+(`app.Clipboard.SetText`) and opens links (`app.Browser.OpenURL`) natively, so they
+work while the window is hidden; it sends New Playroom through the existing
+`menu:action` event and emits room actions as `menu-bar:action` for the frontend
+to run.
 
 `App.SetKeepRunningInMenuBar` stores the Settings switch in memory. While it is
 on, a `WindowClosing` hook hides the window instead of closing it, so the app and

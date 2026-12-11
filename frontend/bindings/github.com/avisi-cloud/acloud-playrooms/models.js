@@ -7,6 +7,52 @@
 import { Create as $Create } from "@wailsio/runtime";
 
 /**
+ * MenuBarPortForward is one forwarded port of a room.
+ */
+export class MenuBarPortForward {
+    /**
+     * Creates a new MenuBarPortForward instance.
+     * @param {Partial<MenuBarPortForward>} [$$source = {}] - The source object to create the MenuBarPortForward.
+     */
+    constructor($$source = {}) {
+        if (!("Port" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["Port"] = 0;
+        }
+        if (!("TargetPort" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["TargetPort"] = 0;
+        }
+        if (!("URL" in $$source)) {
+            /**
+             * URL opens the port in the browser; blank when no port link is allowed.
+             * @member
+             * @type {string}
+             */
+            this["URL"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MenuBarPortForward instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {MenuBarPortForward}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new MenuBarPortForward(/** @type {Partial<MenuBarPortForward>} */($$parsedSource));
+    }
+}
+
+/**
  * MenuBarRoom is one room as the room list shows it.
  */
 export class MenuBarRoom {
@@ -45,6 +91,45 @@ export class MenuBarRoom {
              */
             this["PendingOperation"] = "";
         }
+        if (!("Host" in $$source)) {
+            /**
+             * Host is the reported SSH host; blank when not reported, "tunnel" for a port-forward tunnel.
+             * @member
+             * @type {string}
+             */
+            this["Host"] = "";
+        }
+        if (!("ConnectionLabel" in $$source)) {
+            /**
+             * ConnectionLabel names how SSH reaches the room, such as "Tailscale".
+             * @member
+             * @type {string}
+             */
+            this["ConnectionLabel"] = "";
+        }
+        if (!("AgeLabel" in $$source)) {
+            /**
+             * AgeLabel is the age the room card shows, such as "3h"; blank when not reported.
+             * @member
+             * @type {string}
+             */
+            this["AgeLabel"] = "";
+        }
+        if (!("PortsReported" in $$source)) {
+            /**
+             * PortsReported is false when acloud did not report the forwards, so none is not claimed.
+             * @member
+             * @type {boolean}
+             */
+            this["PortsReported"] = false;
+        }
+        if (!("PortForwards" in $$source)) {
+            /**
+             * @member
+             * @type {MenuBarPortForward[]}
+             */
+            this["PortForwards"] = [];
+        }
 
         Object.assign(this, $$source);
     }
@@ -55,7 +140,11 @@ export class MenuBarRoom {
      * @returns {MenuBarRoom}
      */
     static createFrom($$source = {}) {
+        const $$createField8_0 = $$createType1;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("PortForwards" in $$parsedSource) {
+            $$parsedSource["PortForwards"] = $$createField8_0($$parsedSource["PortForwards"]);
+        }
         return new MenuBarRoom(/** @type {Partial<MenuBarRoom>} */($$parsedSource));
     }
 }
@@ -122,7 +211,7 @@ export class MenuBarRooms {
      * @returns {MenuBarRooms}
      */
     static createFrom($$source = {}) {
-        const $$createField2_0 = $$createType1;
+        const $$createField2_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("Rooms" in $$parsedSource) {
             $$parsedSource["Rooms"] = $$createField2_0($$parsedSource["Rooms"]);
@@ -132,5 +221,7 @@ export class MenuBarRooms {
 }
 
 // Private type creation functions
-const $$createType0 = MenuBarRoom.createFrom;
+const $$createType0 = MenuBarPortForward.createFrom;
 const $$createType1 = $Create.Array($$createType0);
+const $$createType2 = MenuBarRoom.createFrom;
+const $$createType3 = $Create.Array($$createType2);
