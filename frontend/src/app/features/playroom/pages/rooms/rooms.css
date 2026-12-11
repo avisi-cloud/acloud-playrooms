@@ -95,29 +95,28 @@
    ───────────────────────────────────────────────────────────────────────── */
 .room-grid {
   --playroom-card-width: 290px;
-  /* The card's own content comes to ~223px. At 208 the body's bottom padding
-     was squeezed out and the action row sat on the card's edge. */
-  --playroom-card-height: 228px;
+  /* A floor, not a fixed height: cards with usage meters and a host row need
+     more, and a fixed height cut their action row off. Each grid row takes
+     the tallest card's height, so the action rows still line up. */
+  --playroom-card-min-height: 228px;
 
   display: grid;
   grid-template-columns: repeat(auto-fill, min(100%, var(--playroom-card-width)));
   gap: 16px;
-  align-items: start;
+  align-items: stretch;
   justify-content: start;
 }
 .room-grid > * {
-  height: var(--playroom-card-height);
+  min-height: var(--playroom-card-min-height);
 }
 
 .room-grid-large {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-  align-items: stretch;
 }
 .room-grid-large > * {
   width: 100%;
   max-width: 480px;
   min-height: 290px;
-  height: auto;
 }
 
 /* Discoverability for the keyboard shortcuts this screen binds. Quiet enough
