@@ -35,12 +35,13 @@ import { ConfirmDeleteDialog } from '../../../../shared/components';
 import { DEFAULTS, PLAYROOM_OPTION_TEXTS } from '../../../../shared/data';
 import { PlayhouseEntry } from '../../../../shared/models';
 import { describeLayout, explainFailure, FailureExplanation } from '../../../../shared/utils';
+import { repeatWhileTheWindowIsVisible } from '../../../../shared/utils/repeat-while-visible';
 import { CreatePlayhouseDrawerComponent } from '../../components/create-playhouse-drawer/create-playhouse-drawer';
 import { PlayhouseChooserComponent } from '../../components/playhouse-chooser/playhouse-chooser';
 import { PlayhouseFactsService } from '../../components/playhouse-chooser/playhouse-facts';
 import { UpdatePlayhouseDrawerComponent } from '../../components/update-playhouse-drawer/update-playhouse-drawer';
 
-/** How often to re-read the list while a create or delete is in flight. */
+/** How often to re-read the list while a create or delete is in flight and the window is visible. */
 const BACKGROUND_POLL_MS = 15000;
 
 /**
@@ -113,7 +114,7 @@ export class PlayhouseSelectPageComponent implements OnDestroy {
   deleteTimeout = DEFAULTS.waitTimeout;
   readonly deleteProtectionHint = 'Delete protection is on for this playhouse';
 
-  private backgroundPoll: ReturnType<typeof setInterval> | null = null;
+  private stopBackgroundPollTimer: (() => void) | null = null;
   private rereadRequested = false;
   private destroyed = false;
 
@@ -301,15 +302,16 @@ export class PlayhouseSelectPageComponent implements OnDestroy {
   // ── Background polling ──────────────────────────────────────────────────────
 
   private startBackgroundPoll(): void {
-    if (this.backgroundPoll) return;
-    this.backgroundPoll = setInterval(() => {
-      void this.refreshPlayhouses(true);
-    }, BACKGROUND_POLL_MS);
+    if (this.stopBackgroundPollTimer) return;
+    this.stopBackgroundPollTimer = repeatWhileTheWindowIsVisible(
+      () => void this.refreshPlayhouses(true),
+      BACKGROUND_POLL_MS,
+      true,
+    );
   }
 
   private stopBackgroundPoll(): void {
-    if (!this.backgroundPoll) return;
-    clearInterval(this.backgroundPoll);
-    this.backgroundPoll = null;
+    this.stopBackgroundPollTimer?.();
+    this.stopBackgroundPollTimer = null;
   }
 }
