@@ -32,6 +32,10 @@
   color: var(--tx);
 }
 
+.chooser-layout.long-list {
+  height: min(540px, calc(100dvh - 220px));
+}
+
 .organisation-rail {
   display: flex;
   flex-direction: column;
@@ -111,17 +115,54 @@
   margin: 6px 0 20px;
 }
 
-.playhouse-browser > p-listbox {
-  flex-shrink: 0;
+.playhouse-options {
+  min-width: 0;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid var(--border-2);
+  border-radius: var(--r);
+  background: var(--p-listbox-background);
 }
 
 .playhouse-option {
   display: flex;
   align-items: center;
-  gap: 12px;
-  width: 100%;
+  border-radius: var(--r-sm);
+}
+
+.playhouse-option:hover {
+  background: var(--surf-3);
+}
+
+.playhouse-option.chosen {
+  background: color-mix(in srgb, var(--cyan) 12%, transparent);
+}
+
+.playhouse-choice {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
   min-width: 0;
-  padding: 8px 0;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.playhouse-choice input {
+  flex: none;
+  margin: 0;
+  accent-color: var(--p-primary-color);
+}
+
+.playhouse-choice input:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: 3px;
+}
+
+.details-link {
+  flex: none;
+  margin-inline-end: 4px;
+  text-decoration: none;
 }
 
 .playhouse-description {
@@ -130,7 +171,10 @@
 }
 
 .playhouse-row-title {
-  display: block;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
   font-size: 13px;
   font-weight: 600;
   overflow-wrap: anywhere;
@@ -140,9 +184,17 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px 12px;
-  margin-top: 6px;
+  gap: 4px 10px;
+  margin-top: 3px;
+  overflow-wrap: anywhere;
+  color: var(--tx-2);
   font-size: 12px;
+}
+
+.playhouse-option p-tag {
+  --p-tag-font-size: 11px;
+  --p-tag-font-weight: 600;
+  --p-tag-padding: 2px 6px;
 }
 
 .playhouse-meta i {
@@ -202,8 +254,35 @@
   gap: 8px;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 800px) {
   .chooser-layout {
+    grid-template-columns: 212px minmax(0, 1fr);
+  }
+
+  .chooser-layout.long-list {
+    height: min(575px, calc(100dvh - 220px));
+  }
+
+  .scope-explanation {
+    --p-message-text-sm-font-size: 12px;
+  }
+
+  .playhouse-browser {
+    padding: 18px 16px 10px;
+  }
+
+  .playhouse-choice {
+    padding-block: 4px;
+  }
+
+  .search-field {
+    margin-bottom: 14px;
+  }
+}
+
+@media (max-width: 640px) {
+  .chooser-layout,
+  .chooser-layout.long-list {
     grid-template-columns: minmax(0, 1fr);
     height: auto;
   }

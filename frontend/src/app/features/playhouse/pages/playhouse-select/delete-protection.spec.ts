@@ -15,14 +15,8 @@ describe('Playhouse delete protection', () => {
   beforeEach(() => {
     vi.spyOn(wailsApi, 'listPlayhouses').mockResolvedValue([protectedPlayhouse]);
     vi.spyOn(wailsApi, 'getPlayhouseCluster').mockResolvedValue(protectedCluster);
-    // The page also reads each cluster for its status column; these tests count
-    // only the protection reads.
-    vi.spyOn(
-      PlayhouseSelectPageComponent.prototype as unknown as {
-        readPlayhouseStatuses(): Promise<void>;
-      },
-      'readPlayhouseStatuses',
-    ).mockResolvedValue();
+    vi.spyOn(wailsApi, 'listClusterVersions').mockResolvedValue([]);
+    vi.spyOn(wailsApi, 'listPlayrooms').mockResolvedValue([]);
     TestBed.configureTestingModule({
       imports: [PlayhouseSelectPageComponent],
       providers: [MessageService, provideRouter([])],
@@ -117,22 +111,22 @@ describe('Playhouse delete protection', () => {
     await page.refreshPlayhouses(true);
     expect(readCluster).toHaveBeenCalledTimes(1);
     await page.refreshPlayhouses();
+    await vi.waitFor(() => expect(readCluster).toHaveBeenCalledTimes(2));
     staleRead.resolve({ ...protectedCluster, deleteProtection: false });
     await fixture.whenStable();
 
-    expect(readCluster).toHaveBeenCalledTimes(2);
-    expect(page.isDeleteProtected(protectedPlayhouse)).toBe(true);
+    expect(page.facts.isDeleteProtected(protectedPlayhouse)).toBe(true);
 
     readCluster.mockRejectedValueOnce(new Error('cluster read failed'));
     await page.refreshPlayhouses();
     await fixture.whenStable();
-    expect(page.isDeleteProtected(protectedPlayhouse)).toBe(false);
+    expect(page.facts.isDeleteProtected(protectedPlayhouse)).toBe(false);
   });
 
   it('clears cached protection on a scope change', async () => {
     const fixture = await render();
     const page = fixture.componentInstance;
-    expect(page.isDeleteProtected(protectedPlayhouse)).toBe(true);
+    expect(page.facts.isDeleteProtected(protectedPlayhouse)).toBe(true);
     const nextRead = pendingClusterRead();
     const readCluster = vi
       .mocked(wailsApi.getPlayhouseCluster)
@@ -141,8 +135,8 @@ describe('Playhouse delete protection', () => {
     TestBed.inject(PlayroomStateService).noteScopeChange();
     fixture.detectChanges();
     await vi.waitFor(() => expect(readCluster).toHaveBeenCalledTimes(2));
-    expect(page.isDeleteProtected(protectedPlayhouse)).toBe(false);
+    expect(page.facts.isDeleteProtected(protectedPlayhouse)).toBe(false);
     nextRead.resolve(protectedCluster);
-    await vi.waitFor(() => expect(page.isDeleteProtected(protectedPlayhouse)).toBe(true));
+    await vi.waitFor(() => expect(page.facts.isDeleteProtected(protectedPlayhouse)).toBe(true));
   });
 });

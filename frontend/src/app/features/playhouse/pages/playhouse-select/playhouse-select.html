@@ -1,4 +1,5 @@
 <ng-template #playhouseVersions let-playhouse>
+  @let upgrade = facts.upgrade(playhouse);
   <div class="version-summary">
     <div class="version-layout-line">
       <span class="layout-version"
@@ -34,8 +35,32 @@
         }
       }
     </div>
-    <span class="kubernetes-version">Kubernetes {{ playhouse.Version || 'unknown' }}</span>
+    @if (facts.version(playhouse); as version) {
+      <span class="kubernetes-version">Kubernetes {{ version }}</span>
+    }
+    @if (upgrade.state === 'available') {
+      <p-tag
+        [value]="'AME ' + upgrade.version + ' available'"
+        severity="warn"
+        styleClass="ph-tag"
+      />
+    }
   </div>
+</ng-template>
+
+<ng-template #playhouseSummary let-playhouse>
+  @let type = facts.type(playhouse);
+  @let playroomCount = facts.playroomCount(playhouse);
+  @if (type || playroomCount !== undefined) {
+    <div class="playhouse-summary">
+      @if (type) {
+        <span>{{ type }}</span>
+      }
+      @if (playroomCount !== undefined) {
+        <span>{{ playroomCount }} {{ playroomCount === 1 ? 'playroom' : 'playrooms' }}</span>
+      }
+    </div>
+  }
 </ng-template>
 
 <div class="page-shell select-view">
@@ -152,7 +177,7 @@
                     <th class="actions-col">Actions</th>
                     <th>Playhouse</th>
                     <th>Status</th>
-                    <th>Region</th>
+                    <th class="col-region">Region</th>
                     <th class="col-version">Versions</th>
                     <th class="col-identity">Identity</th>
                   </tr>
@@ -178,7 +203,7 @@
                         </div>
                       </td>
                       <td><p-tag value="creating" severity="warn" styleClass="ph-tag" /></td>
-                      <td>-</td>
+                      <td class="col-region">-</td>
                       <td class="col-version">-</td>
                       <td class="col-identity"><span class="mono muted">-</span></td>
                     </tr>
@@ -225,7 +250,7 @@
                               (click)="askUpdate(playhouse, $event)"
                               tooltipEvent="both"
                             />
-                            @let deleteProtected = isDeleteProtected(playhouse);
+                            @let deleteProtected = facts.isDeleteProtected(playhouse);
                             @let deleteLabel = 'Delete playhouse ' + playhouse.Slug;
                             @let deleteHintId = 'playhouse-delete-hint-' + playhouse.Identity;
                             <span class="delete-action">
@@ -274,7 +299,16 @@
                             } @else {
                               <span class="slug-main">{{ playhouse.Slug }}</span>
                             }
+                            <ng-container
+                              *ngTemplateOutlet="
+                                playhouseSummary;
+                                context: { $implicit: playhouse }
+                              "
+                            />
                             <div class="slug-meta">
+                              @if (playhouse.Region) {
+                                <span class="muted folded-region">{{ playhouse.Region }}</span>
+                              }
                               <ng-container
                                 *ngTemplateOutlet="
                                   playhouseVersions;
@@ -293,13 +327,14 @@
                         @if (isDeleting(playhouse.Slug)) {
                           <p-tag value="deleting" severity="danger" styleClass="ph-tag" />
                         } @else {
-                          @let status = playhouseStatus(playhouse);
                           <div class="status-cell">
-                            <p-tag
-                              [value]="status.label"
-                              [severity]="status.severity"
-                              styleClass="ph-tag"
-                            />
+                            @if (facts.status(playhouse); as status) {
+                              <p-tag
+                                [value]="status.label"
+                                [severity]="status.severity"
+                                styleClass="ph-tag"
+                              />
+                            }
                             @if (jobs.canResume(playhouse.Slug)) {
                               @if (!jobs.isConverging(playhouse.Slug)) {
                                 <button
@@ -321,7 +356,7 @@
                           </div>
                         }
                       </td>
-                      <td>{{ playhouse.Region || '-' }}</td>
+                      <td class="col-region">{{ playhouse.Region }}</td>
                       <td class="col-version">
                         <ng-container
                           *ngTemplateOutlet="playhouseVersions; context: { $implicit: playhouse }"
@@ -356,17 +391,24 @@
               <div class="current-box">
                 <div class="current-head">
                   <div class="current-icon"><i class="pi pi-home"></i></div>
-                  <p-tag
-                    [value]="current.Status"
-                    [severity]="statusSeverity(current.Status)"
-                    styleClass="ph-tag"
-                  />
+                  @if (facts.status(current); as status) {
+                    <p-tag
+                      [value]="status.label"
+                      [severity]="status.severity"
+                      styleClass="ph-tag"
+                    />
+                  }
                 </div>
                 <div class="current-slug">{{ current.Slug }}</div>
                 <div class="current-meta">
-                  <span
-                    ><i class="pi pi-map-marker"></i>{{ current.Region || 'region unknown' }}</span
-                  >
+                  <ng-container
+                    *ngTemplateOutlet="playhouseSummary; context: { $implicit: current }"
+                  />
+                  @if (current.Region) {
+                    <span
+                      ><i class="pi pi-map-marker" aria-hidden="true"></i>{{ current.Region }}</span
+                    >
+                  }
                   <ng-container
                     *ngTemplateOutlet="playhouseVersions; context: { $implicit: current }"
                   />
@@ -430,9 +472,9 @@
 <!-- ── Delete dialog ─────────────────────────────────────────────────────── -->
 <app-confirm-delete-dialog
   [(visible)]="showDelete"
-  [title]="'Delete ' + (deleteTarget?.Slug ?? '')"
+  [title]="'Delete ' + (deleteTarget()?.Slug ?? '')"
   subtitle="This deletes the playhouse cluster. Type the slug to confirm."
-  [confirmTarget]="deleteTarget?.Slug ?? ''"
+  [confirmTarget]="deleteTarget()?.Slug ?? ''"
   confirmLabel="Confirm slug"
   warning="Deletion is refused while playrooms exist unless force is enabled. Force skips that safety check and can destroy playroom data."
   [previewInput]="deleteInput()"

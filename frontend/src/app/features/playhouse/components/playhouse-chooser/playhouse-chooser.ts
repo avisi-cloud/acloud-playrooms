@@ -1,17 +1,19 @@
 import {
   Component,
   EventEmitter,
+  Injector,
   Input,
   OnChanges,
   OnDestroy,
   Output,
   SimpleChanges,
+  afterNextRender,
   computed,
   inject,
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
@@ -32,11 +34,13 @@ import {
 } from '../../../../core/services/wails-api';
 import { OverlayFocusDirective } from '../../../../shared/directives';
 import { describeError } from '../../../../shared/utils/cli-error';
+import { PlayhouseFactsService } from './playhouse-facts';
 
 @Component({
   selector: 'app-playhouse-chooser',
   imports: [
     FormsModule,
+    RouterLink,
     DialogModule,
     ButtonModule,
     InputTextModule,
@@ -54,6 +58,8 @@ import { describeError } from '../../../../shared/utils/cli-error';
 export class PlayhouseChooserComponent implements OnChanges, OnDestroy {
   readonly scope = inject(ScopeService);
   readonly state = inject(PlayroomStateService);
+  readonly facts = inject(PlayhouseFactsService);
+  private readonly injector = inject(Injector);
   private readonly session = inject(AcloudSessionService);
   private readonly router = inject(Router);
 
@@ -153,7 +159,7 @@ export class PlayhouseChooserComponent implements OnChanges, OnDestroy {
     }
   }
 
-  async refreshPlayhouses(): Promise<void> {
+  async refreshPlayhouses(refreshFacts = false): Promise<void> {
     const sequence = ++this.listSequence;
     const revision = this.state.scopeRevision();
     this.loading.set(true);
@@ -170,6 +176,18 @@ export class PlayhouseChooserComponent implements OnChanges, OnDestroy {
       this.playhouses.set(playhouses);
       if (!playhouses.some((playhouse) => playhouse.Slug === this.selectedSlug()))
         this.selectedSlug.set('');
+      afterNextRender(
+        () =>
+          void this.facts.loadPlayhouseFacts(
+            playhouses,
+            () =>
+              this.visible &&
+              sequence === this.listSequence &&
+              revision === this.state.scopeRevision(),
+            refreshFacts,
+          ),
+        { injector: this.injector },
+      );
     } catch (error) {
       if (
         !this.destroyed &&
@@ -237,13 +255,6 @@ export class PlayhouseChooserComponent implements OnChanges, OnDestroy {
     this.state.selectPlayhouse(selected.Slug);
     this.close();
     void this.router.navigate(['/rooms']);
-  }
-
-  viewPlayhouseDetails(): void {
-    const identity = this.selectedPlayhouse()?.Identity;
-    if (!identity || this.loading() || this.changingScope() || this.scope.switching()) return;
-    this.close();
-    void this.router.navigate(['/playhouse', identity]);
   }
 
   managePlayhouses(): void {
