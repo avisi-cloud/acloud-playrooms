@@ -593,6 +593,39 @@ describe('RoomsPageComponent', () => {
     expect(page.selectedNames()).toEqual(['alpha']);
   });
 
+  it('uses large grid cards for up to three matching rooms across all owners', async () => {
+    const state = TestBed.inject(PlayroomStateService);
+    state.selectPlayhouse('playhouse-a');
+    const fixture = TestBed.createComponent(RoomsPageComponent);
+    await fixture.whenStable();
+    const page = fixture.componentInstance;
+    const root = fixture.nativeElement as HTMLElement;
+    state.setRooms(
+      ['alpha', 'beta', 'gamma', 'delta'].map((name) =>
+        listingToRoom(
+          {
+            Name: name,
+            Owner: `${name}@example.test`,
+            Status: name === 'delta' ? 'Stopped' : 'Ready',
+          },
+          'playhouse-a',
+        ),
+      ),
+    );
+    page.session.setGroupByOwner(true);
+    fixture.detectChanges();
+    expect(root.querySelectorAll('.room-grid')).toHaveLength(4);
+    expect(root.querySelectorAll('.room-grid-large')).toHaveLength(0);
+
+    page.statusFilter.set('ready');
+    fixture.detectChanges();
+    expect(root.querySelectorAll('.room-grid-large article.large')).toHaveLength(3);
+
+    page.query.set('alpha');
+    fixture.detectChanges();
+    expect(root.querySelectorAll('.room-grid-large article.large')).toHaveLength(1);
+  });
+
   it('uses displayed group order for Shift ranges and excludes collapsed rooms', async () => {
     const state = TestBed.inject(PlayroomStateService);
     state.selectPlayhouse('playhouse-a');

@@ -89,6 +89,7 @@ export class PlayroomCardComponent implements OnDestroy {
   }
 
   @Input() pinned = false;
+  @Input() size: 'compact' | 'large' = 'compact';
   @Output() pinRoom = new EventEmitter<string>();
   @Input() currentUser = '';
   @Input() pendingOperation = '';
@@ -159,7 +160,7 @@ export class PlayroomCardComponent implements OnDestroy {
     else this.openRoom.emit(this.room.name);
   }
 
-  /** The overflow menu: everything that is not the card's one primary action. */
+  /** Details and secondary actions are available from the overflow menu. */
   readonly menuItems = computed<MenuItem[]>(() => {
     const room = this.roomSignal();
     const items: MenuItem[] = [
