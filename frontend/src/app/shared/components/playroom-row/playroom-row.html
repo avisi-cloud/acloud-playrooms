@@ -39,32 +39,27 @@
   }
 </td>
 <td>
-  <span
-    class="row-status"
-    [ngClass]="statusMap[room.status]?.tone"
-    [pTooltip]="statusTooltip()"
-    tooltipEvent="both"
-    tabindex="0"
-    ><i [class]="statusIconClass()" aria-hidden="true"></i>{{ statusLabel() }}</span
-  >
-  @if (outdatedBadge(); as badge) {
-    @if (badge.opensUpdate && !pendingOperation) {
-      <button
-        type="button"
-        class="row-outdated"
-        [pTooltip]="badge.hint"
-        [attr.aria-label]="'Update playroom ' + room.name + ': ' + badge.hint"
-        (click)="editRoom.emit(room.name)"
-        tooltipEvent="both"
-      >
-        {{ badge.label }}
-      </button>
-    } @else {
-      <span class="row-outdated" [pTooltip]="badge.hint" tooltipEvent="both" tabindex="0">{{
-        badge.label
-      }}</span>
+  <div class="row-status-cell">
+    <app-playroom-status-chip [room]="room" />
+    @if (outdatedBadge(); as badge) {
+      @if (badge.opensUpdate && !pendingOperation) {
+        <button
+          type="button"
+          class="row-outdated"
+          [pTooltip]="badge.hint"
+          [attr.aria-label]="'Update playroom ' + room.name + ': ' + badge.hint"
+          (click)="editRoom.emit(room.name)"
+          tooltipEvent="both"
+        >
+          {{ badge.label }}
+        </button>
+      } @else {
+        <span class="row-outdated" [pTooltip]="badge.hint" tooltipEvent="both" tabindex="0">{{
+          badge.label
+        }}</span>
+      }
     }
-  }
+  </div>
 </td>
 <td class="room-owner">
   <span class="truncate" [pTooltip]="room.owner" tooltipEvent="both" tabindex="0">{{
@@ -83,9 +78,14 @@
 </td>
 <td class="room-age">{{ ageLabel() }}</td>
 <td class="room-ports">
-  <span class="row-ports" [pTooltip]="room.ports" tooltipEvent="both" tabindex="0">{{
-    room.ports || (room.portForwards === undefined ? 'Not reported' : 'None')
-  }}</span>
+  <span class="row-ports" [pTooltip]="room.ports" tooltipEvent="both" tabindex="0">
+    @for (mapping of portMappings(); track $index) {
+      <span class="row-port-mapping">{{ mapping }}{{ $last ? '' : ',' }}</span
+      >&ngsp;
+    } @empty {
+      {{ room.portForwards === undefined ? 'Not reported' : 'None' }}
+    }
+  </span>
 </td>
 <td>
   <div class="row-actions">

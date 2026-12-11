@@ -4,12 +4,13 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { MenuModule } from 'primeng/menu';
 import { PlayroomCardComponent } from '../playroom-card/playroom-card';
+import { PlayroomStatusChipComponent } from '../playroom-status-chip/playroom-status-chip';
 
 // Inherit the card's inputs, outputs and interactions so both views keep identical actions.
 @Component({
   // eslint-disable-next-line @angular-eslint/component-selector -- Keep native table row semantics.
   selector: 'tr[app-playroom-row]',
-  imports: [TooltipModule, CommonModule, ButtonModule, MenuModule],
+  imports: [TooltipModule, CommonModule, ButtonModule, MenuModule, PlayroomStatusChipComponent],
   templateUrl: './playroom-row.html',
   styleUrl: './playroom-row.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -19,4 +20,9 @@ import { PlayroomCardComponent } from '../playroom-card/playroom-card';
     '[attr.aria-busy]': '!!pendingOperation',
   },
 })
-export class PlayroomRowComponent extends PlayroomCardComponent {}
+export class PlayroomRowComponent extends PlayroomCardComponent {
+  /** One entry per mapping, so a mapping like "8080 → 80" never splits across lines. */
+  portMappings(): string[] {
+    return this.room.ports ? this.room.ports.split(', ') : [];
+  }
+}
