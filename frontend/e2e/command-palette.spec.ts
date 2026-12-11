@@ -43,9 +43,10 @@ test('hands connect to the existing dialog and closes it with Escape', async ({ 
     'aria-selected',
     'true',
   );
-  await connect.locator('#connect-terminal').click();
+  const terminal = connect.locator('#connect-terminal');
+  await terminal.click();
   await expect(page.getByRole('listbox')).toBeVisible();
-  await page.keyboard.press('Escape');
+  await terminal.press('Escape');
   await expect(page.getByRole('listbox')).toBeHidden();
   await expect(connect).toBeVisible();
   await connect.getByRole('textbox', { name: 'User', exact: true }).focus();
