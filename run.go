@@ -76,6 +76,12 @@ func RunDesktopApplication(appVersion string) error {
 		showMainWindow()
 		delivery.open(event.Context().URL())
 	})
+	// Wails' own reopen handler only calls Show; a Dock click or a relaunch from Finder or Spotlight should also restore and focus.
+	app.Event.OnApplicationEvent(events.Mac.ApplicationShouldHandleReopen, func(event *application.ApplicationEvent) {
+		if !event.Context().HasVisibleWindows() {
+			showMainWindow()
+		}
+	})
 	appService.showMainWindow = showMainWindow
 	// Hiding keeps the Angular app running, which pushes the room list to the menu bar.
 	window.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {
