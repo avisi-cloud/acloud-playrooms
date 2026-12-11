@@ -92,6 +92,8 @@ func RunDesktopApplication(appVersion string) error {
 			sendToFrontend: func(request menuBarRequest) {
 				app.Event.EmitEvent(&application.CustomEvent{Name: "menu-bar:action", Data: request})
 			},
+			copyText: app.Clipboard.SetText,
+			openURL:  app.Browser.OpenURL,
 		})
 	})
 

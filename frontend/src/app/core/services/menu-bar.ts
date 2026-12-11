@@ -1,6 +1,16 @@
 import { DestroyRef, Injectable, effect, inject, signal } from '@angular/core';
 import { Playroom, StatusKey } from '../../shared/models';
-import { readCache, statusLabel, updateCache } from '../../shared/utils';
+import {
+  formatAge,
+  forwardedPortUrl,
+  readCache,
+  statusLabel,
+  updateCache,
+} from '../../shared/utils';
+import {
+  PLAYROOM_CONNECTIONS,
+  playroomConnectionType,
+} from '../../shared/utils/playroom-connection';
 import { CommandFixService } from './command-fix';
 import { PlayroomConnectService } from './playroom-connect';
 import { PlayroomDefaultsService } from './playroom-defaults';
@@ -36,6 +46,15 @@ export function describeMenuBarRooms(
             Status: room.status,
             StatusLabel: statusLabel(room),
             PendingOperation: pendingOperation(room.name),
+            Host: room.host,
+            ConnectionLabel: PLAYROOM_CONNECTIONS[playroomConnectionType(room.host)].label,
+            AgeLabel: room.createdAt ? formatAge(room.ageMin) : '',
+            PortsReported: room.portForwards !== undefined,
+            PortForwards: (room.portForwards ?? []).map((forward) => ({
+              Port: forward.Port,
+              TargetPort: forward.TargetPort,
+              URL: forwardedPortUrl(room, forward.Port),
+            })),
           }))
       : [],
   };
@@ -65,7 +84,7 @@ export class MenuBarService {
         this.state.rooms(),
         (name) => this.lifecycle.pendingOperation(name),
       );
-      // Ages tick every minute; only a change the menu shows is worth a native rebuild.
+      // Ages tick every minute; rebuild the native menu only when the shown text changes.
       const shown = JSON.stringify(rooms);
       if (shown === this.shownRooms) return;
       this.shownRooms = shown;

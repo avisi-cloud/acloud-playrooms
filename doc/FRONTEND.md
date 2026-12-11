@@ -237,8 +237,12 @@ Dummy mode logs notification requests and badge counts instead of using macOS.
 
 `core/services/menu-bar.ts` pushes the current playhouse's room list to the
 native menu bar whenever the list, its loaded state or a room's running task
-changes; age ticks alone do not rebuild it. Go never reads the list itself. Rooms
-are sorted by name and carry the room card's status label. A room chosen there
+changes, or when a room's shown age changes (each minute for rooms under an hour,
+not on every tick). Go never reads the list itself. Rooms are sorted by name and
+carry the room card's status label, the SSH host, the connection label from
+`PLAYROOM_CONNECTIONS`, the age from `formatAge` and the forwarded ports with the
+link `forwardedPortUrl` allows, so the port-link rule stays in one place. A room
+action chosen there
 comes back as a `menu-bar:action` event and runs through the room card's paths:
 start and stop through `PlayroomLifecycleService`, connect and open through
 `PlayroomConnectService`. Connect skips the dialog and uses what it would open
