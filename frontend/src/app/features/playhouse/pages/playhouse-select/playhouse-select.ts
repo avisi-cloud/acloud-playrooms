@@ -85,13 +85,11 @@ export class PlayhouseSelectPageComponent implements OnDestroy {
   readonly describeLayout = describeLayout;
 
   playhouses = signal<PlayhouseEntry[]>([]);
+  readonly loaded = signal(false);
   /** Why the list could not be read, in the two parts a toast shows it in. */
   failure = signal<FailureExplanation | null>(null);
 
-  /**
-   * `loading` is the first read, which owns the whole screen; `refreshing` is
-   * every read after it, which must not.
-   */
+  /** Only user-requested reads animate the Refresh button. */
   loading = signal(true);
   refreshing = signal(false);
 
@@ -116,6 +114,7 @@ export class PlayhouseSelectPageComponent implements OnDestroy {
 
   private stopBackgroundPollTimer: (() => void) | null = null;
   private rereadRequested = false;
+  private readInFlight = false;
   private destroyed = false;
 
   constructor() {
@@ -129,6 +128,10 @@ export class PlayhouseSelectPageComponent implements OnDestroy {
       this.state.scopeRevision();
       untracked(() => {
         this.playhouses.set([]);
+        this.loaded.set(false);
+        this.loading.set(true);
+        this.failure.set(null);
+        this.failureFix.set(undefined);
         this.showCreate = false;
         this.showUpdate = false;
         this.showDelete = false;
@@ -164,21 +167,23 @@ export class PlayhouseSelectPageComponent implements OnDestroy {
    * nobody asked for, which stay out of the shell indicator.
    */
   async refreshPlayhouses(background = false): Promise<void> {
-    if (this.refreshing()) {
+    if (this.readInFlight) {
       if (!background) this.rereadRequested = true;
       return;
     }
     const revision = this.state.scopeRevision();
     const refreshFacts = !background && !this.loading();
-    this.refreshing.set(true);
-    this.failure.set(null);
-    this.failureFix.set(undefined);
+    this.readInFlight = true;
+    this.refreshing.set(!background);
     try {
       const playhouses = await this.pageLoading.runAndShowIndicatorIf(!background, () =>
         wailsApi.listPlayhouses(),
       );
       if (revision === this.state.scopeRevision() && !this.destroyed) {
         this.playhouses.set(playhouses);
+        this.loaded.set(true);
+        this.failure.set(null);
+        this.failureFix.set(undefined);
         afterNextRender(
           () =>
             void this.facts.loadPlayhouseFacts(
@@ -211,6 +216,7 @@ export class PlayhouseSelectPageComponent implements OnDestroy {
           );
       }
     } finally {
+      this.readInFlight = false;
       this.refreshing.set(false);
       this.loading.set(false);
     }
