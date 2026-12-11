@@ -124,26 +124,16 @@ describe('PlayroomRowComponent', () => {
     );
   });
 
-  it('opens details by keyboard and single click, and runs the preferred action on double click', async () => {
-    vi.useFakeTimers();
+  it('opens details by keyboard and at once on a single click', () => {
     const fixture = createRow();
     const open = vi.fn();
-    const preferred = vi.fn();
     fixture.componentInstance.openRoom.subscribe(open);
-    fixture.componentInstance.doubleClickRoom.subscribe(preferred);
     const name = fixture.nativeElement.querySelector('.row-name') as HTMLElement;
     name.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     expect(open).toHaveBeenCalledExactlyOnceWith('demo');
     open.mockClear();
     name.click();
-    await vi.advanceTimersByTimeAsync(500);
     expect(open).toHaveBeenCalledExactlyOnceWith('demo');
-    open.mockClear();
-    name.click();
-    name.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
-    await vi.advanceTimersByTimeAsync(500);
-    expect(preferred).toHaveBeenCalledExactlyOnceWith('demo');
-    expect(open).not.toHaveBeenCalled();
   });
 
   it('selects owned rooms with modifiers and checkbox, and keeps pins and actions separate', async () => {

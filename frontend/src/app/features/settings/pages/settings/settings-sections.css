@@ -14,7 +14,6 @@
 .notification-settings,
 .appearance-settings,
 .menu-bar-settings,
-.room-card-settings,
 .environment-settings,
 .template-settings,
 .settings-file-settings {
@@ -31,7 +30,6 @@
 }
 .notification-settings .field-group:last-child,
 .appearance-settings .field-group:last-child,
-.menu-bar-settings .field-group:last-child,
-.room-card-settings .field-group:last-child {
+.menu-bar-settings .field-group:last-child {
   margin-bottom: 0;
 }

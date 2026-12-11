@@ -4,7 +4,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   EventEmitter,
-  OnDestroy,
   Input,
   Output,
   computed,
@@ -45,15 +44,9 @@ import { describeSshHost } from '../../utils/playroom-connection';
   // card only needs to re-render when its inputs change.
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class PlayroomCardComponent implements OnDestroy {
-  @Output() doubleClickRoom = new EventEmitter<string>();
-  private clickTimer?: ReturnType<typeof setTimeout>;
+export class PlayroomCardComponent {
   readonly sshCopied = signal(false);
   readonly hostCopied = signal(false);
-
-  ngOnDestroy(): void {
-    clearTimeout(this.clickTimer);
-  }
 
   @Input() selectMode = false;
   @Input() selected = false;
@@ -66,20 +59,11 @@ export class PlayroomCardComponent implements OnDestroy {
   }
 
   onCardClick(event?: MouseEvent): void {
-    clearTimeout(this.clickTimer);
     if (this.selectMode || event?.metaKey || event?.ctrlKey || event?.shiftKey) {
       if (event) this.onSelect(event);
       return;
     }
-    this.clickTimer = setTimeout(() => this.openRoom.emit(this.room.name), 500);
-  }
-
-  onCardDoubleClick(event: MouseEvent): void {
-    if (this.selectMode || event.metaKey || event.ctrlKey || event.shiftKey) return;
-    if ((event.target as HTMLElement).closest('button, p-button, .card-actions, p-menu')) return;
-    clearTimeout(this.clickTimer);
-    if (this.room.status === 'ready' && !this.pendingOperation)
-      this.doubleClickRoom.emit(this.room.name);
+    this.openRoom.emit(this.room.name);
   }
 
   async copySshCommand(): Promise<void> {

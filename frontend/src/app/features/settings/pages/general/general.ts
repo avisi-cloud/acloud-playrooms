@@ -8,7 +8,7 @@ import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
 import { ToastService } from '../../../../core/services/toast';
 import { wailsApi } from '../../../../core/services/wails-api';
-import type { OpenAtLoginState, PreferredAction, ThemePreference } from '../../../../shared/models';
+import type { OpenAtLoginState, ThemePreference } from '../../../../shared/models';
 
 @Component({
   selector: 'app-general-settings',
@@ -25,11 +25,6 @@ import type { OpenAtLoginState, PreferredAction, ThemePreference } from '../../.
 export class GeneralSettingsComponent implements OnInit {
   private readonly notify = inject(ToastService);
   readonly menuBar = inject(MenuBarService);
-  readonly preferredActionOptions: { label: string; value: PreferredAction }[] = [
-    { label: 'Connect', value: 'connect' },
-    { label: 'Open in editor', value: 'open' },
-    { label: 'Nothing', value: 'nothing' },
-  ];
   readonly state = inject(PlayroomStateService);
   readonly themeOptions: { label: string; value: ThemePreference; icon: string }[] = [
     { label: 'Light', value: 'light', icon: 'pi-sun' },

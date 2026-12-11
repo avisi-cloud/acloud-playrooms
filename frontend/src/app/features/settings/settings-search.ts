@@ -36,8 +36,6 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
   { label: 'Theme', path: 'general', id: 'theme' },
   { label: 'Background grain', path: 'general', id: 'background-grain' },
   { label: 'AME Robot', path: 'general', id: 'ame-robot' },
-  { label: 'Room cards', path: 'general', id: 'room-cards-title' },
-  { label: 'Preferred action', path: 'general', id: 'preferred-action' },
   { label: 'Menu bar', path: 'general', id: 'menu-bar-title' },
   { label: 'Keep running in the menu bar', path: 'general', id: 'keep-running-in-menu-bar' },
   { label: 'Open at login', path: 'general', id: 'open-at-login' },

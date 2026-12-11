@@ -25,7 +25,6 @@
       [pTooltip]="room.name"
       [attr.aria-label]="(selectMode ? 'Select playroom ' : 'Open playroom ') + room.name"
       (click)="onCardClick($event)"
-      (dblclick)="onCardDoubleClick($event)"
       (keydown)="onCardKeydown($event)"
       tooltipEvent="both"
       >{{ room.name }}</span
