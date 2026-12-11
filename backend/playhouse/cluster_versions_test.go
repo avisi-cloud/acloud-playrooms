@@ -3,6 +3,8 @@ package playhouse
 import (
 	"slices"
 	"testing"
+
+	"github.com/avisi-cloud/acloud-playrooms/backend/cli"
 )
 
 func TestBuildListClusterVersionsArguments(t *testing.T) {
@@ -13,7 +15,7 @@ func TestBuildListClusterVersionsArguments(t *testing.T) {
 }
 
 func TestDecodeClusterVersions(t *testing.T) {
-	entries, err := decodeClusterVersions(`[{"version":"v1.34.1"},{"version":"v1.35.0-ame.1"}]`)
+	entries, err := decodeClusterVersions(cli.Result{Stdout: `[{"version":"v1.34.1"},{"version":"v1.35.0-ame.1"}]`})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -24,14 +26,14 @@ func TestDecodeClusterVersions(t *testing.T) {
 }
 
 func TestDecodeClusterVersionsKeepsAnEmptyListEmpty(t *testing.T) {
-	entries, err := decodeClusterVersions(`[]`)
+	entries, err := decodeClusterVersions(cli.Result{Stdout: `[]`})
 	if err != nil || len(entries) != 0 {
 		t.Fatalf("got %+v, %v", entries, err)
 	}
 }
 
 func TestDecodeClusterVersionsRejectsTableOutput(t *testing.T) {
-	if _, err := decodeClusterVersions("VERSION\nv1.34.1\n"); err == nil {
+	if _, err := decodeClusterVersions(cli.Result{Stdout: "VERSION\nv1.34.1\n"}); err == nil {
 		t.Fatal("expected a parse error for non-JSON output")
 	}
 }
