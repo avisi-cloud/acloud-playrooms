@@ -109,6 +109,9 @@ func GetCluster(ctx context.Context, input ClusterReadInput) (ClusterDetails, er
 	if err != nil {
 		return ClusterDetails{}, err
 	}
+	if err := result.ValidateOutput(); err != nil {
+		return ClusterDetails{}, err
+	}
 	return decodeCluster(result.Stdout, input.Identity)
 }
 

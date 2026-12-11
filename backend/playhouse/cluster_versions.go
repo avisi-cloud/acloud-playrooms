@@ -18,6 +18,9 @@ func ListClusterVersions(ctx context.Context) ([]ClusterVersionEntry, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := result.ValidateOutput(); err != nil {
+		return nil, err
+	}
 	return decodeClusterVersions(result.Stdout)
 }
 

@@ -56,6 +56,9 @@ func List(ctx context.Context, input ListInput) ([]Listing, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := result.ValidateOutput(); err != nil {
+		return nil, err
+	}
 	var rows []Listing
 	if err := json.Unmarshal([]byte(result.Stdout), &rows); err != nil {
 		return nil, fmt.Errorf("parse playroom list output: %w", err)

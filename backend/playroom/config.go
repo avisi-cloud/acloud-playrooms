@@ -24,6 +24,9 @@ func Defaults(ctx context.Context) ([]DefaultEntry, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := result.ValidateOutput(); err != nil {
+		return nil, err
+	}
 	var entries []DefaultEntry
 	if err := json.Unmarshal([]byte(result.Stdout), &entries); err != nil {
 		return nil, fmt.Errorf("parse playroom config output: %w", err)
