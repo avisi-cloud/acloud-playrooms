@@ -174,11 +174,16 @@ jobs:
     needs: [changes, frontend, e2e, desktop]
     runs-on: ubuntu-latest
     steps:
-      - name: Fail when a needed job failed or was cancelled
+      # Anything but success or skipped fails: failure, cancelled, and also
+      # abandoned (a job that never got a runner).
+      - name: Fail when a needed job did not succeed
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
           echo "Job results: $RESULTS"
-          case " $RESULTS " in
-            *" failure "*|*" cancelled "*) exit 1 ;;
-          esac
+          for result in $RESULTS; do
+            case "$result" in
+              success | skipped) ;;
+              *) exit 1 ;;
+            esac
+          done
