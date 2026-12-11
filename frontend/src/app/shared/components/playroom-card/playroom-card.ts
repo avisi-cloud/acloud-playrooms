@@ -81,7 +81,6 @@ export class PlayroomCardComponent {
   }
 
   @Input() pinned = false;
-  @Input() size: 'compact' | 'large' = 'compact';
   @Output() pinRoom = new EventEmitter<string>();
   @Input() currentUser = '';
   @Input() pendingOperation = '';

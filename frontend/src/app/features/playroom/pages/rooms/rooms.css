@@ -88,35 +88,15 @@
   color: var(--tx-3);
 }
 
-/* ── Grid ─────────────────────────────────────────────────────────────────
-   Fixed tracks keep cards at one stable footprint while the window grows.
-   Only the number of columns changes; cards no longer stretch until another
-   column fits and then snap back to their minimum width.
-   ───────────────────────────────────────────────────────────────────────── */
 .room-grid {
-  --playroom-card-width: 290px;
-  /* A floor, not a fixed height: cards with usage meters and a host row need
-     more, and a fixed height cut their action row off. Each grid row takes
-     the tallest card's height, so the action rows still line up. */
-  --playroom-card-min-height: 228px;
-
   display: grid;
-  grid-template-columns: repeat(auto-fill, min(100%, var(--playroom-card-width)));
+  /* Keep the same tracks when filters or owner groups leave empty cells. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, clamp(320px, 35%, 400px)), 1fr));
   gap: 16px;
   align-items: stretch;
-  justify-content: start;
 }
-.room-grid > * {
-  min-height: var(--playroom-card-min-height);
-}
-
-.room-grid-large {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-}
-.room-grid-large > * {
-  width: 100%;
-  max-width: 480px;
-  min-height: 290px;
+.room-grid > app-playroom-card {
+  min-height: 260px;
 }
 
 /* Discoverability for the keyboard shortcuts this screen binds. Quiet enough

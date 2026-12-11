@@ -1,67 +1,114 @@
 import { expect, type Page, test } from '@playwright/test';
 
-const roomNameCount = 6;
+const roomCount = 6;
+const gridGap = 16;
 
-async function expectEveryCardToHoldItsContent(page: Page) {
-  const cardBoxes = await page.locator('.room-grid > *').evaluateAll((cards) =>
-    cards.map((card) => {
-      const cardBox = card.getBoundingClientRect();
-      const lowestDescendantBottom = Math.max(
-        ...[...card.querySelectorAll('*')].map((element) => element.getBoundingClientRect().bottom),
+function roomCards(page: Page) {
+  return page.locator('.room-grid .playroom-card');
+}
+
+async function expectAlignedCards(page: Page) {
+  const cards = await roomCards(page).evaluateAll((elements) =>
+    elements.map((card) => {
+      const bounds = card.getBoundingClientRect();
+      const actions = card.querySelector('.card-actions')!.getBoundingClientRect();
+      const overflow = Math.max(
+        ...[...card.querySelectorAll('*')].map((element) => {
+          const child = element.getBoundingClientRect();
+          if (!child.width && !child.height) return 0;
+          return Math.max(
+            bounds.left - child.left,
+            child.right - bounds.right,
+            bounds.top - child.top,
+            child.bottom - bounds.bottom,
+          );
+        }),
       );
       return {
-        name: card.querySelector('.card-name')?.textContent?.trim() ?? '',
-        top: cardBox.top,
-        height: cardBox.height,
-        overflowBelow: lowestDescendantBottom - cardBox.bottom,
+        name: card.getAttribute('aria-label'),
+        top: bounds.top,
+        left: bounds.left,
+        right: bounds.right,
+        bottom: bounds.bottom,
+        actionsBottom: actions.bottom,
+        overflow,
       };
     }),
   );
-  for (const card of cardBoxes) {
-    expect(card.overflowBelow, `${card.name} overflows its card`).toBeLessThanOrEqual(1);
-  }
-  return cardBoxes;
-}
 
-function expectCardsInOneRowToShareHeight(cards: { top: number; height: number }[]) {
   for (const card of cards) {
+    expect(card.overflow, `${card.name} overflows its card`).toBeLessThanOrEqual(1);
     const sameRow = cards.filter((other) => Math.abs(other.top - card.top) < 1);
     for (const other of sameRow) {
-      expect(other.height).toBeCloseTo(card.height, 0);
+      expect(other.bottom).toBeCloseTo(card.bottom, 0);
+      expect(other.actionsBottom).toBeCloseTo(card.actionsBottom, 0);
     }
   }
+  return cards;
 }
 
-for (const width of [1024, 1280, 1440]) {
-  test(`keeps the whole action row inside every playroom card at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 900 });
+for (const [width, height, columns] of [
+  [760, 800, 1],
+  [1024, 768, 2],
+  [1280, 800, 2],
+  [1440, 900, 2],
+  [1920, 1080, 3],
+]) {
+  test(`fills the available width with ${columns} card columns at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
     await page.goto('/rooms');
-    await expect(page.locator('.room-grid > *')).toHaveCount(roomNameCount);
+    await expect(roomCards(page)).toHaveCount(roomCount);
 
-    const cards = await expectEveryCardToHoldItsContent(page);
-    expectCardsInOneRowToShareHeight(cards);
-
-    const stop = page.getByRole('button', { name: 'Stop playroom api-development' });
-    const card = page.getByRole('link', { name: 'Open playroom api-development', exact: true });
-    const stopBox = (await stop.boundingBox())!;
-    const cardBox = (await card.boundingBox())!;
-    expect(stopBox.y + stopBox.height).toBeLessThanOrEqual(cardBox.y + cardBox.height);
+    const cards = await expectAlignedCards(page);
+    const firstRow = cards.filter((card) => Math.abs(card.top - cards[0].top) < 1);
+    expect(firstRow).toHaveLength(columns);
+    const toolbar = (await page.locator('.page-header-actions').boundingBox())!;
+    expect(Math.abs(firstRow.at(-1)!.right - (toolbar.x + toolbar.width))).toBeLessThanOrEqual(
+      gridGap,
+    );
   });
 }
 
-test('keeps the action row inside the cards of the large grid and of grouped owners', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1280, height: 900 });
+test('shows two full rows at 1280×800 and scrolls to the remaining rooms', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/rooms');
-  await expect(page.locator('.room-grid > *')).toHaveCount(roomNameCount);
+  const cards = roomCards(page);
+  await expect(cards).toHaveCount(roomCount);
 
-  await page.getByRole('checkbox', { name: 'Group by owner', exact: true }).check();
+  for (const card of (await cards.all()).slice(0, 4)) {
+    await expect(card).toBeInViewport({ ratio: 1 });
+  }
+  await expect(cards.nth(4)).not.toBeInViewport();
+
+  const readyCard = page.getByRole('link', { name: 'Open playroom api-development', exact: true });
+  await expect(readyCard.locator('.card-host')).toHaveText('api-development.example.ts.net');
+  await expect(readyCard.getByRole('meter')).toHaveCount(3);
+  const clippedFact = await readyCard
+    .locator('.card-host, .card-usage-value')
+    .evaluateAll((values) => values.some((value) => value.scrollWidth > value.clientWidth));
+  expect(clippedFact).toBe(false);
+
+  await cards.last().scrollIntoViewIfNeeded();
+  await expect(cards.last()).toBeInViewport({ ratio: 1 });
+});
+
+test('keeps the same card width for owner groups and a single filtered room', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/rooms');
+  const cards = roomCards(page);
+  await expect(cards).toHaveCount(roomCount);
+  const fullGridWidth = (await cards.first().boundingBox())!.width;
+
+  const groupByOwner = page.getByRole('checkbox', { name: 'Group by owner', exact: true });
+  await groupByOwner.check();
   await expect(page.locator('.owner-label')).toHaveCount(3);
-  expectCardsInOneRowToShareHeight(await expectEveryCardToHoldItsContent(page));
+  for (const card of await expectAlignedCards(page)) {
+    expect(card.right - card.left).toBeCloseTo(fullGridWidth, 0);
+  }
 
-  await page.getByRole('checkbox', { name: 'Group by owner', exact: true }).uncheck();
-  await page.getByRole('button', { name: 'Ready 3', exact: true }).click();
-  await expect(page.locator('.room-grid-large')).toBeVisible();
-  expectCardsInOneRowToShareHeight(await expectEveryCardToHoldItsContent(page));
+  await groupByOwner.uncheck();
+  await page.getByRole('button', { name: 'Failed 1', exact: true }).click();
+  await expect(cards).toHaveCount(1);
+  const [filtered] = await expectAlignedCards(page);
+  expect(filtered.right - filtered.left).toBeCloseTo(fullGridWidth, 0);
 });
