@@ -24,6 +24,7 @@ type App struct {
 	appVersion                  string
 	notifications               desktopNotifier
 	dock                        desktopDock
+	dockWindow                  dockWindowState
 	notificationLock            sync.Mutex
 	notificationPermissionAsked bool
 	menuBar                     desktopMenuBar

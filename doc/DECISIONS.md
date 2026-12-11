@@ -170,8 +170,11 @@ build turns out to throttle hidden timers.
 The menu bar icon lists the rooms the frontend already holds; Go does not run
 `playroom list` a second time. With Keep running in the menu bar on, closing the
 window hides it rather than destroying it, so the webview and the room list keep
-running. A Dock click or opening the app again from Finder or Spotlight shows,
-restores and focuses the hidden window.
+running. While hidden, the app leaves the Dock and ⌘Tab. Opening from the menu
+bar, notifications, deep links, Finder or Spotlight brings back the Dock icon
+and its latest badge count, then shows, restores and focuses the window. This
+always follows window visibility while Keep running is on; it has no separate
+switch. The menu bar icon stays available.
 
 What a hidden WKWebView does was checked on 2026-12-11 (macOS 27.2) with a bare
 WKWebView in a window hidden by `orderOut:`, the call Wails' `Hide` makes:
@@ -189,7 +192,7 @@ open on. The icon is always shown; only closing behaviour has a switch.
 
 Revisit if the Wails desktop build behaves differently from the check above, if
 the list needs to refresh on its own while nothing is changing, or if people ask
-to hide the icon.
+to hide the menu bar icon or keep the Dock icon while the window is hidden.
 
 ### Git repositories are checked before creation
 

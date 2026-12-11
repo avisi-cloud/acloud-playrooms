@@ -67,9 +67,17 @@ func RunDesktopApplication(appVersion string) error {
 	appService.loginItem = app.Autostart
 
 	showMainWindow := func() {
-		window.Show()
-		window.Restore()
-		window.Focus()
+		// Native notification callbacks may run on the main thread; Dock calls must not.
+		go func() {
+			err := appService.dockWindow.show(appService.dock, func() {
+				window.Show()
+				window.Restore()
+				window.Focus()
+			})
+			if err != nil {
+				window.Error("Could not restore Dock badge: %v", err)
+			}
+		}()
 	}
 	delivery := &deepLinkDelivery{send: func(url string) {
 		app.Event.Emit("deep-link:open", url)
@@ -92,7 +100,8 @@ func RunDesktopApplication(appVersion string) error {
 	window.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {
 		if appService.keepRunningInMenuBar.Load() {
 			event.Cancel()
-			window.Hide()
+			// Wails dispatches WindowClosing hooks on a Go goroutine, off the main thread.
+			appService.dockWindow.hide(appService.dock, func() { window.Hide() })
 		}
 	})
 	appService.menuBar = startMenuBar(app, func(request menuBarRequest) {
