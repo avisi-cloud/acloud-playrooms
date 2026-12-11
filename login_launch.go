@@ -37,6 +37,7 @@ type mainWindowStart struct {
 	decided             bool
 	after               func(time.Duration, func()) func()
 	logFallback         func(string)
+	hideAtLoginLaunch   func()
 	cancelPageWait      func()
 	cancelLaunchWait    func()
 }
@@ -111,6 +112,9 @@ func (start *mainWindowStart) decideOnce(timedOut bool, message string) bool {
 		start.cancelLaunchWait()
 	}
 	if loginLaunch {
+		if start.hideAtLoginLaunch != nil {
+			start.hideAtLoginLaunch()
+		}
 		return false
 	}
 	if timedOut {
@@ -123,11 +127,13 @@ func (start *mainWindowStart) decideOnce(timedOut bool, message string) bool {
 var onLoginItemLaunchChecked = func(bool) {}
 
 // startMainWindowUnlessLaunchedAtLogin replaces Wails' show after the first page load, so a login launch stays in the menu bar.
-func startMainWindowUnlessLaunchedAtLogin(window *application.WebviewWindow) {
+// hideApp runs once for a login launch, under the start's lock, so it must return at once and do its work off the main thread.
+func startMainWindowUnlessLaunchedAtLogin(window *application.WebviewWindow, hideApp func()) {
 	start := newMainWindowStart(os.Args[1:], func() { window.Show() }, func(delay time.Duration, callback func()) func() {
 		timer := time.AfterFunc(delay, callback)
 		return func() { timer.Stop() }
 	}, func(message string) { log.Print(message) })
+	start.hideAtLoginLaunch = hideApp
 	// The check runs on the main thread inside AppKit's launch; showing from there would block it.
 	onLoginItemLaunchChecked = func(launchedAsLoginItem bool) { go start.loginItemLaunchChecked(launchedAsLoginItem) }
 	window.OnWindowEvent(events.Mac.WebViewDidFinishNavigation, func(_ *application.WindowEvent) {

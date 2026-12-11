@@ -153,8 +153,12 @@ executable path, so a dev build can still run next to the installed app; a
 second copy of the same executable no longer opens its own window.
 
 Revisit if the Apple Event flag is not set for `SMAppService` launches, if the
-settings file should carry the value, or once the Dock icon can hide at a login
-launch.
+settings file should carry the value.
+
+A second launch that carries an `acloud-playrooms://` link opens it in the running
+app. A login launch hides the Dock icon along with the window, and showing the
+window later brings it back. Reopening only un-minimises the window, so a window
+hidden in full screen comes back in full screen.
 
 ### A hidden window refreshes the room list slowly
 
