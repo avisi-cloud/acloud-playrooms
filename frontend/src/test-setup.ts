@@ -46,6 +46,19 @@ window.matchMedia = (query: string): MediaQueryList => {
   });
 };
 
+// jsdom 28 throws "Cannot destructure property 'value' of 'Specificity.max(...)'" when
+// a PrimeNG motion reads the style of an element a closed dialog already detached; the
+// throw surfaces as a random unhandled rejection. An empty style ends that motion at once.
+const computeStyle = window.getComputedStyle.bind(window);
+window.getComputedStyle = ((...styleArguments: Parameters<typeof computeStyle>) => {
+  try {
+    return computeStyle(...styleArguments);
+  } catch (error) {
+    if (!(error instanceof TypeError) || !error.message.includes('Specificity.max')) throw error;
+    return document.createElement('div').style;
+  }
+}) as typeof window.getComputedStyle;
+
 /**
  * Stops a timer started at import time from outliving the file that started it,
  * which is how the Wails runtime's poll fails whichever file runs next.

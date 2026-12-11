@@ -59,8 +59,6 @@ import { CreatePlayroomDrawerComponent } from '../../components/create-playroom-
 import { ConfirmDeleteDialog } from '../../../../shared/components/confirm-delete-dialog/confirm-delete-dialog';
 import { PlayroomBreadcrumbComponent } from '../../components/playroom-breadcrumb/playroom-breadcrumb';
 
-const maxRoomsForLargeCards = 3;
-
 /**
  * Playroom overview: search, the card grid, and the create/connect/update/
  * delete surfaces. Mutations go to PlayroomLifecycleService.
@@ -371,9 +369,6 @@ export class RoomsPageComponent implements OnInit, OnDestroy {
       (room) => this.state.isPinned(room.playhouse, room.name),
     );
   });
-  readonly cardSize = computed(() =>
-    this.filteredRooms().length <= maxRoomsForLargeCards ? 'large' : 'compact',
-  );
 
   private findRoomByName(name: string): Playroom | undefined {
     return this.state
