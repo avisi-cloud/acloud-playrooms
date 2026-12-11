@@ -18,6 +18,50 @@ test.beforeEach(async ({ page }) => {
   ).toBeVisible();
 });
 
+for (const [width, height] of [
+  [1024, 768],
+  [1280, 800],
+]) {
+  test(`keeps the playroom filters on one row at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const search = page.getByRole('textbox', { name: 'Search playrooms' });
+    const controls = [
+      search,
+      page.getByRole('switch', { name: 'Show only my playrooms' }),
+      page.getByRole('combobox', { name: 'Sort playrooms' }),
+      page.getByRole('button', { name: 'Grid', exact: true }),
+      page.getByRole('button', { name: 'List', exact: true }),
+      page.getByRole('checkbox', { name: 'Group by owner' }),
+    ];
+    const shortcuts = page.locator('.shortcut-hint');
+    if (width === 1280) {
+      controls.push(shortcuts);
+    } else {
+      await expect(shortcuts).toBeHidden();
+    }
+
+    const searchBounds = (await search.boundingBox())!;
+    const rowCenter = searchBounds.y + searchBounds.height / 2;
+    for (const control of controls) {
+      await expect(control).toBeInViewport({ ratio: 1 });
+      const bounds = (await control.boundingBox())!;
+      expect(Math.abs(bounds.y + bounds.height / 2 - rowCenter)).toBeLessThanOrEqual(3);
+    }
+
+    if (width === 1024) {
+      const breadcrumb = (await page
+        .getByRole('navigation', { name: 'Breadcrumb' })
+        .boundingBox())!;
+      const create = (await page
+        .getByRole('button', { name: /\bCreate Playroom$/ })
+        .boundingBox())!;
+      expect(
+        Math.abs(breadcrumb.y + breadcrumb.height / 2 - create.y - create.height / 2),
+      ).toBeLessThanOrEqual(3);
+    }
+  });
+}
+
 test('explains a possible node scale-up on the pending room card and in its details', async ({
   page,
 }) => {
