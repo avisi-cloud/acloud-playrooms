@@ -19,6 +19,7 @@ export interface CacheState {
   notifications: boolean;
   dockBadge: DockBadge;
   keepRunningInMenuBar: boolean;
+  keepRunningInMenuBarChoiceMade: boolean;
   preferredAction: PreferredAction;
   pinnedRooms: Record<string, string[]>;
   lastPlayhouse: string;

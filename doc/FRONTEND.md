@@ -267,8 +267,22 @@ nothing. The rooms page closes its overlays when the selection changes. Hidden
 WKWebView room loading still needs desktop verification. Dummy mode uses its
 existing playhouse fixtures and logs their slugs with the menu payload.
 
-Settings → Menu bar saves **Keep running in the menu bar** (off by default) and
-sends it to Go at startup and on change. Dummy mode logs both pushes.
+Settings → Menu bar saves **Keep running in the menu bar** and sends it to Go
+at startup and on change, together with `keepRunningInMenuBarChoiceMade`.
+The first close asks once in a native dialog. A saved `true` is already a choice;
+a saved `false` or missing value asks until the user answers or changes the
+Settings switch. Other cache updates do not count as a choice. On
+`window:close-choice`, `MenuBarService` saves both fields, verifies the saved
+values, then acknowledges via `SetKeepRunningInMenuBar` before Go hides or quits.
+Cancel keeps the window open without saving an answer.
+
+The settings file still exports only the On/Off value; importing a reviewed
+change to this switch counts as a choice. Importing an unchanged value does
+nothing, including leaving an unanswered choice unanswered. The choice marker
+stays device-local. Dummy mode logs both pushes; dispatch
+`window.dispatchEvent(new CustomEvent('dummy:window-close-choice', { detail: true }))`
+(or `false`) in its console to preview saving an answer. The native dialog itself
+cannot be previewed in the browser.
 
 **Open at login** (off by default) sits under it. macOS owns the value, so
 `GeneralSettingsComponent` reads it with `getOpenAtLogin` each time the page

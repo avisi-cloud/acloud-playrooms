@@ -21,8 +21,8 @@ func (app *App) SetMenuBarRooms(rooms MenuBarRooms) error {
 }
 
 // SetKeepRunningInMenuBar is pushed by the frontend, which saves the setting.
-func (app *App) SetKeepRunningInMenuBar(keepRunning bool) {
-	app.keepRunningInMenuBar.Store(keepRunning)
+func (app *App) SetKeepRunningInMenuBar(keepRunning bool, choiceMade bool) {
+	app.windowClose.setChoice(keepRunning, choiceMade)
 }
 
 // ShowMainWindow brings the window back when a menu bar action needs the user's attention.
