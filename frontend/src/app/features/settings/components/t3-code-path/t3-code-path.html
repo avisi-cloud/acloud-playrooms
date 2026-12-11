@@ -23,7 +23,7 @@
     @if (found() && status()?.Path) {
       <code class="binary-path-inline">{{ status()?.Path }}</code>
     } @else if (!hasSavedPath()) {
-      <span class="binary-path-inline">Optional · reserved for future integration</span>
+      <span class="binary-path-inline">Reserved for future integration</span>
     }
   </button>
   @if (expanded()) {
