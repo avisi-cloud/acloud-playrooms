@@ -1,10 +1,12 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { BehaviorSubject, of } from 'rxjs';
 import { By } from '@angular/platform-browser';
 import { PlayroomActionsHostComponent } from '../../../../shared/components';
 import { CliConsoleService } from '../../../../core/services/cli-console';
+import { PlayroomLifecycleService } from '../../../../core/services/playroom-lifecycle';
+import { ToastService } from '../../../../core/services/toast';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
 import { wailsApi } from '../../../../core/services/wails-api';
 import { ListingDto } from '../../../../shared/models';
@@ -77,18 +79,71 @@ describe('Playroom details', () => {
     return fixture;
   }
 
-  it('copies a link and updates its button after the clipboard resolves', async () => {
+  function chooseMenuItem(fixture: ComponentFixture<RoomDetailPageComponent>, label: string) {
+    fixture.componentInstance
+      .moreMenuItems()
+      .find((entry) => entry.label === label)
+      ?.command?.({});
+  }
+
+  it('copies a link from the more menu and confirms it with a toast', async () => {
     const copy = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal('navigator', { userAgent: navigator.userAgent, clipboard: { writeText: copy } });
     try {
       const fixture = await render();
-      await fixture.componentInstance.copyLink();
-      await fixture.whenStable();
+      const toast = vi.spyOn(TestBed.inject(ToastService), 'toast');
+      chooseMenuItem(fixture, 'Copy link');
+      await vi.waitFor(() => expect(toast).toHaveBeenCalledWith('Copied the link to demo', 'ok'));
       expect(copy).toHaveBeenCalledWith('acloud-playrooms://rooms/ph/demo');
-      expect(fixture.componentInstance.linkCopied()).toBe(true);
-      expect(fixture.nativeElement.querySelector('.page-header-right').textContent).toContain(
-        'Copied',
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('keeps copying available while an operation runs and disables the other menu items', async () => {
+    vi.spyOn(TestBed.inject(PlayroomLifecycleService), 'pendingOperation').mockReturnValue(
+      'Stopping',
+    );
+    const copy = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { userAgent: navigator.userAgent, clipboard: { writeText: copy } });
+    try {
+      const fixture = await render();
+      const more = fixture.nativeElement.querySelector(
+        'button[aria-label="More actions for playroom demo"]',
+      ) as HTMLButtonElement;
+      expect(more.disabled).toBe(false);
+      const items = fixture.componentInstance.moreMenuItems();
+      expect(items.map((item) => (item.separator ? '---' : item.label))).toEqual([
+        'Copy link',
+        'Copy details',
+        '---',
+        'Create similar',
+        'Delete playroom',
+      ]);
+      expect(items.filter((item) => item.disabled).map((item) => item.label)).toEqual([
+        'Create similar',
+        'Delete playroom',
+      ]);
+      chooseMenuItem(fixture, 'Copy link');
+      await vi.waitFor(() => expect(copy).toHaveBeenCalledWith('acloud-playrooms://rooms/ph/demo'));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('reports a failed copy instead of confirming it', async () => {
+    const copy = vi.fn().mockRejectedValue(new Error('denied'));
+    vi.stubGlobal('navigator', { userAgent: navigator.userAgent, clipboard: { writeText: copy } });
+    try {
+      const fixture = await render();
+      const notify = TestBed.inject(ToastService);
+      const toast = vi.spyOn(notify, 'toast');
+      const failure = vi.spyOn(notify, 'failure');
+      chooseMenuItem(fixture, 'Copy link');
+      await vi.waitFor(() =>
+        expect(failure).toHaveBeenCalledWith('Could not copy link', expect.anything()),
       );
+      expect(toast).not.toHaveBeenCalled();
     } finally {
       vi.unstubAllGlobals();
     }
@@ -180,10 +235,10 @@ describe('Playroom details', () => {
       [...root.querySelectorAll('.section-title')].map((heading) => heading.textContent?.trim()),
     ).toEqual(['Connection', 'Resources', 'Storage & security', 'Metadata']);
     expect(
-      [...root.querySelectorAll('.actions-row p-button')]
-        .slice(0, 5)
-        .map((button) => button.textContent?.trim()),
-    ).toEqual(['Connect', 'Open in editor', 'Stop', 'Edit', 'Copy details']);
+      [...root.querySelectorAll('.actions-row button')].map(
+        (button) => button.textContent?.trim() || button.getAttribute('aria-label'),
+      ),
+    ).toEqual(['Connect', 'Open in editor', 'Stop', 'Edit', 'More actions for playroom demo']);
     expect(root.querySelectorAll('.port-row')).toHaveLength(2);
     expect(root.querySelector('.port-row')?.textContent).toContain('8080');
     expect(root.querySelector('time')?.getAttribute('datetime')).toBe('2026-10-23T09:00:00.000Z');
@@ -366,16 +421,32 @@ describe('Playroom details', () => {
       const fixture = await render();
       await fixture.componentInstance.copySshCommand();
       expect(copy).toHaveBeenLastCalledWith('ssh playroom-demo');
-      await fixture.componentInstance.copyDetails();
+      const toast = vi.spyOn(TestBed.inject(ToastService), 'toast');
+      chooseMenuItem(fixture, 'Copy details');
+      await vi.waitFor(() =>
+        expect(toast).toHaveBeenCalledWith('Copied the details of demo', 'ok'),
+      );
       expect(copy).toHaveBeenLastCalledWith(
         expect.stringContaining('App version: 0.29.1\nAcloud version: 0.40.0'),
       );
       expect(fixture.componentInstance.sshCopied()).toBe(true);
-      expect(fixture.componentInstance.detailsCopied()).toBe(true);
     } finally {
       vi.unstubAllGlobals();
     }
   });
+
+  it('shows Refresh and Pin as icon-only header buttons with accessible names', async () => {
+    const fixture = await render();
+    const header = fixture.nativeElement.querySelector('.page-header-right') as HTMLElement;
+    const iconButtons = [...header.querySelectorAll('button')].slice(0, 2);
+    expect(iconButtons.map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Refresh playroom demo',
+      'Pin playroom demo',
+    ]);
+    expect(iconButtons.map((button) => button.textContent?.trim())).toEqual(['', '']);
+    expect(header.textContent).not.toContain('Copy link');
+  });
+
   it('pins and unpins the room from details', async () => {
     const fixture = await render();
     const state = TestBed.inject(PlayroomStateService);

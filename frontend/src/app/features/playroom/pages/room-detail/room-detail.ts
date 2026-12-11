@@ -100,14 +100,13 @@ export class RoomDetailPageComponent implements OnDestroy {
   private readonly roomActions = viewChild<PlayroomActionsHostComponent>('roomActions');
   private readonly connectRequested = signal(false);
   private readonly createSimilarRequested = signal(false);
-  readonly linkCopied = signal(false);
 
   async copyLink(): Promise<void> {
     const room = this.room();
     if (!room) return;
     try {
       await copyToClipboard(roomDeepLink(room.playhouse, room.name));
-      this.linkCopied.set(true);
+      this.notify.toast(`Copied the link to ${room.name}`, 'ok');
     } catch (error) {
       this.notify.failure('Could not copy link', error);
     }
@@ -118,7 +117,6 @@ export class RoomDetailPageComponent implements OnDestroy {
   readonly forwardedPortUrl = forwardedPortUrl;
   readonly hasTailnetHost = hasTailnetHost;
   readonly sshCopied = signal(false);
-  readonly detailsCopied = signal(false);
   readonly copiedPort = signal<number | null>(null);
 
   async copySshCommand(): Promise<void> {
@@ -134,7 +132,7 @@ export class RoomDetailPageComponent implements OnDestroy {
     try {
       const app = await wailsApi.getAppVersion();
       await copyToClipboard(describeRoomAsText(room, { app, acloud: this.session.version() }));
-      this.detailsCopied.set(true);
+      this.notify.toast(`Copied the details of ${room.name}`, 'ok');
     } catch (error) {
       this.notify.failure('Could not copy room details', error);
     }
@@ -287,8 +285,6 @@ export class RoomDetailPageComponent implements OnDestroy {
       this.connectionCommandFailure.set('');
       this.commandCopied.set(false);
       this.sshCopied.set(false);
-      this.detailsCopied.set(false);
-      this.linkCopied.set(false);
       this.copiedPort.set(null);
       if (!target.name || !target.playhouse) return;
       let active = true;
@@ -340,11 +336,15 @@ export class RoomDetailPageComponent implements OnDestroy {
     return STATUS[this.room()?.status ?? 'creating']?.tone ?? 'busy';
   }
 
-  /** Everything that is not one of the row's primary actions. */
+  /** Everything besides the status actions; copying stays available while an operation runs. */
   readonly moreMenuItems = computed<MenuItem[]>(() => [
+    { label: 'Copy link', icon: 'pi pi-link', command: () => void this.copyLink() },
+    { label: 'Copy details', icon: 'pi pi-copy', command: () => void this.copyDetails() },
+    { separator: true },
     {
       label: 'Create similar',
       icon: 'pi pi-plus',
+      disabled: !!this.actions.pendingOperation(this.roomName()),
       command: () => {
         const room = this.room();
         if (room) this.roomActions()?.openCreateSimilar(room);

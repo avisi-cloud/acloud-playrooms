@@ -88,8 +88,9 @@ redirects as their browser routes.
 
 Names are percent encoded. Unknown paths, extra parameters and malformed names
 are refused. Links only open screens: Connect and Create still require the user
-to submit the existing dialog or drawer. **Copy link** in room details copies the
-room URL. Links intentionally carry no credentials, context or organisation.
+to submit the existing dialog or drawer. **Copy link** in the room details ⋯
+menu copies the room URL. Links intentionally carry no credentials, context or
+organisation.
 
 `DeepLinksService` starts after shell initialization. Native URL events wait for
 its listener before delivery, including on a cold launch. The router's one-use
@@ -604,7 +605,9 @@ status. Outdated disposable rooms say Recreate to update; no numeric room versio
 is inferred from the CLI's `Outdated` flag.
 
 Room details separate Connection, Resources, Storage & security, and Metadata.
-They retain the reported creation time and individual port mappings, show CLI
+The header has icon-only Refresh and Pin buttons with tooltips; the actions row
+has one filled status action, outlined secondary actions and a ⋯ menu. They
+retain the reported creation time and individual port mappings, show CLI
 failure reasons, and explain disposable home-folder retention. The copyable
 connection command comes from the backend builder with agent forwarding off;
 preview failures are visible and retryable. Resource requests and limits appear
@@ -674,9 +677,10 @@ reads exactly once: the effect's first run is that read.
 
 Room details and each card’s menu copy `ssh playroom-<name>`. The alias works
 after the first Connect or Open, which writes the SSH configuration. Copy buttons
-show Copied. Copy details exports the reported configuration, app launch version
-and the same acloud version as the sidebar as plain text; missing facts say
-Not reported.
+show Copied; Copy link and Copy details in the room details ⋯ menu confirm with
+a toast instead, and stay available while an operation runs. Copy details
+exports the reported configuration, app launch version and the same acloud
+version as the sidebar as plain text; missing facts say Not reported.
 
 Forwarded ports link to `http://<host>:<Port>` in the default browser and offer
 a copy button. The CLI listing has no exposure field: only a reported MagicDNS
