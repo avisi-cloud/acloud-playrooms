@@ -139,6 +139,10 @@ item started the app. The LaunchAgent passes `--launched-at-login`;
 `keyAELaunchedAsLogInItem` flag is read while AppKit finishes launching. A normal
 launch looks the same as before. Wails still activates the app at launch, so a
 login launch may take focus without showing a window.
+Unless the launch is confirmed as a login item, a missing first page load after
+five seconds (including a failed navigation) or a missing login check two seconds
+after page load shows the window with a logged fallback; unknown launch reasons
+are treated as normal launches.
 
 On the LaunchAgent path Wails loads the agent right away and it has `RunAtLoad`,
 so turning the switch on starts the app a second time. Wails' single-instance

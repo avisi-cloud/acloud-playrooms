@@ -55,6 +55,11 @@ describe('unreportedDetailFields', () => {
     expect(unreportedDetailFields({ ...reportedRoom, ...missing })).toEqual([field]);
   });
 
+  it('folds storage type when the listing does not report it', () => {
+    const room = listingToRoom({ Name: 'demo' }, 'ph');
+    expect(unreportedDetailFields(room)).toContain('storageType');
+  });
+
   it('folds Age together with Created, because Age is derived from it', () => {
     expect(unreportedDetailFields({ ...reportedRoom, createdAt: null })).toEqual([
       'created',
