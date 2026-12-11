@@ -34,18 +34,16 @@ export function mapStatus(status = ''): StatusKey {
 }
 
 export function listingToRoom(listing: ListingDto, playhouse: string): Playroom {
-  const createdAt = listing.CreatedAt ? new Date(listing.CreatedAt).getTime() : Date.now();
-  const ageMin = Math.max(0, Math.floor((Date.now() - createdAt) / 60000));
+  const createdAt = listing.CreatedAt ? new Date(listing.CreatedAt).getTime() : NaN;
+  const known = Number.isFinite(createdAt) && new Date(createdAt).getUTCFullYear() > 1;
+  const ageMin = known ? Math.max(0, Math.floor((Date.now() - createdAt) / 60000)) : null;
   const mapped = mapStatus(listing.Status);
   return {
     name: listing.Name || '',
     owner: listing.Owner || '',
     status: mapped,
     ageMin,
-    createdAt:
-      listing.CreatedAt && Number.isFinite(createdAt) && new Date(createdAt).getUTCFullYear() > 1
-        ? new Date(createdAt).toISOString()
-        : null,
+    createdAt: known ? new Date(createdAt).toISOString() : null,
     rawStatus: mapped === 'ready' || mapped === 'stopped' ? '' : listing.Status || '',
     disk: listing.DiskSize || '',
     diskUsed: listing.DiskUsed || '',

@@ -21,7 +21,7 @@ import {
   describeOutdated,
   copyToClipboard,
   sshCommand,
-  formatAge,
+  formatRoomAge,
   shortImageName,
   ownerLabel as formatOwnerLabel,
   statusLabel as formatStatusLabel,
@@ -160,7 +160,7 @@ export class PlayroomCardComponent implements OnDestroy {
   }
 
   ageLabel(): string {
-    return formatAge(this.room.ageMin);
+    return formatRoomAge(this.room.ageMin);
   }
 
   ownerLabel(): string {

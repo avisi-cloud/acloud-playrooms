@@ -537,7 +537,7 @@ describe('background refresh of the room list', () => {
     await firstRead();
     const state = TestBed.inject(PlayroomStateService);
     for (let second = 0; second < 60; second += 20) {
-      state.setRooms(state.rooms().map((room) => ({ ...room, ageMin: room.ageMin + 1 })));
+      state.setRooms(state.rooms().map((room) => ({ ...room, ageMin: (room.ageMin ?? 0) + 1 })));
       await advance(20_000);
     }
     expect(listPlayrooms).toHaveBeenCalledTimes(1);

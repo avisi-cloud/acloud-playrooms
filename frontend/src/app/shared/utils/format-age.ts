@@ -1,3 +1,8 @@
+/** The age label of a room; an unknown age is "Not reported", never 0 minutes. */
+export function formatRoomAge(min: number | null): string {
+  return min === null ? 'Not reported' : formatAge(min);
+}
+
 export function formatAge(min: number): string {
   if (min < 60) return `${min}m`;
   const hours = Math.floor(min / 60);

@@ -37,8 +37,6 @@ it, update the entry.
 - [Working in leads to setup only when signed out](#working-in-leads-to-setup-only-when-signed-out)
 
 - [Embedded terminal for interactive commands](#embedded-terminal-for-interactive-commands)
-- [Root flags](#root-flags)
-- [Concurrency](#concurrency)
 
 **Settled**
 
@@ -49,14 +47,12 @@ it, update the entry.
 - [Playhouse edits run `playhouse update`; acloud 0.39 is the minimum](#playhouse-edits-run-playhouse-update-acloud-039-is-the-minimum--2026-10-23) (superseded: the minimum is now 0.40)
 - [A reload serves `index.html` for Angular routes](#a-reload-serves-indexhtml-for-angular-routes--2026-10-22)
 - [Public GitHub checks and automated releases](#public-github-checks-and-automated-releases--2026-09-18)
-- [The GUI re-reads the CLI config on every lookup](#the-gui-re-reads-the-cli-config-on-every-lookup--2026-09-12)
 - [Windows packaging removed; macOS only in the tree as well as the prose](#windows-packaging-removed-macos-only-in-the-tree-as-well-as-the-prose--2026-09-12)
 - [The GUI names the acloud version it was verified against](#the-gui-names-the-acloud-version-it-was-verified-against--2026-09-12)
 - [The Defaults screen affects what the GUI creates](#the-defaults-screen-affects-what-the-gui-creates--2026-08-21)
 - [The CLI is the only source of truth](#the-cli-is-the-only-source-of-truth--2026-08-14)
 - [Status may refresh directly; listings may not](#status-may-refresh-directly-listings-may-not--2026-08-21)
 - [There is no Retry, because there is no `playroom retry`](#there-is-no-retry-because-there-is-no-playroom-retry--2026-08-21)
-- [Commands run as a subprocess of ourselves](#commands-run-as-a-subprocess-of-ourselves--2026-08-14)
 - [Output is captured always, shown on request](#output-is-captured-always-shown-on-request--2026-08-14-revised)
 - [Displayed commands are redacted](#displayed-commands-are-redacted--2026-08-14)
 - [The GUI replaces fzf pickers, not the commands behind them](#the-gui-replaces-fzf-pickers-not-the-commands-behind-them--2026-08-14)
@@ -67,6 +63,13 @@ it, update the entry.
 - [`play` is not in the GUI](#play-is-not-in-the-gui--2026-08-22)
 - [The CLI reference is generated](#the-cli-reference-is-generated--2026-08-14)
 - [GUI module and launch command](#gui-module-and-launch-command--2026-09-11)
+
+**Historical** (prototype-era; the code they describe is not in this repository)
+
+- [Root flags](#root-flags)
+- [Concurrency](#concurrency)
+- [The GUI re-reads the CLI config on every lookup](#the-gui-re-reads-the-cli-config-on-every-lookup--2026-09-12)
+- [Commands run as a subprocess of ourselves](#commands-run-as-a-subprocess-of-ourselves--2026-08-14)
 
 ---
 
@@ -339,44 +342,6 @@ is its own project.
 Hand-off was taken as the cheapest correct option, not as the end state. **This
 should be confirmed or replaced deliberately.**
 
-### Root flags
-
-`--debug` and `--request-timeout` became reachable when commands moved to
-subprocess execution, and nothing uses them yet.
-
-`--context` and `--organisation` are settled: the GUI switches the stored
-config instead of passing them per command — see below.
-
-### Concurrency
-
-Subprocess execution makes parallel operations safe as far as process state
-goes, but two concurrent writes still race on `~/.acloud.yaml`. Mutations are
-not currently serialized.
-
-**Where the fix has to live, checked 2026-09-12.** Not here. Because every
-mutation is a subprocess, the racing parties are _processes_, not goroutines —
-so a mutex in `App` would only stop the GUI racing itself, and would do nothing
-about the user running `acloud config use-organisation` in their terminal at the
-same moment. Worth having as a cheap mitigation, but it is not the fix.
-
-The fix is in `pkg/contextmanager` in the root module. `ConfigWriter` opens the
-file `O_WRONLY|O_CREATE|O_TRUNC` and writes in place, with no lock and no
-temp-file-and-rename. So the failure mode is worse than a lost update: the file
-is truncated to zero first, and a second process reading in that window sees an
-empty config. A crash or an interleave between the truncate and the write leaves
-the user with no contexts and no credentials.
-
-Two independent changes, both root-module:
-
-- **Write atomically** — marshal to a temp file in the same directory, then
-  `os.Rename` over the original. Removes the truncation window entirely and is
-  the larger win for the smaller change.
-- **Take an advisory lock** for the read-modify-write, so two processes cannot
-  both compute a new config from the same starting point.
-
-Neither belongs in `gui/`, and the GUI is not the only thing exposed to it —
-this is reachable from the CLI alone by scripting two commands in parallel.
-
 ---
 
 ## Settled
@@ -493,37 +458,6 @@ See [RELEASING.md](RELEASING.md) for setup and the exact release flow.
 
 Tag-based GoReleaser releases replaced Release Please on 2026-11-03. See
 [that entry](#releases-are-tagged-by-hand-and-published-by-goreleaser--2026-11-03).
-
-### The GUI re-reads the CLI config on every lookup — 2026-09-12
-
-`backend/local` calls `contextmanager.Init()` before each read, behind a mutex.
-It costs a small file read per lookup, and it fixed two bugs that were both
-reachable on a first launch.
-
-**The config was loaded once, at startup.** `contextmanager` keeps its state in
-a package global and never looks at the file again, while every command the GUI
-runs is a subprocess that writes it — organisation switches, context switches,
-saved defaults — as is the user's own terminal. The `auth login` hand-off
-depends entirely on noticing a change: it opens a terminal, the CLI stores a
-credential, and the GUI polls `IsLoggedIn` to find out it worked. Against a
-startup snapshot that poll could never return true, so a _successful_ login ran
-the full two-minute timeout and then reported "Still not signed in".
-
-**`CurrentContext()` exits the process when no context is set.** It prints to
-stderr and calls `os.Exit(1)` — reasonable for a command, fatal for a desktop
-app. Someone who has never run acloud has no config file, and `IsLoggedIn` is
-among the first things the shell calls at startup, so the window closed
-immediately with the explanation going to a stream nobody reads. `IsLoggedIn`
-now checks `HasCurrentContext()` first, which is pure.
-
-Both are pinned by tests in `backend/local/session_test.go`, which point the CLI
-at a temporary file through `ACLOUDCONFIG` and never run a command.
-
-**What is not fixed:** a _malformed_ config — one naming an api or user that is
-not there — still reaches an `os.Exit` deeper inside `GetContext`. Closing that
-means the CLI's config code returning errors instead of exiting, which is a
-change in the root module. Library code that exits the process is the real
-defect; this entry only covers the reachable half of it.
 
 ### Windows packaging removed; macOS only in the tree as well as the prose — 2026-09-12
 
@@ -662,13 +596,6 @@ the other honest answer.
 If a first-class retry is wanted, it belongs in the CLI as `playroom recreate`,
 and the GUI would then call it like anything else.
 
-### Commands run as a subprocess of ourselves — 2026-08-14
-
-`os.Executable()`, not a PATH lookup for `acloud`. The GUI ships inside the
-acloud binary, so the running executable is exactly the right CLI — same build,
-no version skew, and it works for a user who only ever launches the app from
-Finder.
-
 ### Output is captured always, shown on request — 2026-08-14 (revised)
 
 `playhouse create` runs for around twenty minutes. The GUI used to show nothing
@@ -799,6 +726,94 @@ were simply wrong.
 
 Documentation here describes structure and decisions — things a generator cannot
 produce. Flags are never listed by hand.
+
+## Historical — prototype-era entries
+
+These entries describe the prototype, when the GUI lived inside the acloud repository. Each starts with a note on what applies now. Do not read them as current.
+
+### The GUI re-reads the CLI config on every lookup — 2026-09-12
+
+> **Historical in its mechanism, still true in effect.** `contextmanager.Init()` and its package global do not exist in this repository. The GUI now reads `~/.acloud.yaml` itself (`readConfigFile` in `backend/local/session.go`, honouring `ACLOUDCONFIG` and `ACLOUD_CONFIG`) on every lookup, with no cache, so the `auth login` hand-off still notices a new credential. The `os.Exit` in the CLI's config code cannot be reached from here, because that code runs in the `acloud` subprocess.
+
+`backend/local` calls `contextmanager.Init()` before each read, behind a mutex.
+It costs a small file read per lookup, and it fixed two bugs that were both
+reachable on a first launch.
+
+**The config was loaded once, at startup.** `contextmanager` keeps its state in
+a package global and never looks at the file again, while every command the GUI
+runs is a subprocess that writes it — organisation switches, context switches,
+saved defaults — as is the user's own terminal. The `auth login` hand-off
+depends entirely on noticing a change: it opens a terminal, the CLI stores a
+credential, and the GUI polls `IsLoggedIn` to find out it worked. Against a
+startup snapshot that poll could never return true, so a _successful_ login ran
+the full two-minute timeout and then reported "Still not signed in".
+
+**`CurrentContext()` exits the process when no context is set.** It prints to
+stderr and calls `os.Exit(1)` — reasonable for a command, fatal for a desktop
+app. Someone who has never run acloud has no config file, and `IsLoggedIn` is
+among the first things the shell calls at startup, so the window closed
+immediately with the explanation going to a stream nobody reads. `IsLoggedIn`
+now checks `HasCurrentContext()` first, which is pure.
+
+Both are pinned by tests in `backend/local/session_test.go`, which point the CLI
+at a temporary file through `ACLOUDCONFIG` and never run a command.
+
+**What is not fixed:** a _malformed_ config — one naming an api or user that is
+not there — still reaches an `os.Exit` deeper inside `GetContext`. Closing that
+means the CLI's config code returning errors instead of exiting, which is a
+change in the root module. Library code that exits the process is the real
+defect; this entry only covers the reachable half of it.
+
+### Concurrency
+
+> **Historical.** This describes the prototype, where the GUI lived in the acloud repository and `pkg/contextmanager` existed in a root module. This repository has neither a root module nor `contextmanager`. `~/.acloud.yaml` is written only by the `acloud` CLI, so atomic writes or locking would be an acloud change, not a change here. The GUI serializes its own scope switches and scheduled stops (see `doc/BACKEND.md`), not writes to the file.
+
+Subprocess execution makes parallel operations safe as far as process state
+goes, but two concurrent writes still race on `~/.acloud.yaml`. Mutations are
+not currently serialized.
+
+**Where the fix has to live, checked 2026-09-12.** Not here. Because every
+mutation is a subprocess, the racing parties are _processes_, not goroutines —
+so a mutex in `App` would only stop the GUI racing itself, and would do nothing
+about the user running `acloud config use-organisation` in their terminal at the
+same moment. Worth having as a cheap mitigation, but it is not the fix.
+
+The fix is in `pkg/contextmanager` in the root module. `ConfigWriter` opens the
+file `O_WRONLY|O_CREATE|O_TRUNC` and writes in place, with no lock and no
+temp-file-and-rename. So the failure mode is worse than a lost update: the file
+is truncated to zero first, and a second process reading in that window sees an
+empty config. A crash or an interleave between the truncate and the write leaves
+the user with no contexts and no credentials.
+
+Two independent changes, both root-module:
+
+- **Write atomically** — marshal to a temp file in the same directory, then
+  `os.Rename` over the original. Removes the truncation window entirely and is
+  the larger win for the smaller change.
+- **Take an advisory lock** for the read-modify-write, so two processes cannot
+  both compute a new config from the same starting point.
+
+Neither belongs in `gui/`, and the GUI is not the only thing exposed to it —
+this is reachable from the CLI alone by scripting two commands in parallel.
+
+### Root flags
+
+> **Historical.** This describes the prototype, where the GUI lived in the acloud repository. Nothing here passes `--debug` or `--request-timeout` (checked in `backend/`); `--context` and `--organisation` are likewise never passed. Today the GUI runs commands through `backend/cli/runner.go` with only the arguments each command needs, and switches context and organisation by running the CLI's own config commands.
+
+`--debug` and `--request-timeout` became reachable when commands moved to
+subprocess execution, and nothing uses them yet.
+
+`--context` and `--organisation` are settled: the GUI switches the stored
+config instead of passing them per command — see below.
+
+### Commands run as a subprocess of ourselves — 2026-08-14
+
+> **Historical.** The GUI no longer ships inside the acloud binary, and `os.Executable()` is not used to find the CLI (it only appears in `single_instance.go`, for the app itself). Today `backend/cli/binary.go` resolves a separate `acloud` binary: `ACLOUD_BINARY`, then a path saved in the app, then PATH and known install directories. Version skew is handled by the minimum-version checks described in the entries on acloud 0.40 and on the verified version.
+
+`os.Executable()`, not a PATH lookup for `acloud`. The GUI ships inside the
+acloud binary, so the running executable is exactly the right CLI — same build,
+no version skew, and it works for a user who only ever launches the app from
+Finder.
 
 ## GUI module and launch command — 2026-09-11
 

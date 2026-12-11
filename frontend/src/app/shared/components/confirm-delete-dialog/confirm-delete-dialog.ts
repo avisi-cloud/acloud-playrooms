@@ -1,7 +1,15 @@
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  Output,
+  SimpleChanges,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
-import { DialogModule } from 'primeng/dialog';
+import { Dialog, DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { CommandPreviewComponent, PreviewFunction } from '../command-preview/command-preview';
 import { OverlayFocusDirective } from '../../directives';
@@ -12,6 +20,7 @@ import { OverlayFocusDirective } from '../../directives';
  */
 @Component({
   selector: 'app-confirm-delete-dialog',
+  host: { '(document:keydown.escape)': 'closeFromEscape($event)' },
   imports: [
     FormsModule,
     DialogModule,
@@ -24,6 +33,8 @@ import { OverlayFocusDirective } from '../../directives';
   styleUrl: './confirm-delete-dialog.css',
 })
 export class ConfirmDeleteDialog implements OnChanges {
+  private readonly dialog = viewChild(Dialog);
+
   @Input() visible = false;
   @Output() visibleChange = new EventEmitter<boolean>();
 
@@ -72,6 +83,20 @@ export class ConfirmDeleteDialog implements OnChanges {
   onVisibleChange(value: boolean): void {
     this.visible = value;
     this.visibleChange.emit(value);
+  }
+
+  closeFromEscape(event: Event): void {
+    // PrimeNG omits its Escape listener when its own close button is hidden.
+    if (
+      !this.visible ||
+      event.defaultPrevented ||
+      !(event.target instanceof Node) ||
+      !this.dialog()?.container()?.contains(event.target)
+    )
+      return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.close();
   }
 
   close(): void {

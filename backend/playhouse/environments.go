@@ -2,8 +2,6 @@ package playhouse
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
 
 	"github.com/avisi-cloud/acloud-playrooms/backend/cli"
 )
@@ -26,8 +24,8 @@ func ListEnvironments(ctx context.Context) ([]EnvironmentEntry, error) {
 		return nil, err
 	}
 	var entries []EnvironmentEntry
-	if err := json.Unmarshal([]byte(result.Stdout), &entries); err != nil {
-		return nil, fmt.Errorf("parse environments output: %w", err)
+	if err := result.DecodeJSON("environments get", &entries); err != nil {
+		return nil, err
 	}
 	return entries, nil
 }

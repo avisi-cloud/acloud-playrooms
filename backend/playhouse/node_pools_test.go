@@ -17,7 +17,7 @@ func TestDecodeNodePoolDetails(t *testing.T) {
 		"identity":"pool2","name":"system","clusterIdentity":"` + testClusterIdentity + `",
 		"autoScaling":false,"minSize":1,"maxSize":1,"volumeSize":50
 	}]`
-	pools, err := decodeNodePools(output, testClusterIdentity)
+	pools, err := decodeNodePools(cli.Result{Stdout: output}, testClusterIdentity)
 	if err != nil || len(pools) != 2 {
 		t.Fatalf("decode node pools: %+v, %v", pools, err)
 	}
@@ -36,12 +36,12 @@ func TestDecodeNodePoolDetails(t *testing.T) {
 }
 
 func TestDecodeNodePoolsDistinguishesEmptyAndUnknown(t *testing.T) {
-	pools, err := decodeNodePools("[]", testClusterIdentity)
+	pools, err := decodeNodePools(cli.Result{Stdout: "[]"}, testClusterIdentity)
 	if err != nil || pools == nil || len(pools) != 0 {
 		t.Fatalf("expected an empty list: %+v, %v", pools, err)
 	}
 	for _, output := range []string{"null", "table", `[{"clusterIdentity":"other"}]`} {
-		if _, err := decodeNodePools(output, testClusterIdentity); err == nil {
+		if _, err := decodeNodePools(cli.Result{Stdout: output}, testClusterIdentity); err == nil {
 			t.Errorf("accepted invalid node pool output %q", output)
 		}
 	}

@@ -1,4 +1,13 @@
-import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  OnInit,
+  computed,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { PopoverModule } from 'primeng/popover';
 import { EveningStopService } from '../../../core/services/evening-stop';
@@ -111,6 +120,7 @@ import { wailsApi } from '../../../core/services/wails-api';
       @if (updates.availableUpdates().length) {
         <button
           type="button"
+          #updateButton
           class="sidebar-update"
           aria-haspopup="dialog"
           [attr.aria-expanded]="details.overlayVisible"
@@ -119,7 +129,12 @@ import { wailsApi } from '../../../core/services/wails-api';
           {{ updates.sidebarLabel() }}
         </button>
       }
-      <p-popover #details appendTo="body" ariaLabel="Available updates">
+      <p-popover
+        #details
+        appendTo="body"
+        ariaLabel="Available updates"
+        (onHide)="returnFocusToButton()"
+      >
         <div class="update-details">
           @for (notice of updates.availableUpdates(); track notice.kind) {
             <section [attr.aria-label]="notice.title" role="region">
@@ -193,6 +208,12 @@ import { wailsApi } from '../../../core/services/wails-api';
   `,
 })
 export class UpdateNoticesComponent implements OnInit {
+  private readonly updateButton = viewChild<ElementRef<HTMLButtonElement>>('updateButton');
+
+  returnFocusToButton(): void {
+    this.updateButton()?.nativeElement.focus({ preventScroll: true });
+  }
+
   readonly placement = input<'sidebar' | 'page'>('sidebar');
   readonly updates = inject(UpdatesService);
   private readonly schedule = inject(EveningStopService);

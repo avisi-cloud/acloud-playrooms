@@ -6,6 +6,12 @@ export interface PlayroomOwnerGroup {
   rooms: Playroom[];
 }
 
+/** Newest first; rooms with an unknown age come last. */
+function compareAge(left: number | null, right: number | null): number {
+  if (left === null || right === null) return Number(left === null) - Number(right === null);
+  return left - right;
+}
+
 export function sortPlayrooms(
   rooms: readonly Playroom[],
   sort: PlayroomSort,
@@ -16,7 +22,7 @@ export function sortPlayrooms(
     return (
       pinned ||
       (sort === 'age'
-        ? left.ageMin - right.ageMin || left.name.localeCompare(right.name)
+        ? compareAge(left.ageMin, right.ageMin) || left.name.localeCompare(right.name)
         : sort === 'status'
           ? left.status.localeCompare(right.status) || left.name.localeCompare(right.name)
           : left.name.localeCompare(right.name))

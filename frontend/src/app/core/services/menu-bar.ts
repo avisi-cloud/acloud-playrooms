@@ -82,7 +82,7 @@ export function describeMenuBarRooms(
             Host: room.host.trim(),
             SSHCommand: sshCommand(room.name),
             ConnectionLabel: PLAYROOM_CONNECTIONS[playroomConnectionType(room.host)].label,
-            AgeLabel: room.createdAt ? formatAge(room.ageMin) : '',
+            AgeLabel: room.ageMin === null ? '' : formatAge(room.ageMin),
             PortsReported: room.portForwards !== undefined,
             PortForwards: (room.portForwards ?? []).map((forward) => ({
               Port: forward.Port,

@@ -38,7 +38,7 @@ const EMPTY_ROOM: Playroom = {
   owner: '',
   status: 'unknown',
   rawStatus: '',
-  ageMin: 0,
+  ageMin: null,
   disk: '',
   diskType: '',
   host: '',
