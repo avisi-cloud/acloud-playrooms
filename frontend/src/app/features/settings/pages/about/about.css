@@ -1,3 +1,51 @@
+.version-settings {
+  margin-bottom: 28px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+  color: var(--tx-2);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.version-details {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 20px;
+  margin: 12px 0;
+}
+
+.version-details dt {
+  font-weight: 600;
+}
+
+.version-details dd {
+  margin: 0;
+  color: var(--tx);
+  overflow-wrap: anywhere;
+}
+
+.compatibility-warning {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--border));
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--warn) 8%, transparent);
+  color: var(--warn);
+}
+
+.release-stage-explanation {
+  margin: 12px 0 8px;
+}
+
+.feedback-link {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--link);
+}
+
 .settings-file-actions {
   display: flex;
   flex-wrap: wrap;

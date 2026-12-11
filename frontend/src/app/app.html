@@ -197,66 +197,24 @@
       <img class="sidebar-brand-img" src="/brand/AvisiLetterWhite.svg" alt="Avisi" />
       <div class="sidebar-brand-text">
         <span class="sidebar-brand-name">Avisi Playground<span class="punt">.</span></span>
-        <!-- The release stage sits on this line because the name has no room
-             left beside it. Its panel is appended to body, like the menus. -->
         <span class="sidebar-brand-sub">
           Powered by AME
-          <button
-            #releaseStageBadge
-            type="button"
-            class="release-stage-badge"
-            aria-haspopup="dialog"
-            [attr.aria-expanded]="releaseStagePopover.overlayVisible"
-            [attr.aria-label]="releaseStage.label + ': what this means'"
-            (click)="releaseStagePopover.toggle($event)"
-          >
+          <a class="release-stage-badge" routerLink="/settings/about">
             {{ releaseStage.label }}
-          </button>
+          </a>
+          @if (session.compatibility(); as compatibility) {
+            <a
+              class="sidebar-brand-warning"
+              routerLink="/settings/about"
+              aria-label="acloud compatibility warning"
+              [pTooltip]="compatibility.Explanation"
+              tooltipEvent="both"
+            >
+              <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+            </a>
+          }
         </span>
-        <p-popover
-          #releaseStagePopover
-          appendTo="body"
-          styleClass="release-stage-popover"
-          [ariaLabel]="releaseStage.label"
-          (onShow)="releaseStageFeedback.focus()"
-        >
-          <p class="release-stage-explanation">{{ releaseStage.explanation }}</p>
-          <button
-            #releaseStageFeedback
-            type="button"
-            class="release-stage-feedback"
-            (keydown.escape)="releaseStageBadge.focus()"
-            (click)="
-              releaseStagePopover.hide();
-              releaseStageBadge.focus();
-              openFeedbackPageInDefaultBrowser()
-            "
-          >
-            <i class="pi pi-github" aria-hidden="true"></i>
-            <span>Report a problem or idea on GitHub</span>
-          </button>
-        </p-popover>
-        @if (session.version()) {
-          <span class="sidebar-brand-version">acloud&nbsp;&nbsp;{{ session.version() }}</span>
-        }
         <app-update-notices />
-        <!-- Only ever set when the running acloud is too old for these screens,
-             or newer than the version they were checked against. -->
-        @if (session.compatibility(); as compatibility) {
-          <span
-            class="sidebar-brand-warning"
-            [pTooltip]="compatibility.Explanation"
-            tooltipEvent="both"
-            tabindex="0"
-          >
-            <i class="pi pi-exclamation-triangle"></i>
-            @if (compatibility.RunningVersionIsOlderThanMinimum) {
-              <span>needs {{ compatibility.MinimumVersion }} or later</span>
-            } @else {
-              <span>checked against {{ compatibility.VerifiedVersion }}</span>
-            }
-          </span>
-        }
       </div>
     </div>
 

@@ -1,5 +1,35 @@
+<section class="version-settings" aria-labelledby="versions-title">
+  <h2 appPageHeading class="settings-section-title" id="versions-title">Version information</h2>
+  <dl class="version-details">
+    <dt>App version</dt>
+    <dd>{{ appVersion() || 'Not reported' }}</dd>
+    <dt>acloud version</dt>
+    <dd>{{ session.version() || 'Not reported' }}</dd>
+    <dt>acloud path</dt>
+    <dd>
+      @if (session.binary()?.Path; as path) {
+        <code>{{ path }}</code>
+      } @else {
+        Not reported
+      }
+    </dd>
+    <dt>Release stage</dt>
+    <dd>{{ releaseStage.label }}</dd>
+  </dl>
+  @if (session.compatibility(); as compatibility) {
+    <p class="compatibility-warning">
+      <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+      <span>{{ compatibility.Explanation }}</span>
+    </p>
+  }
+  <p class="release-stage-explanation">{{ releaseStage.explanation }}</p>
+  <a class="feedback-link" [href]="releaseStage.feedbackUrl" (click)="openFeedbackPage($event)">
+    <i class="pi pi-github" aria-hidden="true"></i>
+    Report a problem or idea on GitHub
+  </a>
+</section>
 <section class="notification-settings" aria-labelledby="updates-title">
-  <h2 appPageHeading class="settings-section-title" id="updates-title">Updates</h2>
+  <h2 class="settings-section-title" id="updates-title" tabindex="-1">Updates</h2>
   <div class="field-group">
     <label class="field-label" for="check-for-updates">Check for app updates</label>
     <div class="appearance-toggle">

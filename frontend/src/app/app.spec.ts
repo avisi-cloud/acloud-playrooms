@@ -506,49 +506,43 @@ describe('App', () => {
     });
   });
 
-  describe('release stage', () => {
-    /** The panel is appended to body, so its action is found on the document. */
-    const openReleaseStagePanelAndActivateFeedback = async () => {
-      const fixture = TestBed.createComponent(App);
-      await fixture.whenStable();
-      const sidebar = fixture.nativeElement as HTMLElement;
-      sidebar.querySelector<HTMLButtonElement>('.release-stage-badge')?.click();
-      await fixture.whenStable();
-      const feedback = document.querySelector<HTMLButtonElement>('.release-stage-feedback');
-      expect(feedback).not.toBeNull();
-      feedback?.click();
-    };
-
+  describe('sidebar brand', () => {
     afterEach(() => vi.restoreAllMocks());
 
-    it('shows the release stage in the sidebar brand', async () => {
+    it('links the release stage to About without showing the installed version', async () => {
+      vi.spyOn(wailsApi, 'getAcloudVersion').mockResolvedValue('0.40.0');
       const fixture = TestBed.createComponent(App);
       await fixture.whenStable();
-      const badge = (fixture.nativeElement as HTMLElement).querySelector(
-        '.sidebar-brand .release-stage-badge',
-      );
-
+      const brand: HTMLElement = fixture.nativeElement.querySelector('.sidebar-brand');
+      const badge = brand.querySelector('.release-stage-badge');
       expect(badge?.textContent?.trim()).toBe(RELEASE_STAGE.label);
+      expect(badge?.getAttribute('href')).toBe('/settings/about');
+      expect(brand.textContent).not.toContain('0.40.0');
+      expect(brand.querySelector('.sidebar-brand-warning')).toBeNull();
     });
 
-    it('opens the feedback page in the default browser', async () => {
-      const openUrl = vi.spyOn(wailsApi, 'openUrlInDefaultBrowser').mockResolvedValue();
+    it.each(['older', 'newer'] as const)(
+      'links to About with a tooltip when acloud is %s than supported',
+      async (warning) => {
+        const explanation = 'The installed acloud is outside the verified range.';
+        vi.spyOn(wailsApi, 'getAcloudCompatibility').mockResolvedValue({
+          RunningVersion: warning === 'older' ? '0.39.0' : '0.41.0',
+          VerifiedVersion: '0.40.0',
+          MinimumVersion: '0.40.0',
+          RunningVersionIsNewerThanVerified: warning === 'newer',
+          RunningVersionIsOlderThanMinimum: warning === 'older',
+          Explanation: explanation,
+        });
+        const fixture = TestBed.createComponent(App);
+        fixture.detectChanges();
+        await fixture.componentInstance.session.loadInstallationFacts();
+        fixture.detectChanges();
 
-      await openReleaseStagePanelAndActivateFeedback();
-
-      expect(openUrl).toHaveBeenCalledWith(RELEASE_STAGE.feedbackUrl);
-    });
-
-    it('says so when the browser cannot be opened', async () => {
-      const failure = new Error('no browser');
-      vi.spyOn(wailsApi, 'openUrlInDefaultBrowser').mockRejectedValue(failure);
-      const reportFailure = vi.spyOn(TestBed.inject(ToastService), 'failure');
-
-      await openReleaseStagePanelAndActivateFeedback();
-
-      await vi.waitFor(() =>
-        expect(reportFailure).toHaveBeenCalledWith('Could not open GitHub', failure),
-      );
-    });
+        const link = fixture.debugElement.query(By.css('.sidebar-brand-warning'));
+        expect(link.nativeElement.getAttribute('href')).toBe('/settings/about');
+        expect(link.nativeElement.textContent.trim()).toBe('');
+        expect(link.injector.get(Tooltip).content).toBe(explanation);
+      },
+    );
   });
 });
