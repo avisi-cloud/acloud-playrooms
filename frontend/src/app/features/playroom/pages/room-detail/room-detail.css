@@ -259,7 +259,6 @@ app-room-keep-running:not(:empty) + .actions-end {
 }
 .ssh-empty {
   color: var(--tx-3);
-  font-style: italic;
   font-size: 12.5px;
 }
 
@@ -269,6 +268,11 @@ app-room-keep-running:not(:empty) + .actions-end {
   padding: 0 !important;
   flex-shrink: 0;
   justify-content: center;
+}
+
+/* The icon, not the 26px button box, lines up with the right edge of the values. */
+:host ::ng-deep .reach-copy-btn.p-button {
+  margin-inline-end: -6px;
 }
 
 .section-note {
@@ -342,22 +346,7 @@ app-room-keep-running:not(:empty) + .actions-end {
 
 /* How to reach it: first thing under the actions, full width. */
 .reach-block {
-  background: var(--surf-2);
-  border: 1px solid var(--border);
-  border-radius: var(--r);
   margin-bottom: 12px;
-  overflow: hidden;
-}
-.reach-title {
-  margin: 0;
-  padding: 11px 20px 10px;
-  background: var(--surf-3);
-  border-bottom: 1px solid var(--border);
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
-  color: var(--tx-2);
 }
 .reach-command {
   padding: 10px 20px 16px;
@@ -378,7 +367,6 @@ app-room-keep-running:not(:empty) + .actions-end {
 .port-chip {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
   padding: 2px 2px 2px 10px;
   background: var(--surf-3);
   border: 1px solid var(--border-2);
@@ -387,9 +375,29 @@ app-room-keep-running:not(:empty) + .actions-end {
   font-size: 12px;
   color: var(--tx);
 }
+/* One gap between number, arrow, link icon; copy button follows with its own inner padding. */
+.port-chip-link,
+.port-chip-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
 .port-chip-link {
   color: var(--link);
+  text-decoration: none;
+}
+.port-chip-link:hover {
+  text-decoration: underline;
   text-underline-offset: 3px;
+}
+.port-arrow {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1;
+  color: var(--tx-3);
+}
+.port-chip-link .pi {
+  font-size: 12px;
 }
 .port-chip-link:focus-visible {
   outline: 2px solid var(--link);
