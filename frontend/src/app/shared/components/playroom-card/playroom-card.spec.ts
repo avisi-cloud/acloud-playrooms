@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Tooltip } from 'primeng/tooltip';
 import { Playroom } from '../../models';
@@ -304,6 +304,51 @@ describe('PlayroomCardComponent', () => {
         .querySelector('[aria-label="Unpin playroom demo"]')
         .getAttribute('aria-pressed'),
     ).toBe('true');
+  });
+});
+
+describe('Card image name', () => {
+  const fullImage = 'registry.example.test/playrooms/opencode:latest';
+
+  function imageTooltip(fixture: ComponentFixture<PlayroomCardComponent>, selector: string) {
+    return fixture.debugElement.query(By.css(selector)).injector.get(Tooltip);
+  }
+
+  it.each([
+    ['compact', '.card-sub .card-image'],
+    ['large', '.card-metadata .card-info-val'],
+  ] as const)(
+    'shows the short name on a %s card with the full image in a keyboard tooltip',
+    (size, selector) => {
+      const fixture = TestBed.createComponent(PlayroomCardComponent);
+      fixture.componentRef.setInput('room', { ...room, image: fullImage });
+      fixture.componentRef.setInput('size', size);
+      fixture.detectChanges();
+
+      const image = fixture.nativeElement.querySelector(selector) as HTMLElement;
+      expect(image.textContent?.trim()).toBe('opencode:latest');
+      expect(image.getAttribute('tabindex')).toBe('0');
+      const tooltip = imageTooltip(fixture, selector);
+      expect(tooltip.content).toBe(fullImage);
+      expect(tooltip.disabled).toBe(false);
+    },
+  );
+
+  it('leaves a short image without a tooltip and shows Not reported for no image', () => {
+    const fixture = TestBed.createComponent(PlayroomCardComponent);
+    fixture.componentRef.setInput('room', room);
+    fixture.componentRef.setInput('size', 'large');
+    fixture.detectChanges();
+    const selector = '.card-metadata .card-info-val';
+    const image = fixture.nativeElement.querySelector(selector) as HTMLElement;
+
+    expect(image.textContent?.trim()).toBe('default');
+    expect(image.hasAttribute('tabindex')).toBe(false);
+    expect(imageTooltip(fixture, selector).disabled).toBe(true);
+
+    fixture.componentRef.setInput('room', { ...room, image: '' });
+    fixture.detectChanges();
+    expect(image.textContent?.trim()).toBe('Not reported');
   });
 });
 
