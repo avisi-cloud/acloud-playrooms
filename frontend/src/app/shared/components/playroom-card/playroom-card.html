@@ -142,8 +142,24 @@
             ><i [class]="connection().icon" aria-hidden="true"></i
           ></span>
         }
-        @if (room.host) {
-          <span class="card-host">{{ room.host }}</span>
+        @if (connection().copyableHost; as host) {
+          <span class="card-host" [pTooltip]="host" tooltipEvent="both" tabindex="0">{{
+            host
+          }}</span>
+          <p-button
+            [label]="hostCopied() ? 'Copied' : undefined"
+            icon="pi pi-copy"
+            severity="secondary"
+            [text]="true"
+            size="small"
+            styleClass="copy-btn"
+            [pTooltip]="hostCopied() ? 'Copied' : 'Copy SSH host'"
+            [ariaLabel]="'Copy SSH host for ' + room.name"
+            (click)="$event.stopPropagation(); copyHost()"
+            tooltipEvent="both"
+          />
+        } @else if (connection().type !== 'unknown') {
+          <span>{{ connection().label }}</span>
         }
       </div>
     </div>

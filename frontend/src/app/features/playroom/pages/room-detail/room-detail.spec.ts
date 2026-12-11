@@ -201,14 +201,51 @@ describe('Playroom details', () => {
   ])('shows the reported connection type for "%s"', async (SSHHost, label, description) => {
     const fixture = await render({ SSHHost });
     const root = fixture.nativeElement as HTMLElement;
-    const typeRow = [...root.querySelectorAll('.connection-command-head')].find((row) =>
-      row.textContent.includes('Connection type'),
-    );
-    expect(typeRow?.querySelector('strong')?.textContent).toBe(label);
-    if (description) {
-      expect(typeRow?.nextElementSibling?.textContent).toContain(description);
+    const row = root.querySelector('.ssh-row')!;
+    expect(row.querySelector('span')?.textContent).toBe('SSH host');
+    expect(row.querySelector('strong')?.textContent).toBe(label);
+    expect(row.parentElement?.querySelector('.list-row')).toBe(row);
+    expect(root.textContent).not.toContain('Connection type');
+    if (SSHHost && SSHHost !== 'tunnel') {
+      expect(row.querySelector('[aria-hidden]')?.textContent).toBe('·');
+      expect(row.querySelector('.ssh-host')?.textContent).toBe(SSHHost);
+      expect(row.querySelector('[aria-label="Copy SSH host for demo"]')).not.toBeNull();
     } else {
-      expect(typeRow?.nextElementSibling).toBeNull();
+      expect(row.querySelector('.ssh-host')).toBeNull();
+      expect(row.querySelector('[aria-label="Copy SSH host for demo"]')).toBeNull();
+      if (!SSHHost) expect(row.textContent).toContain('not yet assigned');
+      else expect(row.textContent).not.toContain('not yet assigned');
+    }
+    if (description) expect(row.nextElementSibling?.textContent).toContain(description);
+  });
+
+  it('copies the exact SSH host and shows Copied', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { userAgent: navigator.userAgent, clipboard: { writeText } });
+    try {
+      const fixture = await render({ SSHHost: '1.2.3.4:30022' });
+      const button = fixture.nativeElement.querySelector(
+        '[aria-label="Copy SSH host for demo"]',
+      ) as HTMLButtonElement;
+      button.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(writeText).toHaveBeenCalledExactlyOnceWith('1.2.3.4:30022');
+      expect(button.textContent).toContain('Copied');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it.each(['tunnel', '', '  '])('refuses to copy a non-address host %s', async (SSHHost) => {
+    const writeText = vi.fn();
+    vi.stubGlobal('navigator', { userAgent: navigator.userAgent, clipboard: { writeText } });
+    try {
+      const fixture = await render({ SSHHost });
+      await fixture.componentInstance.copyHost();
+      expect(writeText).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
     }
   });
 

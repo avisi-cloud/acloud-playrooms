@@ -547,7 +547,13 @@ use quieter theme surfaces and neutral text and actions without reduced opacity.
 Cards show the connection type from `playroomConnectionType()` as an icon badge
 before the host; the label and description are in a keyboard-reachable tooltip.
 Icons live with the labels in `PLAYROOM_CONNECTIONS`. An unknown type keeps the
-text **Not reported**.
+text **Not reported**. `describeSshHost()` shares the host display rules: tunnel
+rooms show only **Port-forward tunnel**, and blank hosts have no copy action.
+Cards keep the badge before the host, with a full-host tooltip and a copy button
+that shows **Copied** without opening the card. Room details start Connection
+with **SSH host**, combining the path label and reported address on one line,
+with the description below. Missing hosts keep **not yet assigned** there.
+Both copy actions preserve the host exactly as reported by acloud.
 
 The overview's **Grid / List** buttons and **Group by owner** checkbox are saved
 in `CacheState` as `playroomView` and `groupByOwner`. Existing caches open an
