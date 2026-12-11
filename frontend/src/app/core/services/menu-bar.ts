@@ -111,6 +111,10 @@ export class MenuBarService {
   private shownRooms = '';
 
   constructor() {
+    const unsubscribeCloseChoice = wailsApi.onWindowCloseChoice((keepRunning) => {
+      this.setKeepRunningInMenuBar(keepRunning);
+    });
+    inject(DestroyRef).onDestroy(unsubscribeCloseChoice);
     this.sendKeepRunningInMenuBar(this.keepRunningInMenuBar());
     effect(() => {
       this.state.scopeRevision();
@@ -144,8 +148,17 @@ export class MenuBarService {
   }
 
   setKeepRunningInMenuBar(keepRunningInMenuBar: boolean): void {
+    updateCache({ keepRunningInMenuBar, keepRunningInMenuBarChoiceMade: true });
+    const saved = readCache();
+    if (
+      !saved.keepRunningInMenuBarChoiceMade ||
+      saved.keepRunningInMenuBar !== keepRunningInMenuBar
+    ) {
+      console.warn('Could not save keep running in the menu bar; the close choice is unanswered');
+      this.notify.toast('Could not save Keep running in the menu bar.', 'warn');
+      return;
+    }
     this.keepRunningInMenuBar.set(keepRunningInMenuBar);
-    updateCache({ keepRunningInMenuBar });
     this.sendKeepRunningInMenuBar(keepRunningInMenuBar);
   }
 
@@ -264,8 +277,10 @@ export class MenuBarService {
   }
 
   private sendKeepRunningInMenuBar(keepRunningInMenuBar: boolean): void {
-    void wailsApi.setKeepRunningInMenuBar(keepRunningInMenuBar).catch((error: unknown) => {
-      console.warn('Could not save keep running in the menu bar', error);
-    });
+    void wailsApi
+      .setKeepRunningInMenuBar(keepRunningInMenuBar, readCache().keepRunningInMenuBarChoiceMade)
+      .catch((error: unknown) => {
+        console.warn('Could not save keep running in the menu bar', error);
+      });
   }
 }

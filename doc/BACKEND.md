@@ -562,9 +562,29 @@ work while the window is hidden; it sends New Playroom through the existing
 `menu:action` event and emits room actions as `menu-bar:action` for the frontend
 to run.
 
-`App.SetKeepRunningInMenuBar` stores the Settings switch in memory. While it is
-on, a `WindowClosing` hook hides the window and Dock icon instead of closing it,
-so the app and its Angular state keep running; ⌘Q and Quit still end the app.
+`App.SetKeepRunningInMenuBar` stores the Settings switch and whether a choice
+has been made. An unanswered false asks on the first close; true hides, and an
+answered false closes normally. `WindowClosing` cancels immediately for an
+unanswered choice and starts a goroutine that shows a native question with
+**Keep running** (default), **Quit** and **Cancel**. Duplicate closes do not open
+another question. Native callbacks only send to a buffered channel; neither the
+close hook nor a callback waits for the frontend on the main thread.
+
+`window_close.go` emits `window:close-choice` after an answer and waits off the
+main thread for the frontend to save and acknowledge it through
+`SetKeepRunningInMenuBar`. Only a matching, explicit choice acknowledges the
+answer. Keep running hides through `dockWindow.hide`; Quit calls `app.Quit`.
+If no matching acknowledgement arrives within five seconds (including a dead
+frontend or unavailable storage), it logs an error and quits; the answer may
+remain unsaved and be asked next time. Cancel or an unknown dialog response
+leaves the window open and the choice unanswered. An unanswered native dialog
+keeps the window visible while awaiting the user. Before the frontend has ever
+sent its preferences, close exits normally so a failed frontend startup cannot
+trap the app. ⌘Q and the menu bar Quit directly destroy the application through
+Wails' `app.Quit`, bypassing the window close question.
+
+While Keep running is on, closing hides the window and Dock icon instead of
+closing it, so the app and its Angular state keep running.
 The app also leaves ⌘Tab while hidden. Opening from the menu bar, a notification,
 a deep link or Finder/Spotlight (`ApplicationShouldHandleReopen` with no visible
 window) restores the Dock icon and the last badge count, then shows, restores

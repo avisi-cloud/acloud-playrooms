@@ -209,6 +209,7 @@ describe('MenuBarService', () => {
   let connections: PlayroomConnectService;
   let notify: ToastService;
   let choose: (request: MenuBarRequest) => void;
+  let closeChoice: (keepRunning: boolean) => void;
 
   const request = (action: MenuBarRequest['action'], name = 'demo'): MenuBarRequest => ({
     action,
@@ -222,6 +223,10 @@ describe('MenuBarService', () => {
     vi.spyOn(wailsApi, 'setMenuBarRooms').mockResolvedValue();
     vi.spyOn(wailsApi, 'setKeepRunningInMenuBar').mockResolvedValue();
     vi.spyOn(wailsApi, 'showMainWindow').mockResolvedValue();
+    vi.spyOn(wailsApi, 'onWindowCloseChoice').mockImplementation((handler) => {
+      closeChoice = handler;
+      return vi.fn();
+    });
     vi.spyOn(wailsApi, 'onMenuBarAction').mockImplementation((handler) => {
       choose = handler;
       return vi.fn();
@@ -257,10 +262,38 @@ describe('MenuBarService', () => {
 
   it('keeps running in the menu bar off by default, and saves and sends a change', () => {
     expect(service.keepRunningInMenuBar()).toBe(false);
-    expect(wailsApi.setKeepRunningInMenuBar).toHaveBeenCalledWith(false);
+    expect(wailsApi.setKeepRunningInMenuBar).toHaveBeenCalledWith(false, false);
     service.setKeepRunningInMenuBar(true);
     expect(readCache().keepRunningInMenuBar).toBe(true);
-    expect(wailsApi.setKeepRunningInMenuBar).toHaveBeenLastCalledWith(true);
+    expect(wailsApi.setKeepRunningInMenuBar).toHaveBeenLastCalledWith(true, true);
+  });
+
+  it.each([true, false])('saves and acknowledges the native close answer %j', (keepRunning) => {
+    closeChoice(keepRunning);
+    expect(readCache()).toMatchObject({
+      keepRunningInMenuBar: keepRunning,
+      keepRunningInMenuBarChoiceMade: true,
+    });
+    expect(service.keepRunningInMenuBar()).toBe(keepRunning);
+    expect(wailsApi.setKeepRunningInMenuBar).toHaveBeenLastCalledWith(keepRunning, true);
+  });
+
+  it('treats an explicit off in Settings as a choice', () => {
+    service.setKeepRunningInMenuBar(false);
+    expect(readCache().keepRunningInMenuBarChoiceMade).toBe(true);
+    expect(wailsApi.setKeepRunningInMenuBar).toHaveBeenLastCalledWith(false, true);
+  });
+
+  it('does not acknowledge an answer when persistence fails', () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('unavailable');
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    closeChoice(true);
+    expect(wailsApi.setKeepRunningInMenuBar).toHaveBeenCalledTimes(1);
+    expect(readCache().keepRunningInMenuBarChoiceMade).toBe(false);
+    expect(service.keepRunningInMenuBar()).toBe(false);
+    expect(warn).toHaveBeenCalled();
   });
 
   it('pushes the room list when it changes, and when the shown age changes, not on every tick', () => {

@@ -152,8 +152,10 @@ export const wailsApi = {
   // Menu bar
   setMenuBarRooms: (rooms: MenuBarRooms): Promise<void> =>
     app.SetMenuBarRooms(new appModels.MenuBarRooms(rooms)),
-  setKeepRunningInMenuBar: (keepRunning: boolean): Promise<void> =>
-    app.SetKeepRunningInMenuBar(keepRunning),
+  setKeepRunningInMenuBar: (keepRunning: boolean, choiceMade: boolean): Promise<void> =>
+    app.SetKeepRunningInMenuBar(keepRunning, choiceMade),
+  onWindowCloseChoice: (handler: (keepRunning: boolean) => void): (() => void) =>
+    Events.On('window:close-choice', (event) => handler(event.data as boolean)),
   showMainWindow: (): Promise<void> => app.ShowMainWindow(),
   onMenuBarAction: (handler: (request: MenuBarRequest) => void): (() => void) =>
     Events.On('menu-bar:action', (event) => handler(event.data as MenuBarRequest)),

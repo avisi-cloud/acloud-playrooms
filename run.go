@@ -98,12 +98,33 @@ func RunDesktopApplication(appVersion string) error {
 	})
 	appService.showMainWindow = showMainWindow
 	secondLaunch.setShowMainWindow(showMainWindow)
-	// Hiding keeps the Angular app running, which pushes the room list to the menu bar.
 	window.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {
-		if appService.keepRunningInMenuBar.Load() {
-			event.Cancel()
-			// Wails dispatches WindowClosing hooks on a Go goroutine, off the main thread.
-			appService.dockWindow.hide(appService.dock, func() { window.Hide() })
+		action := appService.windowClose.action()
+		if action == windowCloseQuit {
+			return
+		}
+		event.Cancel()
+		if action == windowCloseKeepRunning {
+			go appService.dockWindow.hide(appService.dock, func() { window.Hide() })
+			return
+		}
+		if appService.windowClose.startQuestion() {
+			go appService.windowClose.ask(windowCloseHandlers{
+				question: func(answer func(windowCloseAction)) {
+					dialog := app.Dialog.Question().SetTitle("Keep Acloud Playrooms running in the menu bar?").
+						SetMessage("You can reopen the window from the menu bar and change this in Settings.").AttachToWindow(window)
+					dialog.AddButton("Keep running").SetAsDefault().OnClick(func() { answer(windowCloseKeepRunning) })
+					dialog.AddButton("Quit").OnClick(func() { answer(windowCloseQuit) })
+					dialog.AddButton("Cancel").SetAsCancel().OnClick(func() { answer(windowCloseAsk) })
+					dialog.Show()
+				},
+				saveChoice: func(keepRunning bool) { app.Event.Emit("window:close-choice", keepRunning) },
+				hide:       func() { appService.dockWindow.hide(appService.dock, func() { window.Hide() }) },
+				quit:       app.Quit,
+				warn: func() {
+					window.Error("Window close choice was not acknowledged within five seconds; quitting without a saved choice")
+				},
+			}, windowCloseSaveTimeout)
 		}
 	})
 	appService.menuBar = startMenuBar(app, func(request menuBarRequest) {
