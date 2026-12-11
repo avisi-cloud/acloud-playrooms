@@ -568,7 +568,9 @@ so the app and its Angular state keep running; ⌘Q and Quit still end the app.
 The app also leaves ⌘Tab while hidden. Opening from the menu bar, a notification,
 a deep link or Finder/Spotlight (`ApplicationShouldHandleReopen` with no visible
 window) restores the Dock icon and the last badge count, then shows, restores
-and focuses the window. There is no separate Dock icon setting.
+and focuses the window. It only un-minimises (`restoreMainWindow`), because Wails'
+`Restore` also leaves full screen, so a window hidden in full screen returns in
+full screen. There is no separate Dock icon setting.
 `App.ShowMainWindow` lets the frontend bring the window back for a failure.
 
 `dock_window.go` serializes window visibility and badge changes. Badge updates
@@ -622,7 +624,10 @@ switch on starts the executable a second time. `single_instance.go` sets Wails'
 build and the installed app still run side by side. A second copy of the same
 executable sends its arguments to the running app and exits before it creates a
 window or menu bar icon. The running app ignores a `--launched-at-login` launch
-and shows its window for any other (`handleSecondLaunch`).
+and shows its window for any other (`handleSecondLaunch`). When the second copy
+carries an `acloud-playrooms://` argument, the running app opens that link through
+the same `deepLinkDelivery` as a first launch with a URL; a request that arrives
+before the window exists is queued and delivered by `setHandlers`.
 
 `run.go` creates the main window with `Hidden: true`.
 `startMainWindowUnlessLaunchedAtLogin` (`login_launch.go`) shows it after the
@@ -632,7 +637,9 @@ the app: the argument above, or the launch Apple Event's
 reads that flag in an `NSApplicationDidFinishLaunchingNotification` observer,
 because the event is only current while AppKit finishes launching.
 `mainWindowStart` waits for both the page load and the check, in either order,
-and decides once, so a later reload never shows a hidden window.
+and decides once, so a later reload never shows a hidden window. For a login
+launch it also hides the Dock icon through `appService.dockWindow` (off the main
+thread), so the app only lives in the menu bar; `showMainWindow` restores the icon.
 
 ## Deep links
 
