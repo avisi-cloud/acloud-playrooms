@@ -17,6 +17,10 @@ import { PlayroomsSettingsComponent } from '../playrooms/playrooms';
 import { ToolsSettingsComponent } from '../tools/tools';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
 import { readCache, updateCache } from '../../../../shared/utils';
+import { dummyDefaults } from '../../../../core/dummy/fixtures';
+import { DEFAULT_FIELDS } from '../../../defaults/pages/defaults/defaults';
+import { SETTINGS_CATEGORIES } from '../../settings-categories';
+import { SETTINGS_SEARCH_ENTRIES } from '../../settings-search';
 
 describe('Settings page', () => {
   beforeEach(async () => {
@@ -99,6 +103,51 @@ describe('Settings page', () => {
     await links.open('acloud-playrooms://defaults');
     expect(router.url).toBe('/settings/playrooms');
     expect(playhouses).not.toHaveBeenCalled();
+  });
+
+  it('renders every search target in its indexed category and covers the rendered defaults', async () => {
+    vi.spyOn(wailsApi, 'getPlayroomDefaults').mockResolvedValue(dummyDefaults);
+    vi.spyOn(wailsApi, 'getAcloudVersion').mockResolvedValue('0.41.0');
+    await TestBed.inject(AcloudSessionService).loadInstallationFacts();
+    const harness = await RouterTestingHarness.create();
+
+    for (const path of Object.keys(SETTINGS_CATEGORIES)) {
+      await harness.navigateByUrl('/settings/' + path);
+      await harness.fixture.whenStable();
+      const entries = SETTINGS_SEARCH_ENTRIES.filter((entry) => entry.path === path);
+      for (const { id, fallbackId } of entries) {
+        expect(harness.routeNativeElement?.querySelector('#' + id), path + '#' + id).not.toBeNull();
+        if (fallbackId) {
+          expect(harness.routeNativeElement?.querySelector('#' + fallbackId)).not.toBeNull();
+        }
+      }
+      if (path === 'playrooms') {
+        const defaultTargets = harness.routeNativeElement!.querySelectorAll('[id^="default-"]');
+        expect([...defaultTargets].map((target) => target.id).sort()).toEqual(
+          entries
+            .filter(({ id }) => id.startsWith('default-'))
+            .map(({ id }) => id)
+            .sort(),
+        );
+        expect(entries.map(({ id }) => id)).toEqual(
+          expect.arrayContaining(DEFAULT_FIELDS.map(({ key }) => 'default-' + key)),
+        );
+      }
+    }
+  });
+
+  it('focuses a default when its control renders after navigation', async () => {
+    let resolveDefaults!: (entries: typeof dummyDefaults) => void;
+    const defaults = new Promise<typeof dummyDefaults>((resolve) => (resolveDefaults = resolve));
+    vi.spyOn(wailsApi, 'getPlayroomDefaults').mockReturnValue(defaults);
+    const harness = await RouterTestingHarness.create('/settings/general');
+    const page = harness.routeDebugElement!.componentInstance as SettingsPageComponent;
+    page.searchQuery.set('Maximum memory');
+    await page.openSearchResult(page.searchResults()[0]);
+    harness.detectChanges();
+    expect(document.activeElement?.id).toBe('defaults-title');
+    resolveDefaults(dummyDefaults);
+    await vi.waitFor(() => expect(document.activeElement?.id).toBe('default-memory-limit'));
   });
 
   it('refreshes installation facts when an import changes a tool path', async () => {

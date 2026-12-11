@@ -19,13 +19,61 @@
           [routerLink]="category.path"
           routerLinkActive="is-active"
           ariaCurrentWhenActive="location"
+          (click)="searchQuery.set('')"
           >{{ category.label }}</a
         >
       }
     </nav>
-    <div class="page-body settings-body" #settingsBody>
-      <div class="settings-content">
-        <router-outlet (activate)="settingsBody.scrollTop = 0" />
+    <div class="settings-main">
+      <div class="settings-search" role="search">
+        <div class="settings-content">
+          <label for="settings-search" class="sr-only">Search settings</label>
+          <p-iconfield>
+            <p-inputicon styleClass="pi pi-search" aria-hidden="true" />
+            <input
+              pInputText
+              id="settings-search"
+              type="search"
+              placeholder="Search settings"
+              [value]="searchQuery()"
+              (input)="searchQuery.set($event.target.value); settingsBody.scrollTop = 0"
+              (keydown.enter)="searchResults()[0] && openSearchResult(searchResults()[0])"
+            />
+          </p-iconfield>
+        </div>
+      </div>
+      <div class="page-body settings-body" #settingsBody>
+        <div class="settings-content">
+          <p
+            role="status"
+            class="search-status"
+            [class.sr-only]="!searchActive() || searchResults().length > 0"
+          >
+            @if (searchActive()) {
+              @if (searchResults().length > 0) {
+                {{ searchResults().length }}
+                {{ searchResults().length === 1 ? 'result' : 'results' }}
+              } @else {
+                No matching settings.
+              }
+            }
+          </p>
+          @if (searchActive() && searchResults().length > 0) {
+            <ul class="search-results" role="list" aria-label="Settings search results">
+              @for (result of searchResults(); track result.label) {
+                <li>
+                  <button type="button" class="search-result" (click)="openSearchResult(result)">
+                    <span class="search-result-label">{{ result.label }}</span>
+                    <span class="search-result-category">{{ categoryLabels[result.path] }}</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+          <div [hidden]="searchActive()" #categoryContent>
+            <router-outlet (activate)="settingsBody.scrollTop = 0" />
+          </div>
+        </div>
       </div>
     </div>
   </div>

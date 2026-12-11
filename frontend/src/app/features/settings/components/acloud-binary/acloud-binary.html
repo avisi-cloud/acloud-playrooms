@@ -1,6 +1,7 @@
 <section class="binary-card" [class.is-broken]="status() && !found()">
   <!-- Keep working paths collapsed until the user chooses to edit them. -->
   <button
+    id="acloud-binary-summary"
     class="binary-summary"
     type="button"
     [attr.aria-expanded]="expanded()"
