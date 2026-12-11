@@ -352,6 +352,33 @@
               <div class="card-icon-wrap"><i class="pi pi-microchip card-icon"></i></div>
               <h2 class="section-title">Resources</h2>
             </div>
+            <ul class="resource-tiles" aria-label="Resource usage">
+              @for (tile of resourceTiles(); track tile.field) {
+                @if (!isFolded(tile.field)) {
+                  <li class="resource-tile">
+                    <h3>{{ tile.label }}</h3>
+                    <strong class="resource-value">{{
+                      tile.measurement?.text ?? 'Not reported'
+                    }}</strong>
+                    @if (tile.measurement; as measurement) {
+                      @if (measurement.usedFraction !== null) {
+                        <app-usage-meter
+                          [label]="tile.label + ' used'"
+                          [text]="measurement.text"
+                          [fraction]="measurement.usedFraction"
+                        />
+                      }
+                    }
+                    @if (tile.reservation; as reservation) {
+                      <p class="resource-reservation">
+                        Reserved {{ reservation.reserved ?? 'Not reported' }} · limit
+                        {{ reservation.limit ?? 'Not reported' }}
+                      </p>
+                    }
+                  </li>
+                }
+              }
+            </ul>
             @if (!isFolded('image')) {
               <div class="list-row">
                 <span>Image</span
@@ -364,47 +391,11 @@
                 >
               </div>
             }
-            @if (!isFolded('cpuReserved')) {
-              <div class="list-row">
-                <span>CPU reserved</span><strong>{{ room()!.cpuReq || 'Not reported' }}</strong>
-              </div>
-            }
-            @if (!isFolded('cpuLimit')) {
-              <div class="list-row">
-                <span>CPU limit</span><strong>{{ room()!.cpuLim || 'Not reported' }}</strong>
-              </div>
-            }
-            @if (!isFolded('cpuUsage')) {
-              <div class="list-row">
-                <span>CPU usage</span><strong>{{ usage()?.cpu ?? 'Not reported' }}</strong>
-              </div>
-            }
-            @if (!isFolded('memoryReserved')) {
-              <div class="list-row">
-                <span>Memory reserved</span><strong>{{ room()!.memReq || 'Not reported' }}</strong>
-              </div>
-            }
-            @if (!isFolded('memoryLimit')) {
-              <div class="list-row">
-                <span>Memory limit</span><strong>{{ room()!.memLim || 'Not reported' }}</strong>
-              </div>
-            }
-            @if (!isFolded('memoryUsage')) {
-              <div class="list-row">
-                <span>Memory usage</span><strong>{{ usage()?.memory ?? 'Not reported' }}</strong>
-              </div>
-            }
-            @if (!isFolded('homeFolderUsage')) {
-              <div class="list-row">
-                <span>Home folder usage</span><strong>{{ usage()?.disk ?? 'Not reported' }}</strong>
-              </div>
-            }
             @if (isSectionFolded('resources')) {
               <div class="list-row unreported-section-row"><span>Not reported</span></div>
             }
             <p class="section-note section-note--padded">
-              Usage is shown as used / limit or used / size when available. “none” means the
-              reservation or limit is unset.
+              “none” means the reservation or limit is unset.
             </p>
           </div>
 

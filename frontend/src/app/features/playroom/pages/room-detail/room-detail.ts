@@ -39,7 +39,8 @@ import {
   STATUS,
 } from '../../../../shared/data';
 import { ConnectTab, Playroom } from '../../../../shared/models';
-import { describePlayroomUsage } from '../../../../shared/utils/playroom-usage';
+import { UsageMeterComponent } from '../../../../shared/components/usage-meter/usage-meter';
+import { measurePlayroomUsage } from '../../../../shared/utils/playroom-usage';
 import { repeatWhileTheWindowIsVisible } from '../../../../shared/utils/repeat-while-visible';
 import {
   Severity,
@@ -61,6 +62,7 @@ import {
 } from '../../../../shared/utils';
 import { describeSshHost } from '../../../../shared/utils/playroom-connection';
 import {
+  describeResourceReservations,
   FULLY_FOLDABLE_DETAIL_SECTIONS,
   FoldableDetailField,
   FullyFoldableDetailSection,
@@ -71,6 +73,7 @@ import {
 @Component({
   selector: 'app-room-detail-page',
   imports: [
+    UsageMeterComponent,
     PageHeadingDirective,
     TooltipModule,
     RoomKeepRunningComponent,
@@ -167,9 +170,31 @@ export class RoomDetailPageComponent implements OnDestroy {
           (room) => room.name === this.roomName() && room.playhouse === this.state.playhouse(),
         ) ?? null,
   );
-  readonly usage = computed(() => {
+  readonly resourceTiles = computed(() => {
     const room = this.room();
-    return room ? describePlayroomUsage(room) : null;
+    if (!room) return [];
+    const usage = measurePlayroomUsage(room);
+    const reservations = describeResourceReservations(room);
+    return [
+      { field: 'cpu', label: 'CPU', measurement: usage.cpu, reservation: reservations.cpu },
+      {
+        field: 'memory',
+        label: 'Memory',
+        measurement: usage.memory,
+        reservation: reservations.memory,
+      },
+      {
+        field: 'homeFolderUsage',
+        label: 'Home folder',
+        measurement: usage.disk,
+        reservation: null,
+      },
+    ] satisfies {
+      field: FoldableDetailField;
+      label: string;
+      measurement: typeof usage.cpu;
+      reservation: typeof reservations.cpu | null;
+    }[];
   });
   readonly connection = computed(() => describeSshHost(this.room()?.host));
   readonly latestActivityId = computed(() => {

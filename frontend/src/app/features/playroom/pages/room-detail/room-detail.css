@@ -381,3 +381,50 @@
   justify-content: center;
   margin-top: 8px;
 }
+
+/* Respond to the section width, including inside the two-column detail list. */
+.list-section:has(.resource-tiles) {
+  container-type: inline-size;
+}
+.resource-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 16px 20px;
+  list-style: none;
+}
+.resource-tiles:not(:has(.resource-tile)) {
+  display: none;
+}
+.resource-tile {
+  min-width: 0;
+}
+.resource-tile h3 {
+  margin: 0 0 6px;
+  color: var(--tx-2);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.resource-value {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--tx);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.resource-reservation {
+  margin: 8px 0 0;
+  color: var(--tx-2);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+@container (max-width: 540px) {
+  .resource-tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
