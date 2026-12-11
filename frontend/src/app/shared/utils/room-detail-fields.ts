@@ -1,17 +1,9 @@
 import { Playroom } from '../models';
 import { renderCapabilities } from './playroom-outdated';
+import { parseResourceQuantity } from './requested-resources';
 import { describePlayroomUsage } from './playroom-usage';
 
-const RESOURCES_DETAIL_FIELDS = [
-  'image',
-  'cpuReserved',
-  'cpuLimit',
-  'cpuUsage',
-  'memoryReserved',
-  'memoryLimit',
-  'memoryUsage',
-  'homeFolderUsage',
-] as const;
+const RESOURCES_DETAIL_FIELDS = ['image', 'cpu', 'memory', 'homeFolderUsage'] as const;
 
 const STORAGE_AND_SECURITY_DETAIL_FIELDS = [
   'homeFolder',
@@ -41,14 +33,15 @@ export const FULLY_FOLDABLE_DETAIL_SECTIONS: Record<
 /** Age is derived from the creation time, so both are unreported together. */
 export function unreportedDetailFields(room: Playroom): FoldableDetailField[] {
   const usage = describePlayroomUsage(room);
+  const reservations = describeResourceReservations(room);
   const reported: Record<FoldableDetailField, boolean> = {
     image: !!room.image,
-    cpuReserved: !!room.cpuReq,
-    cpuLimit: !!room.cpuLim,
-    cpuUsage: usage.cpu !== null,
-    memoryReserved: !!room.memReq,
-    memoryLimit: !!room.memLim,
-    memoryUsage: usage.memory !== null,
+    cpu:
+      usage.cpu !== null || reservations.cpu.reserved !== null || reservations.cpu.limit !== null,
+    memory:
+      usage.memory !== null ||
+      reservations.memory.reserved !== null ||
+      reservations.memory.limit !== null,
     homeFolderUsage: usage.disk !== null,
     homeFolder: !!room.disk,
     storageType: !!room.diskType,
@@ -58,4 +51,16 @@ export function unreportedDetailFields(room: Playroom): FoldableDetailField[] {
     age: !!room.createdAt,
   };
   return (Object.keys(reported) as FoldableDetailField[]).filter((field) => !reported[field]);
+}
+
+/** Keep reported quantities and explicit unset values distinct from unknown values. */
+export function describeResourceReservations(room: Playroom) {
+  const reportedQuantity = (quantity: string): string | null => {
+    const value = quantity.trim();
+    return value === 'none' || parseResourceQuantity(value) !== null ? value : null;
+  };
+  return {
+    cpu: { reserved: reportedQuantity(room.cpuReq), limit: reportedQuantity(room.cpuLim) },
+    memory: { reserved: reportedQuantity(room.memReq), limit: reportedQuantity(room.memLim) },
+  };
 }

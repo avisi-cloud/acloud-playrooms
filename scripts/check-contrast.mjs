@@ -121,3 +121,12 @@ console.log(`| Normal, hover and pressed | ${secondaryMinimums.join(' | ')} |`);
 console.log(
   `\nLight secondary text buttons on white: ${contrast(light['tx-2'], '#ffffff').toFixed(2)}:1.`,
 );
+
+console.log('\n| Usage meter | Light minimum | Dark minimum |');
+console.log('| --- | --- | --- |');
+const meterMinimums = [light, dark].map((tokens, index) => {
+  const minimum = contrast(tokens.busy, tokens['surf-3']);
+  assert(minimum >= 3, `${index === 0 ? 'light' : 'dark'} usage meter: ${minimum.toFixed(2)}:1`);
+  return `${minimum.toFixed(2)}:1`;
+});
+console.log(`| busy on surf-3 | ${meterMinimums.join(' | ')} |`);

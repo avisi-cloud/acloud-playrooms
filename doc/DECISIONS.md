@@ -185,10 +185,10 @@ WKWebView in a window hidden by `orderOut:`, the call Wails' `Hide` makes:
 `document.visibilityState` turns `hidden` and `visibilitychange` fires. Timers
 keep running for the 3.5 minutes measured: a 1-second interval slows to about 2
 seconds, 10- and 60-second timers stay within about a second. Scripts run from
-native code, the way Wails delivers Go events, still run. Because the page
-reports `hidden`, the room list does not refresh while the window is hidden, so
-the menu bar shows the last read until the window is shown again (#171 changes
-that). This has not been repeated in the Wails desktop build yet.
+native code, the way Wails delivers Go events, still run. The room list refreshes
+at the slower hidden-window rate described in
+[A hidden window refreshes the room list slowly](#a-hidden-window-refreshes-the-room-list-slowly).
+This has not been repeated in the Wails desktop build yet.
 
 The list is as fresh as the frontend's last read; nothing polls just for the
 menu bar. Connect runs without the dialog, using the choices the dialog would
