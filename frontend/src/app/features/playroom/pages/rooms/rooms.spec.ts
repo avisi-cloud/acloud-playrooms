@@ -718,5 +718,22 @@ describe('RoomsPageComponent', () => {
       expect(state.rooms()[0].ageMin).toBe(16);
       fixture.destroy();
     });
+
+    it('keeps an unknown age unknown when shown again', async () => {
+      const state = TestBed.inject(PlayroomStateService);
+      state.selectPlayhouse('playhouse-a');
+      const listing = { Name: 'undated', Status: 'Running' };
+      listPlayrooms.mockResolvedValue([listing]);
+      const fixture = TestBed.createComponent(RoomsPageComponent);
+      await fixture.whenStable();
+      state.setRooms([listingToRoom(listing, 'playhouse-a')]);
+
+      setWindowVisibility('hidden');
+      await vi.advanceTimersByTimeAsync(10 * 60000);
+      setWindowVisibility('visible');
+      await vi.advanceTimersByTimeAsync(60000);
+      expect(state.rooms()[0].ageMin).toBeNull();
+      fixture.destroy();
+    });
   });
 });

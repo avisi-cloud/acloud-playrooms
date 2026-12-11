@@ -28,7 +28,8 @@ export interface Playroom {
   owner: string;
   status: StatusKey;
   rawStatus: string;
-  ageMin: number;
+  /** Whole minutes since creation; null when the creation date is not reported. */
+  ageMin: number | null;
   createdAt?: string | null;
   disk: string;
   diskType: 'persistent' | 'ephemeral' | '';

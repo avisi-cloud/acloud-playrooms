@@ -413,6 +413,7 @@ export class PlayroomLifecycleService {
       rawStatus: '',
       host: '',
       ageMin: 0,
+      createdAt: new Date().toISOString(),
       disk: form.storage,
       diskType: form.ephemeral ? 'ephemeral' : 'persistent',
       image: form.image,

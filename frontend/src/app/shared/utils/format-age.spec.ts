@@ -1,4 +1,4 @@
-import { formatAge, formatTimeSince } from './format-age';
+import { formatAge, formatRoomAge, formatTimeSince } from './format-age';
 
 describe('formatAge', () => {
   it('uses the largest whole unit', () => {
@@ -16,5 +16,13 @@ describe('formatTimeSince', () => {
     expect(formatTimeSince(59)).toBe('59s ago');
     expect(formatTimeSince(60)).toBe('1m ago');
     expect(formatTimeSince(2 * 3600)).toBe('2h ago');
+  });
+});
+
+describe('formatRoomAge', () => {
+  it('says Not reported for an unknown age and never 0m', () => {
+    expect(formatRoomAge(null)).toBe('Not reported');
+    expect(formatRoomAge(0)).toBe('0m');
+    expect(formatRoomAge(90)).toBe('1h');
   });
 });
