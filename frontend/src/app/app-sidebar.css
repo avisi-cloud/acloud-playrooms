@@ -384,16 +384,6 @@
   flex-shrink: 0;
 }
 
-.preferences-nav {
-  margin-top: auto;
-  padding-top: 28px;
-}
-
-.nav-label {
-  margin: 0 10px 4px;
-  color: var(--side-tx-2);
-}
-
 .sidebar-link {
   display: flex;
   align-items: center;
@@ -450,6 +440,16 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+.sidebar-account {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.settings-btn {
+  flex: none;
 }
 
 .account-btn {
@@ -556,6 +556,12 @@
 .utility-btn:hover {
   background: rgba(255, 255, 255, 0.08);
   border-color: rgba(245, 247, 250, 0.16);
+}
+.settings-btn.active {
+  background: color-mix(in srgb, var(--cyan) 22%, transparent);
+}
+.settings-btn.active .utility-icon {
+  color: var(--busy-on-dark);
 }
 .utility-icon {
   font-size: 14px;

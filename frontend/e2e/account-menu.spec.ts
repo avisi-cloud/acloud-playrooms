@@ -11,6 +11,7 @@ test('opens account options and keyboard shortcuts with the keyboard', async ({ 
   await expect(menu).toBeFocused();
   await expect(menu.getByRole('menuitem')).toHaveText([
     'Log out',
+    'Settings',
     'Keyboard shortcuts',
     'Report a problem or idea',
     'About',
@@ -23,6 +24,7 @@ test('opens account options and keyboard shortcuts with the keyboard', async ({ 
   await expect(account).toBeFocused();
 
   await account.press('Space');
+  await menu.press('ArrowDown');
   await menu.press('ArrowDown');
   await menu.press('ArrowDown');
   await menu.press('Enter');
@@ -47,7 +49,7 @@ test('logs out and back in from the account menu', async ({ page }) => {
   await expect(menu).toBeHidden();
 });
 
-test('opens the feedback URL and settings from the account menu', async ({ page }) => {
+test('opens the feedback URL, Settings and About from the account menu', async ({ page }) => {
   await page.addInitScript(() => {
     window.open = (url) => {
       document.body.dataset.openedFeedbackUrl = String(url);
@@ -64,6 +66,11 @@ test('opens the feedback URL and settings from the account menu', async ({ page 
     'data-opened-feedback-url',
     'https://github.com/avisi-cloud/acloud-playrooms/issues',
   );
+  await expect(menu).toBeHidden();
+
+  await account.click();
+  await menu.getByRole('menuitem', { name: 'Settings', exact: true }).click();
+  await expect(page).toHaveURL('/settings/general');
   await expect(menu).toBeHidden();
 
   await account.click();

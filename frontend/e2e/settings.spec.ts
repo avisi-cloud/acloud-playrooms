@@ -34,6 +34,29 @@ test('searches settings across categories and opens the focused setting', async 
   await expect(page.getByRole('switch', { name: 'Desktop notifications' })).toBeFocused();
 });
 
+test('opens Defaults in two clicks from the sidebar Settings button', async ({ page }) => {
+  await page.goto('/rooms');
+  await expect(page.getByRole('navigation', { name: 'Preferences' })).toHaveCount(0);
+
+  const settings = page.getByRole('button', { name: 'Settings', exact: true });
+  await settings.click();
+  await expect(page).toHaveURL('/settings/general');
+  await expect(settings).toHaveAttribute('aria-current', 'location');
+
+  await page
+    .getByRole('navigation', { name: 'Settings categories' })
+    .getByRole('link', { name: 'Playrooms', exact: true })
+    .click();
+  await expect(page).toHaveURL('/settings/playrooms');
+  await expect(page.getByRole('region', { name: 'Defaults', exact: true })).toBeVisible();
+});
+
+test('opens Settings with Command-comma', async ({ page }) => {
+  await page.goto('/rooms');
+  await page.getByRole('button', { name: 'Settings', exact: true }).press('Meta+,');
+  await expect(page).toHaveURL('/settings/general');
+});
+
 test('opens each Settings category from its navigation and supports Back', async ({ page }) => {
   await page.goto('/settings');
   await expect(page).toHaveURL('/settings/general');

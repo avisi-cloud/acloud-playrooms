@@ -326,34 +326,11 @@
         </a>
       </nav>
 
-      <nav class="sidebar-nav preferences-nav" aria-label="Preferences">
-        <div class="sidebar-label nav-label">Preferences</div>
-        <a
-          class="sidebar-link"
-          routerLink="/defaults"
-          routerLinkActive="active"
-          ariaCurrentWhenActive="page"
-        >
-          <i class="pi pi-sliders-h"></i>
-          <span>Defaults</span>
-        </a>
-        <a
-          class="sidebar-link"
-          routerLink="/settings"
-          routerLinkActive="active"
-          ariaCurrentWhenActive="page"
-        >
-          <i class="pi pi-cog"></i>
-          <span>Settings</span>
-        </a>
-      </nav>
-
-      <div class="sidebar-divider"></div>
-
       <!-- Without acloud every screen is empty, and the toast that said so has
            long gone by the time the user starts looking. This is the standing
            pointer to the one control that fixes it. -->
       @if (session.acloudIsMissing()) {
+        <div class="sidebar-divider"></div>
         <a class="sidebar-link acloud-missing" routerLink="/settings">
           <i class="pi pi-exclamation-triangle"></i>
           <span>Acloud not found</span>
@@ -406,38 +383,52 @@
           </button>
         </div>
 
-        <button
-          type="button"
-          class="account-btn"
-          [disabled]="session.signingInOrOut()"
-          [attr.aria-busy]="session.signingInOrOut()"
-          [attr.aria-label]="accountLabel()"
-          [attr.aria-expanded]="!!authMenu.visible"
-          [attr.aria-controls]="authMenu.visible ? 'account-menu_list' : null"
-          [attr.title]="accountEmail() || null"
-          aria-haspopup="menu"
-          (click)="authMenu.toggle($event)"
-        >
-          <span
-            class="account-avatar"
-            [class.account-avatar-neutral]="!accountInitials()"
-            aria-hidden="true"
+        <div class="sidebar-account">
+          <button
+            type="button"
+            class="account-btn"
+            [disabled]="session.signingInOrOut()"
+            [attr.aria-busy]="session.signingInOrOut()"
+            [attr.aria-label]="accountLabel()"
+            [attr.aria-expanded]="!!authMenu.visible"
+            [attr.aria-controls]="authMenu.visible ? 'account-menu_list' : null"
+            [attr.title]="accountEmail() || null"
+            aria-haspopup="menu"
+            (click)="authMenu.toggle($event)"
           >
-            @if (accountInitials(); as initials) {
-              {{ initials }}
+            <span
+              class="account-avatar"
+              [class.account-avatar-neutral]="!accountInitials()"
+              aria-hidden="true"
+            >
+              @if (accountInitials(); as initials) {
+                {{ initials }}
+              } @else {
+                <i class="pi pi-user"></i>
+              }
+            </span>
+            <span class="account-name">{{
+              state.loggedIn() ? accountEmail() || 'Signed in' : 'Not signed in'
+            }}</span>
+            @if (session.signingInOrOut()) {
+              <i class="pi pi-spin pi-spinner account-indicator" aria-hidden="true"></i>
             } @else {
-              <i class="pi pi-user"></i>
+              <i class="pi pi-ellipsis-v account-indicator" aria-hidden="true"></i>
             }
-          </span>
-          <span class="account-name">{{
-            state.loggedIn() ? accountEmail() || 'Signed in' : 'Not signed in'
-          }}</span>
-          @if (session.signingInOrOut()) {
-            <i class="pi pi-spin pi-spinner account-indicator" aria-hidden="true"></i>
-          } @else {
-            <i class="pi pi-ellipsis-v account-indicator" aria-hidden="true"></i>
-          }
-        </button>
+          </button>
+          <button
+            type="button"
+            class="utility-btn settings-btn"
+            aria-label="Settings"
+            pTooltip="Settings"
+            tooltipEvent="both"
+            routerLink="/settings"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="location"
+          >
+            <i class="pi pi-cog utility-icon" aria-hidden="true"></i>
+          </button>
+        </div>
         <p-menu
           #authMenu
           id="account-menu"

@@ -194,7 +194,7 @@ test('explains an organisation without playhouses and offers a way out', async (
 });
 
 test('remembers the Appearance theme after a reload', async ({ page }) => {
-  await page.getByRole('link', { name: /\bSettings$/ }).click();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
   const appearance = page.getByRole('region', { name: 'Appearance', exact: true });
   await appearance.getByRole('radio', { name: 'Light', exact: true }).check();
   await page.reload();
@@ -205,7 +205,7 @@ test('remembers the Appearance theme after a reload', async ({ page }) => {
 });
 
 test('remembers keeping the app running in the menu bar after a reload', async ({ page }) => {
-  await page.getByRole('link', { name: /\bSettings$/ }).click();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
   const menuBar = page.getByRole('region', { name: 'Menu bar', exact: true });
   const keepRunning = menuBar.getByRole('switch', { name: 'Keep running in the menu bar' });
   await expect(keepRunning).not.toBeChecked();
