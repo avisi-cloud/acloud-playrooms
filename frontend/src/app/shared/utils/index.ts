@@ -16,3 +16,4 @@ export * from './delete-consequences';
 export * from './git-repository';
 export * from './playroom-capacity';
 export * from './image-name';
+export * from './tailscale-use';

@@ -2,7 +2,6 @@ package local
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
@@ -215,44 +214,38 @@ func checkTailscale(ctx context.Context, binary tools.TailscaleBinaryStatus) Hea
 		check.Action = HealthActionOpenSettings
 		return check
 	}
-	statusContext, cancel := context.WithTimeout(ctx, tailscaleStatusTimeout)
-	defer cancel()
-	command := exec.CommandContext(statusContext, binary.Path, "status", "--json")
-	command.WaitDelay = healthCommandWaitDelay
-	// A stopped or logged-out Tailscale exits non-zero but still prints its state.
-	output, _ := command.Output()
-	if errors.Is(statusContext.Err(), context.DeadlineExceeded) {
+	state, backendState, err := ReadTailscaleState(ctx, binary)
+	if errors.Is(err, errTailscaleTimeout) {
 		check.Status = HealthUnknown
 		check.Explanation = "Tailscale did not report its state within " + tailscaleStatusTimeout.String() + "."
 		return check
 	}
-	var state struct{ BackendState string }
-	if err := json.Unmarshal(output, &state); err != nil || state.BackendState == "" {
+	if err != nil {
 		check.Status = HealthUnknown
 		check.Explanation = "Tailscale did not report its state."
 		return check
 	}
-	switch state.BackendState {
-	case "Running":
+	switch state {
+	case TailscaleConnected:
 		check.Status = HealthPassed
 		check.Explanation = fmt.Sprintf("Tailscale %s is logged in.", binary.Version)
-	case "NeedsLogin":
+	case TailscaleLoggedOut:
 		check.Status = HealthFailed
 		check.Explanation = "Tailscale is installed but not logged in."
 		check.Fix = "Log in to Tailscale."
 		check.Command = "tailscale up"
-	case "NeedsMachineAuth":
+	case TailscaleWaitingForApproval:
 		check.Status = HealthFailed
 		check.Explanation = "Tailscale is waiting for an admin to approve this device."
 		check.Fix = "Ask your Tailscale admin to approve this device."
-	case "Stopped":
+	case TailscaleTurnedOff:
 		check.Status = HealthFailed
 		check.Explanation = "Tailscale is turned off."
 		check.Fix = "Turn Tailscale on."
 		check.Command = "tailscale up"
 	default:
 		check.Status = HealthUnknown
-		check.Explanation = fmt.Sprintf("Tailscale reports %q.", state.BackendState)
+		check.Explanation = fmt.Sprintf("Tailscale reports %q.", backendState)
 	}
 	return check
 }

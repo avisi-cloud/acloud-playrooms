@@ -29,6 +29,11 @@ describe('describeMenuBarRooms', () => {
       Playhouses: [],
       PlayhousesLoaded: false,
       Loaded: true,
+      SignedIn: false,
+      Account: '',
+      Context: '',
+      Organisation: '',
+      UsesTailscale: false,
       Rooms: [
         expect.objectContaining({
           Name: 'api',
@@ -60,6 +65,31 @@ describe('describeMenuBarRooms', () => {
     });
     expect(slugs).toEqual(['zulu', 'alpha']);
     expect(describeMenuBarRooms('', null, [], () => '', [], true).PlayhousesLoaded).toBe(true);
+  });
+
+  it('fills the account, context and organisation, and nothing for a signed-out account', () => {
+    const identity = {
+      signedIn: true,
+      account: ' a@b.nl ',
+      context: 'prod',
+      organisation: ' org ',
+    };
+    expect(describeMenuBarRooms('ph', null, [], () => '', [], true, identity)).toMatchObject({
+      SignedIn: true,
+      Account: 'a@b.nl',
+      Context: 'prod',
+      Organisation: 'org',
+    });
+    expect(
+      describeMenuBarRooms('ph', null, [], () => '', [], true, { ...identity, signedIn: false }),
+    ).toMatchObject({ SignedIn: false, Account: '' });
+  });
+
+  it('says the playhouse uses Tailscale only for a loaded room with a .ts.net host', () => {
+    const tailnet = listingToRoom({ Name: 'a', SSHHost: 'a.example.ts.net' }, 'ph');
+    expect(describeMenuBarRooms('ph', 'ph', [tailnet], () => '').UsesTailscale).toBe(true);
+    expect(describeMenuBarRooms('ph', null, [tailnet], () => '').UsesTailscale).toBe(false);
+    expect(describeMenuBarRooms('ph', 'ph', [room('Ready')], () => '').UsesTailscale).toBe(false);
   });
 
   it('fills the SSH command the room card copies', () => {
@@ -160,6 +190,11 @@ describe('describeMenuBarRooms', () => {
       Playhouses: [],
       PlayhousesLoaded: false,
       Loaded: false,
+      SignedIn: false,
+      Account: '',
+      Context: '',
+      Organisation: '',
+      UsesTailscale: false,
       Rooms: [],
     });
     expect(describeMenuBarRooms('ph', 'other', rooms, () => '').Loaded).toBe(false);
@@ -252,6 +287,29 @@ describe('MenuBarService', () => {
     TestBed.tick();
     expect(wailsApi.setMenuBarRooms).toHaveBeenCalledTimes(4);
     expect(vi.mocked(wailsApi.setMenuBarRooms).mock.lastCall?.[0].Rooms).toHaveLength(1);
+  });
+
+  it('pushes again when the account, context or organisation changes', async () => {
+    TestBed.tick();
+    const pushes = () => vi.mocked(wailsApi.setMenuBarRooms).mock.calls.length;
+    const before = pushes();
+    state.setLoggedIn(true);
+    state.setUser('a@b.nl');
+    TestBed.tick();
+    expect(pushes()).toBe(before + 1);
+    expect(vi.mocked(wailsApi.setMenuBarRooms).mock.lastCall?.[0]).toMatchObject({
+      SignedIn: true,
+      Account: 'a@b.nl',
+    });
+    vi.spyOn(wailsApi, 'getCurrentContext').mockResolvedValue('prod');
+    vi.spyOn(wailsApi, 'getCurrentOrganisation').mockResolvedValue('avisi');
+    await TestBed.inject(ScopeService).loadContextAndOrganisation();
+    TestBed.tick();
+    expect(pushes()).toBe(before + 2);
+    expect(vi.mocked(wailsApi.setMenuBarRooms).mock.lastCall?.[0]).toMatchObject({
+      Context: 'prod',
+      Organisation: 'avisi',
+    });
   });
 
   const playhouse = (Slug: string): PlayhouseEntry => ({
