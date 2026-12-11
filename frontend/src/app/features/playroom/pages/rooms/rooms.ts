@@ -264,7 +264,6 @@ export class RoomsPageComponent implements OnInit, OnDestroy {
   createInEasyMode = false;
   private stopAgeTimer: (() => void) | null = null;
   private stopClockTimer: (() => void) | null = null;
-  private agesUpdatedAt = Date.now();
   /** Set when a read arrived mid-flight, to repeat once that one lands. */
   private rereadWhenTheCurrentReadLands = false;
 
@@ -501,14 +500,11 @@ export class RoomsPageComponent implements OnInit, OnDestroy {
   /** Recomputes the ages from `createdAt`, so a long hidden period catches up in one step. */
   private updateAges(): void {
     const now = Date.now();
-    const elapsedMin = Math.floor((now - this.agesUpdatedAt) / 60000);
-    this.agesUpdatedAt += elapsedMin * 60000;
     let changed = false;
     const rooms = this.state.rooms().map((room) => {
       const created = room.createdAt ? new Date(room.createdAt).getTime() : NaN;
-      const ageMin = Number.isFinite(created)
-        ? Math.max(0, Math.floor((now - created) / 60000))
-        : room.ageMin + elapsedMin;
+      if (!Number.isFinite(created)) return room;
+      const ageMin = Math.max(0, Math.floor((now - created) / 60000));
       if (ageMin === room.ageMin) return room;
       changed = true;
       return { ...room, ageMin };
