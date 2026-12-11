@@ -4,6 +4,8 @@ package gui
 
 import (
 	"regexp"
+	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -47,18 +49,47 @@ func TestSecondLaunchShowsMainWindow(t *testing.T) {
 
 func TestHandleSecondLaunchShowsTheRunningWindow(t *testing.T) {
 	shows := 0
-	app := &App{showMainWindow: func() { shows++ }}
-	app.handleSecondLaunch(application.SecondInstanceData{Args: []string{"acloud-playrooms", launchedAtLoginArgument}})
+	window := &secondLaunchWindow{}
+	window.setShowMainWindow(func() { shows++ })
+	window.handleSecondLaunch(application.SecondInstanceData{Args: []string{"acloud-playrooms", launchedAtLoginArgument}})
 	if shows != 0 {
 		t.Fatal("a login item start showed the window")
 	}
-	app.handleSecondLaunch(application.SecondInstanceData{Args: []string{"acloud-playrooms"}})
+	window.handleSecondLaunch(application.SecondInstanceData{Args: []string{"acloud-playrooms"}})
 	if shows != 1 {
 		t.Fatalf("shows: %d", shows)
 	}
 }
 
 func TestHandleSecondLaunchBeforeTheWindowExists(t *testing.T) {
-	app := &App{}
-	app.handleSecondLaunch(application.SecondInstanceData{Args: []string{"acloud-playrooms"}})
+	window := &secondLaunchWindow{}
+	shows := 0
+	window.handleSecondLaunch(application.SecondInstanceData{Args: []string{"acloud-playrooms"}})
+	window.handleSecondLaunch(application.SecondInstanceData{Args: []string{"acloud-playrooms"}})
+	window.setShowMainWindow(func() { shows++ })
+	if shows != 1 {
+		t.Fatalf("queued requests: shows = %d", shows)
+	}
+	window.setShowMainWindow(func() { shows++ })
+	if shows != 1 {
+		t.Fatal("an already delivered request was delivered again")
+	}
+}
+
+func TestLoginSecondLaunchBeforeTheWindowExistsStaysHidden(t *testing.T) {
+	window := &secondLaunchWindow{}
+	window.handleSecondLaunch(application.SecondInstanceData{Args: []string{"acloud-playrooms", launchedAtLoginArgument}})
+	window.setShowMainWindow(func() { t.Fatal("login launch queued a window request") })
+}
+
+func TestSecondLaunchWhileTheWindowBecomesReady(t *testing.T) {
+	window := &secondLaunchWindow{}
+	var shows atomic.Int32
+	var workers sync.WaitGroup
+	workers.Go(func() { window.setShowMainWindow(func() { shows.Add(1) }) })
+	workers.Go(func() { window.handleSecondLaunch(application.SecondInstanceData{}) })
+	workers.Wait()
+	if shows.Load() != 1 {
+		t.Fatalf("shows: %d", shows.Load())
+	}
 }

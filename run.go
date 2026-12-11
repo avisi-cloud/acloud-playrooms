@@ -22,6 +22,7 @@ func RunDesktopApplication(appVersion string) error {
 	notificationService := notifications.New()
 	dockService := dock.New()
 	appService := &App{appVersion: appVersion, notifications: notificationService, dock: dockService}
+	secondLaunch := &secondLaunchWindow{}
 	app := application.New(application.Options{
 		Name:        "Acloud Playrooms",
 		Description: "Acloud Playrooms",
@@ -36,7 +37,7 @@ func RunDesktopApplication(appVersion string) error {
 		Mac: application.MacOptions{
 			ApplicationShouldTerminateAfterLastWindowClosed: true,
 		},
-		SingleInstance: singleInstanceOptions(appService),
+		SingleInstance: singleInstanceOptions(secondLaunch),
 	})
 
 	emitMenuAction := func(action menuAction) {
@@ -51,7 +52,7 @@ func RunDesktopApplication(appVersion string) error {
 		MinWidth:         900,
 		MinHeight:        650,
 		BackgroundColour: windowBackgroundColour(local.CachedTheme()),
-		// Shown after the first page load unless macOS opened the app at login.
+		// Startup deadlines show the window even if the first page load or login check is missing.
 		Hidden: true,
 		Mac: application.MacWindow{
 			TitleBar: application.MacTitleBar{
@@ -96,6 +97,7 @@ func RunDesktopApplication(appVersion string) error {
 		}
 	})
 	appService.showMainWindow = showMainWindow
+	secondLaunch.setShowMainWindow(showMainWindow)
 	// Hiding keeps the Angular app running, which pushes the room list to the menu bar.
 	window.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {
 		if appService.keepRunningInMenuBar.Load() {

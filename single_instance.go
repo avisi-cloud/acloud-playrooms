@@ -8,6 +8,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"sync"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -15,7 +16,7 @@ import (
 const singleInstanceIDPrefix = "nl.avisi.acloud-playrooms."
 
 // singleInstanceOptions stops a second copy of the same executable, such as the one the LaunchAgent starts when Open at login is turned on.
-func singleInstanceOptions(app *App) *application.SingleInstanceOptions {
+func singleInstanceOptions(window *secondLaunchWindow) *application.SingleInstanceOptions {
 	executable, err := os.Executable()
 	if err == nil {
 		executable, err = filepath.EvalSymlinks(executable)
@@ -26,7 +27,7 @@ func singleInstanceOptions(app *App) *application.SingleInstanceOptions {
 	}
 	return &application.SingleInstanceOptions{
 		UniqueID:               singleInstanceID(executable),
-		OnSecondInstanceLaunch: app.handleSecondLaunch,
+		OnSecondInstanceLaunch: window.handleSecondLaunch,
 	}
 }
 
@@ -41,12 +42,36 @@ func secondLaunchShowsMainWindow(secondLaunchArguments []string) bool {
 	return !wasLaunchedAtLogin(secondLaunchArguments[min(1, len(secondLaunchArguments)):], false)
 }
 
+// secondLaunchWindow retains a request received before the main window is ready.
+type secondLaunchWindow struct {
+	lock           sync.Mutex
+	showMainWindow func()
+	pending        bool
+}
+
+func (window *secondLaunchWindow) setShowMainWindow(show func()) {
+	window.lock.Lock()
+	window.showMainWindow = show
+	pending := window.pending
+	window.pending = false
+	window.lock.Unlock()
+	if pending {
+		show()
+	}
+}
+
 // handleSecondLaunch runs in the app that keeps running; Wails has already ended the second copy.
-func (app *App) handleSecondLaunch(secondLaunch application.SecondInstanceData) {
+func (window *secondLaunchWindow) handleSecondLaunch(secondLaunch application.SecondInstanceData) {
 	if !secondLaunchShowsMainWindow(secondLaunch.Args) {
 		return
 	}
-	if err := app.ShowMainWindow(); err != nil {
-		log.Printf("Could not show the window for a second launch: %v", err)
+	window.lock.Lock()
+	show := window.showMainWindow
+	if show == nil {
+		window.pending = true
+	}
+	window.lock.Unlock()
+	if show != nil {
+		show()
 	}
 }
