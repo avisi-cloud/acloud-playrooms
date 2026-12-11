@@ -20,38 +20,28 @@
     </div>
     <div class="page-header-right">
       <p-button
-        label="Refresh"
         icon="pi pi-refresh"
         size="small"
         severity="secondary"
         [outlined]="true"
         [loading]="refreshing"
         [disabled]="refreshing"
+        pTooltip="Refresh (⌘R)"
+        [ariaLabel]="'Refresh playroom ' + roomName()"
         (click)="refreshRooms()"
+        tooltipEvent="both"
       />
       @if (room(); as current) {
+        @let pinned = state.isPinned(current.playhouse, current.name);
         <p-button
-          [label]="state.isPinned(current.playhouse, current.name) ? 'Unpin' : 'Pin'"
-          [icon]="
-            state.isPinned(current.playhouse, current.name) ? 'pi pi-star-fill' : 'pi pi-star'
-          "
-          [ariaLabel]="
-            (state.isPinned(current.playhouse, current.name) ? 'Unpin' : 'Pin') +
-            ' playroom ' +
-            current.name
-          "
+          [icon]="pinned ? 'pi pi-star-fill' : 'pi pi-star'"
+          [pTooltip]="pinned ? 'Unpin' : 'Pin'"
+          [ariaLabel]="(pinned ? 'Unpin' : 'Pin') + ' playroom ' + current.name"
           severity="secondary"
           [outlined]="true"
           size="small"
           (click)="state.togglePinned(current.playhouse, current.name)"
-        />
-        <p-button
-          [label]="linkCopied() ? 'Copied' : 'Copy link'"
-          icon="pi pi-link"
-          size="small"
-          severity="secondary"
-          [outlined]="true"
-          (click)="copyLink()"
+          tooltipEvent="both"
         />
         @if (describeOutdated(current); as badge) {
           @if (badge.opensUpdate) {
@@ -210,21 +200,12 @@
             }
           }
 
-          <p-button
-            [label]="detailsCopied() ? 'Copied' : 'Copy details'"
-            icon="pi pi-copy"
-            size="small"
-            severity="secondary"
-            [outlined]="true"
-            (click)="copyDetails()"
-          />
-
-          <!-- Delete lives behind the overflow, not as a bare icon at the far
-               end of a full-width bar next to routine actions. -->
+          <!-- Copying and Delete live behind the overflow so the status action
+               stays the one prominent button. It stays enabled while an
+               operation runs, so copying still works. -->
           <div class="actions-end">
             <p-button
               icon="pi pi-ellipsis-h"
-              [disabled]="!!actions.pendingOperation(roomName())"
               size="small"
               severity="secondary"
               [text]="true"
