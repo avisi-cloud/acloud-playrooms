@@ -253,8 +253,9 @@ describe('Playroom details', () => {
     const root = fixture.nativeElement as HTMLElement;
     expect(
       [...root.querySelectorAll('.section-title')].map((heading) => heading.textContent?.trim()),
-    ).toEqual(['Connection', 'Resources', 'Storage & security', 'Metadata']);
+    ).toEqual(['How to reach it', 'Connection', 'Resources', 'Storage & security', 'Metadata']);
     expect(root.querySelector('.reach-title')?.textContent?.trim()).toBe('How to reach it');
+    expect(root.querySelector('.reach-block > .list-section-head .card-icon')).not.toBeNull();
     expect(
       [...root.querySelectorAll('.actions-row button')].map(
         (button) => button.textContent?.trim() || button.getAttribute('aria-label'),
@@ -376,7 +377,7 @@ describe('Playroom details', () => {
       await fixture.whenStable();
       fixture.detectChanges();
       expect(writeText).toHaveBeenCalledExactlyOnceWith('1.2.3.4:30022');
-      expect(button.textContent).toContain('Copied');
+      expect(button.querySelector('.pi-check')).not.toBeNull();
     } finally {
       vi.unstubAllGlobals();
     }
@@ -552,6 +553,10 @@ describe('Playroom details', () => {
         expect.stringContaining('App version: 0.29.1\nAcloud version: 0.40.0'),
       );
       expect(fixture.componentInstance.sshCopied()).toBe(true);
+      fixture.detectChanges();
+      const button = fixture.nativeElement.querySelector('[aria-label="Copy SSH command"]');
+      expect(button.querySelector('.pi-check')).not.toBeNull();
+      expect(button.textContent?.trim()).toBe('');
     } finally {
       vi.unstubAllGlobals();
     }
@@ -666,6 +671,8 @@ describe('Playroom details', () => {
     expect(rowValue(fixture, 'Forwarded ports')).toBe('Not reported');
     expect(root.querySelector('.ssh-empty')?.textContent).toBe('not yet assigned');
     expect(root.querySelector('.ssh-row .ssh-value strong')?.textContent).toBe('Not reported');
+    expect(root.querySelector('.ssh-row .ssh-value .ssh-empty')?.tagName).toBe('SPAN');
+    expect(root.querySelector('.ssh-row .ssh-value > [aria-hidden]')?.textContent).toBe('·');
     expect(root.querySelector('.status-banner')).not.toBeNull();
     expect(root.querySelector('.storage-warning')).not.toBeNull();
     expect(unreportedToggle(fixture)).not.toBeNull();
