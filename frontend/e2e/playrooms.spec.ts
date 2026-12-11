@@ -417,6 +417,8 @@ test('splits pasted git repositories, explains them, and suggests used ones', as
   await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
   const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
   await drawer.getByRole('button', { name: 'Show advanced options' }).click();
+  // Advanced replaces the Easy fields on the next render; typing before that lands in a field about to be removed.
+  await expect(drawer.getByRole('navigation', { name: 'Wizard steps' })).toBeVisible();
   await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill('git-paste-room');
   await drawer.getByRole('button', { name: /\bNext$/ }).click();
   await drawer.getByRole('button', { name: /\bNext$/ }).click();
