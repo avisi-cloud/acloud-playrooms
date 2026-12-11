@@ -158,7 +158,8 @@ settings file should carry the value.
 A second launch that carries an `acloud-playrooms://` link opens it in the running
 app. A login launch hides the Dock icon along with the window, and showing the
 window later brings it back. Reopening only un-minimises the window, so a window
-hidden in full screen comes back in full screen.
+hidden in full screen comes back in full screen. A hide that was requested before
+the latest show is dropped, so a show right after a login launch keeps the Dock icon.
 
 ### A hidden window refreshes the room list slowly
 

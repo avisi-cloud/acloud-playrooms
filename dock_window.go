@@ -11,13 +11,26 @@ import (
 type dockWindowState struct {
 	lock       sync.Mutex
 	hidden     bool
+	shows      uint64
 	badgeCount int
 }
 
-// hide and show must run off the main thread because Wails' Dock service waits for it.
-func (state *dockWindowState) hide(dock desktopDock, hideWindow func()) {
+// requestHide notes how many shows happened so far. Call it where the hide is requested, before
+// handing hide to a goroutine, so hide can tell that a show came after the request.
+func (state *dockWindowState) requestHide() uint64 {
 	state.lock.Lock()
 	defer state.lock.Unlock()
+	return state.shows
+}
+
+// hide and show must run off the main thread because Wails' Dock service waits for it.
+// A hide requested before the latest show is stale and does nothing, so a show always wins.
+func (state *dockWindowState) hide(dock desktopDock, requested uint64, hideWindow func()) {
+	state.lock.Lock()
+	defer state.lock.Unlock()
+	if requested != state.shows {
+		return
+	}
 	hideWindow()
 	if !state.hidden {
 		dock.HideAppIcon()
@@ -28,6 +41,7 @@ func (state *dockWindowState) hide(dock desktopDock, hideWindow func()) {
 func (state *dockWindowState) show(dock desktopDock, showWindow func()) error {
 	state.lock.Lock()
 	defer state.lock.Unlock()
+	state.shows++
 	var badgeError error
 	if state.hidden {
 		dock.ShowAppIcon()

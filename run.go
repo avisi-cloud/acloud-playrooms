@@ -67,7 +67,8 @@ func RunDesktopApplication(appVersion string) error {
 	// The window is already hidden; this hides the Dock icon too, and showMainWindow brings it back.
 	startMainWindowUnlessLaunchedAtLogin(window, func() {
 		// Dock calls must not run on the main thread, which may be where the start signal arrives.
-		go appService.dockWindow.hide(appService.dock, func() {})
+		requested := appService.dockWindow.requestHide()
+		go appService.dockWindow.hide(appService.dock, requested, func() {})
 	})
 	appService.loginItem = app.Autostart
 
@@ -112,7 +113,8 @@ func RunDesktopApplication(appVersion string) error {
 		}
 		event.Cancel()
 		if action == windowCloseKeepRunning {
-			go appService.dockWindow.hide(appService.dock, func() { window.Hide() })
+			requested := appService.dockWindow.requestHide()
+			go appService.dockWindow.hide(appService.dock, requested, func() { window.Hide() })
 			return
 		}
 		if appService.windowClose.startQuestion() {
@@ -126,8 +128,10 @@ func RunDesktopApplication(appVersion string) error {
 					dialog.Show()
 				},
 				saveChoice: func(keepRunning bool) { app.Event.Emit("window:close-choice", keepRunning) },
-				hide:       func() { appService.dockWindow.hide(appService.dock, func() { window.Hide() }) },
-				quit:       app.Quit,
+				hide: func() {
+					appService.dockWindow.hide(appService.dock, appService.dockWindow.requestHide(), func() { window.Hide() })
+				},
+				quit: app.Quit,
 				warn: func() {
 					window.Error("Window close choice was not acknowledged within five seconds; quitting without a saved choice")
 				},
