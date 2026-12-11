@@ -329,6 +329,7 @@
               @for (room of group.rooms; track room.name) {
                 <app-playroom-card
                   [room]="room"
+                  [nodeStartHint]="nodeStart.hintFor(room)"
                   [size]="cardSize()"
                   [selectMode]="selectMode()"
                   [selected]="canSelect(room) && selectedNames().includes(room.name)"

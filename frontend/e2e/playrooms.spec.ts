@@ -18,6 +18,20 @@ test.beforeEach(async ({ page }) => {
   ).toBeVisible();
 });
 
+test('explains a possible node scale-up on the pending room card and in its details', async ({
+  page,
+}) => {
+  const hint = 'Starting a node can take a few minutes.';
+  const pending = page.getByRole('link', { name: 'Open playroom integration-tests' });
+  await expect(pending.getByText(hint)).toBeVisible();
+  await expect(pending).toHaveAccessibleDescription(hint);
+  await expect(page.getByRole('link', { name: 'Open playroom api-development' })).not.toContainText(
+    hint,
+  );
+  await openRoom(page, 'integration-tests');
+  await expect(page.getByRole('status').filter({ hasText: hint })).toBeVisible();
+});
+
 test('shows fixture statuses and narrows playrooms by search and status', async ({ page }) => {
   const rooms = page.getByRole('region', { name: 'Playrooms', exact: true });
   await expect(rooms.getByRole('link')).toHaveCount(6);

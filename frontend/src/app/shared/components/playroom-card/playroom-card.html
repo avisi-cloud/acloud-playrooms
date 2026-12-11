@@ -11,6 +11,7 @@
   [attr.role]="selectMode ? 'group' : 'link'"
   tabindex="0"
   [attr.aria-label]="(selectMode ? 'Select playroom ' : 'Open playroom ') + room.name"
+  [attr.aria-describedby]="nodeStartHint ? 'node-start-hint-' + room.name : null"
   (click)="onCardClick($event)"
   (dblclick)="onCardDoubleClick($event)"
   (keydown)="onCardKeydown($event)"
@@ -94,10 +95,17 @@
         }
       }
     </div>
+    @if (nodeStartHint) {
+      <div class="card-status-hint" [id]="'node-start-hint-' + room.name">{{ nodeStartHint }}</div>
+    }
   </div>
 
   <!-- ── Light body ── -->
-  <div class="card-body" [class.has-usage]="reportedUsage().length">
+  <div
+    class="card-body"
+    [class.has-usage]="reportedUsage().length"
+    [class.has-node-start-hint]="nodeStartHint"
+  >
     <div class="card-metadata">
       @if (size === 'large') {
         <div class="card-info-item">

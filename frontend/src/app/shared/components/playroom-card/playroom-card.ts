@@ -93,6 +93,7 @@ export class PlayroomCardComponent implements OnDestroy {
   @Output() pinRoom = new EventEmitter<string>();
   @Input() currentUser = '';
   @Input() pendingOperation = '';
+  @Input() nodeStartHint: string | null = null;
 
   @Output() openRoom = new EventEmitter<string>();
   @Output() connectRoom = new EventEmitter<string>();

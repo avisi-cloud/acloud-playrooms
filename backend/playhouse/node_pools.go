@@ -15,6 +15,7 @@ type NodePoolDetails struct {
 	Name                  string                        `json:"name"`
 	ClusterIdentity       string                        `json:"clusterIdentity"`
 	NodeSize              string                        `json:"nodeSize"`
+	Labels                map[string]string             `json:"labels"`
 	AutoScaling           *bool                         `json:"autoScaling"`
 	MinSize               *int                          `json:"minSize"`
 	MaxSize               *int                          `json:"maxSize"`
