@@ -152,3 +152,133 @@ describe('No playhouses in the organisation', () => {
     expect(fixture.componentInstance.showPlayhouseChooser).toBe(true);
   });
 });
+
+describe('Playhouse read failures', () => {
+  const playhouses = dummyPlayhouses['development/platform'].slice(0, 1);
+
+  beforeEach(async () => {
+    vi.spyOn(wailsApi, 'listPlayhouses').mockResolvedValue(playhouses);
+    vi.spyOn(wailsApi, 'listClusterVersions').mockResolvedValue([]);
+    vi.spyOn(wailsApi, 'getPlayhouseCluster').mockResolvedValue(dummyClusterDetails(playhouses[0]));
+    await TestBed.configureTestingModule({
+      imports: [PlayhouseSelectPageComponent],
+      providers: [MessageService, provideRouter([])],
+    }).compileComponents();
+  });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  async function renderList() {
+    const fixture = TestBed.createComponent(PlayhouseSelectPageComponent);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  it('keeps the rows and shows the problem, remedy and fix after a background failure', async () => {
+    TestBed.inject(PlayroomStateService).selectPlayhouse(playhouses[0].Slug);
+    const fixture = await renderList();
+    const root = fixture.nativeElement as HTMLElement;
+    const row = root.querySelector('.ph-table tbody tr');
+    vi.mocked(wailsApi.listPlayhouses).mockRejectedValueOnce(
+      new Error('ensure local kubeconfig: session not active\nsign in again.'),
+    );
+
+    await fixture.componentInstance.refreshPlayhouses(true);
+    fixture.detectChanges();
+
+    expect(root.querySelector('.ph-table tbody tr')).toBe(row);
+    expect(root.querySelector('.state-center')).toBeNull();
+    const banner = root.querySelector('[role="alert"]')!;
+    expect(banner.textContent).toContain('Ensure local kubeconfig: session not active');
+    expect(banner.textContent).toContain('Sign in again.');
+    expect(banner.textContent).toContain('Sign in to the playhouse again');
+    expect(banner.textContent).toContain('may be out of date');
+  });
+
+  it('keeps the centred error state when the first read fails', async () => {
+    vi.mocked(wailsApi.listPlayhouses).mockRejectedValue(new Error('Server unavailable'));
+    const fixture = await renderList();
+    const root = fixture.nativeElement as HTMLElement;
+
+    expect(fixture.componentInstance.loaded()).toBe(false);
+    expect(root.querySelector('.state-center')?.textContent).toContain('Server unavailable');
+    expect(root.querySelector('.ph-table')).toBeNull();
+    expect(root.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('keeps the banner until Retry succeeds and then clears it', async () => {
+    const fixture = await renderList();
+    const root = fixture.nativeElement as HTMLElement;
+    vi.mocked(wailsApi.listPlayhouses).mockRejectedValueOnce(new Error('Server unavailable'));
+    await fixture.componentInstance.refreshPlayhouses(true);
+    fixture.detectChanges();
+    let finishRead!: (entries: PlayhouseEntry[]) => void;
+    vi.mocked(wailsApi.listPlayhouses).mockImplementationOnce(
+      () => new Promise((resolve) => (finishRead = resolve)),
+    );
+
+    root.querySelector<HTMLButtonElement>('[role="alert"] button')!.click();
+    fixture.detectChanges();
+    expect(root.querySelector('[role="alert"]')).not.toBeNull();
+    expect(fixture.componentInstance.refreshing()).toBe(true);
+    finishRead(playhouses);
+    await vi.waitFor(() => expect(fixture.componentInstance.failure()).toBeNull());
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(root.querySelector('[role="alert"]')).toBeNull();
+    expect(fixture.componentInstance.failureFix()).toBeUndefined();
+    expect(root.querySelector('.ph-table tbody tr')).not.toBeNull();
+  });
+
+  it('retains a successfully loaded empty list after a refresh fails', async () => {
+    vi.mocked(wailsApi.listPlayhouses).mockResolvedValue([]);
+    const fixture = await renderList();
+    vi.mocked(wailsApi.listPlayhouses).mockRejectedValueOnce(new Error('Server unavailable'));
+
+    await fixture.componentInstance.refreshPlayhouses(true);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+
+    expect(root.querySelector('[role="alert"]')).not.toBeNull();
+    expect(root.querySelector('.empty-state')).not.toBeNull();
+    expect(root.querySelector('.state-center')).toBeNull();
+  });
+
+  it('serializes reads and queues a user refresh without spinning during a background read', async () => {
+    const fixture = await renderList();
+    const page = fixture.componentInstance;
+    vi.mocked(wailsApi.listPlayhouses).mockClear();
+    let finishRead!: (entries: PlayhouseEntry[]) => void;
+    vi.mocked(wailsApi.listPlayhouses).mockImplementationOnce(
+      () => new Promise((resolve) => (finishRead = resolve)),
+    );
+    const backgroundRead = page.refreshPlayhouses(true);
+    fixture.detectChanges();
+    expect(page.refreshing()).toBe(false);
+    expect(fixture.nativeElement.querySelector('.page-header .p-button-loading-icon')).toBeNull();
+
+    await page.refreshPlayhouses(true);
+    await page.refreshPlayhouses();
+    expect(wailsApi.listPlayhouses).toHaveBeenCalledTimes(1);
+    finishRead(playhouses);
+    await backgroundRead;
+    expect(wailsApi.listPlayhouses).toHaveBeenCalledTimes(2);
+    expect(page.refreshing()).toBe(false);
+  });
+
+  it('discards the previous list when a read in a new scope fails', async () => {
+    const fixture = await renderList();
+    vi.mocked(wailsApi.listPlayhouses).mockRejectedValue(new Error('New scope unavailable'));
+
+    TestBed.inject(PlayroomStateService).noteScopeChange();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+
+    expect(fixture.componentInstance.loaded()).toBe(false);
+    expect(root.querySelector('.ph-table')).toBeNull();
+    expect(root.querySelector('.state-center')?.textContent).toContain('New scope unavailable');
+  });
+});
