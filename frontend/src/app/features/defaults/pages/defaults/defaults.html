@@ -74,7 +74,9 @@
           >
             <!-- Label, the playroom config key, source badge and reset -->
             <div class="row-label">
-              <span class="option-name">{{ row.label }}</span>
+              <span class="option-name" [id]="'default-' + row.Key" tabindex="-1">{{
+                row.label
+              }}</span>
               @if (!row.labelSpellsOutKey) {
                 <small class="flag-ref">{{ row.Key }}</small>
               }
