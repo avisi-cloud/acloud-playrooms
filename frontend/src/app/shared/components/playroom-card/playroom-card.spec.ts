@@ -258,22 +258,18 @@ describe('PlayroomCardComponent', () => {
         fixture.componentRef.setInput('room', { ...room, host: '1.2.3.4:30022' });
         fixture.componentRef.setInput('size', size);
         const open = vi.fn();
-        const connect = vi.fn();
         fixture.componentInstance.openRoom.subscribe(open);
-        fixture.componentInstance.doubleClickRoom.subscribe(connect);
         fixture.detectChanges();
         const button = fixture.nativeElement.querySelector(
           '[aria-label="Copy SSH host for demo"]',
         ) as HTMLButtonElement;
         expect(button).not.toBeNull();
         button.click();
-        button.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
         await vi.advanceTimersByTimeAsync(600);
         fixture.detectChanges();
         expect(writeText).toHaveBeenCalledExactlyOnceWith('1.2.3.4:30022');
         expect(button.textContent).toContain('Copied');
         expect(open).not.toHaveBeenCalled();
-        expect(connect).not.toHaveBeenCalled();
         fixture.componentRef.setInput('room', { ...room, host: 'other.example' });
         fixture.detectChanges();
         expect(button.textContent).not.toContain('Copied');
@@ -388,45 +384,20 @@ describe('PlayroomCardComponent', () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it('opens details on a single click and cancels navigation for a double click', async () => {
+  it('opens details at once on a single click, with no wait and no double-click action', () => {
     vi.useFakeTimers();
     const fixture = TestBed.createComponent(PlayroomCardComponent);
     fixture.componentInstance.room = room;
     const open = vi.fn();
-    const doubleClick = vi.fn();
     fixture.componentInstance.openRoom.subscribe(open);
-    fixture.componentInstance.doubleClickRoom.subscribe(doubleClick);
     fixture.detectChanges();
     const card = fixture.nativeElement.querySelector('article') as HTMLElement;
     card.click();
-    await vi.advanceTimersByTimeAsync(500);
-    expect(open).toHaveBeenCalledOnce();
+    expect(open).toHaveBeenCalledExactlyOnceWith('demo');
     open.mockClear();
-    card.click();
-    card.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 }));
     card.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
-    await vi.advanceTimersByTimeAsync(500);
     expect(open).not.toHaveBeenCalled();
-    expect(doubleClick).toHaveBeenCalledExactlyOnceWith('demo');
-  });
-
-  it('ignores double clicks on controls, unavailable rooms and pending operations', () => {
-    const fixture = TestBed.createComponent(PlayroomCardComponent);
-    const component = fixture.componentInstance;
-    component.room = room;
-    const doubleClick = vi.fn();
-    component.doubleClickRoom.subscribe(doubleClick);
-    fixture.detectChanges();
-    fixture.nativeElement
-      .querySelector('p-button')
-      .dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
-    const card = fixture.nativeElement.querySelector('article');
-    component.pendingOperation = 'Stopping';
-    card.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
-    component.pendingOperation = '';
-    component.room = { ...room, status: 'stopped' };
-    card.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
-    expect(doubleClick).not.toHaveBeenCalled();
+    expect('doubleClickRoom' in fixture.componentInstance).toBe(false);
   });
 
   it('copies the SSH alias from the menu and shows Copied', async () => {

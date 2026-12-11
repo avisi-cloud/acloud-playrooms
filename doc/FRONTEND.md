@@ -740,11 +740,11 @@ Other ports retain their numbers and say Reachable on the tailnet only; copying
 one copies the exposed port number. Dummy mode simulates browser opening and
 includes both tailnet and unlinked fixtures.
 
-Settings → Preferred action chooses Connect, Open in editor or Nothing for a
-ready card’s double-click. The typed `preferredAction` cache field defaults to
-Nothing for old caches. Single click still opens details after a short delay so
-a double-click can cancel navigation; keyboard activation opens details immediately.
-Buttons inside a card keep their own actions, and busy rooms ignore double-clicks.
+A single click on a room card or row opens its details at once, with no wait;
+keyboard activation does the same. There is no double-click shortcut. Connect and
+Open in editor stay in the card's actions. Select mode and Cmd/Ctrl/Shift-click
+select instead of opening. The `preferredAction` field is still read and written
+in the cache and settings file for compatibility, but nothing uses it.
 
 ## Loading
 
