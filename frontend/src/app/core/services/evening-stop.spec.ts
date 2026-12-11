@@ -101,4 +101,29 @@ describe('EveningStopService', () => {
     await action;
     expect(reload).not.toHaveBeenCalled();
   });
+  it('polls the reminders only while the window is visible and once when it is shown again', async () => {
+    let visibility: DocumentVisibilityState = 'visible';
+    vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility);
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      const read = vi.spyOn(wailsApi, 'getScheduleNotices').mockResolvedValue([]);
+      TestBed.inject(EveningStopService);
+      await vi.advanceTimersByTimeAsync(0);
+      read.mockClear();
+
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(read).toHaveBeenCalledTimes(1);
+
+      visibility = 'hidden';
+      document.dispatchEvent(new Event('visibilitychange'));
+      await vi.advanceTimersByTimeAsync(120_000);
+      expect(read).toHaveBeenCalledTimes(1);
+
+      visibility = 'visible';
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(read).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

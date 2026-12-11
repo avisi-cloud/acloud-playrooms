@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
-import { EMPTY, catchError, exhaustMap, from, timer } from 'rxjs';
+import { EMPTY, Subject, catchError, exhaustMap, from } from 'rxjs';
 import { PageLoadingService } from '../../../../core/services/page-loading';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
 import { ScopeService } from '../../../../core/services/scope';
@@ -16,6 +16,7 @@ import {
 } from '../../../../core/services/wails-api';
 import { PageHeadingDirective } from '../../../../shared/directives/page-heading';
 import { describeError, describePlayhouseUpgrade } from '../../../../shared/utils';
+import { repeatWhileTheWindowIsVisible } from '../../../../shared/utils/repeat-while-visible';
 import { describePlayhouseStatus } from '../../../../shared/utils/playhouse-status';
 
 const NOT_REPORTED = 'Not reported';
@@ -165,7 +166,9 @@ export class PlayhouseDetailPageComponent {
       }
 
       const request = this.request;
-      const poll = timer(STATUS_POLL_MS, STATUS_POLL_MS)
+      const ticks = new Subject<void>();
+      const stopTicking = repeatWhileTheWindowIsVisible(() => ticks.next(), STATUS_POLL_MS, true);
+      const poll = ticks
         .pipe(
           exhaustMap(() =>
             this.isCurrentRequest(request, identity, scopeRevision)
@@ -185,7 +188,10 @@ export class PlayhouseDetailPageComponent {
           this.cluster.set(cluster);
           this.statusStale.set(false);
         });
-      onCleanup(() => poll.unsubscribe());
+      onCleanup(() => {
+        stopTicking();
+        poll.unsubscribe();
+      });
     });
   }
 

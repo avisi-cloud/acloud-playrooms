@@ -3,6 +3,7 @@ import { PlayroomStateService } from './playroom-state';
 import { DestroyRef, Injectable, effect, inject, signal } from '@angular/core';
 import { ScheduleAction, ScheduleEvent, ScheduleSettings, wailsApi } from './wails-api';
 import { ToastService } from './toast';
+import { repeatWhileTheWindowIsVisible } from '../../shared/utils/repeat-while-visible';
 
 @Injectable({ providedIn: 'root' })
 export class EveningStopService {
@@ -26,17 +27,21 @@ export class EveningStopService {
         .catch((error) => console.warn('Could not select the evening stop playhouse', error));
     });
     const off = wailsApi.onScheduleNotice((event) => this.receive(event));
-    const refresh = setInterval(() => {
-      void wailsApi
-        .getScheduleNotices()
-        .then((notices) =>
-          this.notices.set(notices.filter((notice) => !this.dismissed.has(notice.ID))),
-        )
-        .catch((error) => console.warn('Could not refresh playroom reminders', error));
-    }, 15_000);
+    const stopRefresh = repeatWhileTheWindowIsVisible(
+      () => {
+        void wailsApi
+          .getScheduleNotices()
+          .then((notices) =>
+            this.notices.set(notices.filter((notice) => !this.dismissed.has(notice.ID))),
+          )
+          .catch((error) => console.warn('Could not refresh playroom reminders', error));
+      },
+      15_000,
+      true,
+    );
     inject(DestroyRef).onDestroy(() => {
       off();
-      clearInterval(refresh);
+      stopRefresh();
     });
     void this.load();
   }
