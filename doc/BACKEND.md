@@ -558,11 +558,20 @@ work while the window is hidden; it sends New Playroom through the existing
 to run.
 
 `App.SetKeepRunningInMenuBar` stores the Settings switch in memory. While it is
-on, a `WindowClosing` hook hides the window instead of closing it, so the app and
-its Angular state keep running; ⌘Q and Quit still end the app. A Dock click or a
-relaunch from Finder or Spotlight (`ApplicationShouldHandleReopen` with no
-visible window) shows, restores and focuses the window.
+on, a `WindowClosing` hook hides the window and Dock icon instead of closing it,
+so the app and its Angular state keep running; ⌘Q and Quit still end the app.
+The app also leaves ⌘Tab while hidden. Opening from the menu bar, a notification,
+a deep link or Finder/Spotlight (`ApplicationShouldHandleReopen` with no visible
+window) restores the Dock icon and the last badge count, then shows, restores
+and focuses the window. There is no separate Dock icon setting.
 `App.ShowMainWindow` lets the frontend bring the window back for a failure.
+
+`dock_window.go` serializes window visibility and badge changes. Badge updates
+while hidden are remembered without calling the native Dock service. Wails'
+Dock calls synchronously dispatch to the macOS main queue, so they must run off
+the main thread: Wails dispatches `WindowClosing` hooks on Go goroutines, and
+`showMainWindow` starts a goroutine even for native notification callbacks.
+The dummy preview has no native Dock behavior and needs no new fixtures.
 
 ## Evening stop scheduler
 

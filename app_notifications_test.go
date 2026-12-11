@@ -33,10 +33,24 @@ func (n *fakeDesktopNotifier) SendNotification(options notifications.Notificatio
 type fakeDesktopDock struct {
 	badge   string
 	failure error
+	calls   []string
 }
 
-func (d *fakeDesktopDock) SetBadge(label string) error { d.badge = label; return d.failure }
-func (d *fakeDesktopDock) RemoveBadge() error          { d.badge = ""; return d.failure }
+func (d *fakeDesktopDock) SetBadge(label string) error {
+	d.calls = append(d.calls, "badge:"+label)
+	d.badge = label
+	return d.failure
+}
+func (d *fakeDesktopDock) RemoveBadge() error {
+	d.calls = append(d.calls, "clear badge")
+	d.badge = ""
+	return d.failure
+}
+func (d *fakeDesktopDock) HideAppIcon() { d.calls = append(d.calls, "hide icon") }
+func (d *fakeDesktopDock) ShowAppIcon() {
+	d.calls = append(d.calls, "show icon")
+	d.badge = ""
+}
 
 func TestDesktopNotificationPermissionIsLazyAndAskedOnce(t *testing.T) {
 	for _, grant := range []bool{true, false} {

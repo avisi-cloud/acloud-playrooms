@@ -4,7 +4,6 @@ package gui
 
 import (
 	"fmt"
-	"strconv"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/services/notifications"
@@ -19,6 +18,8 @@ type desktopNotifier interface {
 type desktopDock interface {
 	SetBadge(string) error
 	RemoveBadge() error
+	HideAppIcon()
+	ShowAppIcon()
 }
 
 // SendDesktopNotification asks permission only when a background task needs to notify.
@@ -62,14 +63,5 @@ func desktopWindowIsFocused() bool {
 
 // SetDockBadge clears the native badge when no rooms match the chosen count.
 func (app *App) SetDockBadge(count int) error {
-	if count < 0 {
-		return fmt.Errorf("Dock badge count cannot be negative")
-	}
-	if app.dock == nil {
-		return fmt.Errorf("Dock badge is unavailable")
-	}
-	if count == 0 {
-		return app.dock.RemoveBadge()
-	}
-	return app.dock.SetBadge(strconv.Itoa(count))
+	return app.dockWindow.setBadge(app.dock, count)
 }
