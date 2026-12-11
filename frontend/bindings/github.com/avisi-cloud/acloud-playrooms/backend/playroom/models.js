@@ -564,10 +564,11 @@ export class Listing {
         }
         if (!("CreatedAt" in $$source)) {
             /**
+             * CreatedAt is nil when acloud printed no date or one that does not parse.
              * @member
-             * @type {string}
+             * @type {string | null}
              */
-            this["CreatedAt"] = "0001-01-01T00:00:00.000Z";
+            this["CreatedAt"] = null;
         }
         if (!("CPURequest" in $$source)) {
             /**

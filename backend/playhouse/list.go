@@ -2,8 +2,6 @@ package playhouse
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
 
 	"github.com/avisi-cloud/acloud-playrooms/backend/cli"
 )
@@ -42,8 +40,8 @@ func List(ctx context.Context) ([]PlayhouseEntry, error) {
 		return nil, err
 	}
 	var entries []PlayhouseEntry
-	if err := json.Unmarshal([]byte(result.Stdout), &entries); err != nil {
-		return nil, fmt.Errorf("parse playhouse list output: %w", err)
+	if err := result.DecodeJSON("playhouse list", &entries); err != nil {
+		return nil, err
 	}
 	return entries, nil
 }

@@ -2,8 +2,6 @@ package playroom
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
 
 	"github.com/avisi-cloud/acloud-playrooms/backend/cli"
 )
@@ -28,8 +26,8 @@ func Defaults(ctx context.Context) ([]DefaultEntry, error) {
 		return nil, err
 	}
 	var entries []DefaultEntry
-	if err := json.Unmarshal([]byte(result.Stdout), &entries); err != nil {
-		return nil, fmt.Errorf("parse playroom config output: %w", err)
+	if err := result.DecodeJSON("playroom config view", &entries); err != nil {
+		return nil, err
 	}
 	return entries, nil
 }
