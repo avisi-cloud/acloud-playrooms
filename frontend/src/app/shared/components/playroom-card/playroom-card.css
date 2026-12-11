@@ -130,41 +130,6 @@
   min-width: 0;
 }
 
-/* One chip per status: icon and label, so status never rests on colour alone.
-   The raw CLI status is in its tooltip. Only the busy spinner moves. */
-.card-status-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  flex-shrink: 0;
-  padding: 2px 8px;
-  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.3;
-  white-space: nowrap;
-}
-.card-status-chip i {
-  font-size: 10px;
-}
-.card-status-chip.ok {
-  color: var(--ok-on-dark);
-}
-.card-status-chip.busy {
-  color: var(--busy-on-dark);
-}
-.card-status-chip.warn {
-  color: var(--warn-on-dark);
-}
-.card-status-chip.bad {
-  color: var(--bad-on-dark);
-}
-.card-status-chip.idle {
-  color: var(--idle-on-dark);
-}
-
 /* ── Card body (theme surface) ── */
 .card-body {
   flex: 1;
@@ -472,19 +437,10 @@ button.card-outdated:focus-visible {
 .stopped .card-name {
   color: var(--tx);
 }
-.stopped
-  :is(
-    .card-sub,
-    .card-storage-kind,
-    .card-status-chip,
-    .card-host,
-    .card-pin,
-    .card-outdated,
-    .punt
-  ) {
+.stopped :is(.card-sub, .card-storage-kind, .card-host, .card-pin, .card-outdated, .punt) {
   color: var(--tx-2);
 }
-.stopped :is(.card-storage-kind, .card-status-chip, .card-outdated, .card-connection-badge) {
+.stopped :is(.card-storage-kind, .card-outdated, .card-connection-badge) {
   background: transparent;
   border-color: var(--border-2);
 }

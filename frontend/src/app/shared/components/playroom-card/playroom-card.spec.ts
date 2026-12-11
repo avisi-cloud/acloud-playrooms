@@ -68,7 +68,7 @@ describe('PlayroomCardComponent', () => {
       });
       fixture.detectChanges();
 
-      const chip = fixture.debugElement.query(By.css('.card-status-chip'));
+      const chip = fixture.debugElement.query(By.css('.card-status-chip .status-chip'));
       const element = chip.nativeElement as HTMLElement;
       expect(element.textContent?.trim()).toBe('Creating');
       expect(element.getAttribute('tabindex')).toBe('0');

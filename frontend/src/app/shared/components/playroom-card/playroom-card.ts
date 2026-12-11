@@ -15,6 +15,7 @@ import { MenuModule } from 'primeng/menu';
 import { STATUS } from '../../data';
 import { Playroom } from '../../models';
 import { measurePlayroomUsage } from '../../utils/playroom-usage';
+import { PlayroomStatusChipComponent } from '../playroom-status-chip/playroom-status-chip';
 import { UsageMeterComponent } from '../usage-meter/usage-meter';
 import {
   describeOutdated,
@@ -37,7 +38,14 @@ import { describeSshHost } from '../../utils/playroom-connection';
  */
 @Component({
   selector: 'app-playroom-card',
-  imports: [TooltipModule, CommonModule, ButtonModule, MenuModule, UsageMeterComponent],
+  imports: [
+    TooltipModule,
+    CommonModule,
+    ButtonModule,
+    MenuModule,
+    UsageMeterComponent,
+    PlayroomStatusChipComponent,
+  ],
   templateUrl: './playroom-card.html',
   styleUrl: './playroom-card.css',
   // PlayroomStateService rebuilds room objects rather than mutating them, so the
