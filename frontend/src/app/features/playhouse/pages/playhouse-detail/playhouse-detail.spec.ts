@@ -134,6 +134,28 @@ describe('Playhouse details', () => {
     expect(wailsApi.listPlayhouseNodePools).toHaveBeenCalledTimes(1);
   });
 
+  it('skips the status poll while hidden and reads once when shown again', async () => {
+    let visibility: DocumentVisibilityState = 'visible';
+    vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility);
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    vi.mocked(wailsApi.getPlayhouseCluster).mockResolvedValue({
+      ...cluster,
+      desiredStatus: 'stopping',
+    });
+    await render();
+    expect(wailsApi.getPlayhouseCluster).toHaveBeenCalledTimes(1);
+
+    visibility = 'hidden';
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(wailsApi.getPlayhouseCluster).toHaveBeenCalledTimes(1);
+
+    visibility = 'visible';
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(wailsApi.getPlayhouseCluster).toHaveBeenCalledTimes(2);
+  });
+
   it('keeps the last known status when a manual refresh cannot read the cluster', async () => {
     const fixture = await render();
     const root: HTMLElement = fixture.nativeElement;
