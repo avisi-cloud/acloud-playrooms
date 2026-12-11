@@ -34,7 +34,11 @@
     </div>
   </ng-template>
 
-  <div class="chooser-layout" [attr.aria-busy]="changingScope()">
+  <div
+    class="chooser-layout"
+    [class.long-list]="playhouses().length > 4"
+    [attr.aria-busy]="changingScope()"
+  >
     <aside class="organisation-rail" aria-label="Environment selection">
       <section class="context-section">
         <label class="field-label" for="chooser-context">Context</label>
@@ -134,7 +138,7 @@
           [text]="true"
           size="small"
           [loading]="loading()"
-          (click)="refreshPlayhouses()"
+          (click)="refreshPlayhouses(true)"
           [disabled]="loading() || changingScope() || scope.switching()"
         />
       </div>
@@ -171,7 +175,7 @@
             label="Try again"
             severity="secondary"
             size="small"
-            (click)="refreshPlayhouses()"
+            (click)="refreshPlayhouses(true)"
           />
         </div>
       } @else if (playhouses().length === 0) {
@@ -193,36 +197,70 @@
           />
         </div>
       } @else {
-        <p-listbox
-          [options]="filteredPlayhouses()"
-          optionLabel="Slug"
-          optionValue="Slug"
-          [ngModel]="selectedSlug()"
-          (ngModelChange)="selectedSlug.set($event ?? '')"
-          [disabled]="changingScope() || scope.switching()"
-          [checkmark]="true"
-          ariaLabel="Available playhouses"
-          [listStyle]="{ 'max-height': 'none' }"
-          [style]="{ width: '100%' }"
-        >
-          <ng-template let-playhouse pTemplate="item">
-            <div class="playhouse-option">
-              <div class="playhouse-description">
-                <span class="playhouse-row-title">{{ playhouse.Slug }}</span>
-                <div class="playhouse-meta">
-                  <p-tag [value]="playhouse.Status || 'Status unknown'" severity="secondary" />
-                  <span
-                    ><i class="pi pi-map-marker" aria-hidden="true"></i>
-                    {{ playhouse.Region || 'Region unknown' }}</span
-                  >
-                </div>
-              </div>
-              @if (playhouse.Slug === state.playhouse()) {
-                <p-tag value="Current" severity="info" />
+        <fieldset class="playhouse-options" [disabled]="changingScope() || scope.switching()">
+          <legend class="sr-only">Available playhouses</legend>
+          @for (playhouse of filteredPlayhouses(); track playhouse.Slug) {
+            <div class="playhouse-option" [class.chosen]="playhouse.Slug === selectedSlug()">
+              <label class="playhouse-choice">
+                <input
+                  type="radio"
+                  name="chooser-playhouse"
+                  [value]="playhouse.Slug"
+                  [checked]="playhouse.Slug === selectedSlug()"
+                  (change)="selectedSlug.set(playhouse.Slug)"
+                />
+                <span class="playhouse-description">
+                  <span class="playhouse-row-title">
+                    {{ playhouse.Slug }}
+                    @if (playhouse.Slug === state.playhouse()) {
+                      <p-tag value="Current" severity="info" />
+                    }
+                  </span>
+                  <span class="playhouse-meta">
+                    @if (facts.status(playhouse); as status) {
+                      <p-tag [value]="status.label" [severity]="status.severity" />
+                    }
+                    @if (facts.type(playhouse); as type) {
+                      <span>{{ type }}</span>
+                    }
+                    @if (playhouse.Region) {
+                      <span>
+                        <i class="pi pi-map-marker" aria-hidden="true"></i> {{ playhouse.Region }}
+                      </span>
+                    }
+                    @if (facts.version(playhouse); as version) {
+                      <span>Kubernetes {{ version }}</span>
+                    }
+                    @let playroomCount = facts.playroomCount(playhouse);
+                    @if (playroomCount !== undefined) {
+                      <span
+                        >{{ playroomCount }}
+                        {{ playroomCount === 1 ? 'playroom' : 'playrooms' }}</span
+                      >
+                    }
+                    @let upgrade = facts.upgrade(playhouse);
+                    @if (upgrade.state === 'available') {
+                      <p-tag [value]="'AME ' + upgrade.version + ' available'" severity="warn" />
+                    }
+                  </span>
+                </span>
+              </label>
+              @if (playhouse.Identity) {
+                <a
+                  pButton
+                  icon="pi pi-arrow-up-right"
+                  severity="secondary"
+                  [text]="true"
+                  size="small"
+                  class="details-link"
+                  [routerLink]="['/playhouse', playhouse.Identity]"
+                  [attr.aria-label]="'View details for ' + playhouse.Slug"
+                  (click)="close()"
+                ></a>
               }
             </div>
-          </ng-template>
-        </p-listbox>
+          }
+        </fieldset>
       }
     </section>
   </div>
@@ -247,16 +285,6 @@
           size="small"
           (click)="close()"
           [disabled]="changingScope()"
-        />
-        <p-button
-          label="View details"
-          severity="secondary"
-          [text]="true"
-          size="small"
-          (click)="viewPlayhouseDetails()"
-          [disabled]="
-            !selectedPlayhouse()?.Identity || loading() || changingScope() || scope.switching()
-          "
         />
         <p-button
           label="Open playhouse"

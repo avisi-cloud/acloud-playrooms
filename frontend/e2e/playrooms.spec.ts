@@ -189,7 +189,7 @@ test('requires the matching name before deleting a playroom', async ({ page }) =
 test('switches playhouse through the chooser', async ({ page }) => {
   await page.getByRole('button', { name: /Playhouse playhouse-platform-dev/ }).click();
   const chooser = page.getByRole('dialog', { name: 'Choose a playhouse', exact: true });
-  await chooser.getByRole('option', { name: /playhouse-platform-shared/ }).click();
+  await chooser.getByRole('radio', { name: /playhouse-platform-shared/ }).click();
   await chooser.getByRole('button', { name: /\bOpen playhouse$/ }).click();
   await expect(chooser).toBeHidden();
   await expect(
@@ -211,7 +211,7 @@ test('offers Easy create as the first step in an empty playhouse', async ({ page
 
   await page.getByRole('button', { name: /Playhouse playhouse-platform-dev/ }).click();
   const chooser = page.getByRole('dialog', { name: 'Choose a playhouse', exact: true });
-  await chooser.getByRole('option', { name: /playhouse-platform-infrastructure/ }).click();
+  await chooser.getByRole('radio', { name: /playhouse-platform-infrastructure/ }).click();
   await chooser.getByRole('button', { name: /\bOpen playhouse$/ }).click();
   await expect(chooser).toBeHidden();
   await expect(page.getByRole('heading', { name: 'No playrooms yet', exact: true })).toBeVisible();

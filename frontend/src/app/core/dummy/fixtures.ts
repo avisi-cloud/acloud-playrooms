@@ -52,6 +52,10 @@ export const dummyPlayhouses: Record<string, PlayhouseEntry[]> = {
   'development/product': [
     playhouse('playhouse-product-dev'),
     playhouse('playhouse-product-preview'),
+    playhouse('playhouse-product-integration', 'eu-central-1'),
+    { ...playhouse('playhouse-product-load-test', 'eu-central-1'), Status: 'stopped' },
+    { ...playhouse('playhouse-product-release'), Status: 'starting' },
+    playhouse('playhouse-product-staging'),
   ],
   'development/new-team': [],
   'staging/sandbox': [playhouse('playhouse-integration-staging')],
@@ -140,6 +144,8 @@ const dummyRooms: Record<string, ListingDto[]> = {
     room('preview-api'),
     room('queued-build', { Status: 'Pending', SSHHost: '' }),
   ],
+  'development/product/playhouse-product-integration': [room('integration-tests')],
+  'development/product/playhouse-product-release': [room('release-validation')],
   'staging/sandbox/playhouse-integration-staging': [
     room('release-validation', { Status: 'Stopped', SSHHost: '' }),
   ],
@@ -226,16 +232,29 @@ export const dummyTemplates = [
   }),
 ];
 
+const dummyClusterTypes: Record<string, ClusterDetails['type']> = {
+  'playhouse-product-dev': 'development',
+  'playhouse-product-preview': 'demo',
+  'playhouse-product-integration': 'test',
+  'playhouse-product-load-test': 'test',
+  'playhouse-product-release': 'staging',
+  'playhouse-product-staging': 'staging',
+  'playhouse-integration-staging': 'staging',
+};
+
 export function dummyClusterDetails(playhouse: PlayhouseEntry): ClusterDetails {
   const details: ClusterDetails = {
     identity: playhouse.Identity,
     status: playhouse.Status,
-    desiredStatus: 'starting',
+    desiredStatus: playhouse.Status === 'stopped' ? '' : 'starting',
     provisionStatus: playhouse.Status === 'starting' ? 'INITIAL_ADDONS_PROVISIONED' : 'DONE',
     region: playhouse.Region,
     version: playhouse.Version,
-    type: '',
-    updateChannel: null,
+    type: dummyClusterTypes[playhouse.Slug] ?? '',
+    updateChannel:
+      playhouse.Slug === 'playhouse-product-preview'
+        ? { name: 'stable', available: true, kubernetesClusterVersion: 'v1.35.0' }
+        : null,
     autoUpgrade: null,
     cloudProvider: '',
     cloudAccount: null,

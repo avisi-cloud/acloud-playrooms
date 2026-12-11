@@ -11,6 +11,8 @@ import { PlayhouseSelectPageComponent } from './playhouse-select';
 describe('Playhouse versions', () => {
   beforeEach(async () => {
     vi.spyOn(wailsApi, 'listPlayhouses').mockResolvedValue([]);
+    vi.spyOn(wailsApi, 'listClusterVersions').mockResolvedValue([]);
+    vi.spyOn(wailsApi, 'listPlayrooms').mockResolvedValue([]);
     await TestBed.configureTestingModule({
       imports: [PlayhouseSelectPageComponent],
       providers: [MessageService, provideRouter([])],
@@ -31,9 +33,10 @@ describe('Playhouse versions', () => {
     fixture.detectChanges();
 
     await vi.waitFor(() => {
-      expect(fixture.componentInstance.playhouseStatus(provisioning).label).toBe('Provisioning');
+      expect(fixture.componentInstance.facts.status(provisioning)?.label).toBe('Provisioning');
     });
-    expect(fixture.componentInstance.playhouseStatus(running).label).toBe('Running');
+    expect(fixture.componentInstance.facts.status(running)?.label).toBe('Running');
+    expect(wailsApi.getPlayhouseCluster).toHaveBeenCalledTimes(2);
   });
 
   async function renderVersions(
@@ -92,7 +95,7 @@ describe('Playhouse versions', () => {
     const fixture = await renderVersions('unknown', null, '');
     const summary = fixture.nativeElement.querySelector('.version-summary') as HTMLElement;
     expect(summary.textContent).toContain('Layout unknown');
-    expect(summary.textContent).toContain('Kubernetes unknown');
+    expect(summary.textContent).not.toContain('Kubernetes');
     expect(summary.textContent).not.toContain('v0');
   });
 

@@ -24,6 +24,11 @@ test('shows provisioning in the Playhouses table and detail header', async ({ pa
   });
   const row = page.getByRole('row').filter({ has: detailsLink });
   await expect(row.getByRole('cell', { name: 'Provisioning', exact: true })).toBeVisible();
+  await expect(row.getByText('development', { exact: true })).toBeVisible();
+  await expect(row.getByText('1 playroom', { exact: true })).toBeVisible();
+  await expect(
+    row.getByText('AME v1.35.0 available', { exact: true }).filter({ visible: true }),
+  ).toBeVisible();
 
   await detailsLink.click();
   await expect(page.locator('header').getByRole('status')).toHaveText('Provisioning');
@@ -36,8 +41,15 @@ test('opens details from the chooser and a native link without selecting the pla
   const current = page.getByRole('button', { name: /Playhouse playhouse-platform-dev/ });
   await current.click();
   const chooser = page.getByRole('dialog', { name: 'Choose a playhouse', exact: true });
-  await chooser.getByRole('option', { name: /playhouse-platform-shared/ }).click();
-  await chooser.getByRole('button', { name: 'View details' }).click();
+  const shared = chooser.getByRole('radio', {
+    name: /playhouse-platform-shared.*Provisioning.*development.*Kubernetes v1.34.1.*1 playroom.*AME v1.35.0 available/,
+  });
+  await expect(shared).toBeVisible();
+  await expect(shared).not.toBeChecked();
+  const details = chooser.getByRole('link', { name: 'View details for playhouse-platform-shared' });
+  await expect(details).toHaveAttribute('href', '/playhouse/demo-playhouse-platform-shared');
+  await details.focus();
+  await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'playhouse-platform-shared.' })).toBeVisible();
   await expect(chooser).toBeHidden();
   await expect(current).toBeVisible();
