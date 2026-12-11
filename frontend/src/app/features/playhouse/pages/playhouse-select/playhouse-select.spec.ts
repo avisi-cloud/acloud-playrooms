@@ -99,6 +99,26 @@ describe('Playhouse versions', () => {
     expect(summary.textContent).not.toContain('v0');
   });
 
+  it('shows the full identity in one truncated cell and a dash when it is missing', async () => {
+    const fixture = await renderVersions('current');
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.col-identity .identity-value')?.textContent?.trim()).toBe('demo');
+
+    fixture.componentInstance.playhouses.set([
+      {
+        Slug: 'playhouse-demo',
+        Identity: '',
+        Region: 'eu',
+        Status: 'ready',
+        LayoutStatus: 'current',
+        LayoutVersion: 3,
+        Version: '1.33.4',
+      },
+    ]);
+    fixture.detectChanges();
+    expect(root.querySelector('.col-identity .identity-value')?.textContent?.trim()).toBe('-');
+  });
+
   it('keeps setup resume available instead of offering an ordinary layout update', async () => {
     const jobs = TestBed.inject(PlayhouseJobsService);
     vi.spyOn(jobs, 'canResume').mockReturnValue(true);
