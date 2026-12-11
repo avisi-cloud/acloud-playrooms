@@ -1,6 +1,10 @@
 import { Playroom } from '../models';
 import { listingToRoom } from './playroom-mappers';
-import { FoldableDetailField, unreportedDetailFields } from './room-detail-fields';
+import {
+  describeResourceReservations,
+  FoldableDetailField,
+  unreportedDetailFields,
+} from './room-detail-fields';
 
 describe('unreportedDetailFields', () => {
   const reportedRoom: Playroom = listingToRoom(
@@ -40,12 +44,8 @@ describe('unreportedDetailFields', () => {
 
   it.each<[FoldableDetailField, Partial<Playroom>]>([
     ['image', { image: '' }],
-    ['cpuReserved', { cpuReq: '' }],
-    ['cpuLimit', { cpuLim: '' }],
-    ['cpuUsage', { cpuUsed: '' }],
-    ['memoryReserved', { memReq: '' }],
-    ['memoryLimit', { memLim: '' }],
-    ['memoryUsage', { memUsed: '' }],
+    ['cpu', { cpuReq: '', cpuLim: '', cpuUsed: '' }],
+    ['memory', { memReq: '', memLim: '', memUsed: '' }],
     ['homeFolderUsage', { diskUsed: '' }],
     ['homeFolder', { disk: '' }],
     ['storageType', { diskType: '' }],
@@ -67,11 +67,32 @@ describe('unreportedDetailFields', () => {
     ]);
   });
 
-  it('treats usage of a stopped room as unreported', () => {
+  it('keeps stopped CPU and memory tiles for their reported reservations', () => {
     expect(unreportedDetailFields({ ...reportedRoom, status: 'stopped' })).toEqual([
-      'cpuUsage',
-      'memoryUsage',
       'homeFolderUsage',
     ]);
+  });
+});
+
+describe('describeResourceReservations', () => {
+  it.each([
+    ['250m', '4', { reserved: '250m', limit: '4' }],
+    ['none', 'none', { reserved: 'none', limit: 'none' }],
+    ['', '', { reserved: null, limit: null }],
+    ['broken', 'unknown', { reserved: null, limit: null }],
+    ['0', '0', { reserved: '0', limit: '0' }],
+  ])('describes reserved %s and limit %s without guessing', (reserved, limit, expected) => {
+    const room = listingToRoom(
+      {
+        Name: 'demo',
+        Status: 'Stopped',
+        CPURequest: reserved,
+        CPULimit: limit,
+        MemRequest: reserved,
+        MemLimit: limit,
+      },
+      'ph',
+    );
+    expect(describeResourceReservations(room)).toEqual({ cpu: expected, memory: expected });
   });
 });

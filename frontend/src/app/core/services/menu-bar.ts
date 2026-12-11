@@ -56,7 +56,7 @@ export function describeMenuBarRooms(
             Status: room.status,
             StatusLabel: statusLabel(room),
             PendingOperation: pendingOperation(room.name),
-            Host: room.host,
+            Host: room.host.trim(),
             SSHCommand: sshCommand(room.name),
             ConnectionLabel: PLAYROOM_CONNECTIONS[playroomConnectionType(room.host)].label,
             AgeLabel: room.createdAt ? formatAge(room.ageMin) : '',
