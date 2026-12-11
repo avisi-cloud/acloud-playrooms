@@ -40,19 +40,6 @@
   letter-spacing: 0.01em;
 }
 
-.pulse {
-  animation: pulse 1.6s ease-in-out infinite;
-}
-@keyframes pulse {
-  0%,
-  100% {
-    opacity: 0.6;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
 /* ── Body ─────────────────────────────────────────────────────────────────
    Capped and centred. The list rows are label-left / value-right, so at full
    window width the two halves of a row sat ~900px apart and the eye had to

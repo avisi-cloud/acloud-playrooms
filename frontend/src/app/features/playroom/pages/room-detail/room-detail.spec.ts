@@ -220,12 +220,32 @@ describe('Playroom details', () => {
     );
   });
 
-  it('shows the selected playhouse and room in the page header breadcrumb', async () => {
-    const fixture = await render();
-    const breadcrumb = fixture.nativeElement.querySelector('header nav[aria-label="Breadcrumb"]');
+  it('shows the playhouse only in the breadcrumb and keeps the owner and age', async () => {
+    const fixture = await render({
+      CreatedAt: new Date(Date.now() - 3.5 * 60 * 60 * 1000).toISOString(),
+      DiskType: 'persistent',
+    });
+    const header = (fixture.nativeElement as HTMLElement).querySelector('header');
+    const breadcrumb = header?.querySelector('nav[aria-label="Breadcrumb"]');
     expect(breadcrumb?.textContent).toContain('ph');
     expect(breadcrumb?.querySelector('[aria-current="page"]')?.textContent).toBe('demo');
+    expect(header?.querySelector('.page-header-sub')?.textContent?.trim()).toBe('sam · 3h');
     fixture.destroy();
+  });
+
+  it.each([
+    ['Ready', 'Ready', 'ok', 'pi-check-circle'],
+    ['ImagePullBackOff', 'Failed', 'bad', 'pi-exclamation-triangle'],
+    ['Pending', 'Creating', 'busy', 'pi-spinner'],
+    ['Stopped', 'Stopped', 'idle', 'pi-pause-circle'],
+  ] as const)('shows the shared status chip for %s', async (Status, label, tone, icon) => {
+    const fixture = await render({ Status });
+    const chip = (fixture.nativeElement as HTMLElement).querySelector(
+      'header app-playroom-status-chip .status-chip',
+    );
+    expect(chip?.textContent?.trim()).toBe(label);
+    expect(chip?.classList.contains(tone)).toBe(true);
+    expect(chip?.querySelector(`i.${icon}[aria-hidden="true"]`)).not.toBeNull();
   });
 
   it('shows four sections, distinct port mappings, the real date and the disposable-storage warning', async () => {

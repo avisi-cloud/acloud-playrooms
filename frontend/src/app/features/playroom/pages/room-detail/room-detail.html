@@ -11,10 +11,8 @@
           {{ roomName() }}<span class="punt">.</span>
         </h1>
         <app-playroom-breadcrumb [roomName]="roomName()" />
-        @if (room(); as room) {
-          <p class="page-header-sub">
-            {{ ownerLabel() }} · {{ room.playhouse }} · {{ ageLabel() }}
-          </p>
+        @if (room()) {
+          <p class="page-header-sub">{{ ownerLabel() }} · {{ ageLabel() }}</p>
         }
       </div>
     </div>
@@ -65,13 +63,7 @@
             />
           }
         }
-        <p-tag
-          [value]="statusLabel()"
-          [severity]="statusSeverity()"
-          [rounded]="true"
-          [class.pulse]="isTransitional()"
-          styleClass="detail-tag"
-        />
+        <app-playroom-status-chip [room]="current" />
       }
     </div>
   </header>
