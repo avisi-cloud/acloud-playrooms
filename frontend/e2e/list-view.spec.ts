@@ -124,12 +124,12 @@ test('keeps port mappings, status chips and action buttons whole and aligned at 
   const table = page.getByRole('table', { name: 'Playrooms', exact: true });
   const row = table.locator('tbody tr').filter({ hasText: 'frontend-redesign' });
   for (const mapping of await row.locator('.row-port-mapping').all()) {
-    const lines = await mapping.evaluate((element) =>
-      Math.round(
-        element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).lineHeight),
-      ),
+    // One line is shorter than two font sizes; line-height can be "normal", so it is not used.
+    const oneLine = await mapping.evaluate(
+      (element) =>
+        element.getBoundingClientRect().height < 2 * parseFloat(getComputedStyle(element).fontSize),
     );
-    expect(lines).toBe(1);
+    expect(oneLine).toBe(true);
   }
   const outdated = row.locator('.row-outdated');
   await expect(outdated).toHaveText('Update available');
