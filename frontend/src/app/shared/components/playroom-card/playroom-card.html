@@ -3,6 +3,7 @@
      text link would draw. -->
 <article
   class="playroom-card"
+  [class.large]="size === 'large'"
   [class.selected]="selected"
   [class.stopped]="room.status === 'stopped'"
   [attr.aria-busy]="!!pendingOperation"
@@ -10,12 +11,18 @@
   [attr.role]="selectMode ? 'group' : 'link'"
   tabindex="0"
   [attr.aria-label]="(selectMode ? 'Select playroom ' : 'Open playroom ') + room.name"
+  [attr.aria-describedby]="nodeStartHint ? 'node-start-hint-' + room.name : null"
   (click)="onCardClick($event)"
   (dblclick)="onCardDoubleClick($event)"
   (keydown)="onCardKeydown($event)"
 >
   <!-- ── Dark navy header ── -->
   <div class="card-head" [attr.data-initial]="initial">
+    <ng-template #storageKind>
+      <span class="card-flavor" [pTooltip]="flavorTitle()" tooltipEvent="both" tabindex="0">{{
+        flavorLabel()
+      }}</span>
+    </ng-template>
     <div class="card-head-top">
       @if (selectMode) {
         <input
@@ -37,13 +44,15 @@
         <i [class]="pinned ? 'pi pi-star-fill' : 'pi pi-star'" aria-hidden="true"></i>
       </button>
       <div class="card-name">{{ room.name }}<span class="punt">.</span></div>
-      <span class="card-flavor" [pTooltip]="flavorTitle()" tooltipEvent="both" tabindex="0">{{
-        flavorLabel()
-      }}</span>
+      @if (size === 'compact') {
+        <ng-container [ngTemplateOutlet]="storageKind" />
+      }
     </div>
     <div class="card-sub">
-      {{ ownerLabel() }}
-      @if (room.image) {
+      <span class="card-owner">{{ ownerLabel() }}</span>
+      @if (size === 'large') {
+        <ng-container [ngTemplateOutlet]="storageKind" />
+      } @else if (room.image) {
         <span class="card-sep"> · </span>{{ room.image }}
       }
     </div>
@@ -86,11 +95,25 @@
         }
       }
     </div>
+    @if (nodeStartHint) {
+      <div class="card-status-hint" [id]="'node-start-hint-' + room.name">{{ nodeStartHint }}</div>
+    }
   </div>
 
   <!-- ── Light body ── -->
-  <div class="card-body" [class.has-usage]="reportedUsage().length">
+  <div
+    class="card-body"
+    [class.has-usage]="reportedUsage().length"
+    [class.has-node-start-hint]="nodeStartHint"
+  >
     <div class="card-metadata">
+      @if (size === 'large') {
+        <div class="card-info-item">
+          <i class="pi pi-box card-info-icon" aria-hidden="true"></i>
+          <span class="card-info-label">Image</span>
+          <span class="card-info-val">{{ room.image || 'Not reported' }}</span>
+        </div>
+      }
       <div class="card-info-row">
         <div class="card-info-item">
           <i class="pi pi-clock card-info-icon"></i>
@@ -135,22 +158,24 @@
           (click)="$event.stopPropagation(); connectRoom.emit(room.name)"
         />
         <p-button
-          icon="pi pi-code"
+          [label]="size === 'large' ? 'Open' : undefined"
+          [icon]="size === 'compact' ? 'pi pi-code' : undefined"
           size="small"
           severity="secondary"
           [outlined]="true"
-          styleClass="card-icon-btn"
+          [styleClass]="size === 'large' ? 'card-labeled-btn' : 'card-icon-btn'"
           pTooltip="Open in editor"
           [ariaLabel]="'Open playroom ' + room.name + ' in editor'"
           (click)="$event.stopPropagation(); openInEditor.emit(room.name)"
           tooltipEvent="both"
         />
         <p-button
-          icon="pi pi-stop-circle"
+          [label]="size === 'large' ? 'Stop' : undefined"
+          [icon]="size === 'compact' ? 'pi pi-stop-circle' : undefined"
           size="small"
           severity="secondary"
           [outlined]="true"
-          styleClass="card-icon-btn"
+          [styleClass]="size === 'large' ? 'card-labeled-btn' : 'card-icon-btn'"
           pTooltip="Stop"
           [ariaLabel]="'Stop playroom ' + room.name"
           (click)="$event.stopPropagation(); stopRoom.emit(room.name)"

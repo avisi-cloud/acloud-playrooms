@@ -20,11 +20,11 @@ function fuzzyScore(label: string, query: string): number {
   return text.length + gaps;
 }
 
-export function rankCommands(
-  commands: PaletteCommand[],
+export function rankCommands<T extends Pick<PaletteCommand, 'id' | 'label'>>(
+  commands: readonly T[],
   query: string,
   recent: string[],
-): PaletteCommand[] {
+): T[] {
   const search = query.trim().toLowerCase();
   const recentRank = (id: string) => {
     const index = recent.indexOf(id);

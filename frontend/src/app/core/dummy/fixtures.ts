@@ -87,8 +87,10 @@ function room(name: string, extra: Partial<ListingDto> = {}): ListingDto {
   };
 }
 
-export const dummyRooms: Record<string, ListingDto[]> = {
-  'development/platform/playhouse-platform-dev': [
+const platformDev = 'development/platform/playhouse-platform-dev';
+
+const dummyRooms: Record<string, ListingDto[]> = {
+  [platformDev]: [
     room('api-development', {
       SSHHost: 'api-development.example.ts.net',
       CPUUsed: '120m',
@@ -110,7 +112,12 @@ export const dummyRooms: Record<string, ListingDto[]> = {
       SSHHost: '',
       Ports: [],
     }),
-    room('integration-tests', { Status: 'ContainerCreating', SSHHost: '', DiskType: 'ephemeral' }),
+    room('integration-tests', {
+      Status: 'Pending',
+      SSHHost: '',
+      DiskType: 'ephemeral',
+      CapabilityProfile: 'privileged',
+    }),
     room('failed-image-build', {
       Status: 'ImagePullBackOff',
       Image: 'custom-image:missing',
@@ -144,6 +151,28 @@ export const dummyRooms: Record<string, ListingDto[]> = {
   ],
 };
 
+export function dummyRoomsForPreview(roomCount: string | null): Record<string, ListingDto[]> {
+  const platformRooms = dummyRooms[platformDev];
+  switch (roomCount) {
+    case '1':
+    case '3':
+      return { ...dummyRooms, [platformDev]: platformRooms.slice(0, Number(roomCount)) };
+    case '10':
+      return {
+        ...dummyRooms,
+        [platformDev]: [
+          ...platformRooms,
+          room('cli-development'),
+          room('release-preview', { Image: 'claude-code' }),
+          room('database-migration', { Status: 'Stopped', SSHHost: '' }),
+          room('documentation', { DiskType: 'ephemeral' }),
+        ],
+      };
+    default:
+      return dummyRooms;
+  }
+}
+
 export const dummyImages: ImageEntry[] = [
   {
     Name: 'opencode',
@@ -175,9 +204,14 @@ export const dummyDefaults: PlayroomDefaultEntry[] = Object.entries({
   'cpu-limit': '4',
   'memory-request': '2Gi',
   'memory-limit': '2Gi',
+  user: '',
+  'ssh-key': '',
+  'forward-agent': 'false',
   'wait-timeout': '10m',
   exposure: 'tailscale',
   via: '',
+  'proxy-group': '',
+  editor: '',
   capabilities: 'standard',
   ephemeral: 'false',
   'read-only': 'false',
@@ -283,6 +317,7 @@ function playroomPool(
   return {
     identity: `${clusterIdentity}-pool-playrooms`,
     name: 'playrooms',
+    labels: { playroom: 'true' },
     clusterIdentity,
     nodeSize: 'medium',
     ...settings,
@@ -319,6 +354,7 @@ export const dummyNodePools: Record<string, NodePoolDetails[]> = {
     {
       identity: 'demo-pool-system',
       name: 'system',
+      labels: {},
       clusterIdentity: demoClusterIdentity,
       nodeSize: 'small',
       autoScaling: false,
@@ -332,6 +368,7 @@ export const dummyNodePools: Record<string, NodePoolDetails[]> = {
     {
       identity: 'demo-pool-playrooms',
       name: 'playrooms',
+      labels: { playroom: 'true' },
       clusterIdentity: demoClusterIdentity,
       nodeSize: 'medium',
       autoScaling: true,
@@ -341,6 +378,12 @@ export const dummyNodePools: Record<string, NodePoolDetails[]> = {
       upgradeStrategy: 'REPLACE',
       securityUpdatesOnJoin: 'INSTALL_AND_REBOOT',
       volumeSize: null,
+    },
+    {
+      ...playroomPool(demoClusterIdentity, { autoScaling: true, minSize: 0, maxSize: 2 }),
+      identity: 'demo-pool-playrooms-privileged',
+      name: 'playrooms-privileged',
+      labels: { 'playroom-privileged': 'true' },
     },
   ],
 };

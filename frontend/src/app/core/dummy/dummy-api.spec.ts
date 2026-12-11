@@ -10,6 +10,18 @@ beforeEach(async () => {
 });
 afterEach(() => history.replaceState({}, '', '/rooms'));
 
+it.each([
+  ['1', 1],
+  ['3', 3],
+  ['10', 10],
+  ['unexpected', 6],
+] as const)('loads the requested room-count preview %s', async (scenario, count) => {
+  history.replaceState({}, '', `/rooms?rooms=${scenario}`);
+  vi.resetModules();
+  const { dummyApi } = await import('./dummy-api');
+  await expect(dummyApi.listPlayrooms({ Playhouse: playhouse })).resolves.toHaveLength(count);
+});
+
 it('simulates a session failure and a forced list retry', async () => {
   history.replaceState({}, '', '/rooms?failure=session');
   await expect(api.listPlayrooms({ Playhouse: playhouse })).rejects.toThrow('session not active');
@@ -113,3 +125,24 @@ it('simulates app and Homebrew updates while respecting the app check switch', a
     AcloudChannel: 'stable',
   });
 });
+
+it.each([
+  ['older', '0.39.0', true, false],
+  ['newer', '0.42.0', false, true],
+] as const)(
+  'keeps the %s compatibility fixture after navigation',
+  async (scenario, version, older, newer) => {
+    vi.resetModules();
+    history.replaceState({}, '', `/rooms?compatibility=${scenario}`);
+    const { dummyApi } = await import('./dummy-api');
+    history.replaceState({}, '', '/settings/about');
+
+    await expect(dummyApi.getAcloudVersion()).resolves.toBe(version);
+    await expect(dummyApi.getAcloudBinaryStatus()).resolves.toMatchObject({ Version: version });
+    await expect(dummyApi.getAcloudCompatibility()).resolves.toMatchObject({
+      RunningVersion: version,
+      RunningVersionIsOlderThanMinimum: older,
+      RunningVersionIsNewerThanVerified: newer,
+    });
+  },
+);
