@@ -158,6 +158,26 @@ const binaryStatus = {
 const allLocalToolsInstalled =
   new URLSearchParams(window.location.search).get('local-tools') === 'installed';
 
+const compatibilityScenario = new URLSearchParams(window.location.search).get('compatibility');
+const compatibilityWarning =
+  compatibilityScenario === 'older'
+    ? {
+        RunningVersion: '0.39.0',
+        RunningVersionIsOlderThanMinimum: true,
+        RunningVersionIsNewerThanVerified: false,
+        Explanation:
+          'This interface needs acloud 0.40.0 or later, and you are running 0.39.0. Some screens run commands your acloud does not have yet. Upgrade it with: brew upgrade --cask acloud',
+      }
+    : compatibilityScenario === 'newer'
+      ? {
+          RunningVersion: '0.42.0',
+          RunningVersionIsOlderThanMinimum: false,
+          RunningVersionIsNewerThanVerified: true,
+          Explanation:
+            'This interface was checked against acloud 0.41.0, and you are running 0.42.0. Anything added to the CLI since then may be missing from these screens. Commands themselves are unaffected — they run the real acloud.',
+        }
+      : null;
+
 // One result per check, like local.CheckHealth; the editor check fails so the preview shows a fix.
 function simulateHealthChecks(input: Partial<HealthCheckInput>): HealthCheck[] {
   const terminal = TERMINALS.find((entry) => entry.id === (input.Terminal || 'terminal'));
@@ -327,7 +347,7 @@ const simulatedApi: typeof liveApi = {
   exportSettings: async (content: string): Promise<void> =>
     downloadFile(content, 'acloud-playrooms-settings.json', 'application/json'),
   readSettingsToImport: () => chooseFileText('application/json,.json'),
-  getAcloudVersion: () => read('0.39.0'),
+  getAcloudVersion: () => read(dummyAcloudVersion()),
   isLoggedIn: () => read(signedIn),
   getCachedPlayhouse: () => read(playhouses[scopeKey()]?.[0]?.Slug ?? ''),
   getCurrentUserEmail: () => read(signedIn ? dummyUser : ''),
@@ -357,15 +377,16 @@ const simulatedApi: typeof liveApi = {
     ]),
   getAcloudCompatibility: () =>
     read({
-      RunningVersion: '0.39.0',
-      VerifiedVersion: '0.39.0',
-      MinimumVersion: '0.39.0',
+      RunningVersion: dummyAcloudVersion(),
+      VerifiedVersion: '0.41.0',
+      MinimumVersion: '0.40.0',
       RunningVersionIsNewerThanVerified: false,
       RunningVersionIsOlderThanMinimum: false,
       Explanation: '',
+      ...compatibilityWarning,
     }),
   checkHealth: (input) => read(simulateHealthChecks(input)),
-  getAcloudBinaryStatus: () => read(binaryStatus),
+  getAcloudBinaryStatus: () => read({ ...binaryStatus, Version: dummyAcloudVersion() }),
   setAcloudBinary: unavailable,
   clearAcloudBinary: unavailable,
   browseForAcloudBinary: unavailable,
@@ -660,17 +681,10 @@ export const dummyApi: typeof liveApi = {
     simulateActivity(operationId, ['playhouse', 'update', input.Name ?? ''], () =>
       simulatedApi.updatePlayhouse(operationId, input),
     ),
-  getAcloudVersion: () => read(dummyAcloudVersion()),
-  getAcloudBinaryStatus: () => read({ ...binaryStatus, Version: dummyAcloudVersion() }),
-  getAcloudCompatibility: async () => ({
-    ...(await simulatedApi.getAcloudCompatibility()),
-    RunningVersion: dummyAcloudVersion(),
-    VerifiedVersion: '0.41.0',
-    MinimumVersion: '0.40.0',
-  }),
 };
 
 function dummyAcloudVersion(): string {
+  if (compatibilityWarning) return compatibilityWarning.RunningVersion;
   const scenario = new URLSearchParams(window.location.search);
   return scenario.get('acloud') === 'older' || scenario.get('updates') === 'available'
     ? '0.40.0'

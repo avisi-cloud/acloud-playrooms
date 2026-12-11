@@ -22,7 +22,6 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MenuItem, MessageService } from 'primeng/api';
 import { MenuModule } from 'primeng/menu';
-import { PopoverModule } from 'primeng/popover';
 import { ToastModule } from 'primeng/toast';
 import { DrawerModule } from 'primeng/drawer';
 import { ButtonModule } from 'primeng/button';
@@ -79,7 +78,6 @@ export type CurrentScopeState = 'signed-out' | 'no-playhouse' | 'playhouse-selec
     OverlayFocusDirective,
     ToastExpiryDirective,
     MenuModule,
-    PopoverModule,
     CliConsoleComponent,
     PlayhouseChooserComponent,
   ],
@@ -256,8 +254,6 @@ export class App implements OnInit {
   get currentRoute(): string {
     return this.router.url;
   }
-
-  // ── Release stage ────────────────────────────────────────────────────────
 
   async openFeedbackPageInDefaultBrowser(): Promise<void> {
     try {

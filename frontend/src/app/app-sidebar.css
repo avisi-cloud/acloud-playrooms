@@ -8,13 +8,13 @@
    SIDEBAR — always light text regardless of theme (sits over background image)
 
    Three text tiers, not one. Everything here used to be #f5f7fa at full
-   opacity — brand name, sub, version, section labels, nav, tool warnings — so six
+   opacity — brand name, sub, section labels, nav, tool warnings — so
    levels of information rendered identically and nothing receded.
    ════════════════════════════════════════════════════════════════════════ */
 .sidebar {
   --side-tx: #f5f7fa; /* values, nav, anything you act on */
   --side-tx-2: rgba(245, 247, 250, 0.72); /* supporting text */
-  --side-tx-3: rgba(245, 247, 250, 0.52); /* uppercase labels, version */
+  --side-tx-3: rgba(245, 247, 250, 0.52); /* uppercase labels */
 
   position: relative;
   width: 248px;
@@ -206,7 +206,7 @@
   letter-spacing: 0.06em;
   line-height: 1.3;
   text-transform: uppercase;
-  cursor: pointer;
+  text-decoration: none;
   transition:
     background 0.14s,
     border-color 0.14s;
@@ -216,37 +216,23 @@
   border-color: color-mix(in srgb, var(--warn-on-dark) 65%, transparent);
 }
 
-.sidebar-brand-version {
-  font-size: 9.5px;
-  color: var(--side-tx-3);
-  margin-top: 3px;
-  font-family: var(--font-mono);
-}
-
-/* Only rendered when the running acloud is newer than the version these
-   screens were verified against. Amber rather than red: nothing is broken,
-   a control may just be missing. The full sentence is in the title. */
 .sidebar-brand-warning {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 4px;
-  font-size: 9.5px;
-  line-height: 1.2;
-  /* The sidebar stays dark in both themes, so this is the on-dark amber. */
+  display: grid;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 6px;
   color: var(--warn-on-dark);
-  cursor: help;
+  text-decoration: none;
 }
 
 .sidebar-brand-warning i {
-  font-size: 9px;
-  flex: none;
+  font-size: 13px;
 }
 
-.sidebar-brand-warning span {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.sidebar-brand-warning:hover {
+  background: color-mix(in srgb, var(--warn-on-dark) 12%, transparent);
 }
 
 .punt {
