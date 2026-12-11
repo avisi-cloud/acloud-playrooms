@@ -1,13 +1,17 @@
 import { TestBed } from '@angular/core/testing';
 import { MessageService } from 'primeng/api';
-import { dummyClusterDetails, dummyPlayhouses, dummyRooms } from '../../../../core/dummy/fixtures';
+import {
+  dummyClusterDetails,
+  dummyPlayhouses,
+  dummyRoomsForPreview,
+} from '../../../../core/dummy/fixtures';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
 import { wailsApi } from '../../../../core/services/wails-api';
 import { PlayhouseFactsService } from './playhouse-facts';
 
 describe('PlayhouseFactsService', () => {
   const [running, provisioning] = dummyPlayhouses['development/platform'];
-  const rooms = dummyRooms['development/platform/playhouse-platform-shared'];
+  const rooms = dummyRoomsForPreview(null)['development/platform/playhouse-platform-shared'];
   const current = () => true;
   let facts: PlayhouseFactsService;
 
