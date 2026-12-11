@@ -191,7 +191,13 @@ at the slower hidden-window rate described in
 This has not been repeated in the Wails desktop build yet.
 
 The list is as fresh as the frontend's last read; nothing polls just for the
-menu bar. Connect runs without the dialog, using the choices the dialog would
+menu bar, with one exception: the Tailscale row. While the current playhouse
+uses Tailscale (judged as in the health check: a listed room with a `.ts.net`
+host), Go runs `tailscale status --json` every 30 seconds, plus once when the
+row first appears, and rebuilds the menu when the state changes. It is a local
+command, not an `acloud` call. The timer stops when the playhouse stops using
+Tailscale, and the row disappears with it. The account, context and
+organisation rows come from what the frontend already holds. Connect runs without the dialog, using the choices the dialog would
 open on. The icon is always shown; only closing behaviour has a switch.
 
 Revisit if the Wails desktop build behaves differently from the check above, if

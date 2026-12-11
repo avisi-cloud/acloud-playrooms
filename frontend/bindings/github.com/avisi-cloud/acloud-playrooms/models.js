@@ -223,6 +223,44 @@ export class MenuBarRooms {
              */
             this["Rooms"] = [];
         }
+        if (!("SignedIn" in $$source)) {
+            /**
+             * SignedIn and Account are the frontend's signed-in account; Account is blank when not reported.
+             * @member
+             * @type {boolean}
+             */
+            this["SignedIn"] = false;
+        }
+        if (!("Account" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["Account"] = "";
+        }
+        if (!("Context" in $$source)) {
+            /**
+             * Context and Organisation are the acloud scope; blank when not reported.
+             * @member
+             * @type {string}
+             */
+            this["Context"] = "";
+        }
+        if (!("Organisation" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["Organisation"] = "";
+        }
+        if (!("UsesTailscale" in $$source)) {
+            /**
+             * UsesTailscale is true when a listed room has a .ts.net host; only then is Tailscale read.
+             * @member
+             * @type {boolean}
+             */
+            this["UsesTailscale"] = false;
+        }
 
         Object.assign(this, $$source);
     }

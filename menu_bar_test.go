@@ -8,8 +8,14 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/avisi-cloud/acloud-playrooms/backend/local"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
+
+// describeMenuBarBody drops the three header rows (account, scope, separator) of a menu without Tailscale.
+func describeMenuBarBody(rooms MenuBarRooms) []menuBarItem {
+	return describeMenuBar(rooms, tailscaleReading{})[3:]
+}
 
 func labelsOf(items []menuBarItem) []string {
 	labels := []string{}
@@ -24,7 +30,7 @@ func labelsOf(items []menuBarItem) []string {
 }
 
 func TestMenuBarListsEveryRoomAsASubmenu(t *testing.T) {
-	items := describeMenuBar(MenuBarRooms{
+	items := describeMenuBarBody(MenuBarRooms{
 		Playhouse: "playhouse-platform-dev",
 		Loaded:    true,
 		Rooms: []MenuBarRoom{
@@ -207,7 +213,7 @@ func TestMenuBarSaysWhyItHasNoRooms(t *testing.T) {
 		{MenuBarRooms{Playhouse: "playhouse-platform-dev"}, []string{"Playhouse: playhouse-platform-dev", "Playrooms not loaded yet"}},
 		{MenuBarRooms{Playhouse: "playhouse-platform-dev", Loaded: true}, []string{"Playhouse: playhouse-platform-dev", "No playrooms"}},
 	} {
-		got := labelsOf(describeMenuBar(test.rooms))
+		got := labelsOf(describeMenuBarBody(test.rooms))
 		if !reflect.DeepEqual(got[:len(test.want)], test.want) || got[len(test.want)] != "---" {
 			t.Errorf("%+v: labels = %q, want to start with %q", test.rooms, got, test.want)
 		}
@@ -313,7 +319,7 @@ func TestMenuBarRendersRoomsAsSubmenusAndTextAsDisabledRows(t *testing.T) {
 	menu := application.NewMenu()
 	defer menu.Destroy()
 	var chosen []menuBarRequest
-	renderMenuBar(menu, describeMenuBar(MenuBarRooms{
+	renderMenuBar(menu, describeMenuBarBody(MenuBarRooms{
 		Playhouse: "playhouse-platform-dev",
 		Loaded:    true,
 		Rooms: []MenuBarRoom{
@@ -384,7 +390,7 @@ func TestMenuBarPlayhouses(t *testing.T) {
 		{MenuBarRooms{PlayhousesLoaded: true}, []string{"No playhouses"}},
 		{MenuBarRooms{Playhouse: "ph", Playhouses: []string{"other", "ph"}, PlayhousesLoaded: true}, []string{"other", "ph"}},
 	} {
-		row := describeMenuBar(test.rooms)[0]
+		row := describeMenuBarBody(test.rooms)[0]
 		if got := labelsOf(row.Submenu); !reflect.DeepEqual(got, test.labels) {
 			t.Fatalf("labels = %q, want %q", got, test.labels)
 		}
@@ -408,11 +414,54 @@ func TestMenuBarPlayhouses(t *testing.T) {
 func TestMenuBarRendersCurrentPlayhouseCheckedWithoutRadioItems(t *testing.T) {
 	menu := application.NewMenu()
 	defer menu.Destroy()
-	renderMenuBar(menu, describeMenuBar(MenuBarRooms{Playhouse: "ph", Playhouses: []string{"ph", "other"}, PlayhousesLoaded: true}), func(menuBarRequest) {})
+	renderMenuBar(menu, describeMenuBarBody(MenuBarRooms{Playhouse: "ph", Playhouses: []string{"ph", "other"}, PlayhousesLoaded: true}), func(menuBarRequest) {})
 	for _, slug := range []string{"ph", "other"} {
 		item := menu.FindByLabel(slug)
 		if item == nil || !item.Enabled() || item.IsRadio() || item.IsCheckbox() || item.Checked() != (slug == "ph") {
 			t.Fatalf("wrong playhouse row for %s", slug)
+		}
+	}
+}
+
+func TestMenuBarHeaderShowsAccountScopeAndTailscale(t *testing.T) {
+	signedIn := MenuBarRooms{SignedIn: true, Account: "sem@example.com", Context: "prod", Organisation: "avisi", UsesTailscale: true}
+	cases := []struct {
+		name      string
+		rooms     MenuBarRooms
+		tailscale tailscaleReading
+		want      []string
+	}{
+		{"signed in", signedIn, tailscaleReading{State: local.TailscaleConnected, Reported: true},
+			[]string{"Signed in as sem@example.com", "prod · avisi", "Tailscale: Connected", "---"}},
+		{"signed out and blank scope", MenuBarRooms{}, tailscaleReading{},
+			[]string{"Not signed in", "Not reported · Not reported", "---"}},
+		{"signed in without an email", MenuBarRooms{SignedIn: true, Context: "prod"}, tailscaleReading{},
+			[]string{"Signed in as Not reported", "prod · Not reported", "---"}},
+		{"tailscale unread", signedIn, tailscaleReading{},
+			[]string{"Signed in as sem@example.com", "prod · avisi", "Tailscale: Not reported", "---"}},
+		{"tailscale state unknown", signedIn, tailscaleReading{State: local.TailscaleUnknown, Reported: true},
+			[]string{"Signed in as sem@example.com", "prod · avisi", "Tailscale: Not reported", "---"}},
+	}
+	for _, test := range cases {
+		t.Run(test.name, func(t *testing.T) {
+			got := labelsOf(describeMenuBar(test.rooms, test.tailscale))
+			if !reflect.DeepEqual(got[:len(test.want)], test.want) {
+				t.Fatalf("header = %q, want %q", got[:len(test.want)], test.want)
+			}
+		})
+	}
+}
+
+func TestTailscaleLabelsEachState(t *testing.T) {
+	want := map[local.TailscaleState]string{
+		local.TailscaleConnected:          "Connected",
+		local.TailscaleLoggedOut:          "Not logged in",
+		local.TailscaleTurnedOff:          "Turned off",
+		local.TailscaleWaitingForApproval: "Waiting for approval",
+	}
+	for state, label := range want {
+		if got := tailscaleLabel(tailscaleReading{State: state, Reported: true}); got != label {
+			t.Errorf("%s = %q, want %q", state, got, label)
 		}
 	}
 }

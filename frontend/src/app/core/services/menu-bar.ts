@@ -8,6 +8,7 @@ import {
   readCache,
   sshCommand,
   statusLabel,
+  tailscaleUseInPlayhouse,
   updateCache,
 } from '../../shared/utils';
 import {
@@ -33,6 +34,21 @@ const STATUS_FOR_ACTION: Record<MenuBarRequest['action'], StatusKey | null> = {
   stop: 'ready',
 };
 
+/** What the menu bar header shows about the signed-in account and the acloud scope. */
+export interface MenuBarIdentity {
+  signedIn: boolean;
+  account: string;
+  context: string;
+  organisation: string;
+}
+
+const NO_IDENTITY: MenuBarIdentity = {
+  signedIn: false,
+  account: '',
+  context: '',
+  organisation: '',
+};
+
 export function describeMenuBarRooms(
   playhouse: string,
   roomsLoadedFor: string | null,
@@ -40,6 +56,7 @@ export function describeMenuBarRooms(
   pendingOperation: (name: string) => string,
   playhouses: string[] = [],
   playhousesLoaded = false,
+  identity: MenuBarIdentity = NO_IDENTITY,
 ): MenuBarRooms {
   const loaded = !!playhouse && roomsLoadedFor === playhouse;
   return {
@@ -47,6 +64,11 @@ export function describeMenuBarRooms(
     Playhouses: [...playhouses].sort((left, right) => left.localeCompare(right)),
     PlayhousesLoaded: playhousesLoaded,
     Loaded: loaded,
+    SignedIn: identity.signedIn,
+    Account: identity.signedIn ? identity.account.trim() : '',
+    Context: identity.context.trim(),
+    Organisation: identity.organisation.trim(),
+    UsesTailscale: tailscaleUseInPlayhouse(playhouse, roomsLoadedFor, rooms) === 'used',
     Rooms: loaded
       ? rooms
           .filter((room) => room.playhouse === playhouse)
@@ -102,6 +124,12 @@ export class MenuBarService {
         (name) => this.lifecycle.pendingOperation(name),
         this.scope.playhouses().map((playhouse) => playhouse.Slug),
         this.scope.playhousesLoaded(),
+        {
+          signedIn: this.state.loggedIn(),
+          account: this.state.user(),
+          context: this.scope.currentContext(),
+          organisation: this.scope.currentOrganisation(),
+        },
       );
       // Ages tick every minute; rebuild the native menu only when the shown text changes.
       const shown = JSON.stringify(rooms);

@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/avisi-cloud/acloud-playrooms/backend/local"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
@@ -107,6 +108,14 @@ type MenuBarRooms struct {
 	// Loaded is false until a room list for Playhouse has come back.
 	Loaded bool
 	Rooms  []MenuBarRoom
+	// SignedIn and Account are the frontend's signed-in account; Account is blank when not reported.
+	SignedIn bool
+	Account  string
+	// Context and Organisation are the acloud scope; blank when not reported.
+	Context      string
+	Organisation string
+	// UsesTailscale is true when a listed room has a .ts.net host; only then is Tailscale read.
+	UsesTailscale bool
 }
 
 func (rooms MenuBarRooms) validate() error {
@@ -170,8 +179,9 @@ type menuBarItem struct {
 }
 
 // describeMenuBar turns the room list into rows, so the native menu holds no decisions.
-func describeMenuBar(rooms MenuBarRooms) []menuBarItem {
-	items := []menuBarItem{describeMenuBarPlayhouses(rooms)}
+func describeMenuBar(rooms MenuBarRooms, tailscale tailscaleReading) []menuBarItem {
+	items := describeMenuBarHeader(rooms, tailscale)
+	items = append(items, describeMenuBarPlayhouses(rooms))
 	switch {
 	case rooms.Playhouse == "":
 		// The playhouse submenu already says no playhouse is selected.
@@ -191,6 +201,39 @@ func describeMenuBar(rooms MenuBarRooms) []menuBarItem {
 		menuBarItem{Separator: true},
 		menuBarItem{Label: "Quit Acloud Playrooms", Request: &menuBarRequest{Action: menuBarQuit}},
 	)
+}
+
+// describeMenuBarHeader is the disabled info rows: account, scope and, when needed, Tailscale.
+func describeMenuBarHeader(rooms MenuBarRooms, tailscale tailscaleReading) []menuBarItem {
+	account := "Not signed in"
+	if rooms.SignedIn {
+		account = "Signed in as " + reportedOrNot(rooms.Account)
+	}
+	items := []menuBarItem{
+		{Label: account},
+		{Label: reportedOrNot(rooms.Context) + " · " + reportedOrNot(rooms.Organisation)},
+	}
+	if rooms.UsesTailscale {
+		items = append(items, menuBarItem{Label: "Tailscale: " + tailscaleLabel(tailscale)})
+	}
+	return append(items, menuBarItem{Separator: true})
+}
+
+func tailscaleLabel(reading tailscaleReading) string {
+	if !reading.Reported {
+		return "Not reported"
+	}
+	switch reading.State {
+	case local.TailscaleConnected:
+		return "Connected"
+	case local.TailscaleLoggedOut:
+		return "Not logged in"
+	case local.TailscaleTurnedOff:
+		return "Turned off"
+	case local.TailscaleWaitingForApproval:
+		return "Waiting for approval"
+	}
+	return "Not reported"
 }
 
 func describeMenuBarPlayhouses(rooms MenuBarRooms) menuBarItem {
@@ -374,16 +417,20 @@ func routeMenuBarRequest(request menuBarRequest, handlers menuBarHandlers) {
 	}
 }
 
-// menuBar keeps one tray menu and rebuilds its rows when the room list changes.
+// menuBar keeps one tray menu and rebuilds its rows when the room list or Tailscale changes.
 type menuBar struct {
-	mutex  sync.Mutex
-	menu   *application.Menu
-	choose func(menuBarRequest)
+	mutex     sync.Mutex
+	menu      *application.Menu
+	choose    func(menuBarRequest)
+	rooms     MenuBarRooms
+	tailscale tailscaleReading
+	poller    *tailscalePoller
 }
 
 func startMenuBar(app *application.App, choose func(menuBarRequest)) *menuBar {
 	bar := &menuBar{menu: application.NewMenu(), choose: choose}
-	renderMenuBar(bar.menu, describeMenuBar(MenuBarRooms{}), choose)
+	bar.poller = newTailscalePoller(bar.showTailscale)
+	bar.render()
 	tray := app.SystemTray.New()
 	tray.SetTemplateIcon(menuBarIcon)
 	tray.SetTooltip("Acloud Playrooms")
@@ -391,10 +438,35 @@ func startMenuBar(app *application.App, choose func(menuBarRequest)) *menuBar {
 	return bar
 }
 
+// render needs the mutex held.
+func (bar *menuBar) render() {
+	bar.menu.Clear()
+	renderMenuBar(bar.menu, describeMenuBar(bar.rooms, bar.tailscale), bar.choose)
+	bar.menu.Update()
+}
+
 func (bar *menuBar) ShowRooms(rooms MenuBarRooms) {
 	bar.mutex.Lock()
+	bar.rooms = rooms
+	if !rooms.UsesTailscale {
+		bar.tailscale = tailscaleReading{}
+	}
+	bar.render()
+	bar.mutex.Unlock()
+	// Outside the mutex: Stop waits for a read that may be waiting for it.
+	if rooms.UsesTailscale {
+		bar.poller.Start()
+	} else {
+		bar.poller.Stop()
+	}
+}
+
+func (bar *menuBar) showTailscale(reading tailscaleReading) {
+	bar.mutex.Lock()
 	defer bar.mutex.Unlock()
-	bar.menu.Clear()
-	renderMenuBar(bar.menu, describeMenuBar(rooms), bar.choose)
-	bar.menu.Update()
+	if !bar.rooms.UsesTailscale || reading == bar.tailscale {
+		return
+	}
+	bar.tailscale = reading
+	bar.render()
 }
