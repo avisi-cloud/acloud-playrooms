@@ -613,6 +613,27 @@ command for that room, playhouse and scope revision in this app session; it is
 not a durable history. Switching scope never reassigns an in-flight command's
 association.
 
+Room details fold unreported rows behind one **Show N more details** button
+below the sections (`unreportedDetailFields()` in
+`shared/utils/room-detail-fields.ts`):
+
+1. A row is _unreported_ when acloud gave no value for it.
+2. Unreported rows are folded, except rows about reaching or acting on the room:
+   Connection type, SSH host, Forwarded ports and Room configuration. These
+   always show, also when unknown.
+3. Notices are never folded: the status banner, the disposable home folder
+   warning, the ports hint and section notes.
+4. A reported value is never folded, including "None", "none" and "No commands
+   this session".
+5. Copy details keeps every field.
+
+Age folds together with Created, because it is derived from it. Unknown values
+say **Not reported**. A section whose rows are all folded keeps its heading and
+shows one **Not reported** line. The button says **Hide details that are not
+reported** when open, uses `aria-expanded` and `aria-controls`, and is not
+shown when nothing is folded. Open or closed is page state only: it folds again
+when another room opens.
+
 The room list refreshes itself in the background. `nextRefreshDelay()` in
 `core/services/playroom-lifecycle.ts` decides when, and is the one place to
 change it:
