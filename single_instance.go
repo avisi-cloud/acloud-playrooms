@@ -8,6 +8,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -42,21 +43,43 @@ func secondLaunchShowsMainWindow(secondLaunchArguments []string) bool {
 	return !wasLaunchedAtLogin(secondLaunchArguments[min(1, len(secondLaunchArguments)):], false)
 }
 
-// secondLaunchWindow retains a request received before the main window is ready.
+// deepLinkScheme is the URL scheme from build/darwin/Info.plist.
+const deepLinkScheme = "acloud-playrooms://"
+
+// secondLaunchDeepLink returns the deep link a second copy was started with, if any.
+func secondLaunchDeepLink(secondLaunchArguments []string) (string, bool) {
+	for _, argument := range secondLaunchArguments[min(1, len(secondLaunchArguments)):] {
+		if strings.HasPrefix(argument, deepLinkScheme) {
+			return argument, true
+		}
+	}
+	return "", false
+}
+
+// secondLaunchWindow retains requests received before the main window is ready.
 type secondLaunchWindow struct {
 	lock           sync.Mutex
 	showMainWindow func()
+	openDeepLink   func(string)
 	pending        bool
+	pendingLinks   []string
 }
 
-func (window *secondLaunchWindow) setShowMainWindow(show func()) {
+// setHandlers installs the window actions and delivers what arrived earlier. openDeepLink also shows the window.
+func (window *secondLaunchWindow) setHandlers(show func(), openDeepLink func(string)) {
 	window.lock.Lock()
 	window.showMainWindow = show
+	window.openDeepLink = openDeepLink
 	pending := window.pending
+	links := window.pendingLinks
 	window.pending = false
+	window.pendingLinks = nil
 	window.lock.Unlock()
 	if pending {
 		show()
+	}
+	for _, link := range links {
+		openDeepLink(link)
 	}
 }
 
@@ -65,13 +88,23 @@ func (window *secondLaunchWindow) handleSecondLaunch(secondLaunch application.Se
 	if !secondLaunchShowsMainWindow(secondLaunch.Args) {
 		return
 	}
+	link, hasLink := secondLaunchDeepLink(secondLaunch.Args)
 	window.lock.Lock()
-	show := window.showMainWindow
+	show, open := window.showMainWindow, window.openDeepLink
 	if show == nil {
-		window.pending = true
+		if hasLink {
+			window.pendingLinks = append(window.pendingLinks, link)
+		} else {
+			window.pending = true
+		}
 	}
 	window.lock.Unlock()
-	if show != nil {
-		show()
+	if show == nil {
+		return
 	}
+	if hasLink {
+		open(link)
+		return
+	}
+	show()
 }

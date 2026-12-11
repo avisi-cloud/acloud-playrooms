@@ -238,3 +238,40 @@ func TestMainWindowStartLoginArgumentNeedsNeitherSignal(t *testing.T) {
 	newMainWindowStart([]string{launchedAtLoginArgument}, func() { t.Fatal("login launch showed the window") }, clock.after, func(string) { t.Fatal("confirmed login launch logged a fallback") })
 	clock.advance(time.Minute)
 }
+
+func TestLoginLaunchHidesTheDockIconOnce(t *testing.T) {
+	hides := 0
+	clock := &mainWindowStartClock{}
+	start := newMainWindowStart([]string{launchedAtLoginArgument}, func() { t.Fatal("login launch showed the window") }, clock.after, func(string) {})
+	start.hideAtLoginLaunch = func() { hides++ }
+	start.firstPageLoaded()
+	start.loginItemLaunchChecked(true)
+	start.firstPageLoaded()
+	if hides != 1 {
+		t.Fatalf("hides: %d", hides)
+	}
+}
+
+func TestNormalLaunchKeepsTheDockIcon(t *testing.T) {
+	clock := &mainWindowStartClock{}
+	shows := 0
+	start := newMainWindowStart(nil, func() { shows++ }, clock.after, func(string) {})
+	start.hideAtLoginLaunch = func() { t.Fatal("a normal launch hid the Dock icon") }
+	start.firstPageLoaded()
+	start.loginItemLaunchChecked(false)
+	if shows != 1 {
+		t.Fatalf("shows: %d", shows)
+	}
+}
+
+func TestSMAppServiceLaunchHidesTheDockIcon(t *testing.T) {
+	hides := 0
+	clock := &mainWindowStartClock{}
+	start := newMainWindowStart(nil, func() { t.Fatal("login launch showed the window") }, clock.after, func(string) {})
+	start.hideAtLoginLaunch = func() { hides++ }
+	start.firstPageLoaded()
+	start.loginItemLaunchChecked(true)
+	if hides != 1 {
+		t.Fatalf("hides: %d", hides)
+	}
+}

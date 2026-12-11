@@ -35,13 +35,30 @@ func (item *fakeDesktopLoginItem) Disable() error {
 	return nil
 }
 
+func stubRequiresApproval(t *testing.T, requires bool) {
+	t.Helper()
+	previous := loginItemRequiresApproval
+	loginItemRequiresApproval = func() bool { return requires }
+	t.Cleanup(func() { loginItemRequiresApproval = previous })
+}
+
 func TestOpenAtLoginReadsTheLoginItemState(t *testing.T) {
-	for _, enabled := range []bool{true, false} {
+	stubRequiresApproval(t, false)
+	for enabled, want := range map[bool]OpenAtLoginState{true: OpenAtLoginOn, false: OpenAtLoginOff} {
 		app := &App{loginItem: &fakeDesktopLoginItem{enabled: enabled}}
-		open, err := app.GetOpenAtLogin()
-		if err != nil || open != enabled {
-			t.Fatalf("enabled=%v: got %v, %v", enabled, open, err)
+		if got := app.GetOpenAtLogin(); got != want {
+			t.Fatalf("enabled=%v: got %q, want %q", enabled, got, want)
 		}
+	}
+}
+
+func TestOpenAtLoginReportsRequiresApprovalOnlyWhenNotEnabled(t *testing.T) {
+	stubRequiresApproval(t, true)
+	if got := (&App{loginItem: &fakeDesktopLoginItem{}}).GetOpenAtLogin(); got != OpenAtLoginRequiresApproval {
+		t.Fatalf("disabled item: got %q", got)
+	}
+	if got := (&App{loginItem: &fakeDesktopLoginItem{enabled: true}}).GetOpenAtLogin(); got != OpenAtLoginOn {
+		t.Fatalf("enabled item: got %q", got)
 	}
 }
 
@@ -68,8 +85,8 @@ func TestOpenAtLoginPassesTheLaunchedAtLoginArgument(t *testing.T) {
 func TestOpenAtLoginReportsFailures(t *testing.T) {
 	failure := errors.New("launchctl failed")
 	app := &App{loginItem: &fakeDesktopLoginItem{failure: failure}}
-	if _, err := app.GetOpenAtLogin(); !errors.Is(err, failure) {
-		t.Fatalf("read: %v", err)
+	if got := app.GetOpenAtLogin(); got != OpenAtLoginNotReported {
+		t.Fatalf("read: %q", got)
 	}
 	for _, open := range []bool{true, false} {
 		if err := app.SetOpenAtLogin(open); !errors.Is(err, failure) {
@@ -78,10 +95,10 @@ func TestOpenAtLoginReportsFailures(t *testing.T) {
 	}
 }
 
-func TestOpenAtLoginWithoutTheDesktopAppIsAnError(t *testing.T) {
+func TestOpenAtLoginWithoutTheDesktopAppIsNotReported(t *testing.T) {
 	app := &App{}
-	if _, err := app.GetOpenAtLogin(); !errors.Is(err, errLoginItemUnavailable) {
-		t.Fatalf("read: %v", err)
+	if got := app.GetOpenAtLogin(); got != OpenAtLoginNotReported {
+		t.Fatalf("read: %q", got)
 	}
 	if err := app.SetOpenAtLogin(true); !errors.Is(err, errLoginItemUnavailable) {
 		t.Fatalf("write: %v", err)

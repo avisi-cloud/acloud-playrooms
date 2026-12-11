@@ -11,5 +11,6 @@ export {
     MenuBarPortForward,
     MenuBarRoom,
     MenuBarRoomStatus,
-    MenuBarRooms
+    MenuBarRooms,
+    OpenAtLoginState
 } from "./models.js";

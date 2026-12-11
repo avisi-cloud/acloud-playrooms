@@ -68,6 +68,14 @@ export class MenuBarRoom {
              */
             this["Name"] = "";
         }
+        if (!("Mine" in $$source)) {
+            /**
+             * Mine is true only for a reported owner matching the signed-in user.
+             * @member
+             * @type {boolean}
+             */
+            this["Mine"] = false;
+        }
         if (!("Status" in $$source)) {
             /**
              * @member
@@ -148,10 +156,10 @@ export class MenuBarRoom {
      * @returns {MenuBarRoom}
      */
     static createFrom($$source = {}) {
-        const $$createField9_0 = $$createType1;
+        const $$createField10_0 = $$createType1;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("PortForwards" in $$parsedSource) {
-            $$parsedSource["PortForwards"] = $$createField9_0($$parsedSource["PortForwards"]);
+            $$parsedSource["PortForwards"] = $$createField10_0($$parsedSource["PortForwards"]);
         }
         return new MenuBarRoom(/** @type {Partial<MenuBarRoom>} */($$parsedSource));
     }
@@ -283,6 +291,23 @@ export class MenuBarRooms {
         return new MenuBarRooms(/** @type {Partial<MenuBarRooms>} */($$parsedSource));
     }
 }
+
+/**
+ * OpenAtLoginState is what macOS says about the login item.
+ * @readonly
+ * @enum {string}
+ */
+export const OpenAtLoginState = {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero: "",
+
+    OpenAtLoginOn: "on",
+    OpenAtLoginOff: "off",
+    OpenAtLoginRequiresApproval: "requires-approval",
+    OpenAtLoginNotReported: "not-reported",
+};
 
 // Private type creation functions
 const $$createType0 = MenuBarPortForward.createFrom;

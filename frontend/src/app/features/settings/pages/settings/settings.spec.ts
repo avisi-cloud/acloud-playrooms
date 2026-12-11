@@ -63,7 +63,7 @@ describe('Settings page', () => {
     });
     vi.spyOn(wailsApi, 'getPlayroomDefaults').mockResolvedValue([]);
     vi.spyOn(wailsApi, 'checkHealth').mockResolvedValue([]);
-    vi.spyOn(wailsApi, 'getOpenAtLogin').mockResolvedValue(false);
+    vi.spyOn(wailsApi, 'getOpenAtLogin').mockResolvedValue('off');
     await TestBed.configureTestingModule({
       providers: [MessageService, provideRouter(routes)],
     }).compileComponents();

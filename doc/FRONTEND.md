@@ -288,8 +288,10 @@ cannot be previewed in the browser.
 `GeneralSettingsComponent` reads it with `getOpenAtLogin` each time the page
 opens and keeps it out of the cache and the settings file. After a change it
 reads the value back; on a failure it shows `notify.failure` and the switch
-returns to what macOS reports. An unreadable value shows Not reported with the
-switch disabled. Dummy mode keeps the value in memory and logs changes.
+returns to what macOS reports. `getOpenAtLogin` returns a state (`on`, `off`,
+`requires-approval`, `not-reported`), never an error: Requires approval adds a
+hint to approve it in System Settings → General → Login Items, and Not reported
+shows inline with the switch disabled and no toast. Dummy mode keeps the value in memory and logs changes.
 
 Before this, every call site passed `String(error)` — which prefixes a thrown
 error with its class name, so the JSON a rejected binding call carries stopped

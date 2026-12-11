@@ -50,7 +50,7 @@ func TestSecondLaunchShowsMainWindow(t *testing.T) {
 func TestHandleSecondLaunchShowsTheRunningWindow(t *testing.T) {
 	shows := 0
 	window := &secondLaunchWindow{}
-	window.setShowMainWindow(func() { shows++ })
+	window.setHandlers(func() { shows++ }, func(string) {})
 	window.handleSecondLaunch(application.SecondInstanceData{Args: []string{"acloud-playrooms", launchedAtLoginArgument}})
 	if shows != 0 {
 		t.Fatal("a login item start showed the window")
@@ -66,11 +66,11 @@ func TestHandleSecondLaunchBeforeTheWindowExists(t *testing.T) {
 	shows := 0
 	window.handleSecondLaunch(application.SecondInstanceData{Args: []string{"acloud-playrooms"}})
 	window.handleSecondLaunch(application.SecondInstanceData{Args: []string{"acloud-playrooms"}})
-	window.setShowMainWindow(func() { shows++ })
+	window.setHandlers(func() { shows++ }, func(string) {})
 	if shows != 1 {
 		t.Fatalf("queued requests: shows = %d", shows)
 	}
-	window.setShowMainWindow(func() { shows++ })
+	window.setHandlers(func() { shows++ }, func(string) {})
 	if shows != 1 {
 		t.Fatal("an already delivered request was delivered again")
 	}
@@ -79,17 +79,70 @@ func TestHandleSecondLaunchBeforeTheWindowExists(t *testing.T) {
 func TestLoginSecondLaunchBeforeTheWindowExistsStaysHidden(t *testing.T) {
 	window := &secondLaunchWindow{}
 	window.handleSecondLaunch(application.SecondInstanceData{Args: []string{"acloud-playrooms", launchedAtLoginArgument}})
-	window.setShowMainWindow(func() { t.Fatal("login launch queued a window request") })
+	window.setHandlers(func() { t.Fatal("login launch queued a window request") }, func(string) { t.Fatal("login launch queued a link") })
 }
 
 func TestSecondLaunchWhileTheWindowBecomesReady(t *testing.T) {
 	window := &secondLaunchWindow{}
 	var shows atomic.Int32
 	var workers sync.WaitGroup
-	workers.Go(func() { window.setShowMainWindow(func() { shows.Add(1) }) })
+	workers.Go(func() { window.setHandlers(func() { shows.Add(1) }, func(string) {}) })
 	workers.Go(func() { window.handleSecondLaunch(application.SecondInstanceData{}) })
 	workers.Wait()
 	if shows.Load() != 1 {
 		t.Fatalf("shows: %d", shows.Load())
+	}
+}
+
+func TestSecondLaunchDeepLink(t *testing.T) {
+	link := "acloud-playrooms://rooms/ph/demo"
+	if got, ok := secondLaunchDeepLink([]string{"acloud-playrooms", link}); !ok || got != link {
+		t.Fatalf("got %q, %v", got, ok)
+	}
+	// The first argument is the executable, never a link.
+	if _, ok := secondLaunchDeepLink([]string{link}); ok {
+		t.Fatal("the executable name was read as a link")
+	}
+	if _, ok := secondLaunchDeepLink([]string{"acloud-playrooms", "-x", "https://example.com"}); ok {
+		t.Fatal("a foreign URL was read as a link")
+	}
+	if _, ok := secondLaunchDeepLink(nil); ok {
+		t.Fatal("no arguments gave a link")
+	}
+}
+
+func TestHandleSecondLaunchOpensTheDeepLink(t *testing.T) {
+	var links []string
+	shows := 0
+	window := &secondLaunchWindow{}
+	window.setHandlers(func() { shows++ }, func(link string) { links = append(links, link) })
+	link := "acloud-playrooms://connect/ph/demo"
+	window.handleSecondLaunch(application.SecondInstanceData{Args: []string{"acloud-playrooms", link}})
+	if len(links) != 1 || links[0] != link {
+		t.Fatalf("links: %v", links)
+	}
+	if shows != 0 {
+		t.Fatal("the link handler is expected to show the window itself")
+	}
+	window.handleSecondLaunch(application.SecondInstanceData{Args: []string{"acloud-playrooms"}})
+	if shows != 1 || len(links) != 1 {
+		t.Fatalf("plain launch: shows %d, links %v", shows, links)
+	}
+}
+
+func TestSecondLaunchDeepLinkBeforeTheWindowExists(t *testing.T) {
+	window := &secondLaunchWindow{}
+	link := "acloud-playrooms://rooms/ph/demo"
+	window.handleSecondLaunch(application.SecondInstanceData{Args: []string{"acloud-playrooms", link}})
+	window.handleSecondLaunch(application.SecondInstanceData{Args: []string{"acloud-playrooms"}})
+	var links []string
+	shows := 0
+	window.setHandlers(func() { shows++ }, func(link string) { links = append(links, link) })
+	if len(links) != 1 || links[0] != link || shows != 1 {
+		t.Fatalf("links %v, shows %d", links, shows)
+	}
+	window.setHandlers(func() { shows++ }, func(link string) { links = append(links, link) })
+	if len(links) != 1 || shows != 1 {
+		t.Fatal("queued requests were delivered twice")
 	}
 }

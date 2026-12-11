@@ -57,6 +57,24 @@ describe('describeMenuBarRooms', () => {
     });
   });
 
+  it('counts only reported owners matching the signed-in user', () => {
+    const rooms = [
+      { ...room('Failed', 'mine'), owner: 'me@example.test' },
+      { ...room('Creating', 'other'), owner: 'other@example.test' },
+      room('Failed', 'unknown'),
+    ];
+    const identity = { signedIn: true, account: 'me@example.test', context: '', organisation: '' };
+    const mine = (account = identity.account, signedIn = true) =>
+      describeMenuBarRooms('ph', 'ph', rooms, () => '', [], true, {
+        ...identity,
+        account,
+        signedIn,
+      }).Rooms.map((entry) => entry.Mine);
+    expect(mine()).toEqual([true, false, false]);
+    expect(mine('', true)).toEqual([false, false, false]);
+    expect(mine(identity.account, false)).toEqual([false, false, false]);
+  });
+
   it('sends sorted playhouse slugs and distinguishes an empty list from an unread list', () => {
     const slugs = ['zulu', 'alpha'];
     expect(describeMenuBarRooms('ph', null, [], () => '', slugs, true)).toMatchObject({
@@ -127,6 +145,7 @@ describe('describeMenuBarRooms', () => {
     );
     expect(describeMenuBarRooms('ph', 'ph', [tailnet], () => '').Rooms[0]).toEqual({
       Name: 'api',
+      Mine: false,
       Status: 'ready',
       StatusLabel: 'Ready',
       PendingOperation: '',

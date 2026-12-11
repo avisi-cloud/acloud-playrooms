@@ -1,7 +1,7 @@
 import { decodePlayroomTemplates } from '../../shared/utils/playroom-template';
 import type { PlayroomTemplate } from '../../shared/models/playroom-template';
 import { Browser, Events, Window } from '@wailsio/runtime';
-import type { ListingDto } from '../../shared/models';
+import type { ListingDto, OpenAtLoginState } from '../../shared/models';
 
 // Generated models keep frontend inputs aligned with the Go service.
 import * as app from '../../../../bindings/github.com/avisi-cloud/acloud-playrooms/app.js';
@@ -161,7 +161,8 @@ export const wailsApi = {
     Events.On('menu-bar:action', (event) => handler(event.data as MenuBarRequest)),
 
   // Open at login: macOS owns the state, so it is read each time and never cached.
-  getOpenAtLogin: (): Promise<boolean> => app.GetOpenAtLogin(),
+  getOpenAtLogin: async (): Promise<OpenAtLoginState> =>
+    (await app.GetOpenAtLogin()) as OpenAtLoginState,
   setOpenAtLogin: (open: boolean): Promise<void> => app.SetOpenAtLogin(open),
 
   // Window

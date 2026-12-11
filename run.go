@@ -64,7 +64,11 @@ func RunDesktopApplication(appVersion string) error {
 		},
 		URL: "/",
 	})
-	startMainWindowUnlessLaunchedAtLogin(window)
+	// The window is already hidden; this hides the Dock icon too, and showMainWindow brings it back.
+	startMainWindowUnlessLaunchedAtLogin(window, func() {
+		// Dock calls must not run on the main thread, which may be where the start signal arrives.
+		go appService.dockWindow.hide(appService.dock, func() {})
+	})
 	appService.loginItem = app.Autostart
 
 	showMainWindow := func() {
@@ -72,7 +76,7 @@ func RunDesktopApplication(appVersion string) error {
 		go func() {
 			err := appService.dockWindow.show(appService.dock, func() {
 				window.Show()
-				window.Restore()
+				restoreMainWindow(window)
 				window.Focus()
 			})
 			if err != nil {
@@ -83,12 +87,15 @@ func RunDesktopApplication(appVersion string) error {
 	delivery := &deepLinkDelivery{send: func(url string) {
 		app.Event.Emit("deep-link:open", url)
 	}}
+	openDeepLink := func(url string) {
+		showMainWindow()
+		delivery.open(url)
+	}
 	app.Event.On("deep-link:ready", func(_ *application.CustomEvent) {
 		delivery.frontendReady()
 	})
 	app.Event.OnApplicationEvent(events.Common.ApplicationLaunchedWithUrl, func(event *application.ApplicationEvent) {
-		showMainWindow()
-		delivery.open(event.Context().URL())
+		openDeepLink(event.Context().URL())
 	})
 	// Wails' own reopen handler only calls Show; a Dock click or a relaunch from Finder or Spotlight should also restore and focus.
 	app.Event.OnApplicationEvent(events.Mac.ApplicationShouldHandleReopen, func(event *application.ApplicationEvent) {
@@ -97,7 +104,7 @@ func RunDesktopApplication(appVersion string) error {
 		}
 	})
 	appService.showMainWindow = showMainWindow
-	secondLaunch.setShowMainWindow(showMainWindow)
+	secondLaunch.setHandlers(showMainWindow, openDeepLink)
 	window.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {
 		action := appService.windowClose.action()
 		if action == windowCloseQuit {
@@ -157,6 +164,19 @@ func RunDesktopApplication(appVersion string) error {
 	})
 
 	return app.Run()
+}
+
+// minimisedWindow is the part of a window that restoreMainWindow needs.
+type minimisedWindow interface {
+	IsMinimised() bool
+	UnMinimise()
+}
+
+// restoreMainWindow only un-minimises: Wails' Restore also leaves full screen and maximised, so a window hidden in full screen would come back windowed.
+func restoreMainWindow(window minimisedWindow) {
+	if window.IsMinimised() {
+		window.UnMinimise()
+	}
 }
 
 type menuAction string

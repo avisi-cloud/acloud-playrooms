@@ -530,6 +530,17 @@ target to the frontend, which checks the original selection before navigating.
 
 ## Menu bar
 
+The tray uses black-and-alpha 44×44 template PNGs (22 pt at @2x): normal,
+busy (dot), and failed (exclamation mark). `describeMenuBarIcon` considers only
+`Mine` rooms while signed in with a selected, loaded playhouse. The frontend
+sets `Mine` only when a reported owner exactly matches the signed-in user;
+unreported ownership does not count. Failed beats busy, including a failed room
+with a running task. Creating, starting, deleting, or any running task is busy;
+no-host and unknown alone do not change the icon. Failed follows the room list
+and does not clear when the menu opens. `menuBar` retains the tray and calls
+`SetTemplateIcon` only when the state changes. No label is added; the ineffective
+macOS tray tooltip is removed.
+
 `menu_bar.go` adds one system tray icon (`assets/menu-bar-icon.png`, a template
 image) with a menu built from `MenuBarRooms`, which the frontend sends through
 `App.SetMenuBarRooms`. An unknown status or a room without a name is refused.
@@ -588,7 +599,9 @@ closing it, so the app and its Angular state keep running.
 The app also leaves ⌘Tab while hidden. Opening from the menu bar, a notification,
 a deep link or Finder/Spotlight (`ApplicationShouldHandleReopen` with no visible
 window) restores the Dock icon and the last badge count, then shows, restores
-and focuses the window. There is no separate Dock icon setting.
+and focuses the window. It only un-minimises (`restoreMainWindow`), because Wails'
+`Restore` also leaves full screen, so a window hidden in full screen returns in
+full screen. There is no separate Dock icon setting.
 `App.ShowMainWindow` lets the frontend bring the window back for a failure.
 
 `dock_window.go` serializes window visibility and badge changes. Badge updates
@@ -627,7 +640,12 @@ wake the Mac. Tests inject time and use fake commands and notification services.
 
 ## Open at login
 
-`app_login_item.go` exposes `GetOpenAtLogin` and `SetOpenAtLogin`. They call
+`app_login_item.go` exposes `GetOpenAtLogin` and `SetOpenAtLogin`.
+`GetOpenAtLogin` returns an `OpenAtLoginState` (on, off, requires-approval,
+not-reported) and never an error; an unavailable or unreadable service is
+not-reported with one log line. Wails reports a login item that waits for
+approval as not enabled, so `login_item_status_darwin.go` reads the
+`SMAppService` status for that case. They call
 Wails' `app.Autostart` through the small `desktopLoginItem` interface, so tests
 use a fake and never register a real login item. macOS keeps the state; nothing
 stores it. The bundled app on macOS 13 and later uses `SMAppService`; macOS 12
@@ -642,7 +660,10 @@ switch on starts the executable a second time. `single_instance.go` sets Wails'
 build and the installed app still run side by side. A second copy of the same
 executable sends its arguments to the running app and exits before it creates a
 window or menu bar icon. The running app ignores a `--launched-at-login` launch
-and shows its window for any other (`handleSecondLaunch`).
+and shows its window for any other (`handleSecondLaunch`). When the second copy
+carries an `acloud-playrooms://` argument, the running app opens that link through
+the same `deepLinkDelivery` as a first launch with a URL; a request that arrives
+before the window exists is queued and delivered by `setHandlers`.
 
 `run.go` creates the main window with `Hidden: true`.
 `startMainWindowUnlessLaunchedAtLogin` (`login_launch.go`) shows it after the
@@ -652,7 +673,9 @@ the app: the argument above, or the launch Apple Event's
 reads that flag in an `NSApplicationDidFinishLaunchingNotification` observer,
 because the event is only current while AppKit finishes launching.
 `mainWindowStart` waits for both the page load and the check, in either order,
-and decides once, so a later reload never shows a hidden window.
+and decides once, so a later reload never shows a hidden window. For a login
+launch it also hides the Dock icon through `appService.dockWindow` (off the main
+thread), so the app only lives in the menu bar; `showMainWindow` restores the icon.
 
 ## Deep links
 

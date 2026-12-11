@@ -1,4 +1,6 @@
 export type Theme = 'dark' | 'light';
+/** What macOS reports for the login item; matches the Go OpenAtLoginState values. */
+export type OpenAtLoginState = 'on' | 'off' | 'requires-approval' | 'not-reported';
 export type ThemePreference = Theme | 'system';
 /** Easy is one screen with name, image and size; Advanced is the full step-by-step wizard. */
 export type CreatePlayroomMode = 'easy' | 'advanced';
