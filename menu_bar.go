@@ -82,6 +82,8 @@ type MenuBarRoom struct {
 	Host string
 	// ConnectionLabel names how SSH reaches the room, such as "Tailscale".
 	ConnectionLabel string
+	// SSHCommand is what Copy SSH command copies; the frontend builds it, so Go never knows the alias.
+	SSHCommand string
 	// AgeLabel is the age the room card shows, such as "3h"; blank when not reported.
 	AgeLabel string
 	// PortsReported is false when acloud did not report the forwards, so none is not claimed.
@@ -128,15 +130,16 @@ func (rooms MenuBarRooms) validate() error {
 type menuBarAction string
 
 const (
-	menuBarConnect      menuBarAction = "connect"
-	menuBarOpenInEditor menuBarAction = "open-in-editor"
-	menuBarStart        menuBarAction = "start"
-	menuBarStop         menuBarAction = "stop"
-	menuBarOpenWindow   menuBarAction = "open-window"
-	menuBarNewPlayroom  menuBarAction = "new-playroom"
-	menuBarQuit         menuBarAction = "quit"
-	menuBarCopy         menuBarAction = "copy"
-	menuBarOpenURL      menuBarAction = "open-url"
+	menuBarConnect       menuBarAction = "connect"
+	menuBarOpenInEditor  menuBarAction = "open-in-editor"
+	menuBarStart         menuBarAction = "start"
+	menuBarStop          menuBarAction = "stop"
+	menuBarCreateSimilar menuBarAction = "create-similar"
+	menuBarOpenWindow    menuBarAction = "open-window"
+	menuBarNewPlayroom   menuBarAction = "new-playroom"
+	menuBarQuit          menuBarAction = "quit"
+	menuBarCopy          menuBarAction = "copy"
+	menuBarOpenURL       menuBarAction = "open-url"
 )
 
 // menuBarRequest is what a click asks for; room actions travel to the frontend as is.
@@ -259,18 +262,27 @@ func describeMenuBarRoomActions(playhouse string, room MenuBarRoom) []menuBarIte
 	if room.PendingOperation != "" {
 		return nil
 	}
+	rows := []menuBarItem{}
 	switch room.Status {
 	case MenuBarRoomReady:
-		return []menuBarItem{
-			{Separator: true},
+		rows = append(rows,
+			menuBarItem{Separator: true},
 			action("Connect", menuBarConnect),
 			action("Open in editor", menuBarOpenInEditor),
 			action("Stop", menuBarStop),
-		}
+		)
 	case MenuBarRoomStopped:
-		return []menuBarItem{{Separator: true}, action("Start", menuBarStart)}
+		rows = append(rows, menuBarItem{Separator: true}, action("Start", menuBarStart))
 	}
-	return nil
+	rows = append(rows, menuBarItem{Separator: true})
+	if room.SSHCommand != "" {
+		rows = append(rows, menuBarItem{
+			Label:   "Copy SSH command",
+			Tooltip: "Works after the first Connect or Open.",
+			Request: &menuBarRequest{Action: menuBarCopy, Text: room.SSHCommand},
+		})
+	}
+	return append(rows, action("Create similar", menuBarCreateSimilar))
 }
 
 func reportedOrNot(value string) string {
@@ -333,7 +345,7 @@ func routeMenuBarRequest(request menuBarRequest, handlers menuBarHandlers) {
 		if err := handlers.openURL(request.URL); err != nil {
 			log.Printf("menu bar: could not open %s: %v", request.URL, err)
 		}
-	case menuBarConnect, menuBarOpenInEditor, menuBarStart, menuBarStop:
+	case menuBarConnect, menuBarOpenInEditor, menuBarStart, menuBarStop, menuBarCreateSimilar:
 		handlers.sendToFrontend(request)
 	default:
 		log.Printf("menu bar: ignoring unknown action %q", request.Action)

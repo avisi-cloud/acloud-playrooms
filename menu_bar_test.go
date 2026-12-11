@@ -100,19 +100,20 @@ func TestMenuBarHasAPNGDotForEveryTone(t *testing.T) {
 
 func TestMenuBarRoomSubmenuShowsFactsThenTheActionsOfTheRoomCard(t *testing.T) {
 	info := []string{"Connection: Not reported", "SSH host: Not reported", "Forwarded ports: Not reported", "Age: Not reported"}
+	shared := []string{"---", "Copy SSH command", "Create similar"}
 	for _, test := range []struct {
 		room MenuBarRoom
 		want []string
 	}{
-		{MenuBarRoom{Name: "api", Status: MenuBarRoomReady, StatusLabel: "Ready"},
-			append(append([]string{"Status: Ready"}, info...), "---", "Connect", "Open in editor", "Stop")},
-		{MenuBarRoom{Name: "docs", Status: MenuBarRoomStopped, StatusLabel: "Stopped"},
-			append(append([]string{"Status: Stopped"}, info...), "---", "Start")},
-		{MenuBarRoom{Name: "web", Status: MenuBarRoomCreating, StatusLabel: "Creating"},
-			append([]string{"Status: Creating"}, info...)},
-		{MenuBarRoom{Name: "web", Status: MenuBarRoomFailed, StatusLabel: "Failed"},
-			append([]string{"Status: Failed"}, info...)},
-		{MenuBarRoom{Name: "worker", Status: MenuBarRoomReady, StatusLabel: "Ready", PendingOperation: "Stopping"},
+		{MenuBarRoom{Name: "api", Status: MenuBarRoomReady, StatusLabel: "Ready", SSHCommand: "ssh playroom-api"},
+			append(append(append([]string{"Status: Ready"}, info...), "---", "Connect", "Open in editor", "Stop"), shared...)},
+		{MenuBarRoom{Name: "docs", Status: MenuBarRoomStopped, StatusLabel: "Stopped", SSHCommand: "ssh playroom-docs"},
+			append(append(append([]string{"Status: Stopped"}, info...), "---", "Start"), shared...)},
+		{MenuBarRoom{Name: "web", Status: MenuBarRoomCreating, StatusLabel: "Creating", SSHCommand: "ssh playroom-web"},
+			append(append([]string{"Status: Creating"}, info...), shared...)},
+		{MenuBarRoom{Name: "web", Status: MenuBarRoomFailed, StatusLabel: "Failed", SSHCommand: "ssh playroom-web"},
+			append(append([]string{"Status: Failed"}, info...), shared...)},
+		{MenuBarRoom{Name: "worker", Status: MenuBarRoomReady, StatusLabel: "Ready", PendingOperation: "Stopping", SSHCommand: "ssh playroom-worker"},
 			append([]string{"Status: Stopping…"}, info...)},
 	} {
 		got := labelsOf(describeMenuBarRoom("ph", test.room).Submenu)
@@ -121,9 +122,19 @@ func TestMenuBarRoomSubmenuShowsFactsThenTheActionsOfTheRoomCard(t *testing.T) {
 		}
 	}
 
-	connect := describeMenuBarRoom("ph", MenuBarRoom{Name: "api", Status: MenuBarRoomReady, StatusLabel: "Ready"}).Submenu[6]
-	if want := (menuBarRequest{Action: menuBarConnect, Room: "api", Playhouse: "ph"}); *connect.Request != want {
-		t.Errorf("connect request = %+v, want %+v", *connect.Request, want)
+	rows := describeMenuBarRoom("ph", MenuBarRoom{Name: "api", Status: MenuBarRoomReady, StatusLabel: "Ready", SSHCommand: "ssh playroom-api"}).Submenu
+	if want := (menuBarRequest{Action: menuBarConnect, Room: "api", Playhouse: "ph"}); *rows[6].Request != want {
+		t.Errorf("connect request = %+v, want %+v", *rows[6].Request, want)
+	}
+	copySSH, createSimilar := rows[len(rows)-2], rows[len(rows)-1]
+	if want := (menuBarRequest{Action: menuBarCopy, Text: "ssh playroom-api"}); *copySSH.Request != want {
+		t.Errorf("copy request = %+v, want the frontend's SSH command %+v", *copySSH.Request, want)
+	}
+	if copySSH.Tooltip != "Works after the first Connect or Open." {
+		t.Errorf("copy tooltip = %q", copySSH.Tooltip)
+	}
+	if want := (menuBarRequest{Action: menuBarCreateSimilar, Room: "api", Playhouse: "ph"}); *createSimilar.Request != want {
+		t.Errorf("create similar request = %+v, want %+v", *createSimilar.Request, want)
 	}
 }
 
@@ -166,7 +177,7 @@ func TestMenuBarRoomInfoCopiesTheHostAndOpensOrCopiesPorts(t *testing.T) {
 }
 
 func TestMenuBarRoomInfoShowsNoHostRowForATunnelAndSaysWhenNoPortsAreForwarded(t *testing.T) {
-	rows := describeMenuBarRoom("ph", MenuBarRoom{
+	rows := describeMenuBarRoomInfo(MenuBarRoom{
 		Name:            "api",
 		Status:          MenuBarRoomCreating,
 		StatusLabel:     "Creating",
@@ -174,7 +185,7 @@ func TestMenuBarRoomInfoShowsNoHostRowForATunnelAndSaysWhenNoPortsAreForwarded(t
 		ConnectionLabel: "Port-forward tunnel",
 		AgeLabel:        "5m",
 		PortsReported:   true,
-	}).Submenu
+	}, "Creating")
 
 	want := []string{"Status: Creating", "Connection: Port-forward tunnel", "Forwarded ports: None", "Age: 5m"}
 	if got := labelsOf(rows); !reflect.DeepEqual(got, want) {
@@ -283,6 +294,8 @@ func TestMenuBarRoutesWindowActionsNativelyAndRoomActionsToTheFrontend(t *testin
 		{menuBarRequest{Action: menuBarOpenInEditor, Room: "api", Playhouse: "ph"}, []string{"frontend open-in-editor api ph"}},
 		{menuBarRequest{Action: menuBarStart, Room: "api", Playhouse: "ph"}, []string{"frontend start api ph"}},
 		{menuBarRequest{Action: menuBarStop, Room: "api", Playhouse: "ph"}, []string{"frontend stop api ph"}},
+		{menuBarRequest{Action: menuBarCreateSimilar, Room: "api", Playhouse: "ph"}, []string{"frontend create-similar api ph"}},
+		{menuBarRequest{Action: menuBarCopy, Text: "ssh playroom-api"}, []string{"copy ssh playroom-api"}},
 		{menuBarRequest{Action: menuBarCopy, Text: "api.tail1234.ts.net"}, []string{"copy api.tail1234.ts.net"}},
 		{menuBarRequest{Action: menuBarOpenURL, URL: "http://api.tail1234.ts.net:8080"}, []string{"open http://api.tail1234.ts.net:8080"}},
 		{menuBarRequest{Action: "reboot"}, nil},

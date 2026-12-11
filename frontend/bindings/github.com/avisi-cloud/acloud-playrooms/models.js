@@ -107,6 +107,14 @@ export class MenuBarRoom {
              */
             this["ConnectionLabel"] = "";
         }
+        if (!("SSHCommand" in $$source)) {
+            /**
+             * SSHCommand is what Copy SSH command copies; the frontend builds it, so Go never knows the alias.
+             * @member
+             * @type {string}
+             */
+            this["SSHCommand"] = "";
+        }
         if (!("AgeLabel" in $$source)) {
             /**
              * AgeLabel is the age the room card shows, such as "3h"; blank when not reported.
@@ -140,10 +148,10 @@ export class MenuBarRoom {
      * @returns {MenuBarRoom}
      */
     static createFrom($$source = {}) {
-        const $$createField8_0 = $$createType1;
+        const $$createField9_0 = $$createType1;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("PortForwards" in $$parsedSource) {
-            $$parsedSource["PortForwards"] = $$createField8_0($$parsedSource["PortForwards"]);
+            $$parsedSource["PortForwards"] = $$createField9_0($$parsedSource["PortForwards"]);
         }
         return new MenuBarRoom(/** @type {Partial<MenuBarRoom>} */($$parsedSource));
     }
