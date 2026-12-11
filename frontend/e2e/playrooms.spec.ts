@@ -87,16 +87,14 @@ test('searches images and both forwarded port numbers', async ({ page }) => {
   }
 });
 
-test('enlarges a small grid and keeps its labeled actions inside the card at 760px', async ({
-  page,
-}) => {
+test('keeps card widths and labeled actions when filtering at 760px', async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 800 });
   const card = page.getByRole('link', { name: 'Open playroom api-development', exact: true });
   const rooms = page.getByRole('region', { name: 'Playrooms', exact: true });
   const open = card.getByRole('button', { name: 'Open playroom api-development in editor' });
   const stop = card.getByRole('button', { name: 'Stop playroom api-development' });
-  const compactWidth = (await card.boundingBox())!.width;
-  await expect(open).toHaveText('');
+  await expect(open).toHaveText('Open');
+  const cardWidth = (await card.boundingBox())!.width;
   await page.getByRole('button', { name: 'Ready 3', exact: true }).click();
   await expect(rooms.getByRole('link')).toHaveCount(3);
   await expect(open).toHaveText('Open');
@@ -104,7 +102,7 @@ test('enlarges a small grid and keeps its labeled actions inside the card at 760
   await expect(card).toContainText('api-development.example.ts.net');
   await expect(card.getByRole('group', { name: 'Live usage' })).toBeVisible();
   const bounds = (await card.boundingBox())!;
-  expect(bounds.width).toBeGreaterThan(compactWidth);
+  expect(bounds.width).toBeCloseTo(cardWidth, 0);
   expect(bounds.x + bounds.width).toBeLessThanOrEqual(760);
   for (const button of await card.getByRole('button').all()) {
     const buttonBounds = (await button.boundingBox())!;

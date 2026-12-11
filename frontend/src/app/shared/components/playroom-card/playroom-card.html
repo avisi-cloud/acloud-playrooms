@@ -3,7 +3,6 @@
      text link would draw. -->
 <article
   class="playroom-card"
-  [class.large]="size === 'large'"
   [class.selected]="selected"
   [class.stopped]="room.status === 'stopped'"
   [attr.aria-busy]="!!pendingOperation"
@@ -19,19 +18,6 @@
 >
   <!-- ── Dark navy header ── -->
   <div class="card-head" [attr.data-initial]="initial">
-    <ng-template #storageKind>
-      @if (room.diskType) {
-        <span
-          class="card-storage-kind"
-          role="img"
-          [attr.aria-label]="storageKindName()"
-          [pTooltip]="storageKindDescription()"
-          tooltipEvent="both"
-          tabindex="0"
-          ><i [class]="storageKindIcon()" aria-hidden="true"></i
-        ></span>
-      }
-    </ng-template>
     <div class="card-head-top">
       @if (selectMode) {
         <input
@@ -53,25 +39,29 @@
         <i [class]="pinned ? 'pi pi-star-fill' : 'pi pi-star'" aria-hidden="true"></i>
       </button>
       <div class="card-name">{{ room.name }}<span class="punt">.</span></div>
-      @if (size === 'compact') {
-        <ng-container [ngTemplateOutlet]="storageKind" />
+      @if (room.diskType) {
+        <span
+          class="card-storage-kind"
+          role="img"
+          [attr.aria-label]="storageKindName()"
+          [pTooltip]="storageKindDescription()"
+          tooltipEvent="both"
+          tabindex="0"
+          ><i [class]="storageKindIcon()" aria-hidden="true"></i
+        ></span>
       }
     </div>
     <div class="card-sub">
       <span class="card-owner">{{ ownerLabel() }}</span>
-      @if (size === 'large') {
-        <ng-container [ngTemplateOutlet]="storageKind" />
-      } @else if (room.image) {
-        <span class="card-sep"> · </span
-        ><span
-          class="card-image"
-          [pTooltip]="room.image"
-          [tooltipDisabled]="!imageShortened()"
-          tooltipEvent="both"
-          [attr.tabindex]="imageShortened() ? 0 : null"
-          >{{ shortImage() }}</span
-        >
-      }
+      <span class="card-sep"> · </span
+      ><span
+        class="card-image"
+        [pTooltip]="room.image"
+        [tooltipDisabled]="!imageShortened()"
+        tooltipEvent="both"
+        [attr.tabindex]="imageShortened() ? 0 : null"
+        >{{ shortImage() || 'Not reported' }}</span
+      >
     </div>
     <div class="card-status-row">
       <span
@@ -104,26 +94,8 @@
   </div>
 
   <!-- ── Light body ── -->
-  <div
-    class="card-body"
-    [class.has-usage]="reportedUsage().length"
-    [class.has-startup-progress]="showsStartupProgress()"
-  >
+  <div class="card-body">
     <div class="card-metadata">
-      @if (size === 'large') {
-        <div class="card-info-item">
-          <i class="pi pi-box card-info-icon" aria-hidden="true"></i>
-          <span class="card-info-label">Image</span>
-          <span
-            class="card-info-val"
-            [pTooltip]="room.image"
-            [tooltipDisabled]="!imageShortened()"
-            tooltipEvent="both"
-            [attr.tabindex]="imageShortened() ? 0 : null"
-            >{{ shortImage() || 'Not reported' }}</span
-          >
-        </div>
-      }
       <div class="card-info-row">
         <div class="card-info-item">
           <i class="pi pi-clock card-info-icon"></i>
@@ -192,13 +164,7 @@
         @for (metric of reportedUsage(); track metric.label) {
           <div class="card-usage-item">
             <span class="card-info-label">{{ metric.label }}</span>
-            <span
-              class="card-usage-value"
-              [pTooltip]="size === 'compact' ? metric.text : undefined"
-              tooltipEvent="both"
-              [attr.tabindex]="size === 'compact' ? 0 : null"
-              >{{ metric.text }}</span
-            >
+            <span class="card-usage-value">{{ metric.text }}</span>
             @if (metric.usedFraction !== null) {
               <app-usage-meter
                 [label]="metric.label"
@@ -223,24 +189,22 @@
           (click)="$event.stopPropagation(); connectRoom.emit(room.name)"
         />
         <p-button
-          [label]="size === 'large' ? 'Open' : undefined"
-          [icon]="size === 'compact' ? 'pi pi-code' : undefined"
+          label="Open"
           size="small"
           severity="secondary"
           [outlined]="true"
-          [styleClass]="size === 'large' ? 'card-labeled-btn' : 'card-icon-btn'"
+          styleClass="card-labeled-btn"
           pTooltip="Open in editor"
           [ariaLabel]="'Open playroom ' + room.name + ' in editor'"
           (click)="$event.stopPropagation(); openInEditor.emit(room.name)"
           tooltipEvent="both"
         />
         <p-button
-          [label]="size === 'large' ? 'Stop' : undefined"
-          [icon]="size === 'compact' ? 'pi pi-stop-circle' : undefined"
+          label="Stop"
           size="small"
           severity="secondary"
           [outlined]="true"
-          [styleClass]="size === 'large' ? 'card-labeled-btn' : 'card-icon-btn'"
+          styleClass="card-labeled-btn"
           pTooltip="Stop"
           [ariaLabel]="'Stop playroom ' + room.name"
           (click)="$event.stopPropagation(); stopRoom.emit(room.name)"
@@ -269,8 +233,6 @@
         />
       }
 
-      <!-- Everything else behind one menu. Five controls in a 264px row left no
-           margin before it wrapped, and put Delete a click away from Connect. -->
       <div class="card-actions-end">
         <p-button
           icon="pi pi-ellipsis-h"
