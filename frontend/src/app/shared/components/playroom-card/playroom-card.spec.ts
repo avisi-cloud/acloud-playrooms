@@ -1,5 +1,8 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { Tooltip } from 'primeng/tooltip';
 import { Playroom } from '../../models';
+import { PLAYROOM_CONNECTIONS } from '../../utils/playroom-connection';
 import { PlayroomCardComponent } from './playroom-card';
 
 const room: Playroom = {
@@ -99,6 +102,47 @@ describe('PlayroomCardComponent', () => {
     expect(openEditor).toHaveBeenCalledExactlyOnceWith('demo');
     expect(stop).toHaveBeenCalledExactlyOnceWith('demo');
     expect(openDetails).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['demo.example.ts.net', 'tailscale', 'Tailscale', 'pi pi-shield'],
+    ['tunnel', 'tunnel', 'Port-forward tunnel', 'pi pi-arrow-right-arrow-left'],
+    ['1.2.3.4:30022', 'nodeport', 'NodePort', 'pi pi-server'],
+    ['demo.example', 'loadbalancer', 'Load balancer', 'pi pi-sitemap'],
+  ] as const)(
+    'shows host %s as a %s badge on compact and large cards',
+    (host, type, label, icon) => {
+      const fixture = TestBed.createComponent(PlayroomCardComponent);
+      const root = fixture.nativeElement as HTMLElement;
+      fixture.componentRef.setInput('room', { ...room, host });
+
+      for (const size of ['compact', 'large']) {
+        fixture.componentRef.setInput('size', size);
+        fixture.detectChanges();
+        const badge = root.querySelector<HTMLElement>('.card-connection-badge');
+        expect(badge?.getAttribute('role')).toBe('img');
+        expect(badge?.getAttribute('aria-label')).toBe(`Connection: ${label}`);
+        expect(badge?.tabIndex).toBe(0);
+        expect(badge?.querySelector('i')?.className).toBe(icon);
+        const tooltip = fixture.debugElement
+          .query(By.css('.card-connection-badge'))
+          .injector.get(Tooltip).content;
+        expect(tooltip).toBe(`${label} — ${PLAYROOM_CONNECTIONS[type].description}`);
+        expect(root.querySelector('.card-host')?.textContent).toBe(host);
+        expect(root.querySelector('.card-connection')?.textContent).not.toContain(label);
+      }
+    },
+  );
+
+  it('keeps Not reported without a badge when the connection type is unknown', () => {
+    const fixture = TestBed.createComponent(PlayroomCardComponent);
+    const root = fixture.nativeElement as HTMLElement;
+    fixture.componentRef.setInput('room', { ...room, host: '' });
+    fixture.detectChanges();
+
+    expect(root.querySelector('.card-connection-badge')).toBeNull();
+    expect(root.querySelector('.card-connection')?.textContent?.trim()).toBe('Not reported');
+    expect(root.querySelector('.card-host')).toBeNull();
   });
 
   it('opens Update from the outdated badge without opening the card', () => {

@@ -107,9 +107,10 @@ export class PlayroomCardComponent implements OnDestroy {
   readonly statusMap = STATUS;
   readonly outdatedBadge = computed(() => describeOutdated(this.roomSignal()));
   readonly usage = computed(() => describePlayroomUsage(this.roomSignal()));
-  readonly connectionLabel = computed(
-    () => PLAYROOM_CONNECTIONS[playroomConnectionType(this.roomSignal().host)].label,
-  );
+  readonly connection = computed(() => {
+    const type = playroomConnectionType(this.roomSignal().host);
+    return { type, ...PLAYROOM_CONNECTIONS[type] };
+  });
   readonly reportedUsage = computed(() => {
     const { cpu, memory, disk } = this.usage();
     return [

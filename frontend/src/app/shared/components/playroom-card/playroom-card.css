@@ -255,15 +255,32 @@
 
 .card-connection {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
   min-width: 0;
   font-size: 11.5px;
   color: var(--tx-2);
 }
 
-.card-connection > span:first-child {
+.card-connection-unknown {
   flex-shrink: 0;
+}
+
+.card-connection-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--border-2);
+  border-radius: 999px;
+  background: var(--surf-3);
+  color: var(--tx-2);
+}
+
+.card-connection-badge > i {
+  font-size: 10px;
 }
 
 .card-host {
@@ -479,7 +496,7 @@ button.card-outdated:focus-visible {
   ) {
   color: var(--tx-2);
 }
-.stopped :is(.card-flavor, .card-outdated) {
+.stopped :is(.card-flavor, .card-outdated, .card-connection-badge) {
   background: transparent;
   border-color: var(--border-2);
 }
