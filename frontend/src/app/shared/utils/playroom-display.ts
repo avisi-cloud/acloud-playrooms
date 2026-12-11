@@ -35,6 +35,10 @@ export function statusLabel(room: Playroom): string {
     : STATUS[room.status]?.label || room.status;
 }
 
+export function showsStartupProgress(status: StatusKey): boolean {
+  return status === 'creating' || status === 'starting';
+}
+
 export function statusDescription(room: Playroom): string {
   return STATUS[room.status]?.desc || '';
 }

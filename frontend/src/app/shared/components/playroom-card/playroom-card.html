@@ -11,7 +11,9 @@
   [attr.role]="selectMode ? 'group' : 'link'"
   tabindex="0"
   [attr.aria-label]="(selectMode ? 'Select playroom ' : 'Open playroom ') + room.name"
-  [attr.aria-describedby]="nodeStartHint ? 'node-start-hint-' + room.name : null"
+  [attr.aria-describedby]="
+    showsStartupProgress() && nodeStartHint ? 'node-start-hint-' + room.name : null
+  "
   (click)="onCardClick($event)"
   (dblclick)="onCardDoubleClick($event)"
   (keydown)="onCardKeydown($event)"
@@ -84,16 +86,13 @@
         }
       }
     </div>
-    @if (nodeStartHint) {
-      <div class="card-status-hint" [id]="'node-start-hint-' + room.name">{{ nodeStartHint }}</div>
-    }
   </div>
 
   <!-- ── Light body ── -->
   <div
     class="card-body"
     [class.has-usage]="reportedUsage().length"
-    [class.has-node-start-hint]="nodeStartHint"
+    [class.has-startup-progress]="showsStartupProgress()"
   >
     <div class="card-metadata">
       @if (size === 'large') {
@@ -117,12 +116,26 @@
           </div>
         }
       </div>
-      <div class="card-connection">
-        <span>{{ connectionLabel() }}</span>
-        @if (room.host) {
-          <span class="card-host">{{ room.host }}</span>
-        }
-      </div>
+      @if (showsStartupProgress()) {
+        <div class="card-progress">
+          <i [class]="statusIconClass()" aria-hidden="true"></i>
+          <div class="card-progress-text">
+            <div>{{ statusDescription() }}</div>
+            @if (nodeStartHint) {
+              <div class="card-progress-hint" [id]="'node-start-hint-' + room.name">
+                {{ nodeStartHint }}
+              </div>
+            }
+          </div>
+        </div>
+      } @else {
+        <div class="card-connection">
+          <span>{{ connectionLabel() }}</span>
+          @if (room.host) {
+            <span class="card-host">{{ room.host }}</span>
+          }
+        </div>
+      }
     </div>
     @if (reportedUsage().length) {
       <div class="card-usage" role="group" aria-label="Live usage">

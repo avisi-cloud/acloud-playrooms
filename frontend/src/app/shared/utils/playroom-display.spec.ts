@@ -3,6 +3,7 @@ import {
   forwardedPortUrl,
   hasTailnetHost,
   sshAlias,
+  showsStartupProgress,
   statusIconClass,
   statusTooltip,
 } from './playroom-display';
@@ -53,5 +54,20 @@ describe('room connection shortcuts', () => {
     ]) {
       expect(forwardedPortUrl({ ...room, host }, 3000)).toBe('');
     }
+  });
+});
+
+describe('startup progress', () => {
+  it.each([
+    ['creating', true],
+    ['starting', true],
+    ['ready', false],
+    ['stopped', false],
+    ['failed', false],
+    ['deleting', false],
+    ['no-host', false],
+    ['unknown', false],
+  ] as const)('shows progress for %s: %s', (status, expected) => {
+    expect(showsStartupProgress(status)).toBe(expected);
   });
 });

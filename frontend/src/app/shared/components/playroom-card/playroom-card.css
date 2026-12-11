@@ -128,11 +128,6 @@
   min-width: 0;
 }
 
-.card-status-hint {
-  color: var(--idle-on-dark);
-  font-size: 11px;
-}
-
 /* One chip per status: icon and label, so status never rests on colour alone.
    The raw CLI status is in its tooltip. Only the busy spinner moves. */
 .card-status-chip {
@@ -216,6 +211,27 @@
   margin-left: 2px;
 }
 
+.card-progress {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--tx-2);
+  font-size: 11px;
+  line-height: 1.35;
+}
+.card-progress > i {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--link);
+}
+.card-progress-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.card-progress-hint {
+  margin-top: 3px;
+}
+
 .card-connection {
   display: flex;
   align-items: baseline;
@@ -238,7 +254,7 @@
   white-space: nowrap;
 }
 
-.card-body:is(.has-usage, .has-node-start-hint) {
+.card-body:is(.has-usage, .has-startup-progress) {
   gap: 5px;
   padding-block: 9px;
 }
@@ -255,7 +271,7 @@
 .has-usage .card-info-item {
   flex: 0 1 auto;
 }
-:is(.has-usage, .has-node-start-hint) .card-actions {
+:is(.has-usage, .has-startup-progress) .card-actions {
   padding-top: 6px;
 }
 .card-usage {

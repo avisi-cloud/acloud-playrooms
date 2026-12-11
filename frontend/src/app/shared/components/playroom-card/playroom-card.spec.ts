@@ -86,6 +86,64 @@ describe('PlayroomCardComponent', () => {
     },
   );
 
+  describe.each(['compact', 'large'] as const)('%s startup progress', (size) => {
+    it.each([
+      ['creating', 'Provisioning · waiting for readiness'],
+      ['starting', 'Scaled to 1 · waiting for readiness'],
+    ] as const)('shows %s progress and preserves the actions row', (status, description) => {
+      const fixture = TestBed.createComponent(PlayroomCardComponent);
+      fixture.componentRef.setInput('size', size);
+      fixture.componentRef.setInput('room', { ...room, status, host: '' });
+      fixture.detectChanges();
+      const root = fixture.nativeElement as HTMLElement;
+      const progress = root.querySelector<HTMLElement>('.card-progress')!;
+      expect(progress.textContent?.trim()).toBe(description);
+      expect(iconClasses(progress)).toEqual(['pi', 'pi-spin', 'pi-spinner']);
+      expect(progress.querySelector('i')?.getAttribute('aria-hidden')).toBe('true');
+      expect(progress.hasAttribute('role')).toBe(false);
+      expect(root.querySelector('.card-connection')).toBeNull();
+      expect(root.querySelector('article')?.hasAttribute('aria-describedby')).toBe(false);
+      expect(root.querySelectorAll('.card-actions button')).toHaveLength(1);
+      expect(root.querySelector('.card-actions button')?.getAttribute('aria-label')).toBe(
+        'More actions for playroom demo',
+      );
+
+      const hint = 'Starting a node can take a few minutes.';
+      fixture.componentRef.setInput('nodeStartHint', hint);
+      fixture.componentRef.setInput('pendingOperation', 'Starting');
+      fixture.detectChanges();
+      expect(progress.querySelector('.card-progress-hint')?.textContent?.trim()).toBe(hint);
+      const hintId = root.querySelector('article')?.getAttribute('aria-describedby');
+      expect(progress.querySelector('.card-progress-hint')?.id).toBe(hintId);
+      expect(root.querySelector('.card-head')?.textContent).not.toContain(hint);
+      expect(root.querySelector('.card-actions [role="status"]')?.textContent).toBe('Starting…');
+      expect(root.querySelector<HTMLButtonElement>('.card-actions button')?.disabled).toBe(true);
+
+      fixture.componentRef.setInput('nodeStartHint', null);
+      fixture.detectChanges();
+      expect(progress.querySelector('.card-progress-hint')).toBeNull();
+      expect(root.querySelector('article')?.hasAttribute('aria-describedby')).toBe(false);
+
+      fixture.componentRef.setInput('room', room);
+      fixture.detectChanges();
+      expect(root.querySelector('.card-progress')).toBeNull();
+      expect(root.querySelector('.card-connection')).not.toBeNull();
+    });
+
+    it.each(['ready', 'stopped', 'failed', 'deleting', 'no-host', 'unknown'] as const)(
+      'keeps the connection line for %s',
+      (status) => {
+        const fixture = TestBed.createComponent(PlayroomCardComponent);
+        fixture.componentRef.setInput('size', size);
+        fixture.componentRef.setInput('room', { ...room, status });
+        fixture.detectChanges();
+        const root = fixture.nativeElement as HTMLElement;
+        expect(root.querySelector('.card-progress')).toBeNull();
+        expect(root.querySelector('.card-connection')).not.toBeNull();
+      },
+    );
+  });
+
   it('emits the connect action without opening the card', () => {
     const fixture = TestBed.createComponent(PlayroomCardComponent);
     const component = fixture.componentInstance;
