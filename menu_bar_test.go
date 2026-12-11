@@ -3,6 +3,7 @@
 package gui
 
 import (
+	"bytes"
 	"reflect"
 	"strings"
 	"testing"
@@ -55,6 +56,44 @@ func TestMenuBarListsEveryRoomAsASubmenu(t *testing.T) {
 	for _, room := range items[1:5] {
 		if room.Submenu == nil || room.Request != nil {
 			t.Errorf("%q must be a submenu", room.Label)
+		}
+	}
+	wantTones := []menuBarStatusTone{"", menuBarToneOK, menuBarToneIdle, menuBarToneBusy, menuBarToneBusy, "", "", "", "", ""}
+	for index, item := range items {
+		if item.StatusTone != wantTones[index] {
+			t.Errorf("%q: tone = %q, want %q", item.Label, item.StatusTone, wantTones[index])
+		}
+	}
+}
+
+func TestMenuBarRoomToneMatchesTheRoomCardStatusTone(t *testing.T) {
+	for _, test := range []struct {
+		room MenuBarRoom
+		want menuBarStatusTone
+	}{
+		{MenuBarRoom{Status: MenuBarRoomReady}, menuBarToneOK},
+		{MenuBarRoom{Status: MenuBarRoomCreating}, menuBarToneBusy},
+		{MenuBarRoom{Status: MenuBarRoomStarting}, menuBarToneBusy},
+		{MenuBarRoom{Status: MenuBarRoomNoHost}, menuBarToneWarn},
+		{MenuBarRoom{Status: MenuBarRoomStopped}, menuBarToneIdle},
+		{MenuBarRoom{Status: MenuBarRoomDeleting}, menuBarToneBusy},
+		{MenuBarRoom{Status: MenuBarRoomFailed}, menuBarToneBad},
+		{MenuBarRoom{Status: MenuBarRoomUnknown}, menuBarToneBusy},
+		{MenuBarRoom{Status: MenuBarRoomReady, PendingOperation: "Stopping"}, menuBarToneBusy},
+		{MenuBarRoom{Status: MenuBarRoomStopped, PendingOperation: "Starting"}, menuBarToneBusy},
+	} {
+		if got := menuBarStatusToneOf(test.room); got != test.want {
+			t.Errorf("%+v: tone = %q, want %q", test.room, got, test.want)
+		}
+	}
+}
+
+func TestMenuBarHasAPNGDotForEveryTone(t *testing.T) {
+	pngSignature := []byte("\x89PNG\r\n\x1a\n")
+	for _, tone := range []menuBarStatusTone{menuBarToneOK, menuBarToneBusy, menuBarToneWarn, menuBarToneIdle, menuBarToneBad} {
+		// SetBitmap panics on an empty image, so every tone needs real bytes.
+		if dot := menuBarStatusDots[tone]; !bytes.HasPrefix(dot, pngSignature) {
+			t.Errorf("tone %q has no PNG dot", tone)
 		}
 	}
 }

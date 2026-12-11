@@ -15,6 +15,38 @@ import (
 //go:embed assets/menu-bar-icon.png
 var menuBarIcon []byte
 
+// menuBarStatusTone is the colour of a room's status dot; it mirrors STATUS[status].tone in status.ts.
+type menuBarStatusTone string
+
+const (
+	menuBarToneOK   menuBarStatusTone = "ok"
+	menuBarToneBusy menuBarStatusTone = "busy"
+	menuBarToneWarn menuBarStatusTone = "warn"
+	menuBarToneIdle menuBarStatusTone = "idle"
+	menuBarToneBad  menuBarStatusTone = "bad"
+)
+
+var (
+	//go:embed assets/menu-bar-status-ok.png
+	menuBarStatusDotOK []byte
+	//go:embed assets/menu-bar-status-busy.png
+	menuBarStatusDotBusy []byte
+	//go:embed assets/menu-bar-status-warn.png
+	menuBarStatusDotWarn []byte
+	//go:embed assets/menu-bar-status-idle.png
+	menuBarStatusDotIdle []byte
+	//go:embed assets/menu-bar-status-bad.png
+	menuBarStatusDotBad []byte
+)
+
+var menuBarStatusDots = map[menuBarStatusTone][]byte{
+	menuBarToneOK:   menuBarStatusDotOK,
+	menuBarToneBusy: menuBarStatusDotBusy,
+	menuBarToneWarn: menuBarStatusDotWarn,
+	menuBarToneIdle: menuBarStatusDotIdle,
+	menuBarToneBad:  menuBarStatusDotBad,
+}
+
 // MenuBarRoomStatus is the frontend's room status key.
 type MenuBarRoomStatus string
 
@@ -126,6 +158,8 @@ type menuBarItem struct {
 	// Tooltip says what a click does where the label cannot.
 	Tooltip string
 	Submenu []menuBarItem
+	// StatusTone picks the status dot of a room row; blank for other rows.
+	StatusTone menuBarStatusTone
 }
 
 // describeMenuBar turns the room list into rows, so the native menu holds no decisions.
@@ -160,7 +194,27 @@ func describeMenuBarRoom(playhouse string, room MenuBarRoom) menuBarItem {
 		status = room.PendingOperation + "…"
 	}
 	rows := append(describeMenuBarRoomInfo(room, status), describeMenuBarRoomActions(playhouse, room)...)
-	return menuBarItem{Label: room.Name + " — " + status, Submenu: rows}
+	return menuBarItem{Label: room.Name + " — " + status, Submenu: rows, StatusTone: menuBarStatusToneOf(room)}
+}
+
+// menuBarStatusToneOf shows a running task as busy, whatever the room's last status.
+func menuBarStatusToneOf(room MenuBarRoom) menuBarStatusTone {
+	if room.PendingOperation != "" {
+		return menuBarToneBusy
+	}
+	switch room.Status {
+	case MenuBarRoomReady:
+		return menuBarToneOK
+	case MenuBarRoomCreating, MenuBarRoomStarting, MenuBarRoomDeleting, MenuBarRoomUnknown:
+		return menuBarToneBusy
+	case MenuBarRoomNoHost:
+		return menuBarToneWarn
+	case MenuBarRoomStopped:
+		return menuBarToneIdle
+	case MenuBarRoomFailed:
+		return menuBarToneBad
+	}
+	return ""
 }
 
 func describeMenuBarRoomInfo(room MenuBarRoom, status string) []menuBarItem {
@@ -232,7 +286,13 @@ func renderMenuBar(menu *application.Menu, items []menuBarItem, choose func(menu
 		case item.Separator:
 			menu.AddSeparator()
 		case item.Submenu != nil:
-			renderMenuBar(menu.AddSubmenu(item.Label), item.Submenu, choose)
+			// AddSubmenu does not return the row itself, which SetBitmap needs.
+			row := application.NewSubMenuItem(item.Label)
+			if dot, ok := menuBarStatusDots[item.StatusTone]; ok {
+				row.SetBitmap(dot)
+			}
+			renderMenuBar(row.GetSubmenu(), item.Submenu, choose)
+			menu.Append(application.NewMenuFromItems(row))
 		case item.Request != nil:
 			request := *item.Request
 			row := menu.Add(item.Label).OnClick(func(_ *application.Context) { choose(request) })
