@@ -94,18 +94,16 @@
   <div class="card-body">
     <div class="card-metadata">
       <div class="card-info-row">
-        <div class="card-info-item">
+        <div class="card-info-item card-fact-age">
           <i class="pi pi-clock card-info-icon"></i>
           <span class="card-info-label">Age</span>
           <span class="card-info-val">{{ ageLabel() }}</span>
         </div>
-        @if (!usage().disk?.text) {
-          <div class="card-info-item">
-            <i class="pi pi-database card-info-icon"></i>
-            <span class="card-info-label">Disk</span>
-            <span class="card-info-val">{{ room.disk }}</span>
-          </div>
-        }
+        <div class="card-info-item card-fact-disk">
+          <i class="pi pi-database card-info-icon"></i>
+          <span class="card-info-label">Disk</span>
+          <span class="card-info-val">{{ room.disk || 'Not reported' }}</span>
+        </div>
       </div>
       @if (showsStartupProgress()) {
         <div class="card-progress">
@@ -172,6 +170,9 @@
           </div>
         }
       </div>
+    } @else {
+      <!-- Keeps the divider where the meters would start, so it lines up across cards. -->
+      <div class="card-usage card-usage-none" aria-hidden="true"></div>
     }
     <div class="card-actions">
       @if (pendingOperation) {
