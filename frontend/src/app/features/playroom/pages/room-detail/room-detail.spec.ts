@@ -181,6 +181,8 @@ describe('Playroom details', () => {
     ['Stopped', ['Not reported', 'Not reported', 'Not reported']],
   ] as const)('shows CPU, memory and home-folder usage for a %s room', async (Status, expected) => {
     const fixture = await render({ Status, CPUUsed: '120m', MemUsed: '', DiskUsed: '3.2Gi' });
+    fixture.componentInstance.showUnreported.set(true);
+    fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
     const rows = [...root.querySelectorAll('.list-row')];
     const usage = ['CPU usage', 'Memory usage', 'Home folder usage'].map((label) =>
@@ -241,6 +243,9 @@ describe('Playroom details', () => {
     const fixture = await render({ CreatedAt: null, DiskType: 'persistent', Ports: null });
     expect(fixture.nativeElement.querySelector('time')).toBeNull();
     expect(fixture.componentInstance.ageLabel()).toBe('Not reported');
+    expect(fixture.componentInstance.unreportedFields()).toEqual(
+      expect.arrayContaining(['created', 'age']),
+    );
     expect(fixture.nativeElement.querySelector('.storage-warning')).toBeNull();
     expect(fixture.nativeElement.querySelectorAll('.port-row')).toHaveLength(0);
   });
@@ -368,5 +373,140 @@ describe('Playroom details', () => {
       ) as HTMLButtonElement
     ).click();
     expect(state.isPinned('ph', 'demo')).toBe(false);
+  });
+
+  function rowValue(fixture: { nativeElement: HTMLElement }, label: string) {
+    const row = [...fixture.nativeElement.querySelectorAll('.list-row')].find(
+      (candidate) => candidate.querySelector('span')?.textContent?.trim() === label,
+    );
+    return row?.querySelector('strong')?.textContent?.trim();
+  }
+
+  function unreportedToggle(fixture: { nativeElement: HTMLElement }) {
+    return fixture.nativeElement.querySelector('.unreported-toggle button') as HTMLButtonElement;
+  }
+
+  it('shows no fold button when every detail is reported', async () => {
+    const fixture = await render({ CPUUsed: '120m', MemUsed: '1Gi', DiskUsed: '3Gi' });
+    expect(fixture.componentInstance.unreportedFields()).toEqual([]);
+    expect(unreportedToggle(fixture)).toBeNull();
+    expect(rowValue(fixture, 'Image')).toBe('opencode');
+  });
+
+  it('folds unreported rows, counts them and reveals them with the button', async () => {
+    const fixture = await render({
+      CPUUsed: '120m',
+      MemUsed: '1Gi',
+      DiskUsed: '3Gi',
+      System: '',
+      CreatedAt: null,
+    });
+    const toggle = unreportedToggle(fixture);
+    expect(toggle.textContent?.trim()).toBe('Show 3 more details');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    const controlled = fixture.nativeElement.querySelector(
+      `#${toggle.getAttribute('aria-controls')}`,
+    );
+    expect(controlled?.classList).toContain('detail-list');
+    expect(rowValue(fixture, 'System files')).toBeUndefined();
+    expect(rowValue(fixture, 'Created')).toBeUndefined();
+    expect(rowValue(fixture, 'Age')).toBeUndefined();
+
+    toggle.focus();
+    toggle.click();
+    fixture.detectChanges();
+    expect(unreportedToggle(fixture)).toBe(toggle);
+    expect(document.activeElement).toBe(toggle);
+    expect(toggle.textContent?.trim()).toBe('Hide details that are not reported');
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(rowValue(fixture, 'System files')).toBe('Not reported');
+    expect(rowValue(fixture, 'Created')).toBe('Not reported');
+    expect(rowValue(fixture, 'Age')).toBe('Not reported');
+
+    toggle.click();
+    fixture.detectChanges();
+    expect(rowValue(fixture, 'System files')).toBeUndefined();
+  });
+
+  it('keeps reported values like none and empty ports, and rows about reaching the room', async () => {
+    const fixture = await render({
+      SSHHost: '',
+      CPURequest: 'none',
+      Ports: [],
+      Outdated: true,
+      CPUUsed: '120m',
+      MemUsed: '1Gi',
+      DiskUsed: '3Gi',
+    });
+    expect(unreportedToggle(fixture)).toBeNull();
+    expect(rowValue(fixture, 'CPU reserved')).toBe('none');
+    expect(rowValue(fixture, 'Forwarded ports')).toBe('None');
+    expect(rowValue(fixture, 'Activity')).toBe('No commands this session');
+    expect(rowValue(fixture, 'Room configuration')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.ssh-empty')?.textContent).toBe('not yet assigned');
+  });
+
+  it('always shows connection rows and notices, even when they are unknown', async () => {
+    const fixture = await render({ SSHHost: '', Ports: undefined, Status: 'Pending' });
+    const root = fixture.nativeElement as HTMLElement;
+    expect(rowValue(fixture, 'Forwarded ports')).toBe('Not reported');
+    expect(root.querySelector('.ssh-empty')?.textContent).toBe('not yet assigned');
+    expect(
+      [...root.querySelectorAll('.connection-command-head')]
+        .find((row) => row.textContent?.includes('Connection type'))
+        ?.querySelector('strong')?.textContent,
+    ).toBe('Not reported');
+    expect(root.querySelector('.status-banner')).not.toBeNull();
+    expect(root.querySelector('.storage-warning')).not.toBeNull();
+    expect(unreportedToggle(fixture)).not.toBeNull();
+  });
+
+  it('keeps a fully folded section with one Not reported line', async () => {
+    const fixture = await render({
+      Status: 'Stopped',
+      Image: '',
+      CPURequest: '',
+      CPULimit: '',
+      MemRequest: '',
+      MemLimit: '',
+      DiskSize: '',
+      DiskType: '',
+      System: '',
+      CapabilityProfile: '',
+    });
+    const root = fixture.nativeElement as HTMLElement;
+    const sections = [...root.querySelectorAll('.list-section')];
+    const resources = sections.find((section) =>
+      section.querySelector('.section-title')?.textContent?.includes('Resources'),
+    )!;
+    expect(resources.querySelector('.unreported-section-row')?.textContent?.trim()).toBe(
+      'Not reported',
+    );
+    expect(resources.querySelectorAll('.list-row')).toHaveLength(1);
+    const storage = sections.find((section) =>
+      section.querySelector('.section-title')?.textContent?.includes('Storage'),
+    )!;
+    // The listing mapper turns a missing storage type into persistent, so that row stays.
+    expect(storage.querySelector('.unreported-section-row')).toBeNull();
+    expect(rowValue(fixture, 'Storage type')).toBe('persistent');
+
+    unreportedToggle(fixture).click();
+    fixture.detectChanges();
+    expect(root.querySelector('.unreported-section-row')).toBeNull();
+    expect(rowValue(fixture, 'Image')).toBe('Not reported');
+    expect(rowValue(fixture, 'Capabilities')).toBe('Not reported');
+  });
+
+  it('folds the rows again when another room opens', async () => {
+    const fixture = await render({ System: '' });
+    fixture.componentInstance.toggleUnreported();
+    expect(fixture.componentInstance.showUnreported()).toBe(true);
+    TestBed.inject(PlayroomStateService).noteScopeChange();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.showUnreported()).toBe(false);
+    fixture.componentInstance.toggleUnreported();
+    fixture.componentInstance.roomName.set('other');
+    fixture.detectChanges();
+    expect(fixture.componentInstance.showUnreported()).toBe(false);
   });
 });

@@ -13,6 +13,7 @@ import {
   computed,
   effect,
   inject,
+  linkedSignal,
   signal,
   untracked,
 } from '@angular/core';
@@ -56,6 +57,12 @@ import {
   PLAYROOM_CONNECTIONS,
   playroomConnectionType,
 } from '../../../../shared/utils/playroom-connection';
+import {
+  FULLY_FOLDABLE_DETAIL_SECTIONS,
+  FoldableDetailField,
+  FullyFoldableDetailSection,
+  unreportedDetailFields,
+} from '../../../../shared/utils/room-detail-fields';
 
 /** Reported room details stay separate from editable form drafts. */
 @Component({
@@ -186,6 +193,18 @@ export class RoomDetailPageComponent implements OnDestroy {
         previous.playhouse === current.playhouse &&
         previous.scopeRevision === current.scopeRevision,
     },
+  );
+  /** Page state only: opening another room folds its unreported rows again. */
+  readonly showUnreported = linkedSignal({
+    source: this.connectionTarget,
+    computation: () => false,
+  });
+  readonly unreportedFields = computed(() => {
+    const room = this.room();
+    return room ? unreportedDetailFields(room) : [];
+  });
+  private readonly foldedFields = computed(
+    () => new Set<FoldableDetailField>(this.showUnreported() ? [] : this.unreportedFields()),
   );
   readonly connectionCommand = signal('');
   readonly connectionCommandFailure = signal('');
@@ -386,6 +405,25 @@ export class RoomDetailPageComponent implements OnDestroy {
   openRoomActivity(): void {
     const operationId = this.latestActivityId();
     if (operationId) this.console.open(operationId);
+  }
+
+  isFolded(field: FoldableDetailField): boolean {
+    return this.foldedFields().has(field);
+  }
+
+  /** A fully folded section keeps its heading and says Not reported once. */
+  isSectionFolded(section: FullyFoldableDetailSection): boolean {
+    return FULLY_FOLDABLE_DETAIL_SECTIONS[section].every((field) => this.isFolded(field));
+  }
+
+  unreportedToggleLabel(): string {
+    if (this.showUnreported()) return 'Hide details that are not reported';
+    const count = this.unreportedFields().length;
+    return `Show ${count} more ${count === 1 ? 'detail' : 'details'}`;
+  }
+
+  toggleUnreported(): void {
+    this.showUnreported.update((shown) => !shown);
   }
 
   readonly refreshAfterFix = () => this.refreshRooms();

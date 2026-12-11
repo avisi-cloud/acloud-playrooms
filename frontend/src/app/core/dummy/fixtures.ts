@@ -139,6 +139,8 @@ const dummyRooms: Record<string, ListingDto[]> = {
   'development/product/playhouse-product-dev': [
     room('product-api'),
     room('design-system', { Image: 'claude-code' }),
+    // Older acloud listing: details it did not report fold behind Show more.
+    room('legacy-sandbox', { CreatedAt: null, System: '', CapabilityProfile: '' }),
   ],
   'development/product/playhouse-product-preview': [
     room('preview-api'),
