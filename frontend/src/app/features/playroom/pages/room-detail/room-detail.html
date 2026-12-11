@@ -20,38 +20,28 @@
     </div>
     <div class="page-header-right">
       <p-button
-        label="Refresh"
         icon="pi pi-refresh"
         size="small"
         severity="secondary"
         [outlined]="true"
         [loading]="refreshing"
         [disabled]="refreshing"
+        pTooltip="Refresh (⌘R)"
+        [ariaLabel]="'Refresh playroom ' + roomName()"
         (click)="refreshRooms()"
+        tooltipEvent="both"
       />
       @if (room(); as current) {
+        @let pinned = state.isPinned(current.playhouse, current.name);
         <p-button
-          [label]="state.isPinned(current.playhouse, current.name) ? 'Unpin' : 'Pin'"
-          [icon]="
-            state.isPinned(current.playhouse, current.name) ? 'pi pi-star-fill' : 'pi pi-star'
-          "
-          [ariaLabel]="
-            (state.isPinned(current.playhouse, current.name) ? 'Unpin' : 'Pin') +
-            ' playroom ' +
-            current.name
-          "
+          [icon]="pinned ? 'pi pi-star-fill' : 'pi pi-star'"
+          [pTooltip]="pinned ? 'Unpin' : 'Pin'"
+          [ariaLabel]="(pinned ? 'Unpin' : 'Pin') + ' playroom ' + current.name"
           severity="secondary"
           [outlined]="true"
           size="small"
           (click)="state.togglePinned(current.playhouse, current.name)"
-        />
-        <p-button
-          [label]="linkCopied() ? 'Copied' : 'Copy link'"
-          icon="pi pi-link"
-          size="small"
-          severity="secondary"
-          [outlined]="true"
-          (click)="copyLink()"
+          tooltipEvent="both"
         />
         @if (describeOutdated(current); as badge) {
           @if (badge.opensUpdate) {
@@ -210,21 +200,12 @@
             }
           }
 
-          <p-button
-            [label]="detailsCopied() ? 'Copied' : 'Copy details'"
-            icon="pi pi-copy"
-            size="small"
-            severity="secondary"
-            [outlined]="true"
-            (click)="copyDetails()"
-          />
-
-          <!-- Delete lives behind the overflow, not as a bare icon at the far
-               end of a full-width bar next to routine actions. -->
+          <!-- Copying and Delete live behind the overflow so the status action
+               stays the one prominent button. It stays enabled while an
+               operation runs, so copying still works. -->
           <div class="actions-end">
             <p-button
               icon="pi pi-ellipsis-h"
-              [disabled]="!!actions.pendingOperation(roomName())"
               size="small"
               severity="secondary"
               [text]="true"
@@ -239,42 +220,39 @@
         </section>
 
         <!-- Info list -->
-        <div class="detail-list">
+        <div class="detail-list" id="room-detail-list">
           <div class="list-section">
             <div class="list-section-head">
               <div class="card-icon-wrap"><i class="pi pi-desktop card-icon"></i></div>
               <h2 class="section-title">Connection</h2>
             </div>
-            <div class="connection-command">
-              <div class="connection-command-head">
-                <span>Connection type</span>
-                <strong>{{ connection().label }}</strong>
-              </div>
-              @if (connection().description; as description) {
-                <p class="section-note">{{ description }}</p>
-              }
-            </div>
             <div class="list-row ssh-row">
               <span>SSH host</span>
               <div class="ssh-value">
-                @if (room()!.host) {
-                  <strong class="ssh-host">{{ room()!.host }}</strong>
+                <strong>{{ connection().label }}</strong>
+                @if (connection().copyableHost; as host) {
+                  <span aria-hidden="true">·</span>
+                  <strong class="ssh-host">{{ host }}</strong>
                   <p-button
+                    [label]="hostCopied() ? 'Copied' : undefined"
                     icon="pi pi-copy"
                     severity="secondary"
                     [text]="true"
                     size="small"
                     styleClass="copy-btn"
-                    pTooltip="Copy SSH host"
+                    [pTooltip]="hostCopied() ? 'Copied' : 'Copy SSH host'"
                     [ariaLabel]="'Copy SSH host for ' + roomName()"
                     (click)="copyHost()"
                     tooltipEvent="both"
                   />
-                } @else {
+                } @else if (connection().type !== 'tunnel') {
                   <strong class="ssh-empty">not yet assigned</strong>
                 }
               </div>
             </div>
+            @if (connection().description; as description) {
+              <p class="section-note section-note--padded">{{ description }}</p>
+            }
             <div class="connection-command">
               <div class="connection-command-head">
                 <span>SSH command</span>
@@ -374,37 +352,56 @@
               <div class="card-icon-wrap"><i class="pi pi-microchip card-icon"></i></div>
               <h2 class="section-title">Resources</h2>
             </div>
-            <div class="list-row">
-              <span>Image</span
-              ><strong
-                class="mono truncate"
-                [pTooltip]="room()!.image"
-                tooltipEvent="both"
-                tabindex="0"
-                >{{ room()!.image || '—' }}</strong
-              >
-            </div>
-            <div class="list-row">
-              <span>CPU reserved</span><strong>{{ room()!.cpuReq || 'Not reported' }}</strong>
-            </div>
-            <div class="list-row">
-              <span>CPU limit</span><strong>{{ room()!.cpuLim || 'Not reported' }}</strong>
-            </div>
-            <div class="list-row">
-              <span>CPU usage</span><strong>{{ usage()?.cpu ?? 'Not reported' }}</strong>
-            </div>
-            <div class="list-row">
-              <span>Memory reserved</span><strong>{{ room()!.memReq || 'Not reported' }}</strong>
-            </div>
-            <div class="list-row">
-              <span>Memory limit</span><strong>{{ room()!.memLim || 'Not reported' }}</strong>
-            </div>
-            <div class="list-row">
-              <span>Memory usage</span><strong>{{ usage()?.memory ?? 'Not reported' }}</strong>
-            </div>
-            <div class="list-row">
-              <span>Home folder usage</span><strong>{{ usage()?.disk ?? 'Not reported' }}</strong>
-            </div>
+            @if (!isFolded('image')) {
+              <div class="list-row">
+                <span>Image</span
+                ><strong
+                  class="mono truncate"
+                  [pTooltip]="room()!.image"
+                  tooltipEvent="both"
+                  tabindex="0"
+                  >{{ room()!.image || 'Not reported' }}</strong
+                >
+              </div>
+            }
+            @if (!isFolded('cpuReserved')) {
+              <div class="list-row">
+                <span>CPU reserved</span><strong>{{ room()!.cpuReq || 'Not reported' }}</strong>
+              </div>
+            }
+            @if (!isFolded('cpuLimit')) {
+              <div class="list-row">
+                <span>CPU limit</span><strong>{{ room()!.cpuLim || 'Not reported' }}</strong>
+              </div>
+            }
+            @if (!isFolded('cpuUsage')) {
+              <div class="list-row">
+                <span>CPU usage</span><strong>{{ usage()?.cpu ?? 'Not reported' }}</strong>
+              </div>
+            }
+            @if (!isFolded('memoryReserved')) {
+              <div class="list-row">
+                <span>Memory reserved</span><strong>{{ room()!.memReq || 'Not reported' }}</strong>
+              </div>
+            }
+            @if (!isFolded('memoryLimit')) {
+              <div class="list-row">
+                <span>Memory limit</span><strong>{{ room()!.memLim || 'Not reported' }}</strong>
+              </div>
+            }
+            @if (!isFolded('memoryUsage')) {
+              <div class="list-row">
+                <span>Memory usage</span><strong>{{ usage()?.memory ?? 'Not reported' }}</strong>
+              </div>
+            }
+            @if (!isFolded('homeFolderUsage')) {
+              <div class="list-row">
+                <span>Home folder usage</span><strong>{{ usage()?.disk ?? 'Not reported' }}</strong>
+              </div>
+            }
+            @if (isSectionFolded('resources')) {
+              <div class="list-row unreported-section-row"><span>Not reported</span></div>
+            }
             <p class="section-note section-note--padded">
               Usage is shown as used / limit or used / size when available. “none” means the
               reservation or limit is unset.
@@ -416,18 +413,30 @@
               <div class="card-icon-wrap"><i class="pi pi-shield card-icon"></i></div>
               <h2 class="section-title">Storage &amp; security</h2>
             </div>
-            <div class="list-row">
-              <span>Home folder</span><strong>{{ room()!.disk || 'Not reported' }}</strong>
-            </div>
-            <div class="list-row">
-              <span>Storage type</span><strong>{{ room()!.diskType || 'Not reported' }}</strong>
-            </div>
-            <div class="list-row">
-              <span>System files</span><strong>{{ room()!.system || 'Not reported' }}</strong>
-            </div>
-            <div class="list-row">
-              <span>Capabilities</span><strong>{{ renderCapabilities(room()!) || '—' }}</strong>
-            </div>
+            @if (!isFolded('homeFolder')) {
+              <div class="list-row">
+                <span>Home folder</span><strong>{{ room()!.disk || 'Not reported' }}</strong>
+              </div>
+            }
+            @if (!isFolded('storageType')) {
+              <div class="list-row">
+                <span>Storage type</span><strong>{{ room()!.diskType || 'Not reported' }}</strong>
+              </div>
+            }
+            @if (!isFolded('systemFiles')) {
+              <div class="list-row">
+                <span>System files</span><strong>{{ room()!.system || 'Not reported' }}</strong>
+              </div>
+            }
+            @if (!isFolded('capabilities')) {
+              <div class="list-row">
+                <span>Capabilities</span
+                ><strong>{{ renderCapabilities(room()!) || 'Not reported' }}</strong>
+              </div>
+            }
+            @if (isSectionFolded('storageAndSecurity')) {
+              <div class="list-row unreported-section-row"><span>Not reported</span></div>
+            }
             @if (room()!.ephemeral) {
               <p class="storage-warning">
                 <i class="pi pi-info-circle" aria-hidden="true"></i>Your home folder is wiped
@@ -457,21 +466,25 @@
                 <strong>Up to date</strong>
               }
             </div>
-            <div class="list-row">
-              <span>Created</span>
-              @if (room()!.createdAt; as createdAt) {
-                <strong
-                  ><time [attr.datetime]="createdAt">{{
-                    createdAt | date: 'd MMM y, HH:mm z'
-                  }}</time></strong
-                >
-              } @else {
-                <strong>Not reported</strong>
-              }
-            </div>
-            <div class="list-row">
-              <span>Age</span><strong>{{ ageLabel() }}</strong>
-            </div>
+            @if (!isFolded('created')) {
+              <div class="list-row">
+                <span>Created</span>
+                @if (room()!.createdAt; as createdAt) {
+                  <strong
+                    ><time [attr.datetime]="createdAt">{{
+                      createdAt | date: 'd MMM y, HH:mm z'
+                    }}</time></strong
+                  >
+                } @else {
+                  <strong>Not reported</strong>
+                }
+              </div>
+            }
+            @if (!isFolded('age')) {
+              <div class="list-row">
+                <span>Age</span><strong>{{ ageLabel() }}</strong>
+              </div>
+            }
             <div class="list-row activity-row">
               <span>Activity</span>
               @if (latestActivityId()) {
@@ -494,6 +507,28 @@
             </p>
           </div>
         </div>
+        @if (unreportedFields().length) {
+          <div class="unreported-toggle">
+            <button
+              type="button"
+              pButton
+              severity="secondary"
+              [text]="true"
+              size="small"
+              [attr.aria-expanded]="showUnreported()"
+              aria-controls="room-detail-list"
+              (click)="toggleUnreported()"
+            >
+              <i
+                class="pi"
+                [class.pi-chevron-down]="!showUnreported()"
+                [class.pi-chevron-up]="showUnreported()"
+                aria-hidden="true"
+              ></i>
+              <span pButtonLabel>{{ unreportedToggleLabel() }}</span>
+            </button>
+          </div>
+        }
       </div>
     }
   </div>

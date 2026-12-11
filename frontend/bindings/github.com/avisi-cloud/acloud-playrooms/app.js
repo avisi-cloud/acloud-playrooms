@@ -261,6 +261,14 @@ export function GetEnvironmentPresence(entries, readVariablesFromLoginShell) {
 }
 
 /**
+ * GetOpenAtLogin asks macOS every time, because the user can also change it in System Settings.
+ * @returns {$CancellablePromise<boolean>}
+ */
+export function GetOpenAtLogin() {
+    return $Call.ByID(1582335109);
+}
+
+/**
  * GetOperatingSystem lets the frontend account for native window controls.
  * @returns {$CancellablePromise<string>}
  */
@@ -629,6 +637,15 @@ export function SetKeepRunningInMenuBar(keepRunning) {
  */
 export function SetMenuBarRooms(rooms) {
     return $Call.ByID(2050825181, rooms);
+}
+
+/**
+ * SetOpenAtLogin registers or removes the login item; macOS keeps the state, not the settings file.
+ * @param {boolean} open
+ * @returns {$CancellablePromise<void>}
+ */
+export function SetOpenAtLogin(open) {
+    return $Call.ByID(3304019641, open);
 }
 
 /**

@@ -125,6 +125,7 @@ const dummyRooms: Record<string, ListingDto[]> = {
     }),
     room('workspace-with-a-long-name-for-layout-experiments', {
       Owner: 'jordan@example.test',
+      Image: 'registry.example.test/playrooms/opencode:latest',
       SSHHost: '1.2.3.4:30022',
       CPURequest: '2',
       CPUUsed: '840m',
@@ -139,6 +140,8 @@ const dummyRooms: Record<string, ListingDto[]> = {
   'development/product/playhouse-product-dev': [
     room('product-api'),
     room('design-system', { Image: 'claude-code' }),
+    // Older acloud listing: details it did not report fold behind Show more.
+    room('legacy-sandbox', { CreatedAt: null, System: '', CapabilityProfile: '' }),
   ],
   'development/product/playhouse-product-preview': [
     room('preview-api'),
@@ -163,8 +166,14 @@ export function dummyRoomsForPreview(roomCount: string | null): Record<string, L
         [platformDev]: [
           ...platformRooms,
           // Usage without a limit: shown as text only, no meter.
-          room('cli-development', { CPULimit: '', CPUUsed: '600m', MemUsed: '900Mi' }),
-          room('release-preview', { Image: 'claude-code' }),
+          room('cli-development', {
+            Status: 'NotReady',
+            SSHHost: '',
+            CPULimit: '',
+            CPUUsed: '600m',
+            MemUsed: '900Mi',
+          }),
+          room('release-preview', { Image: 'claude-code', Status: 'Hibernating' }),
           room('database-migration', { Status: 'Stopped', SSHHost: '' }),
           room('documentation', { DiskType: 'ephemeral' }),
         ],

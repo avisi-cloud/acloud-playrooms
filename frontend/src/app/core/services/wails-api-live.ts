@@ -49,7 +49,7 @@ export type MenuBarRooms = appModels.MenuBarRooms;
 
 /** A room action chosen in the menu bar, for the room list it was built from. */
 export interface MenuBarRequest {
-  action: 'connect' | 'open-in-editor' | 'start' | 'stop';
+  action: 'connect' | 'open-in-editor' | 'start' | 'stop' | 'create-similar';
   room: string;
   playhouse: string;
 }
@@ -157,6 +157,10 @@ export const wailsApi = {
   showMainWindow: (): Promise<void> => app.ShowMainWindow(),
   onMenuBarAction: (handler: (request: MenuBarRequest) => void): (() => void) =>
     Events.On('menu-bar:action', (event) => handler(event.data as MenuBarRequest)),
+
+  // Open at login: macOS owns the state, so it is read each time and never cached.
+  getOpenAtLogin: (): Promise<boolean> => app.GetOpenAtLogin(),
+  setOpenAtLogin: (open: boolean): Promise<void> => app.SetOpenAtLogin(open),
 
   // Window
   setWindowTitle: (title: string): Promise<void> => Window.SetTitle(title),

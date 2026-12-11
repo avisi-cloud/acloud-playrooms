@@ -8,6 +8,7 @@ export {
 };
 
 export {
+    MenuBarPortForward,
     MenuBarRoom,
     MenuBarRoomStatus,
     MenuBarRooms
