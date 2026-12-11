@@ -32,6 +32,7 @@ import { wailsApi } from '../../../../core/services/wails-api';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
 import { PlayroomNodeStartService } from '../../../../core/services/playroom-node-start';
 import { PlayroomActionsHostComponent } from '../../../../shared/components';
+import { PlayroomStatusChipComponent } from '../../../../shared/components/playroom-status-chip/playroom-status-chip';
 import { PlayroomBreadcrumbComponent } from '../../components/playroom-breadcrumb/playroom-breadcrumb';
 import {
   CONNECT_PLAYROOM_QUERY_PARAM,
@@ -43,7 +44,6 @@ import { UsageMeterComponent } from '../../../../shared/components/usage-meter/u
 import { measurePlayroomUsage } from '../../../../shared/utils/playroom-usage';
 import { repeatWhileTheWindowIsVisible } from '../../../../shared/utils/repeat-while-visible';
 import {
-  Severity,
   sshAlias,
   sshCommand,
   forwardedPortUrl,
@@ -55,8 +55,6 @@ import {
   copyToClipboard,
   isTransitional,
   statusDescription,
-  statusLabel as formatStatusLabel,
-  statusSeverity,
   ownerLabel as formatOwnerLabel,
   describeError,
 } from '../../../../shared/utils';
@@ -83,6 +81,7 @@ import {
     TagModule,
     PlayroomActionsHostComponent,
     PlayroomBreadcrumbComponent,
+    PlayroomStatusChipComponent,
   ],
   templateUrl: './room-detail.html',
   styleUrl: './room-detail.css',
@@ -349,10 +348,6 @@ export class RoomDetailPageComponent implements OnDestroy {
     return formatRoomAge(room?.ageMin ?? null);
   }
 
-  statusSeverity(): Severity {
-    return statusSeverity(this.room()?.status ?? 'creating');
-  }
-
   /** The status's tone, so the transitional banner can be coloured by it. */
   statusTone(): string {
     return STATUS[this.room()?.status ?? 'creating']?.tone ?? 'busy';
@@ -380,11 +375,6 @@ export class RoomDetailPageComponent implements OnDestroy {
       command: () => this.askDelete(),
     },
   ]);
-
-  statusLabel(): string {
-    const r = this.room();
-    return r ? formatStatusLabel(r) : '';
-  }
 
   statusDescription(): string {
     const r = this.room();

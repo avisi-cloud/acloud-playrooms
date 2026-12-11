@@ -13,9 +13,11 @@
    the header at the window's 900px minimum.
    ───────────────────────────────────────────────────────────────────────── */
 .filter-bar {
+  container: rooms-filters / inline-size;
   display: flex;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   padding: 12px 26px;
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
@@ -32,6 +34,7 @@
 
 .filter-select {
   height: 34px;
+  flex-shrink: 0;
   border: 1px solid var(--border-2);
   border-radius: var(--r-sm);
   background: var(--surf-2);
@@ -69,15 +72,16 @@
   cursor: pointer;
   user-select: none;
   flex-shrink: 0;
+  white-space: nowrap;
 }
 
-/* Search via p-iconfield */
-:host ::ng-deep .filter-bar .p-iconfield {
-  height: 34px;
+.filter-bar > p-iconfield {
+  flex: 0 0 clamp(180px, 30cqi, 216px);
+  max-width: 100%;
 }
 :host ::ng-deep .filter-bar .p-iconfield .p-inputtext.search-input {
   height: 34px;
-  width: min(280px, 32vw);
+  width: 100%;
   font-size: 12.5px;
   background: var(--surf-2);
   border-color: var(--border-2);
@@ -102,10 +106,10 @@
 /* Discoverability for the keyboard shortcuts this screen binds. Quiet enough
    to ignore, present enough to learn from. */
 .shortcut-hint {
-  display: inline-flex;
+  display: none;
   align-items: center;
   gap: 5px;
-  margin-left: auto;
+  margin-inline-start: auto;
   color: var(--tx-3);
   font-size: 11px;
   white-space: nowrap;
@@ -124,21 +128,23 @@
   opacity: 0.5;
 }
 
-/* Below this the shortcut legend only crowds the filter bar. */
-@media (max-width: 1100px) {
+/* The five controls and shortcut legend need about 900px of inner width. */
+@container rooms-filters (min-width: 920px) {
   .shortcut-hint {
-    display: none;
+    display: inline-flex;
+  }
+}
+
+/* Leave room for Mine and Sort on the search row when the controls wrap. */
+@container rooms-filters (max-width: 660px) {
+  .filter-bar > p-iconfield {
+    flex-basis: max(180px, calc(100% - 225px));
   }
 }
 
 @media (max-width: 720px) {
   .filter-bar {
     padding: 10px 16px;
-    flex-wrap: wrap;
-  }
-  :host ::ng-deep .filter-bar .p-iconfield .p-inputtext.search-input {
-    width: 100%;
-    min-width: 0;
   }
 }
 
@@ -195,6 +201,7 @@
 
 .view-toggle {
   display: flex;
+  flex-shrink: 0;
 }
 .view-toggle button {
   height: 34px;
@@ -322,18 +329,11 @@
     width: 156px;
   }
 }
-.filter-bar {
-  flex-wrap: wrap;
-}
-
-/* The header measures its own width (the sidebar takes a third of the window,
-   so window media queries cannot tell how much room the header has). The
-   wide layout needs about 930px of content: chips and breadcrumb left,
-   actions right. */
 .page-header {
   container: rooms-header / inline-size;
+  flex-direction: row;
   flex-wrap: wrap;
-  row-gap: 0;
+  gap: 8px 12px;
 }
 .page-header-stack {
   width: 100%;
@@ -388,8 +388,7 @@
     display: inline;
   }
 }
-/* Narrow header: the left column dissolves so the actions can sit between the
-   breadcrumb and the chips. Order: title, breadcrumb, actions, chips. */
+/* Below two-column width, give the title and status chips a full row. */
 @container rooms-header (max-width: 930px) {
   .page-header-left,
   .page-header-stack {
@@ -404,20 +403,36 @@
   app-playroom-breadcrumb {
     order: 2;
     flex: 0 0 100%;
+    margin-top: 0;
   }
   .page-header-actions {
     order: 3;
     flex: 0 0 100%;
-    justify-content: flex-start;
-    margin-top: 12px;
+    gap: 6px;
   }
   .status-chips {
     order: 4;
     flex: 0 0 100%;
-    margin-top: 12px;
+    margin-top: 0;
   }
   p-popover {
-    order: 5;
+    display: contents;
+  }
+}
+
+@container rooms-header (670px <= width <= 930px) {
+  app-playroom-breadcrumb {
+    flex: 1 1 0;
+  }
+  .page-header-actions {
+    flex: 0 0 auto;
+  }
+}
+
+/* The Refresh tooltip already shows this time. */
+@container rooms-header (max-width: 830px) {
+  .refreshed-at {
+    display: none;
   }
 }
 .requested-resources:hover {
