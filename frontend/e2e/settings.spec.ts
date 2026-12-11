@@ -4,6 +4,7 @@ test('searches settings across categories and opens the focused setting', async 
   await page.goto('/settings/general');
   const search = page.getByRole('searchbox', { name: 'Search settings' });
   const results = page.getByRole('list', { name: 'Settings search results' });
+  const defaults = page.getByRole('region', { name: 'Defaults', exact: true });
 
   await search.fill('storage');
   await expect(
@@ -12,15 +13,15 @@ test('searches settings across categories and opens the focused setting', async 
   await expect(results.getByRole('button', { name: 'Credential storage acloud' })).toBeVisible();
   await results.getByRole('button', { name: 'Storage Playrooms', exact: true }).click();
   await expect(page).toHaveURL('/settings/playrooms#default-storage');
-  await expect(page.getByText('Storage', { exact: true })).toBeFocused();
+  await expect(defaults.getByText('Storage', { exact: true })).toBeFocused();
   await expect(search).toHaveValue('');
 
   await search.fill('privileged mode');
   await search.press('Tab');
   await expect(results.getByRole('button', { name: 'Privileged mode Playrooms' })).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page.getByText('Privileged mode', { exact: true })).toBeFocused();
-  await expect(page.getByText('Privileged mode', { exact: true })).toBeInViewport();
+  await expect(defaults.getByText('Privileged mode', { exact: true })).toBeFocused();
+  await expect(defaults.getByText('Privileged mode', { exact: true })).toBeInViewport();
 
   await search.fill('zzz-no-match');
   await expect(page.getByText('No matching settings.')).toBeVisible();
