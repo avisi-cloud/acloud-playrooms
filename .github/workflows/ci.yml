@@ -16,9 +16,11 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request replaces its running checks. Pushes to main
+# wait for the running checks instead of cancelling them.
 concurrency:
   group: checks-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   changes:
@@ -165,7 +167,10 @@ jobs:
 
   all-checks:
     name: All checks passed
-    if: always()
+    # Skipped when the whole run is cancelled (a newer run replaced it), so a
+    # replaced run ends as cancelled instead of failed. A single cancelled job
+    # in a run that goes on still fails it.
+    if: ${{ !cancelled() }}
     needs: [changes, frontend, e2e, desktop]
     runs-on: ubuntu-latest
     steps:
