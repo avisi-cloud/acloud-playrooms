@@ -116,12 +116,47 @@ describe('PlayroomRowComponent', () => {
     const fixture = createRow();
     fixture.componentRef.setInput('room', { ...room, status: 'failed', rawStatus: 'ErrImagePull' });
     fixture.detectChanges();
-    const status = fixture.debugElement.query(By.css('.row-status'));
+    const status = fixture.debugElement.query(By.css('app-playroom-status-chip .status-chip'));
     expect((status.nativeElement as HTMLElement).textContent?.trim()).toBe('Failed');
     expect(status.nativeElement.querySelector('i').className).toBe('pi pi-exclamation-triangle');
     expect(status.injector.get(Tooltip).content).toBe(
       'Provisioning failed. Reported status: ErrImagePull',
     );
+  });
+
+  it('keeps every port mapping in its own unbreakable item', () => {
+    const fixture = createRow();
+    fixture.componentRef.setInput(
+      'room',
+      listingToRoom(
+        {
+          Name: 'ports',
+          Ports: [
+            { Port: 3000, TargetPort: 3000 },
+            { Port: 8080, TargetPort: 8080 },
+            { Port: 80, TargetPort: 8081 },
+          ],
+        },
+        'playhouse-platform-dev',
+      ),
+    );
+    fixture.detectChanges();
+    const mappings = [...fixture.nativeElement.querySelectorAll('.row-port-mapping')].map(
+      (mapping) => (mapping as HTMLElement).textContent,
+    );
+    expect(mappings).toEqual(['3000,', '8080,', '80 → 8081']);
+    expect(fixture.nativeElement.querySelector('.row-ports').textContent.trim()).toBe(
+      '3000, 8080, 80 → 8081',
+    );
+  });
+
+  it('shows the compact update chip beside the status chip', () => {
+    const fixture = createRow();
+    fixture.componentRef.setInput('room', { ...room, outdated: true });
+    fixture.detectChanges();
+    const cell = fixture.nativeElement.querySelector('.row-status-cell') as HTMLElement;
+    expect(cell.querySelector('app-playroom-status-chip')).not.toBeNull();
+    expect(cell.querySelector('.row-outdated')?.textContent?.trim()).toBe('Update available');
   });
 
   it('opens details by keyboard and at once on a single click', () => {

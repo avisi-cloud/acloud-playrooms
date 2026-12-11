@@ -116,3 +116,43 @@ for (const width of [1280, 900]) {
     ).toBeVisible();
   });
 }
+
+test('keeps port mappings, status chips and action buttons whole and aligned at 1280px', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const table = page.getByRole('table', { name: 'Playrooms', exact: true });
+  const row = table.locator('tbody tr').filter({ hasText: 'frontend-redesign' });
+  for (const mapping of await row.locator('.row-port-mapping').all()) {
+    const lines = await mapping.evaluate((element) =>
+      Math.round(
+        element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).lineHeight),
+      ),
+    );
+    expect(lines).toBe(1);
+  }
+  const outdated = row.locator('.row-outdated');
+  await expect(outdated).toHaveText('Update available');
+  const outdatedBox = await outdated.boundingBox();
+  expect(outdatedBox!.height).toBeLessThan(24);
+  const heights = new Set<number>();
+  for (const button of await row.locator('td').last().getByRole('button').all()) {
+    heights.add(Math.round((await button.boundingBox())!.height));
+  }
+  expect(heights.size).toBe(1);
+  const actionsHeader = await table.getByRole('columnheader', { name: 'Actions' }).boundingBox();
+  const lastButton = await row.locator('td').last().getByRole('button').last().boundingBox();
+  expect(
+    Math.abs(actionsHeader!.x + actionsHeader!.width - (lastButton!.x + lastButton!.width)),
+  ).toBeLessThanOrEqual(8);
+  const owner = table
+    .locator('tbody tr')
+    .filter({ hasText: 'integration-tests' })
+    .locator('td')
+    .nth(2)
+    .locator('.truncate');
+  await expect(owner).toHaveText('you · ephemeral');
+  await expect
+    .poll(() => owner.evaluate((element) => element.scrollWidth <= element.clientWidth))
+    .toBe(true);
+});
