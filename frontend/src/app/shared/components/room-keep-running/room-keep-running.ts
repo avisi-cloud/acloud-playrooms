@@ -11,8 +11,8 @@ import { ToastService } from '../../../core/services/toast';
   imports: [FormsModule, ToggleSwitchModule],
   template: `
     @if (room().owner === state.user() && state.user()) {
-      <div class="field-group">
-        <label class="field-label" for="room-keep-running">Keep running</label>
+      <div class="keep-running-control">
+        <label class="keep-running-label" for="room-keep-running">Keep running</label>
         <p-toggleswitch
           inputId="room-keep-running"
           [ngModel]="keepRunning()"
@@ -20,13 +20,46 @@ import { ToastService } from '../../../core/services/toast';
           [disabled]="busy() || !loaded()"
           aria-describedby="keep-running-hint"
         />
-        <p class="field-hint" id="keep-running-hint">
-          Skip evening stops for this playroom on this Mac. Idle reminders still apply.
-        </p>
-        @if (error()) {
-          <p role="alert">{{ error() }}</p>
-        }
       </div>
+      <p class="keep-running-note" id="keep-running-hint">
+        Skip evening stops for this playroom on this Mac. Idle reminders still apply.
+      </p>
+      @if (error()) {
+        <p class="keep-running-note keep-running-error" role="alert">{{ error() }}</p>
+      }
+    }
+  `,
+  // The host adds no box: the control and the note become items of the action bar panel.
+  styles: `
+    :host {
+      display: contents;
+    }
+    .keep-running-control {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-left: auto;
+    }
+    .keep-running-label {
+      color: var(--tx-2);
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .keep-running-note {
+      order: 1;
+      flex: 0 0 100%;
+      margin: 4px 0 0;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      color: var(--tx-2);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .keep-running-error {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+      color: var(--bad);
     }
   `,
 })

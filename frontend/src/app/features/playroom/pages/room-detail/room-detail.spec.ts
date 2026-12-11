@@ -399,6 +399,25 @@ describe('Playroom details', () => {
     expect(banner.querySelector('.pi-spinner')).toBeNull();
   });
 
+  it('puts Keep running and its note inside the action bar of an own room only', async () => {
+    vi.spyOn(wailsApi, 'getRoomKeepRunning').mockResolvedValue(false);
+    TestBed.inject(PlayroomStateService).setUser('sam@example.test');
+    const fixture = await render();
+    const bar = fixture.nativeElement.querySelector('.actions-row') as HTMLElement;
+    expect(bar.querySelector('#room-keep-running')).not.toBeNull();
+    expect(bar.querySelector('p-toggleswitch')?.getAttribute('aria-describedby')).toBe(
+      'keep-running-hint',
+    );
+    expect(bar.querySelector('label[for="room-keep-running"]')?.textContent).toContain(
+      'Keep running',
+    );
+    expect(bar.querySelector('#keep-running-hint')?.textContent).toContain('Skip evening stops');
+    TestBed.inject(PlayroomStateService).setUser('alex@example.test');
+    fixture.detectChanges();
+    expect(bar.querySelector('#room-keep-running')).toBeNull();
+    expect(bar.querySelector('#keep-running-hint')).toBeNull();
+  });
+
   it('does not invent a creation time or show the disposable warning for persistent storage', async () => {
     const fixture = await render({ CreatedAt: null, DiskType: 'persistent', Ports: null });
     expect(fixture.nativeElement.querySelector('time')).toBeNull();
