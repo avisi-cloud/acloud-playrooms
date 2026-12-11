@@ -542,7 +542,9 @@ New Playroom through the existing `menu:action` event, and emits room actions as
 
 `App.SetKeepRunningInMenuBar` stores the Settings switch in memory. While it is
 on, a `WindowClosing` hook hides the window instead of closing it, so the app and
-its Angular state keep running; ⌘Q and Quit still end the app.
+its Angular state keep running; ⌘Q and Quit still end the app. A Dock click or a
+relaunch from Finder or Spotlight (`ApplicationShouldHandleReopen` with no
+visible window) shows, restores and focuses the window.
 `App.ShowMainWindow` lets the frontend bring the window back for a failure.
 
 ## Evening stop scheduler

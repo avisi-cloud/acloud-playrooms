@@ -125,15 +125,27 @@ server-side scheduler or reliable connection activity.
 
 The menu bar icon lists the rooms the frontend already holds; Go does not run
 `playroom list` a second time. With Keep running in the menu bar on, closing the
-window hides it rather than destroying it, so the webview, its polling and the
-room list keep running. That a hidden WKWebView keeps its timers and events
-running has not been verified in the desktop build yet. The list is as fresh as
-the frontend's last read; nothing polls just for the menu bar. Connect runs
-without the dialog, using the choices the dialog would open on. The icon is
-always shown; only closing behaviour has a switch.
+window hides it rather than destroying it, so the webview and the room list keep
+running. A Dock click or opening the app again from Finder or Spotlight shows,
+restores and focuses the hidden window.
 
-Revisit if a hidden window stops updating the list, if the list needs to refresh
-on its own while nothing is changing, or if people ask to hide the icon.
+What a hidden WKWebView does was checked on 2026-12-11 (macOS 27.2) with a bare
+WKWebView in a window hidden by `orderOut:`, the call Wails' `Hide` makes:
+`document.visibilityState` turns `hidden` and `visibilitychange` fires. Timers
+keep running for the 3.5 minutes measured: a 1-second interval slows to about 2
+seconds, 10- and 60-second timers stay within about a second. Scripts run from
+native code, the way Wails delivers Go events, still run. Because the page
+reports `hidden`, the room list does not refresh while the window is hidden, so
+the menu bar shows the last read until the window is shown again (#171 changes
+that). This has not been repeated in the Wails desktop build yet.
+
+The list is as fresh as the frontend's last read; nothing polls just for the
+menu bar. Connect runs without the dialog, using the choices the dialog would
+open on. The icon is always shown; only closing behaviour has a switch.
+
+Revisit if the Wails desktop build behaves differently from the check above, if
+the list needs to refresh on its own while nothing is changing, or if people ask
+to hide the icon.
 
 ### Git repositories are checked before creation
 
