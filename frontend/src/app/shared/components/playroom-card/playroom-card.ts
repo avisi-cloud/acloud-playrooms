@@ -144,18 +144,18 @@ export class PlayroomCardComponent implements OnDestroy {
     return (this.room.name?.[0] || 'P').toUpperCase();
   }
 
-  /**
-   * The secondary chip in the card header: storage kind, which is something that
-   * actually tells one card from another.
-   */
-  flavorLabel(): string {
-    return this.room.ephemeral ? 'EPHEMERAL' : 'PERSISTENT';
+  storageKindName(): string {
+    return this.room.ephemeral ? 'Ephemeral storage' : 'Persistent storage';
   }
 
-  flavorTitle(): string {
+  storageKindDescription(): string {
     return this.room.ephemeral
       ? 'Ephemeral storage — the disk is discarded when the playroom goes'
       : 'Persistent storage — the disk survives a stop';
+  }
+
+  storageKindIcon(): string {
+    return this.room.ephemeral ? 'pi pi-stopwatch' : 'pi pi-save';
   }
 
   ageLabel(): string {
