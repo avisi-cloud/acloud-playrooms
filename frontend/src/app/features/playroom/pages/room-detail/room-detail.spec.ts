@@ -258,14 +258,57 @@ describe('Playroom details', () => {
     fixture.componentInstance.showUnreported.set(true);
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
-    const rows = [...root.querySelectorAll('.list-row')];
-    const usage = ['CPU usage', 'Memory usage', 'Home folder usage'].map((label) =>
-      rows
-        .find((row) => row.querySelector('span')?.textContent === label)
-        ?.querySelector('strong')
-        ?.textContent?.trim(),
+    const usage = [...root.querySelectorAll('.resource-tile .resource-value')].map((value) =>
+      value.textContent?.trim(),
     );
     expect(usage).toEqual(expected);
+  });
+
+  it.each([
+    ['0', '4', '0 / 4 cores', '0'],
+    ['8', '4', '8 / 4 cores', '100'],
+    ['', '4', 'Not reported', null],
+    ['broken', '4', 'Not reported', null],
+    ['1', 'none', '1 cores', null],
+    ['1', '0', '1 / 0 cores', null],
+  ])('draws CPU usage %s with limit %s honestly', async (CPUUsed, CPULimit, text, percent) => {
+    const fixture = await render({ CPUUsed, CPULimit });
+    const tile = fixture.nativeElement.querySelector('.resource-tile') as HTMLElement;
+    expect(tile.querySelector('.resource-value')?.textContent?.trim()).toBe(text);
+    const meter = tile.querySelector('[role="meter"]');
+    expect(meter?.getAttribute('aria-valuenow') ?? null).toBe(percent);
+    if (meter) {
+      expect(meter.getAttribute('aria-label')).toBe('CPU used');
+      expect(meter.getAttribute('aria-valuetext')).toBe(text);
+    }
+  });
+
+  it('keeps stopped reservations visible without usage meters', async () => {
+    const fixture = await render({ Status: 'Stopped', CPUUsed: '1', MemUsed: '1Gi' });
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelectorAll('.resource-tile')).toHaveLength(2);
+    expect(root.querySelector('[role="meter"]')).toBeNull();
+    expect(root.querySelector('.resource-reservation')?.textContent).toContain(
+      'Reserved 250m · limit 4',
+    );
+    expect(rowValue(fixture, 'Home folder')).toBe('20Gi');
+  });
+
+  it('folds a fully unreported metric and reveals it without a meter', async () => {
+    const fixture = await render({ CPURequest: '', CPULimit: '', CPUUsed: '' });
+    const root = fixture.nativeElement as HTMLElement;
+    expect(
+      [...root.querySelectorAll('.resource-tile h3')].some((title) => title.textContent === 'CPU'),
+    ).toBe(false);
+    unreportedToggle(fixture).click();
+    fixture.detectChanges();
+    const tile = root.querySelector('.resource-tile')!;
+    expect(tile.querySelector('h3')?.textContent).toBe('CPU');
+    expect(tile.querySelector('.resource-value')?.textContent?.trim()).toBe('Not reported');
+    expect(tile.querySelector('.resource-reservation')?.textContent).toContain(
+      'Reserved Not reported · limit Not reported',
+    );
+    expect(tile.querySelector('[role="meter"]')).toBeNull();
   });
 
   it.each([
@@ -566,7 +609,9 @@ describe('Playroom details', () => {
       DiskUsed: '3Gi',
     });
     expect(unreportedToggle(fixture)).toBeNull();
-    expect(rowValue(fixture, 'CPU reserved')).toBe('none');
+    expect(fixture.nativeElement.querySelector('.resource-reservation')?.textContent).toContain(
+      'Reserved none · limit 4',
+    );
     expect(rowValue(fixture, 'Forwarded ports')).toBe('None');
     expect(rowValue(fixture, 'Activity')).toBe('No commands this session');
     expect(rowValue(fixture, 'Room configuration')).toBeTruthy();
