@@ -49,18 +49,15 @@ describe('App', () => {
     }
   });
 
-  it('has separate sidebar links for Defaults and Settings', async () => {
+  it('offers Settings next to the account button and in its menu', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
-    const links = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>(
-      '.sidebar-nav a',
-    );
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('nav[aria-label="Preferences"]')).toBeNull();
+    expect(root.querySelector('.account-btn + button[aria-label="Settings"]')).not.toBeNull();
     expect(
-      [...links].find((link) => link.textContent?.includes('Defaults'))?.getAttribute('href'),
-    ).toBe('/defaults');
-    expect(
-      [...links].find((link) => link.textContent?.includes('Settings'))?.getAttribute('href'),
-    ).toBe('/settings');
+      fixture.componentInstance.authMenuItems().filter((item) => item.label === 'Settings'),
+    ).toEqual([expect.objectContaining({ routerLink: '/settings' })]);
   });
 
   describe('local tool warnings', () => {

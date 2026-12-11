@@ -68,6 +68,39 @@ describe('PlayroomCardComponent', () => {
     expect(openRoom).not.toHaveBeenCalled();
   });
 
+  it('labels Open and Stop in the large layout and emits their existing actions', () => {
+    const fixture = TestBed.createComponent(PlayroomCardComponent);
+    const root = fixture.nativeElement as HTMLElement;
+    const component = fixture.componentInstance;
+    fixture.componentRef.setInput('room', room);
+    const openEditor = vi.fn();
+    const stop = vi.fn();
+    const openDetails = vi.fn();
+    component.openInEditor.subscribe(openEditor);
+    component.stopRoom.subscribe(stop);
+    component.openRoom.subscribe(openDetails);
+    fixture.detectChanges();
+
+    const editorButton = () =>
+      root.querySelector<HTMLButtonElement>('[aria-label="Open playroom demo in editor"]')!;
+    const stopButton = () =>
+      root.querySelector<HTMLButtonElement>('[aria-label="Stop playroom demo"]')!;
+    expect(editorButton().textContent?.trim()).toBe('');
+    expect(stopButton().textContent?.trim()).toBe('');
+
+    fixture.componentRef.setInput('size', 'large');
+    fixture.detectChanges();
+    expect(editorButton().textContent?.trim()).toBe('Open');
+    expect(stopButton().textContent?.trim()).toBe('Stop');
+    expect(root.querySelector('.card-metadata')?.textContent).toContain('default');
+    expect(root.querySelector('.card-host')?.textContent).toBe('demo.example');
+    editorButton().click();
+    stopButton().click();
+    expect(openEditor).toHaveBeenCalledExactlyOnceWith('demo');
+    expect(stop).toHaveBeenCalledExactlyOnceWith('demo');
+    expect(openDetails).not.toHaveBeenCalled();
+  });
+
   it('opens Update from the outdated badge without opening the card', () => {
     const fixture = TestBed.createComponent(PlayroomCardComponent);
     const component = fixture.componentInstance;

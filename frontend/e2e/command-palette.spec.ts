@@ -101,3 +101,15 @@ test('opens acloud Settings from the command palette', async ({ page }) => {
   await expect(page).toHaveURL('/settings/acloud');
   await expect(page.getByRole('heading', { name: 'Ephemeral shell' })).toBeFocused();
 });
+
+test('opens Defaults from the command palette', async ({ page }) => {
+  await page.keyboard.press('Meta+k');
+  const palette = page.getByRole('dialog', { name: 'Command palette', exact: true });
+  const search = palette.getByRole('combobox', {
+    name: 'Search playrooms, playhouses and actions',
+  });
+  await search.fill('Defaults');
+  await search.press('Enter');
+  await expect(page).toHaveURL('/settings/playrooms');
+  await expect(page.getByRole('region', { name: 'Defaults', exact: true })).toBeVisible();
+});
