@@ -553,9 +553,12 @@ inherits the card's presentational inputs, outputs and action behavior; its Size
 column shows CPU and memory request / limit plus disk allocation. Missing row
 metadata says **Not reported**; reported empty ports say **None**. Owners use
 the same **you** / owner label as cards, with full owner names in title tooltips.
-Name and Image truncate with title tooltips. The table fits its container with
-compact icon actions always at the right; below 850px of table space, Size is
-hidden and remains available in room details.
+Name and Image truncate with title tooltips. Cards and rows show the short image
+name from `shortImageName` (last path segment plus tag, for example
+`opencode:latest`); the full reference stays in the tooltip, and search, Create
+similar, copy details and room details keep the full value. The table fits its
+container with compact icon actions always at the right; below 850px of table
+space, Size is hidden and remains available in room details.
 
 `sortPlayrooms` and `groupPlayroomsByOwner` are pure helpers. Groups show Mine
 first only for a known current user, then full owner names alphabetically and

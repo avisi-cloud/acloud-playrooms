@@ -102,6 +102,16 @@ describe('PlayroomRowComponent', () => {
     expect(cells[2].textContent.trim()).toBe('you · ephemeral');
   });
 
+  it('shows the short image name and keeps the full image in its tooltip', () => {
+    const fixture = createRow();
+    const fullImage = 'registry.example.test/playrooms/opencode:latest';
+    fixture.componentRef.setInput('room', { ...room, image: fullImage });
+    fixture.detectChanges();
+    const image = fixture.debugElement.query(By.css('td:nth-child(4) .truncate'));
+    expect(image.nativeElement.textContent.trim()).toBe('opencode:latest');
+    expect(image.injector.get(Tooltip).content).toBe(fullImage);
+  });
+
   it('opens details by keyboard and single click, and runs the preferred action on double click', async () => {
     vi.useFakeTimers();
     const fixture = createRow();

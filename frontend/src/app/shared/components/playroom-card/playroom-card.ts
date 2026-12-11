@@ -21,6 +21,7 @@ import {
   copyToClipboard,
   sshAlias,
   formatAge,
+  shortImageName,
   ownerLabel as formatOwnerLabel,
   statusLabel as formatStatusLabel,
 } from '../../utils';
@@ -107,6 +108,9 @@ export class PlayroomCardComponent implements OnDestroy {
   readonly statusMap = STATUS;
   readonly outdatedBadge = computed(() => describeOutdated(this.roomSignal()));
   readonly usage = computed(() => describePlayroomUsage(this.roomSignal()));
+  readonly shortImage = computed(() => shortImageName(this.roomSignal().image ?? ''));
+  // Only a shortened image needs the full reference in a tooltip.
+  readonly imageShortened = computed(() => this.shortImage() !== (this.roomSignal().image ?? ''));
   readonly connectionLabel = computed(
     () => PLAYROOM_CONNECTIONS[playroomConnectionType(this.roomSignal().host)].label,
   );

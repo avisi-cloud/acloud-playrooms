@@ -53,7 +53,15 @@
       @if (size === 'large') {
         <ng-container [ngTemplateOutlet]="storageKind" />
       } @else if (room.image) {
-        <span class="card-sep"> · </span>{{ room.image }}
+        <span class="card-sep"> · </span
+        ><span
+          class="card-image"
+          [pTooltip]="room.image"
+          [tooltipDisabled]="!imageShortened()"
+          tooltipEvent="both"
+          [attr.tabindex]="imageShortened() ? 0 : null"
+          >{{ shortImage() }}</span
+        >
       }
     </div>
     <div class="card-status-row">
@@ -111,7 +119,14 @@
         <div class="card-info-item">
           <i class="pi pi-box card-info-icon" aria-hidden="true"></i>
           <span class="card-info-label">Image</span>
-          <span class="card-info-val">{{ room.image || 'Not reported' }}</span>
+          <span
+            class="card-info-val"
+            [pTooltip]="room.image"
+            [tooltipDisabled]="!imageShortened()"
+            tooltipEvent="both"
+            [attr.tabindex]="imageShortened() ? 0 : null"
+            >{{ shortImage() || 'Not reported' }}</span
+          >
         </div>
       }
       <div class="card-info-row">
