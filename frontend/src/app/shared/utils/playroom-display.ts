@@ -69,6 +69,11 @@ export function sshAlias(name: string): string {
   return `playroom-${name}`;
 }
 
+/** What Copy SSH command puts on the clipboard, on the card, the details and the menu bar. */
+export function sshCommand(name: string): string {
+  return `ssh ${sshAlias(name)}`;
+}
+
 // The listing has no exposure field; only a reported MagicDNS host establishes tailnet access.
 export function hasTailnetHost(room: Playroom): boolean {
   return /^[a-z0-9-]+(?:\.[a-z0-9-]+)*\.ts\.net\.?$/i.test(room.host);
