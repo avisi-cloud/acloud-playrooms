@@ -1,3 +1,4 @@
+import { repeatWhileTheWindowIsVisible } from '../../../../shared/utils/repeat-while-visible';
 import { PageHeadingDirective } from '../../../../shared/directives/page-heading';
 import { TooltipModule } from 'primeng/tooltip';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -261,8 +262,8 @@ export class RoomsPageComponent implements OnInit, OnDestroy {
   showCreate = false;
   /** Only the empty playhouse's "Create your first playroom" opens Easy regardless of the remembered mode. */
   createInEasyMode = false;
-  private ageTimer: ReturnType<typeof setInterval> | null = null;
-  private clockTimer: ReturnType<typeof setInterval> | null = null;
+  private stopAgeTimer: (() => void) | null = null;
+  private stopClockTimer: (() => void) | null = null;
   /** Set when a read arrived mid-flight, to repeat once that one lands. */
   private rereadWhenTheCurrentReadLands = false;
 
@@ -304,8 +305,8 @@ export class RoomsPageComponent implements OnInit, OnDestroy {
     this.route.queryParamMap
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.openCreateWhenTheUrlAsksForIt());
-    this.ageTimer = setInterval(() => this.incrementAges(), 60000);
-    this.clockTimer = setInterval(() => this.now.set(Date.now()), 1000);
+    this.stopAgeTimer = repeatWhileTheWindowIsVisible(() => this.updateAges(), 60000, true);
+    this.stopClockTimer = repeatWhileTheWindowIsVisible(() => this.now.set(Date.now()), 1000, true);
     try {
       this.state.setUser(await wailsApi.getCurrentUserEmail());
     } catch {
@@ -314,8 +315,8 @@ export class RoomsPageComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    if (this.ageTimer) clearInterval(this.ageTimer);
-    if (this.clockTimer) clearInterval(this.clockTimer);
+    this.stopAgeTimer?.();
+    this.stopClockTimer?.();
   }
 
   private anyOverlayOpen(): boolean {
@@ -496,7 +497,18 @@ export class RoomsPageComponent implements OnInit, OnDestroy {
     this.roomActions?.close();
   }
 
-  private incrementAges(): void {
-    this.state.setRooms(this.state.rooms().map((room) => ({ ...room, ageMin: room.ageMin + 1 })));
+  /** Recomputes the ages from `createdAt`, so a long hidden period catches up in one step. */
+  private updateAges(): void {
+    const now = Date.now();
+    let changed = false;
+    const rooms = this.state.rooms().map((room) => {
+      const created = room.createdAt ? new Date(room.createdAt).getTime() : NaN;
+      if (!Number.isFinite(created)) return room;
+      const ageMin = Math.max(0, Math.floor((now - created) / 60000));
+      if (ageMin === room.ageMin) return room;
+      changed = true;
+      return { ...room, ageMin };
+    });
+    if (changed) this.state.setRooms(rooms);
   }
 }

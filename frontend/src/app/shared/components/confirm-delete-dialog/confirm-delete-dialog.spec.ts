@@ -19,3 +19,20 @@ it('names the rendered close button and dismisses the delete confirmation', asyn
   expect(visibleChange).toHaveBeenCalledExactlyOnceWith(false);
   fixture.destroy();
 });
+
+it('dismisses the delete confirmation with Escape from inside it', async () => {
+  const fixture = TestBed.createComponent(ConfirmDeleteDialog);
+  fixture.componentRef.setInput('visible', true);
+  fixture.componentRef.setInput('title', 'Delete selected playrooms');
+  fixture.componentRef.setInput('confirmTarget', 'delete');
+  const visibleChange = vi.fn();
+  fixture.componentInstance.visibleChange.subscribe(visibleChange);
+  await fixture.whenStable();
+  fixture.detectChanges();
+
+  document
+    .querySelector('.av-dialog input')!
+    .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  expect(visibleChange).toHaveBeenCalledExactlyOnceWith(false);
+  fixture.destroy();
+});

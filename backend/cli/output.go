@@ -3,6 +3,7 @@ package cli
 import (
 	"bufio"
 	"bytes"
+	"errors"
 	"io"
 	"sync"
 )
@@ -11,7 +12,7 @@ const (
 	// maxCapture bounds how much of a stream we hold in memory.
 	maxCapture = 4 << 20 // 4 MiB
 
-	// maxLine is the longest single line the streaming scanner accepts.
+	// maxLine bounds a single line emitted to the activity log.
 	maxLine = 1 << 20 // 1 MiB
 )
 
@@ -45,25 +46,53 @@ func (boundedBuffer *boundedBuffer) String() string {
 	return boundedBuffer.buffer.String()
 }
 
-// consume drains one output stream into sink: copied wholesale without an
-// operationID so quick reads stay byte-exact, else emitted line by line with
-// secrets blanked.
+// ValidateOutput keeps incomplete command output away from JSON decoders.
+func (result Result) ValidateOutput() error {
+	if result.StdoutTruncated || result.StderrTruncated {
+		return errors.New("acloud printed more than 4 MiB; the output was cut")
+	}
+	return nil
+}
+
+// consume keeps captures byte-exact and redacts streamed lines.
 func (runner *Runner) consume(reader io.Reader, stream Stream, operationID string, secrets []string, sink *boundedBuffer) {
 	if operationID == "" {
 		_, _ = io.Copy(sink, reader)
 		return
 	}
 
-	scanner := bufio.NewScanner(reader)
-	scanner.Buffer(make([]byte, 0, 64*1024), maxLine)
-	for scanner.Scan() {
-		line := scanner.Text()
-		_, _ = sink.Write(append([]byte(line), '\n'))
-		runner.emit(Event{Type: EventOutput, OperationID: operationID, Stream: stream, Line: redactWith(line, secrets)})
+	output := bufio.NewReader(io.TeeReader(reader, sink))
+	var line []byte
+	var skippingLine, warnedLongLine bool
+	for {
+		fragment, err := output.ReadSlice('\n')
+		if !skippingLine {
+			if len(line)+len(fragment) >= maxLine {
+				skippingLine = true
+				line = nil
+				if !warnedLongLine {
+					runner.emit(Event{Type: EventOutput, OperationID: operationID, Stream: stream, Line: "acloud reached the 1 MiB line limit; long lines were skipped in live output"})
+					warnedLongLine = true
+				}
+			} else {
+				line = append(line, fragment...)
+			}
+		}
+		if err == bufio.ErrBufferFull {
+			continue
+		}
+		if !skippingLine && len(line) > 0 {
+			line = bytes.TrimSuffix(line, []byte{'\n'})
+			line = bytes.TrimSuffix(line, []byte{'\r'})
+			runner.emit(Event{Type: EventOutput, OperationID: operationID, Stream: stream, Line: redactWith(string(line), secrets)})
+		}
+		line = line[:0]
+		skippingLine = false
+		if err != nil {
+			break
+		}
 	}
-	if scanner.Err() != nil {
-		// A line longer than maxLine stops the scan; keep draining so the child
-		// never blocks on a full pipe.
-		_, _ = io.Copy(sink, reader)
+	if sink.truncated {
+		runner.emit(Event{Type: EventOutput, OperationID: operationID, Stream: stream, Line: "acloud printed more than 4 MiB; the captured output was cut"})
 	}
 }

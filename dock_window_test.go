@@ -17,7 +17,7 @@ func TestDockWindowRestoresBadgeBeforeShowingWindow(t *testing.T) {
 			t.Fatal(err)
 		}
 		dock.calls = nil
-		app.dockWindow.hide(dock, func() { dock.calls = append(dock.calls, "hide window") })
+		app.dockWindow.hide(dock, app.dockWindow.requestHide(), func() { dock.calls = append(dock.calls, "hide window") })
 		if err := app.dockWindow.show(dock, func() { dock.calls = append(dock.calls, "show window") }); err != nil {
 			t.Fatal(err)
 		}
@@ -39,7 +39,7 @@ func TestDockWindowRemembersLatestBadgeWhileHidden(t *testing.T) {
 		if err := app.SetDockBadge(3); err != nil {
 			t.Fatal(err)
 		}
-		app.dockWindow.hide(dock, func() {})
+		app.dockWindow.hide(dock, app.dockWindow.requestHide(), func() {})
 		dock.calls = nil
 		dock.failure = errors.New("badges fail while hidden")
 		for _, nextCount := range []int{5, count} {
@@ -80,7 +80,7 @@ func TestDockWindowDoesNotSwitchPolicyWhenAlreadyVisible(t *testing.T) {
 func TestDockWindowStillShowsWindowWhenBadgeFails(t *testing.T) {
 	dock := &fakeDesktopDock{failure: errors.New("badge unavailable")}
 	state := &dockWindowState{}
-	state.hide(dock, func() {})
+	state.hide(dock, state.requestHide(), func() {})
 	shown := false
 	err := state.show(dock, func() { shown = true })
 	if !errors.Is(err, dock.failure) || !shown || state.hidden {
@@ -94,7 +94,7 @@ func TestDockWindowInvalidBadgeDoesNotReplaceRememberedCount(t *testing.T) {
 	if err := app.SetDockBadge(3); err != nil {
 		t.Fatal(err)
 	}
-	app.dockWindow.hide(dock, func() {})
+	app.dockWindow.hide(dock, app.dockWindow.requestHide(), func() {})
 	if err := app.SetDockBadge(-1); err == nil {
 		t.Fatal("accepted negative badge while hidden")
 	}
@@ -111,7 +111,7 @@ func TestDockWindowSerializesWindowAndBadgeChanges(t *testing.T) {
 	app := &App{dock: dock}
 	var changes sync.WaitGroup
 	for range 20 {
-		changes.Go(func() { app.dockWindow.hide(dock, func() {}) })
+		changes.Go(func() { app.dockWindow.hide(dock, app.dockWindow.requestHide(), func() {}) })
 		changes.Go(func() {
 			if err := app.dockWindow.show(dock, func() {}); err != nil {
 				t.Error(err)
@@ -126,5 +126,45 @@ func TestDockWindowSerializesWindowAndBadgeChanges(t *testing.T) {
 	changes.Wait()
 	if err := app.dockWindow.show(dock, func() {}); err != nil || dock.badge != "3" {
 		t.Fatalf("badge=%q error=%v", dock.badge, err)
+	}
+}
+
+func TestDockWindowLateHideAfterShowKeepsIcon(t *testing.T) {
+	dock := &fakeDesktopDock{}
+	state := &dockWindowState{}
+	requested := state.requestHide()
+	if err := state.show(dock, func() { dock.calls = append(dock.calls, "show window") }); err != nil {
+		t.Fatal(err)
+	}
+	state.hide(dock, requested, func() { dock.calls = append(dock.calls, "hide window") })
+	if !slices.Equal(dock.calls, []string{"show window"}) || state.hidden {
+		t.Fatalf("stale hide ran: calls=%v hidden=%v", dock.calls, state.hidden)
+	}
+}
+
+func TestDockWindowLateHideAfterHiddenShowKeepsIcon(t *testing.T) {
+	dock := &fakeDesktopDock{}
+	state := &dockWindowState{}
+	state.hide(dock, state.requestHide(), func() {})
+	requested := state.requestHide()
+	if err := state.show(dock, func() {}); err != nil {
+		t.Fatal(err)
+	}
+	dock.calls = nil
+	state.hide(dock, requested, func() { dock.calls = append(dock.calls, "hide window") })
+	if len(dock.calls) != 0 || state.hidden {
+		t.Fatalf("stale hide ran: calls=%v hidden=%v", dock.calls, state.hidden)
+	}
+}
+
+func TestDockWindowHideAfterShowRequestedLaterStillHides(t *testing.T) {
+	dock := &fakeDesktopDock{}
+	state := &dockWindowState{}
+	if err := state.show(dock, func() {}); err != nil {
+		t.Fatal(err)
+	}
+	state.hide(dock, state.requestHide(), func() { dock.calls = append(dock.calls, "hide window") })
+	if !slices.Equal(dock.calls, []string{"hide window", "hide icon"}) || !state.hidden {
+		t.Fatalf("close-hide failed: calls=%v hidden=%v", dock.calls, state.hidden)
 	}
 }

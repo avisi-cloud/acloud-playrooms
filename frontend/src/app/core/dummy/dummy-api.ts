@@ -127,6 +127,11 @@ async function preview(action: string, input: object): Promise<string[]> {
   return read(args);
 }
 
+let failNextPlayhousesRead = false;
+window.addEventListener('dummy:fail-playhouses-read', () => {
+  failNextPlayhousesRead = true;
+});
+
 let simulatedFailureUsed = false;
 let simulatedFailureScenario = new URLSearchParams(window.location.search).get('failure');
 function simulateFailure(
@@ -497,7 +502,13 @@ const simulatedApi: typeof liveApi = {
     organisation = entry.Organisation;
   },
   listPlayroomImages: () => read(dummyImages),
-  listPlayhouses: () => read(playhouses[scopeKey()] ?? []),
+  listPlayhouses: async () => {
+    if (failNextPlayhousesRead) {
+      failNextPlayhousesRead = false;
+      throw new Error('Could not reach the server; check your connection and try again.');
+    }
+    return read(playhouses[scopeKey()] ?? []);
+  },
   getPlayhouseCluster: async (identity) => {
     const playhouse = playhouses[scopeKey()]?.find((entry) => entry.Identity === identity);
     if (!playhouse) throw new Error('Playhouse is unavailable in this organisation.');

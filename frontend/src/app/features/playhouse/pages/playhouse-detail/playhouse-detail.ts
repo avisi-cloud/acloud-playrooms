@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
-import { EMPTY, catchError, exhaustMap, from, timer } from 'rxjs';
+import { EMPTY, Subject, catchError, exhaustMap, from } from 'rxjs';
 import { PageLoadingService } from '../../../../core/services/page-loading';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
 import { ScopeService } from '../../../../core/services/scope';
@@ -16,6 +16,7 @@ import {
 } from '../../../../core/services/wails-api';
 import { PageHeadingDirective } from '../../../../shared/directives/page-heading';
 import { describeError, describePlayhouseUpgrade } from '../../../../shared/utils';
+import { repeatWhileTheWindowIsVisible } from '../../../../shared/utils/repeat-while-visible';
 import { describePlayhouseStatus } from '../../../../shared/utils/playhouse-status';
 
 const NOT_REPORTED = 'Not reported';
@@ -75,6 +76,8 @@ export class PlayhouseDetailPageComponent {
   readonly refreshing = signal(false);
   readonly failure = signal('');
   readonly clusterFailure = signal('');
+  /** True when the last status read failed and the shown status is the last known one. */
+  readonly statusStale = signal(false);
   readonly nodePoolsFailure = signal('');
   readonly playhouse = signal<PlayhouseEntry | null>(null);
   readonly cluster = signal<ClusterDetails | null>(null);
@@ -148,6 +151,7 @@ export class PlayhouseDetailPageComponent {
         this.cluster.set(null);
         this.nodePools.set(null);
         this.clusterVersions.set(null);
+        this.statusStale.set(false);
         this.loading.set(true);
         this.refreshing.set(false);
         if (!switching) void this.refresh();
@@ -162,18 +166,32 @@ export class PlayhouseDetailPageComponent {
       }
 
       const request = this.request;
-      const poll = timer(STATUS_POLL_MS, STATUS_POLL_MS)
+      const ticks = new Subject<void>();
+      const stopTicking = repeatWhileTheWindowIsVisible(() => ticks.next(), STATUS_POLL_MS, true);
+      const poll = ticks
         .pipe(
           exhaustMap(() =>
             this.isCurrentRequest(request, identity, scopeRevision)
-              ? from(wailsApi.getPlayhouseCluster(identity)).pipe(catchError(() => EMPTY))
+              ? from(wailsApi.getPlayhouseCluster(identity)).pipe(
+                  catchError(() => {
+                    if (this.isCurrentRequest(request, identity, scopeRevision)) {
+                      this.statusStale.set(true);
+                    }
+                    return EMPTY;
+                  }),
+                )
               : EMPTY,
           ),
         )
         .subscribe((cluster) => {
-          if (this.isCurrentRequest(request, identity, scopeRevision)) this.cluster.set(cluster);
+          if (!this.isCurrentRequest(request, identity, scopeRevision)) return;
+          this.cluster.set(cluster);
+          this.statusStale.set(false);
         });
-      onCleanup(() => poll.unsubscribe());
+      onCleanup(() => {
+        stopTicking();
+        poll.unsubscribe();
+      });
     });
   }
 
@@ -228,7 +246,10 @@ export class PlayhouseDetailPageComponent {
         if (!isCurrent()) return;
 
         this.playhouse.set(playhouse);
-        this.cluster.set(cluster.status === 'fulfilled' ? cluster.value : null);
+        // A failed re-read keeps the last known cluster, so the status does not fall back to unknown.
+        const lastKnown = this.cluster();
+        this.cluster.set(cluster.status === 'fulfilled' ? cluster.value : lastKnown);
+        this.statusStale.set(cluster.status === 'rejected' && lastKnown !== null);
         this.nodePools.set(pools.status === 'fulfilled' ? pools.value : null);
         // Older acloud cannot list versions; the badge then says nothing instead of failing the page.
         this.clusterVersions.set(

@@ -618,7 +618,8 @@ similar, copy details and room details keep the full value. The table fits its
 container with compact icon actions always at the right; below 850px of table
 space, Size is hidden and remains available in room details.
 
-`sortPlayrooms` and `groupPlayroomsByOwner` are pure helpers. Groups show Mine
+`sortPlayrooms` and `groupPlayroomsByOwner` are pure helpers. Sorting by age puts rooms with an unknown age (`ageMin` is `null`, shown as
+Not reported) last. Groups show Mine
 first only for a known current user, then full owner names alphabetically and
 unreported ownership last. Counts reflect the current filters, and pins stay
 first within each group. Groups collapse independently for the current screen;

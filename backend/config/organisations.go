@@ -2,8 +2,6 @@ package config
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
 	"strings"
 
 	"github.com/avisi-cloud/acloud-playrooms/backend/cli"
@@ -20,9 +18,12 @@ func ListOrganisations(ctx context.Context) ([]OrganisationEntry, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := result.ValidateOutput(); err != nil {
+		return nil, err
+	}
 	var entries []OrganisationEntry
-	if err := json.Unmarshal([]byte(result.Stdout), &entries); err != nil {
-		return nil, fmt.Errorf("parse organisations output: %w", err)
+	if err := result.DecodeJSON("config get-organisations", &entries); err != nil {
+		return nil, err
 	}
 	return entries, nil
 }

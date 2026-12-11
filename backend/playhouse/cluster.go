@@ -2,9 +2,7 @@ package playhouse
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
-	"fmt"
 	"regexp"
 	"strings"
 
@@ -109,21 +107,24 @@ func GetCluster(ctx context.Context, input ClusterReadInput) (ClusterDetails, er
 	if err != nil {
 		return ClusterDetails{}, err
 	}
-	return decodeCluster(result.Stdout, input.Identity)
+	if err := result.ValidateOutput(); err != nil {
+		return ClusterDetails{}, err
+	}
+	return decodeCluster(result, input.Identity)
 }
 
 func buildGetClusterArguments(input ClusterReadInput) []string {
 	return cli.NewCommandArguments("clusters", "get").Positional(input.Identity).Add("-o", "json").Build()
 }
 
-func decodeCluster(output, identity string) (ClusterDetails, error) {
+func decodeCluster(result cli.Result, identity string) (ClusterDetails, error) {
 	var clusters []ClusterDetails
-	if err := json.Unmarshal([]byte(output), &clusters); err != nil {
-		header, _, _ := strings.Cut(strings.TrimSpace(output), "\n")
+	if err := result.DecodeJSON("clusters get", &clusters); err != nil {
+		header, _, _ := strings.Cut(strings.TrimSpace(result.Stdout), "\n")
 		if strings.Join(strings.Fields(header), " ") == "ID CLUSTER STATUS ORGANISATION ENVIRONMENT CONTEXT CLOUD ACCOUNT REGION VERSION" {
 			return ClusterDetails{}, errors.New("cluster details require acloud 0.41 or later")
 		}
-		return ClusterDetails{}, fmt.Errorf("parse cluster details: %w", err)
+		return ClusterDetails{}, err
 	}
 	if len(clusters) != 1 || clusters[0].Identity != identity {
 		return ClusterDetails{}, errors.New("acloud did not return the requested playhouse cluster")

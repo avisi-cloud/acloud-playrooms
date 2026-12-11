@@ -4,6 +4,7 @@
   (visibleChange)="shortcuts.paletteOpen.set($event)"
   (onHide)="runPendingCommand()"
   [modal]="true"
+  closeAriaLabel="Close command palette"
   [dismissableMask]="true"
   [style]="{ width: 'var(--overlay-md)', maxWidth: 'calc(100vw - 2rem)' }"
   styleClass="av-dialog command-palette"

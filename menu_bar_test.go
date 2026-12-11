@@ -4,7 +4,9 @@ package gui
 
 import (
 	"bytes"
+	"os"
 	"reflect"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -90,6 +92,59 @@ func TestMenuBarRoomToneMatchesTheRoomCardStatusTone(t *testing.T) {
 	} {
 		if got := menuBarStatusToneOf(test.room); got != test.want {
 			t.Errorf("%+v: tone = %q, want %q", test.room, got, test.want)
+		}
+	}
+}
+
+// frontendStatusTones reads STATUS[status].tone from the real status.ts, so the menu bar cannot drift from the cards.
+func frontendStatusTones(t *testing.T) map[string]string {
+	t.Helper()
+	source, err := os.ReadFile("frontend/src/app/shared/data/status.ts")
+	if err != nil {
+		t.Fatalf("read status.ts: %v", err)
+	}
+	block := regexp.MustCompile(`(?s)export const STATUS = \{(.*)\} as const;`).FindSubmatch(source)
+	if block == nil {
+		t.Fatal("status.ts no longer has the shape `export const STATUS = { ... } as const;`; update this test")
+	}
+	entry := regexp.MustCompile(`(?m)^  '?([a-z-]+)'?: \{\n(?:    .*\n)*?    tone: '([a-z]+)',`)
+	tones := map[string]string{}
+	for _, match := range entry.FindAllSubmatch(block[1], -1) {
+		tones[string(match[1])] = string(match[2])
+	}
+	if len(tones) == 0 || len(regexp.MustCompile(`(?m)^  '?[a-z-]+'?: \{`).FindAll(block[1], -1)) != len(tones) {
+		t.Fatalf("could not read a tone for every STATUS entry in status.ts (read %v); update this test", tones)
+	}
+	return tones
+}
+
+func TestMenuBarStatusTonesMatchStatusTs(t *testing.T) {
+	frontend := frontendStatusTones(t)
+	goStatuses := []MenuBarRoomStatus{
+		MenuBarRoomReady, MenuBarRoomCreating, MenuBarRoomStarting, MenuBarRoomNoHost,
+		MenuBarRoomStopped, MenuBarRoomDeleting, MenuBarRoomFailed, MenuBarRoomUnknown,
+	}
+	seen := map[string]bool{}
+	for _, status := range goStatuses {
+		seen[string(status)] = true
+		want, ok := frontend[string(status)]
+		if !ok {
+			t.Errorf("status %q is in the menu bar but not in status.ts", status)
+			continue
+		}
+		if err := status.validate(); err != nil {
+			t.Errorf("status %q: %v", status, err)
+		}
+		if got := menuBarStatusToneOf(MenuBarRoom{Status: status}); string(got) != want {
+			t.Errorf("status %q: menu bar tone %q, status.ts tone %q", status, got, want)
+		}
+		if got := menuBarStatusToneOf(MenuBarRoom{Status: status, PendingOperation: "Working"}); got != menuBarToneBusy {
+			t.Errorf("status %q with a running task: tone %q, want busy", status, got)
+		}
+	}
+	for status := range frontend {
+		if !seen[status] {
+			t.Errorf("status %q is in status.ts but has no menu bar status", status)
 		}
 	}
 }

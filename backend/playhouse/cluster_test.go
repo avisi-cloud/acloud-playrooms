@@ -3,6 +3,8 @@ package playhouse
 import (
 	"strings"
 	"testing"
+
+	"github.com/avisi-cloud/acloud-playrooms/backend/cli"
 )
 
 const testClusterIdentity = "1a24bd4e-4b54-4fec-807e-512cf1f36762"
@@ -19,7 +21,7 @@ func TestDecodeClusterDetails(t *testing.T) {
 		"enableNetworkEncryption":true,"nodePortAccess":"allowlist","monitoring":true,
 		"logging":false,"deleteProtection":true
 	}]`
-	cluster, err := decodeCluster(output, testClusterIdentity)
+	cluster, err := decodeCluster(cli.Result{Stdout: output}, testClusterIdentity)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -48,7 +50,7 @@ func TestDecodeClusterDetails(t *testing.T) {
 }
 
 func TestDecodeClusterWithMissingFields(t *testing.T) {
-	cluster, err := decodeCluster(`[{"identity":"`+testClusterIdentity+`","cpu":0,"memory":null}]`, testClusterIdentity)
+	cluster, err := decodeCluster(cli.Result{Stdout: `[{"identity":"` + testClusterIdentity + `","cpu":0,"memory":null}]`}, testClusterIdentity)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,7 +62,7 @@ func TestDecodeClusterWithMissingFields(t *testing.T) {
 }
 
 func TestDecodeClusterWithUnknownStatus(t *testing.T) {
-	cluster, err := decodeCluster(`[{"identity":"`+testClusterIdentity+`","status":"future-status","desiredStatus":"future-target","provisionStatus":"FUTURE_PHASE"}]`, testClusterIdentity)
+	cluster, err := decodeCluster(cli.Result{Stdout: `[{"identity":"` + testClusterIdentity + `","status":"future-status","desiredStatus":"future-target","provisionStatus":"FUTURE_PHASE"}]`}, testClusterIdentity)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,11 +77,11 @@ func TestDecodeClusterReadFailures(t *testing.T) {
 		want   string
 	}{
 		{"ID    CLUSTER    STATUS    ORGANISATION    ENVIRONMENT    CONTEXT    CLOUD ACCOUNT    REGION    VERSION\nrow", "require acloud 0.41"},
-		{"unexpected output", "parse cluster details"},
+		{"unexpected output", "printed output this app cannot read"},
 		{"[]", "did not return the requested playhouse"},
 		{`[{"identity":"other"}]`, "did not return the requested playhouse"},
 	} {
-		_, err := decodeCluster(test.output, testClusterIdentity)
+		_, err := decodeCluster(cli.Result{Stdout: test.output}, testClusterIdentity)
 		if err == nil || !strings.Contains(err.Error(), test.want) {
 			t.Errorf("decodeCluster(%q) error = %v, want %q", test.output, err, test.want)
 		}

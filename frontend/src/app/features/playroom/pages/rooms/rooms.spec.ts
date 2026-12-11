@@ -681,4 +681,59 @@ describe('RoomsPageComponent', () => {
     expect(page.playroomView()).toBe('grid');
     expect(page.groupByOwner()).toBe(true);
   });
+
+  describe('while the window is hidden', () => {
+    let visibility: DocumentVisibilityState;
+    const setWindowVisibility = (next: DocumentVisibilityState) => {
+      visibility = next;
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+
+    beforeEach(() => {
+      visibility = 'visible';
+      vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility);
+      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it('stops the age and clock ticks and catches up from createdAt when shown again', async () => {
+      const state = TestBed.inject(PlayroomStateService);
+      state.selectPlayhouse('playhouse-a');
+      const createdAt = new Date(Date.now() - 5 * 60000).toISOString();
+      const listing = { Name: 'old', Status: 'Running', CreatedAt: createdAt };
+      listPlayrooms.mockResolvedValue([listing]);
+      const fixture = TestBed.createComponent(RoomsPageComponent);
+      await fixture.whenStable();
+      state.setRooms([listingToRoom(listing, 'playhouse-a')]);
+      const before = state.rooms();
+      expect(before[0].ageMin).toBe(5);
+
+      setWindowVisibility('hidden');
+      await vi.advanceTimersByTimeAsync(10 * 60000);
+      expect(state.rooms()).toBe(before);
+
+      setWindowVisibility('visible');
+      expect(state.rooms()[0].ageMin).toBe(15);
+      await vi.advanceTimersByTimeAsync(60000);
+      expect(state.rooms()[0].ageMin).toBe(16);
+      fixture.destroy();
+    });
+
+    it('keeps an unknown age unknown when shown again', async () => {
+      const state = TestBed.inject(PlayroomStateService);
+      state.selectPlayhouse('playhouse-a');
+      const listing = { Name: 'undated', Status: 'Running' };
+      listPlayrooms.mockResolvedValue([listing]);
+      const fixture = TestBed.createComponent(RoomsPageComponent);
+      await fixture.whenStable();
+      state.setRooms([listingToRoom(listing, 'playhouse-a')]);
+
+      setWindowVisibility('hidden');
+      await vi.advanceTimersByTimeAsync(10 * 60000);
+      setWindowVisibility('visible');
+      await vi.advanceTimersByTimeAsync(60000);
+      expect(state.rooms()[0].ageMin).toBeNull();
+      fixture.destroy();
+    });
+  });
 });

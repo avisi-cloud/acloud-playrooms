@@ -2,8 +2,6 @@ package playhouse
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
 
 	"github.com/avisi-cloud/acloud-playrooms/backend/cli"
 )
@@ -18,17 +16,20 @@ func ListClusterVersions(ctx context.Context) ([]ClusterVersionEntry, error) {
 	if err != nil {
 		return nil, err
 	}
-	return decodeClusterVersions(result.Stdout)
+	if err := result.ValidateOutput(); err != nil {
+		return nil, err
+	}
+	return decodeClusterVersions(result)
 }
 
 func buildListClusterVersionsArguments() []string {
 	return cli.NewCommandArguments("cluster-versions", "get").Add("-o", "json").Build()
 }
 
-func decodeClusterVersions(output string) ([]ClusterVersionEntry, error) {
+func decodeClusterVersions(result cli.Result) ([]ClusterVersionEntry, error) {
 	var entries []ClusterVersionEntry
-	if err := json.Unmarshal([]byte(output), &entries); err != nil {
-		return nil, fmt.Errorf("parse cluster versions: %w", err)
+	if err := result.DecodeJSON("cluster-versions get", &entries); err != nil {
+		return nil, err
 	}
 	return entries, nil
 }

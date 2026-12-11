@@ -2,9 +2,7 @@ package playhouse
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
-	"fmt"
 	"strings"
 
 	"github.com/avisi-cloud/acloud-playrooms/backend/cli"
@@ -53,7 +51,10 @@ func ListNodePools(ctx context.Context, input ClusterReadInput) ([]NodePoolDetai
 	if err != nil {
 		return nil, explainNodePoolReadError(err)
 	}
-	return decodeNodePools(result.Stdout, input.Identity)
+	if err := result.ValidateOutput(); err != nil {
+		return nil, err
+	}
+	return decodeNodePools(result, input.Identity)
 }
 
 func buildListNodePoolsArguments(input ClusterReadInput) []string {
@@ -68,10 +69,10 @@ func explainNodePoolReadError(err error) error {
 	return err
 }
 
-func decodeNodePools(output, identity string) ([]NodePoolDetails, error) {
+func decodeNodePools(result cli.Result, identity string) ([]NodePoolDetails, error) {
 	var pools []NodePoolDetails
-	if err := json.Unmarshal([]byte(output), &pools); err != nil {
-		return nil, fmt.Errorf("parse node pool details: %w", err)
+	if err := result.DecodeJSON("node-pools get", &pools); err != nil {
+		return nil, err
 	}
 	if pools == nil {
 		return nil, errors.New("acloud did not report node pools")
