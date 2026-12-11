@@ -8,26 +8,42 @@ function formatAmount(value: number): string {
   return String(Number(value.toFixed(2)));
 }
 
-function describeUsage(
+export interface UsageMeasurement {
+  /** The exact value, for example `0.12 / 4 cores`, or `1.1 GiB` without a limit. */
+  text: string;
+  /** Used / capacity, capped at 1 for drawing. Null unless both are known and capacity is above 0. */
+  usedFraction: number | null;
+}
+
+function measureUsage(
   used: string | undefined,
   limit: string,
   divisor: number,
   unit: 'cores' | 'GiB',
-): string | null {
+): UsageMeasurement | null {
   const usage = parseResourceQuantity(used ?? '');
   if (usage === null) return null;
 
   const amount = formatAmount(usage / divisor);
   const capacity = parseResourceQuantity(limit);
-  if (capacity === null) return `${amount} ${unit}`;
-  return `${amount} / ${formatAmount(capacity / divisor)} ${unit}`;
+  if (capacity === null) return { text: `${amount} ${unit}`, usedFraction: null };
+  return {
+    text: `${amount} / ${formatAmount(capacity / divisor)} ${unit}`,
+    usedFraction: capacity > 0 ? Math.min(usage / capacity, 1) : null,
+  };
+}
+
+/** Live usage per metric: the exact text and, when it can be drawn, the used fraction. */
+export function measurePlayroomUsage(room: Playroom) {
+  if (room.status === 'stopped') return { cpu: null, memory: null, disk: null };
+  return {
+    cpu: measureUsage(room.cpuUsed, room.cpuLim, 1, 'cores'),
+    memory: measureUsage(room.memUsed, room.memLim, GIB, 'GiB'),
+    disk: measureUsage(room.diskUsed, room.disk, GIB, 'GiB'),
+  };
 }
 
 export function describePlayroomUsage(room: Playroom) {
-  if (room.status === 'stopped') return { cpu: null, memory: null, disk: null };
-  return {
-    cpu: describeUsage(room.cpuUsed, room.cpuLim, 1, 'cores'),
-    memory: describeUsage(room.memUsed, room.memLim, GIB, 'GiB'),
-    disk: describeUsage(room.diskUsed, room.disk, GIB, 'GiB'),
-  };
+  const { cpu, memory, disk } = measurePlayroomUsage(room);
+  return { cpu: cpu?.text ?? null, memory: memory?.text ?? null, disk: disk?.text ?? null };
 }

@@ -34,7 +34,7 @@
   @if (reportedUsage().length) {
     <div class="row-usage" role="group" aria-label="Live usage">
       @for (metric of reportedUsage(); track metric.label) {
-        <div>{{ metric.label }} {{ metric.value }}</div>
+        <div>{{ metric.label }} {{ metric.text }}</div>
       }
     </div>
   }

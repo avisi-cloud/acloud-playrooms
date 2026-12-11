@@ -1,5 +1,46 @@
 import { listingToRoom } from './playroom-mappers';
-import { describePlayroomUsage } from './playroom-usage';
+import { describePlayroomUsage, measurePlayroomUsage } from './playroom-usage';
+
+describe('measurePlayroomUsage', () => {
+  it('returns a fraction when both used and limit are reported', () => {
+    const room = listingToRoom(
+      {
+        CPUUsed: '1000m',
+        CPULimit: '4',
+        MemUsed: '1Gi',
+        MemLimit: '4Gi',
+        DiskUsed: '5Gi',
+        DiskSize: '20Gi',
+      },
+      'ph',
+    );
+    expect(measurePlayroomUsage(room)).toEqual({
+      cpu: { text: '1 / 4 cores', usedFraction: 0.25 },
+      memory: { text: '1 / 4 GiB', usedFraction: 0.25 },
+      disk: { text: '5 / 20 GiB', usedFraction: 0.25 },
+    });
+  });
+
+  it('has no fraction without a limit or with a zero limit, and no value without usage', () => {
+    const room = listingToRoom({ CPUUsed: '1', CPULimit: '', MemUsed: '1Gi', MemLimit: '0' }, 'ph');
+    const usage = measurePlayroomUsage(room);
+    expect(usage.cpu).toEqual({ text: '1 cores', usedFraction: null });
+    expect(usage.memory?.usedFraction).toBeNull();
+    expect(usage.disk).toBeNull();
+  });
+
+  it('keeps an explicit zero as a real zero fraction', () => {
+    const room = listingToRoom({ CPUUsed: '0', CPULimit: '4' }, 'ph');
+    expect(measurePlayroomUsage(room).cpu?.usedFraction).toBe(0);
+  });
+
+  it('caps usage above the limit at 1 and shows nothing for stopped rooms', () => {
+    const over = listingToRoom({ DiskUsed: '21Gi', DiskSize: '20Gi' }, 'ph');
+    expect(measurePlayroomUsage(over).disk).toEqual({ text: '21 / 20 GiB', usedFraction: 1 });
+    const stopped = listingToRoom({ Status: 'Stopped', CPUUsed: '1', CPULimit: '4' }, 'ph');
+    expect(measurePlayroomUsage(stopped)).toEqual({ cpu: null, memory: null, disk: null });
+  });
+});
 
 describe('describePlayroomUsage', () => {
   it('converts usage and limits to matching units', () => {

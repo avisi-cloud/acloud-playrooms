@@ -384,7 +384,12 @@ zero remains known. No capacity or percentage is inferred from these requests.
 
 Playroom cards, list rows and details show live CPU, memory and home-folder
 usage from the existing playroom list refresh. Usage is shown alongside the
-limit or home-folder size when available. Missing or unreadable usage is
+limit or home-folder size when available. Cards add a thin bar meter
+(`shared/components/usage-meter`, `role="meter"` with the exact value as its
+text) only when both usage and a limit or size above 0 are reported; without a
+limit they show the text alone, never an empty bar.
+`measurePlayroomUsage()` in `shared/utils/playroom-usage.ts` supplies the text
+and the used fraction. Missing or unreadable usage is
 omitted in the overview and shown as **Not reported** in details, including
 for stopped rooms.
 

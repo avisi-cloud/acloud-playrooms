@@ -1,0 +1,11 @@
+<div
+  class="usage-meter"
+  role="meter"
+  [attr.aria-label]="label()"
+  aria-valuemin="0"
+  aria-valuemax="100"
+  [attr.aria-valuenow]="percent()"
+  [attr.aria-valuetext]="text()"
+>
+  <div class="usage-meter-fill" [style.width.%]="percent()"></div>
+</div>

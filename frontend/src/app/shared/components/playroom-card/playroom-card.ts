@@ -15,7 +15,8 @@ import { ButtonModule } from 'primeng/button';
 import { MenuModule } from 'primeng/menu';
 import { STATUS } from '../../data';
 import { Playroom } from '../../models';
-import { describePlayroomUsage } from '../../utils/playroom-usage';
+import { measurePlayroomUsage } from '../../utils/playroom-usage';
+import { UsageMeterComponent } from '../usage-meter/usage-meter';
 import {
   describeOutdated,
   copyToClipboard,
@@ -37,7 +38,7 @@ import { describeSshHost } from '../../utils/playroom-connection';
  */
 @Component({
   selector: 'app-playroom-card',
-  imports: [TooltipModule, CommonModule, ButtonModule, MenuModule],
+  imports: [TooltipModule, CommonModule, ButtonModule, MenuModule, UsageMeterComponent],
   templateUrl: './playroom-card.html',
   styleUrl: './playroom-card.css',
   // PlayroomStateService rebuilds room objects rather than mutating them, so the
@@ -115,7 +116,7 @@ export class PlayroomCardComponent implements OnDestroy {
   readonly showsStartupProgress = computed(() => showsStartupProgress(this.roomSignal().status));
   readonly statusDescription = computed(() => formatStatusDescription(this.roomSignal()));
   readonly outdatedBadge = computed(() => describeOutdated(this.roomSignal()));
-  readonly usage = computed(() => describePlayroomUsage(this.roomSignal()));
+  readonly usage = computed(() => measurePlayroomUsage(this.roomSignal()));
   readonly shortImage = computed(() => shortImageName(this.roomSignal().image ?? ''));
   // Only a shortened image needs the full reference in a tooltip.
   readonly imageShortened = computed(() => this.shortImage() !== (this.roomSignal().image ?? ''));
@@ -132,10 +133,10 @@ export class PlayroomCardComponent implements OnDestroy {
   readonly reportedUsage = computed(() => {
     const { cpu, memory, disk } = this.usage();
     return [
-      { label: 'CPU used', value: cpu },
-      { label: 'Memory used', value: memory },
-      { label: 'Disk used', value: disk },
-    ].filter(({ value }) => value !== null);
+      { label: 'CPU used', measure: cpu },
+      { label: 'Memory used', measure: memory },
+      { label: 'Disk used', measure: disk },
+    ].flatMap(({ label, measure }) => (measure ? [{ label, ...measure }] : []));
   });
 
   private readonly roomSignal = signal<Playroom>({} as Playroom);

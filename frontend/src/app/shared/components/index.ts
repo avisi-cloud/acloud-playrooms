@@ -8,3 +8,4 @@ export * from './playroom-card/playroom-card';
 export * from './string-list-editor/string-list-editor';
 export * from './playroom-actions-host/playroom-actions-host';
 export * from './playroom-row/playroom-row';
+export * from './usage-meter/usage-meter';
