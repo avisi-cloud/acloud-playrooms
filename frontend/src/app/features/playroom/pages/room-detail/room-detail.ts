@@ -39,6 +39,7 @@ import {
 } from '../../../../shared/data';
 import { ConnectTab, Playroom } from '../../../../shared/models';
 import { describePlayroomUsage } from '../../../../shared/utils/playroom-usage';
+import { repeatWhileTheWindowIsVisible } from '../../../../shared/utils/repeat-while-visible';
 import {
   Severity,
   sshAlias,
@@ -200,7 +201,7 @@ export class RoomDetailPageComponent implements OnDestroy {
   loading = false;
   refreshing = false;
   failure = '';
-  private readonly pollTimer: ReturnType<typeof setInterval>;
+  private readonly stopPolling: () => void;
 
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((params) => {
@@ -290,11 +291,16 @@ export class RoomDetailPageComponent implements OnDestroy {
           if (active) this.connectionCommandFailure.set(describeError(error));
         });
     });
-    this.pollTimer = setInterval(() => void this.refreshRooms(true), 10000);
+    // No read of its own when shown again: the room list service already reads then.
+    this.stopPolling = repeatWhileTheWindowIsVisible(
+      () => void this.refreshRooms(true),
+      10000,
+      false,
+    );
   }
 
   ngOnDestroy(): void {
-    clearInterval(this.pollTimer);
+    this.stopPolling();
   }
 
   goBack(): void {

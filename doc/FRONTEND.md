@@ -258,6 +258,13 @@ failures also show the window, with the same fixes as the connect dialog.
 Settings → Menu bar saves **Keep running in the menu bar** (off by default) and
 sends it to Go at startup and on change. Dummy mode logs both pushes.
 
+**Open at login** (off by default) sits under it. macOS owns the value, so
+`GeneralSettingsComponent` reads it with `getOpenAtLogin` each time the page
+opens and keeps it out of the cache and the settings file. After a change it
+reads the value back; on a failure it shows `notify.failure` and the switch
+returns to what macOS reports. An unreadable value shows Not reported with the
+switch disabled. Dummy mode keeps the value in memory and logs changes.
+
 Before this, every call site passed `String(error)` — which prefixes a thrown
 error with its class name, so the JSON a rejected binding call carries stopped
 looking like JSON, and the whole blob
@@ -610,13 +617,21 @@ The room list refreshes itself in the background. `nextRefreshDelay()` in
 `core/services/playroom-lifecycle.ts` decides when, and is the one place to
 change it:
 
-- every 10 seconds while a room is in a transitional state, every 60 seconds
-  otherwise;
-- paused while the window is hidden or minimised (`document.visibilitychange`),
-  with one read straight away when it is shown again;
+- every 10 seconds while a room is in a transitional state or a started room
+  has not settled yet, every 60 seconds otherwise;
+- slower while the window is hidden or minimised (`document.visibilitychange`):
+  every 30 seconds while a room changes, every 5 minutes otherwise, with one
+  read straight away when it is shown again. The menu bar and the "ready"
+  notifications read this list, so it never stops;
 - after failed reads in a row it waits 60 seconds, 2 minutes, then 5 minutes
-  until a read succeeds. Only the first failed poll in a row raises a
-  notification; a failure the user's own Refresh already reported raises none.
+  until a read succeeds, never faster than the delay above. Only the first
+  failed poll in a row raises a notification; a failure the user's own Refresh
+  already reported raises none.
+
+The room detail's own 10-second read and the playhouse list's 15-second poll
+skip their ticks while the window is hidden (`repeatWhileTheWindowIsVisible`).
+The playhouse list reads once when the window is shown again; the room detail
+does not, because the room list read above already runs then.
 
 Polling starts with the first read a screen makes for the current playhouse,
 so nothing polls before setup or a playhouse choice. Editing rooms locally

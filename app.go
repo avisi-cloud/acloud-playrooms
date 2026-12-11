@@ -29,6 +29,7 @@ type App struct {
 	menuBar                     desktopMenuBar
 	keepRunningInMenuBar        atomic.Bool
 	showMainWindow              func()
+	loginItem                   desktopLoginItem
 }
 
 // ServiceStartup connects command events. The standalone app reads acloud state

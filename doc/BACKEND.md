@@ -559,7 +559,9 @@ to run.
 
 `App.SetKeepRunningInMenuBar` stores the Settings switch in memory. While it is
 on, a `WindowClosing` hook hides the window instead of closing it, so the app and
-its Angular state keep running; ⌘Q and Quit still end the app.
+its Angular state keep running; ⌘Q and Quit still end the app. A Dock click or a
+relaunch from Finder or Spotlight (`ApplicationShouldHandleReopen` with no
+visible window) shows, restores and focuses the window.
 `App.ShowMainWindow` lets the frontend bring the window back for a failure.
 
 ## Evening stop scheduler
@@ -588,6 +590,35 @@ conservative path. Native notifications reuse the notification permission servic
 and registered action categories. Notification failures are logged; in-app
 reminders remain available. The scheduler does not use OS scheduled delivery or
 wake the Mac. Tests inject time and use fake commands and notification services.
+
+## Open at login
+
+`app_login_item.go` exposes `GetOpenAtLogin` and `SetOpenAtLogin`. They call
+Wails' `app.Autostart` through the small `desktopLoginItem` interface, so tests
+use a fake and never register a real login item. macOS keeps the state; nothing
+stores it. The bundled app on macOS 13 and later uses `SMAppService`; macOS 12
+and unbundled dev builds get a LaunchAgent plist in `~/Library/LaunchAgents`
+(named after the bundle ID, or `wails.autostart.acloud-playrooms`). Turning it
+on passes `--launched-at-login`, which only the LaunchAgent can carry. Turning
+the switch off removes the plist again, also for a dev build.
+
+Wails loads that LaunchAgent at once and it has `RunAtLoad`, so turning the
+switch on starts the executable a second time. `single_instance.go` sets Wails'
+`SingleInstance` with an ID per executable path (`singleInstanceID`), so a dev
+build and the installed app still run side by side. A second copy of the same
+executable sends its arguments to the running app and exits before it creates a
+window or menu bar icon. The running app ignores a `--launched-at-login` launch
+and shows its window for any other (`handleSecondLaunch`).
+
+`run.go` creates the main window with `Hidden: true`.
+`startMainWindowUnlessLaunchedAtLogin` (`login_launch.go`) shows it after the
+first page load, the moment Wails would show it, unless the login item started
+the app: the argument above, or the launch Apple Event's
+`keyAELaunchedAsLogInItem` flag for `SMAppService`. `login_launch_darwin.go`
+reads that flag in an `NSApplicationDidFinishLaunchingNotification` observer,
+because the event is only current while AppKit finishes launching.
+`mainWindowStart` waits for both the page load and the check, in either order,
+and decides once, so a later reload never shows a hidden window.
 
 ## Deep links
 
