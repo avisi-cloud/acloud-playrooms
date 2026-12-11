@@ -1,6 +1,19 @@
 import { DestroyRef, Injectable, effect, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { CREATE_SIMILAR_QUERY_PARAM } from '../../shared/data';
 import { Playroom, StatusKey } from '../../shared/models';
-import { readCache, statusLabel, updateCache } from '../../shared/utils';
+import {
+  formatAge,
+  forwardedPortUrl,
+  readCache,
+  sshCommand,
+  statusLabel,
+  updateCache,
+} from '../../shared/utils';
+import {
+  PLAYROOM_CONNECTIONS,
+  playroomConnectionType,
+} from '../../shared/utils/playroom-connection';
 import { CommandFixService } from './command-fix';
 import { PlayroomConnectService } from './playroom-connect';
 import { PlayroomDefaultsService } from './playroom-defaults';
@@ -9,8 +22,9 @@ import { PlayroomSelection, PlayroomStateService } from './playroom-state';
 import { ToastService } from './toast';
 import { MenuBarRequest, MenuBarRooms, wailsApi } from './wails-api';
 
-/** The status each menu bar action needs, as the room card offers it. */
-const STATUS_FOR_ACTION: Record<MenuBarRequest['action'], StatusKey> = {
+/** The status each menu bar action needs, as the room card offers it; Create similar needs none. */
+const STATUS_FOR_ACTION: Record<MenuBarRequest['action'], StatusKey | null> = {
+  'create-similar': null,
   connect: 'ready',
   'open-in-editor': 'ready',
   start: 'stopped',
@@ -36,6 +50,16 @@ export function describeMenuBarRooms(
             Status: room.status,
             StatusLabel: statusLabel(room),
             PendingOperation: pendingOperation(room.name),
+            Host: room.host,
+            SSHCommand: sshCommand(room.name),
+            ConnectionLabel: PLAYROOM_CONNECTIONS[playroomConnectionType(room.host)].label,
+            AgeLabel: room.createdAt ? formatAge(room.ageMin) : '',
+            PortsReported: room.portForwards !== undefined,
+            PortForwards: (room.portForwards ?? []).map((forward) => ({
+              Port: forward.Port,
+              TargetPort: forward.TargetPort,
+              URL: forwardedPortUrl(room, forward.Port),
+            })),
           }))
       : [],
   };
@@ -53,6 +77,7 @@ export class MenuBarService {
   private readonly defaults = inject(PlayroomDefaultsService);
   private readonly fixes = inject(CommandFixService);
   private readonly notify = inject(ToastService);
+  private readonly router = inject(Router);
   readonly keepRunningInMenuBar = signal(readCache().keepRunningInMenuBar);
   private shownRooms = '';
 
@@ -65,7 +90,7 @@ export class MenuBarService {
         this.state.rooms(),
         (name) => this.lifecycle.pendingOperation(name),
       );
-      // Ages tick every minute; only a change the menu shows is worth a native rebuild.
+      // Ages tick every minute; rebuild the native menu only when the shown text changes.
       const shown = JSON.stringify(rooms);
       if (shown === this.shownRooms) return;
       this.shownRooms = shown;
@@ -90,7 +115,8 @@ export class MenuBarService {
     if (
       !room ||
       request.playhouse !== this.state.playhouse() ||
-      room.status !== STATUS_FOR_ACTION[request.action] ||
+      (STATUS_FOR_ACTION[request.action] !== null &&
+        room.status !== STATUS_FOR_ACTION[request.action]) ||
       this.lifecycle.pendingOperation(room.name)
     ) {
       this.showMainWindow();
@@ -111,7 +137,17 @@ export class MenuBarService {
       case 'stop':
         await this.lifecycle.stop(room);
         return;
+      case 'create-similar':
+        return this.createSimilar(room);
     }
+  }
+
+  /** The details screen opens the drawer, as it does for a connect link. */
+  private async createSimilar(room: Playroom): Promise<void> {
+    this.showMainWindow();
+    await this.router.navigate(['/rooms', room.name], {
+      queryParams: { [CREATE_SIMILAR_QUERY_PARAM]: '1' },
+    });
   }
 
   /** Connects with the choices the connect dialog would open on. */

@@ -374,3 +374,10 @@
   color: var(--tx-2);
   font-size: 12.5px;
 }
+
+/* Unreported rows fold behind one button below the sections. */
+.unreported-toggle {
+  display: flex;
+  justify-content: center;
+  margin-top: 8px;
+}

@@ -557,9 +557,10 @@ test('deep links open room details and confirmation surfaces within the current 
   await sendLink(`acloud-playrooms://rooms/${playhouse}/api-development`);
   await expect(page).toHaveURL('/rooms/api-development');
   await expect(page.getByRole('heading', { level: 1, name: 'api-development.' })).toBeVisible();
-  await page.getByRole('button', { name: /\bCopy link$/ }).click();
+  await page.getByLabel('More actions for playroom api-development', { exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Copy link', exact: true }).click();
   await expect(
-    page.locator('.page-header-right').getByRole('button', { name: /\bCopied$/ }),
+    page.locator('.toast-detail').filter({ hasText: 'Copied the link to api-development' }),
   ).toBeVisible();
   await sendLink(`acloud-playrooms://connect/${playhouse}/api-development`);
   const connect = page.getByRole('dialog', { name: 'Connect to api-development', exact: true });

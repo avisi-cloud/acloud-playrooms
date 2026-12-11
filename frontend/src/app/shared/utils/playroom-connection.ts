@@ -1,27 +1,35 @@
 export type PlayroomConnectionType =
   'tunnel' | 'tailscale' | 'nodeport' | 'loadbalancer' | 'unknown';
 
-export const PLAYROOM_CONNECTIONS: Record<
-  PlayroomConnectionType,
-  { label: string; description: string }
-> = {
+export interface PlayroomConnection {
+  label: string;
+  description: string;
+  // PrimeIcons class; empty for unknown so no icon suggests a type.
+  icon: string;
+}
+
+export const PLAYROOM_CONNECTIONS: Record<PlayroomConnectionType, PlayroomConnection> = {
   tunnel: {
     label: 'Port-forward tunnel',
     description: 'SSH goes through the Kubernetes API server; Connect sets it up.',
+    icon: 'pi pi-arrow-right-arrow-left',
   },
   tailscale: {
     label: 'Tailscale',
     description: 'SSH uses the playroom’s address on your tailnet.',
+    icon: 'pi pi-shield',
   },
   nodeport: {
     label: 'NodePort',
     description: 'SSH uses a port on a cluster node.',
+    icon: 'pi pi-server',
   },
   loadbalancer: {
     label: 'Load balancer',
     description: 'SSH uses the load balancer’s hostname or IP.',
+    icon: 'pi pi-sitemap',
   },
-  unknown: { label: 'Not reported', description: '' },
+  unknown: { label: 'Not reported', description: '', icon: '' },
 };
 
 function isIpv6Address(host: string): boolean {
@@ -50,4 +58,13 @@ export function playroomConnectionType(sshHost: string | null | undefined): Play
     }
   }
   return 'unknown';
+}
+
+export function describeSshHost(sshHost: string | null | undefined) {
+  const type = playroomConnectionType(sshHost);
+  return {
+    type,
+    ...PLAYROOM_CONNECTIONS[type],
+    copyableHost: type === 'tunnel' || !sshHost?.trim() ? null : sshHost,
+  };
 }

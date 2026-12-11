@@ -13,6 +13,7 @@ import {
   computed,
   effect,
   inject,
+  linkedSignal,
   signal,
   untracked,
 } from '@angular/core';
@@ -32,12 +33,18 @@ import { PlayroomStateService } from '../../../../core/services/playroom-state';
 import { PlayroomNodeStartService } from '../../../../core/services/playroom-node-start';
 import { PlayroomActionsHostComponent } from '../../../../shared/components';
 import { PlayroomBreadcrumbComponent } from '../../components/playroom-breadcrumb/playroom-breadcrumb';
-import { CONNECT_PLAYROOM_QUERY_PARAM, STATUS } from '../../../../shared/data';
+import {
+  CONNECT_PLAYROOM_QUERY_PARAM,
+  CREATE_SIMILAR_QUERY_PARAM,
+  STATUS,
+} from '../../../../shared/data';
 import { ConnectTab, Playroom } from '../../../../shared/models';
 import { describePlayroomUsage } from '../../../../shared/utils/playroom-usage';
+import { repeatWhileTheWindowIsVisible } from '../../../../shared/utils/repeat-while-visible';
 import {
   Severity,
   sshAlias,
+  sshCommand,
   forwardedPortUrl,
   hasTailnetHost,
   describeRoomAsText,
@@ -52,10 +59,13 @@ import {
   ownerLabel as formatOwnerLabel,
   describeError,
 } from '../../../../shared/utils';
+import { describeSshHost } from '../../../../shared/utils/playroom-connection';
 import {
-  PLAYROOM_CONNECTIONS,
-  playroomConnectionType,
-} from '../../../../shared/utils/playroom-connection';
+  FULLY_FOLDABLE_DETAIL_SECTIONS,
+  FoldableDetailField,
+  FullyFoldableDetailSection,
+  unreportedDetailFields,
+} from '../../../../shared/utils/room-detail-fields';
 
 /** Reported room details stay separate from editable form drafts. */
 @Component({
@@ -86,14 +96,14 @@ export class RoomDetailPageComponent implements OnDestroy {
   private readonly nodeStart = inject(PlayroomNodeStartService);
   private readonly roomActions = viewChild<PlayroomActionsHostComponent>('roomActions');
   private readonly connectRequested = signal(false);
-  readonly linkCopied = signal(false);
+  private readonly createSimilarRequested = signal(false);
 
   async copyLink(): Promise<void> {
     const room = this.room();
     if (!room) return;
     try {
       await copyToClipboard(roomDeepLink(room.playhouse, room.name));
-      this.linkCopied.set(true);
+      this.notify.toast(`Copied the link to ${room.name}`, 'ok');
     } catch (error) {
       this.notify.failure('Could not copy link', error);
     }
@@ -104,13 +114,13 @@ export class RoomDetailPageComponent implements OnDestroy {
   readonly forwardedPortUrl = forwardedPortUrl;
   readonly hasTailnetHost = hasTailnetHost;
   readonly sshCopied = signal(false);
-  readonly detailsCopied = signal(false);
+  readonly hostCopied = signal(false);
   readonly copiedPort = signal<number | null>(null);
 
   async copySshCommand(): Promise<void> {
     const room = this.room();
     if (!room) return;
-    await copyToClipboard(`ssh ${sshAlias(room.name)}`);
+    await copyToClipboard(sshCommand(room.name));
     this.sshCopied.set(true);
   }
 
@@ -120,7 +130,7 @@ export class RoomDetailPageComponent implements OnDestroy {
     try {
       const app = await wailsApi.getAppVersion();
       await copyToClipboard(describeRoomAsText(room, { app, acloud: this.session.version() }));
-      this.detailsCopied.set(true);
+      this.notify.toast(`Copied the details of ${room.name}`, 'ok');
     } catch (error) {
       this.notify.failure('Could not copy room details', error);
     }
@@ -161,9 +171,7 @@ export class RoomDetailPageComponent implements OnDestroy {
     const room = this.room();
     return room ? describePlayroomUsage(room) : null;
   });
-  readonly connection = computed(
-    () => PLAYROOM_CONNECTIONS[playroomConnectionType(this.room()?.host)],
-  );
+  readonly connection = computed(() => describeSshHost(this.room()?.host));
   readonly latestActivityId = computed(() => {
     const room = this.room();
     return room
@@ -187,6 +195,18 @@ export class RoomDetailPageComponent implements OnDestroy {
         previous.scopeRevision === current.scopeRevision,
     },
   );
+  /** Page state only: opening another room folds its unreported rows again. */
+  readonly showUnreported = linkedSignal({
+    source: this.connectionTarget,
+    computation: () => false,
+  });
+  readonly unreportedFields = computed(() => {
+    const room = this.room();
+    return room ? unreportedDetailFields(room) : [];
+  });
+  private readonly foldedFields = computed(
+    () => new Set<FoldableDetailField>(this.showUnreported() ? [] : this.unreportedFields()),
+  );
   readonly connectionCommand = signal('');
   readonly connectionCommandFailure = signal('');
   readonly commandCopied = signal(false);
@@ -194,12 +214,13 @@ export class RoomDetailPageComponent implements OnDestroy {
   loading = false;
   refreshing = false;
   failure = '';
-  private readonly pollTimer: ReturnType<typeof setInterval>;
+  private readonly stopPolling: () => void;
 
   constructor() {
-    this.route.queryParamMap
-      .pipe(takeUntilDestroyed(inject(DestroyRef)))
-      .subscribe((params) => this.connectRequested.set(params.has(CONNECT_PLAYROOM_QUERY_PARAM)));
+    this.route.queryParamMap.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((params) => {
+      this.connectRequested.set(params.has(CONNECT_PLAYROOM_QUERY_PARAM));
+      this.createSimilarRequested.set(params.has(CREATE_SIMILAR_QUERY_PARAM));
+    });
     effect(() => {
       const requested = this.connectRequested();
       const room = this.room();
@@ -212,6 +233,23 @@ export class RoomDetailPageComponent implements OnDestroy {
         void this.router.navigate([], {
           relativeTo: this.route,
           queryParams: { [CONNECT_PLAYROOM_QUERY_PARAM]: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+      });
+    });
+    effect(() => {
+      const requested = this.createSimilarRequested();
+      const room = this.room();
+      const host = this.roomActions();
+      const roomsLoaded = this.state.roomsLoadedFor() === this.state.playhouse();
+      if (!requested || !host || (!room && !roomsLoaded)) return;
+      untracked(() => {
+        this.createSimilarRequested.set(false);
+        if (room) host.openCreateSimilar(room);
+        void this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: { [CREATE_SIMILAR_QUERY_PARAM]: null },
           queryParamsHandling: 'merge',
           replaceUrl: true,
         });
@@ -243,8 +281,7 @@ export class RoomDetailPageComponent implements OnDestroy {
       this.connectionCommandFailure.set('');
       this.commandCopied.set(false);
       this.sshCopied.set(false);
-      this.detailsCopied.set(false);
-      this.linkCopied.set(false);
+      this.hostCopied.set(false);
       this.copiedPort.set(null);
       if (!target.name || !target.playhouse) return;
       let active = true;
@@ -266,11 +303,16 @@ export class RoomDetailPageComponent implements OnDestroy {
           if (active) this.connectionCommandFailure.set(describeError(error));
         });
     });
-    this.pollTimer = setInterval(() => void this.refreshRooms(true), 10000);
+    // No read of its own when shown again: the room list service already reads then.
+    this.stopPolling = repeatWhileTheWindowIsVisible(
+      () => void this.refreshRooms(true),
+      10000,
+      false,
+    );
   }
 
   ngOnDestroy(): void {
-    clearInterval(this.pollTimer);
+    this.stopPolling();
   }
 
   goBack(): void {
@@ -291,11 +333,15 @@ export class RoomDetailPageComponent implements OnDestroy {
     return STATUS[this.room()?.status ?? 'creating']?.tone ?? 'busy';
   }
 
-  /** Everything that is not one of the row's primary actions. */
+  /** Everything besides the status actions; copying stays available while an operation runs. */
   readonly moreMenuItems = computed<MenuItem[]>(() => [
+    { label: 'Copy link', icon: 'pi pi-link', command: () => void this.copyLink() },
+    { label: 'Copy details', icon: 'pi pi-copy', command: () => void this.copyDetails() },
+    { separator: true },
     {
       label: 'Create similar',
       icon: 'pi pi-plus',
+      disabled: !!this.actions.pendingOperation(this.roomName()),
       command: () => {
         const room = this.room();
         if (room) this.roomActions()?.openCreateSimilar(room);
@@ -369,7 +415,10 @@ export class RoomDetailPageComponent implements OnDestroy {
 
   async copyHost(): Promise<void> {
     const room = this.room();
-    if (room?.host) await copyToClipboard(room.host);
+    const host = this.connection().copyableHost;
+    if (!room || !host) return;
+    await copyToClipboard(host);
+    if (this.room()?.name === room.name && this.room()?.host === host) this.hostCopied.set(true);
   }
 
   retryConnectionCommand(): void {
@@ -386,6 +435,25 @@ export class RoomDetailPageComponent implements OnDestroy {
   openRoomActivity(): void {
     const operationId = this.latestActivityId();
     if (operationId) this.console.open(operationId);
+  }
+
+  isFolded(field: FoldableDetailField): boolean {
+    return this.foldedFields().has(field);
+  }
+
+  /** A fully folded section keeps its heading and says Not reported once. */
+  isSectionFolded(section: FullyFoldableDetailSection): boolean {
+    return FULLY_FOLDABLE_DETAIL_SECTIONS[section].every((field) => this.isFolded(field));
+  }
+
+  unreportedToggleLabel(): string {
+    if (this.showUnreported()) return 'Hide details that are not reported';
+    const count = this.unreportedFields().length;
+    return `Show ${count} more ${count === 1 ? 'detail' : 'details'}`;
+  }
+
+  toggleUnreported(): void {
+    this.showUnreported.update((shown) => !shown);
   }
 
   readonly refreshAfterFix = () => this.refreshRooms();
