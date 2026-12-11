@@ -64,14 +64,11 @@
       >
     </div>
     <div class="card-status-row">
-      <span
+      <app-playroom-status-chip
         class="card-status-chip"
-        [ngClass]="statusMap[room.status]?.tone"
-        [pTooltip]="statusTooltip()"
-        tooltipEvent="both"
-        tabindex="0"
-        ><i [class]="statusIconClass()" aria-hidden="true"></i>{{ statusLabel() }}</span
-      >
+        [room]="room"
+        [onDark]="room.status !== 'stopped'"
+      />
       @if (outdatedBadge(); as badge) {
         @if (badge.opensUpdate && !pendingOperation) {
           <button
