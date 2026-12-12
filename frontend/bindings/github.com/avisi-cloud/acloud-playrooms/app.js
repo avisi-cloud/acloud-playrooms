@@ -591,6 +591,17 @@ export function SavePlayroomTemplates(templates) {
 }
 
 /**
+ * SearchGitLabRepositories backs the create drawer's GitLab repo picker.
+ * @param {string} text
+ * @returns {$CancellablePromise<tools$0.GitLabSearch>}
+ */
+export function SearchGitLabRepositories(text) {
+    return $Call.ByID(2887571900, text).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType38($result);
+    }));
+}
+
+/**
  * SendDesktopNotification asks permission only when a background task needs to notify.
  * @param {string} title
  * @param {string} target
@@ -841,3 +852,4 @@ const $$createType34 = $Create.Array($$createType33);
 const $$createType35 = playroom$0.Listing.createFrom;
 const $$createType36 = $Create.Array($$createType35);
 const $$createType37 = $Create.Array($Create.Any);
+const $$createType38 = tools$0.GitLabSearch.createFrom;

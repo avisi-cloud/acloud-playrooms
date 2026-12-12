@@ -409,6 +409,18 @@ and the used fraction. Missing or unreadable usage is
 omitted in the overview and shown as **Not reported** in details, including
 for stopped rooms.
 
+### Repository picker
+
+Under the git repositories field, `app-gitlab-repo-picker` owns the **Search
+GitLab** button and its modal. On creation it asks the backend once whether `glab`
+can search; if not, the button is replaced by a hint with the fix. Typing
+searches after a 250 ms pause, and a slower, older reply never overwrites a
+newer one. Starred projects (kept in the device cache for now) come first, then
+the hits. ↑/↓ move through the rows, Enter picks, Esc closes only the modal and
+focus returns to the button. A pick adds the HTTPS clone URL once, filling the
+blank row. A second source (GitHub) adds an entry next to `GITLAB_SOURCE`, a
+`{ label, search }` pair, and a `source` input; the modal talks only to that shape.
+
 ### Bulk playroom actions
 
 The overview keeps selection in page signals, outside the cache. Select playrooms

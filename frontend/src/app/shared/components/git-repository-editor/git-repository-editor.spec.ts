@@ -42,3 +42,25 @@ describe('GitRepositoryEditorComponent', () => {
     expect(input.getAttribute('list')).toBe(fixture.nativeElement.querySelector('datalist').id);
   });
 });
+
+describe('GitRepositoryEditorComponent picking', () => {
+  it('adds a picked repository once', () => {
+    const fixture = TestBed.createComponent(GitRepositoryEditorComponent);
+    fixture.componentRef.setInput('values', ['https://gitlab.example.com/a/b.git']);
+    fixture.detectChanges();
+    fixture.componentInstance.add('https://gitlab.example.com/a/c.git');
+    fixture.componentInstance.add('https://gitlab.example.com/a/c.git');
+    expect(fixture.componentInstance.values()).toEqual([
+      'https://gitlab.example.com/a/b.git',
+      'https://gitlab.example.com/a/c.git',
+    ]);
+  });
+
+  it('fills the blank row instead of leaving it above the pick', () => {
+    const fixture = TestBed.createComponent(GitRepositoryEditorComponent);
+    fixture.componentRef.setInput('values', ['']);
+    fixture.detectChanges();
+    fixture.componentInstance.add('https://gitlab.example.com/a/c.git');
+    expect(fixture.componentInstance.values()).toEqual(['https://gitlab.example.com/a/c.git']);
+  });
+});

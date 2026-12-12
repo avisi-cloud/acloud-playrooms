@@ -502,6 +502,15 @@ const simulatedApi: typeof liveApi = {
     organisation = entry.Organisation;
   },
   listPlayroomImages: () => read(dummyImages),
+  searchGitLabRepositories: (text: string) => {
+    const needle = text.trim().toLowerCase();
+    const projects = needle
+      ? dummyGitLabProjects.filter((project) =>
+          `${project.Path} ${project.Description}`.toLowerCase().includes(needle),
+        )
+      : [];
+    return read({ Available: true, Host: 'gitlab.example.com', Message: '', Projects: projects });
+  },
   listPlayhouses: async () => {
     if (failNextPlayhousesRead) {
       failNextPlayhousesRead = false;
@@ -669,6 +678,24 @@ const simulatedApi: typeof liveApi = {
     );
   },
 };
+
+const dummyGitLabProjects = [
+  'platform/identity-api|Sign-in and tokens',
+  'platform/console|Customer console',
+  'platform/admin-console|Internal admin console',
+  'platform/platform-api|Public API',
+  'platform/state-api|Cluster state',
+  'tooling/acloud|The acloud CLI',
+  'tooling/acloud-playrooms|Desktop app for playrooms',
+  'docs/handbook|Team handbook',
+].map((entry) => {
+  const [path, description] = entry.split('|');
+  return {
+    Path: path,
+    Description: description,
+    CloneURL: `https://gitlab.example.com/${path}.git`,
+  };
+});
 
 export const dummyApi: typeof liveApi = {
   ...simulatedApi,

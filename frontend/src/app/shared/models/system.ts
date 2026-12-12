@@ -33,6 +33,8 @@ export interface CacheState {
   createPlayroomMode: CreatePlayroomMode;
   /** Newest first, URLs only: offered as suggestions in the create drawer's git repositories. */
   recentGitRepositories: string[];
+  /** Clone URLs starred in the GitLab repo picker; shown above search results. */
+  favouriteGitRepositories: string[];
   /** Set once setup is finished; leaving it with "Set up later" does not set it. */
   setupCompleted: boolean;
 }
