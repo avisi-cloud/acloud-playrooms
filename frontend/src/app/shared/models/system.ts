@@ -32,6 +32,7 @@ export interface CacheState {
   lastTheme: ThemePreference;
   backgroundGrain: boolean;
   ameRobot: boolean;
+  passGitTokens: boolean;
   readVariablesFromLoginShell: boolean;
   createPlayroomMode: CreatePlayroomMode;
   /** Newest first, URLs only: offered as suggestions in the create drawer's git repositories. */

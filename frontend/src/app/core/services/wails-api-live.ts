@@ -13,6 +13,7 @@ import * as configModels from '../../../../bindings/github.com/avisi-cloud/aclou
 import * as cliModels from '../../../../bindings/github.com/avisi-cloud/acloud-playrooms/backend/cli/models.js';
 import * as toolsModels from '../../../../bindings/github.com/avisi-cloud/acloud-playrooms/backend/tools/models.js';
 
+export type GitTokenPresence = localModels.GitTokenPresence;
 export type PlayroomCreateInput = playroomModels.CreateInput;
 export type PlayroomUpdateInput = playroomModels.UpdateInput;
 export type PlayroomDeleteInput = playroomModels.DeleteInput;
@@ -102,6 +103,8 @@ export const wailsApi = {
     app.RunScheduleAction(id, action),
   onScheduleNotice: (receive: (event: ScheduleEvent) => void): (() => void) =>
     Events.On('schedule:notice', (event) => receive(event.data as ScheduleEvent)),
+  checkGitTokens: (repositories: string[], entries: string[]): Promise<localModels.GitTokenCheck> =>
+    app.CheckGitTokens(repositories, entries),
   getEnvironmentPresence: (
     entries: string[],
     readVariablesFromLoginShell: boolean,

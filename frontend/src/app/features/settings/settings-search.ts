@@ -63,6 +63,11 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
     fallbackId: 'evening-stop-title',
   },
   { label: 'Playroom templates', path: 'playrooms', id: 'templates-title' },
+  {
+    label: 'Pass my GitLab/GitHub token to new playrooms',
+    path: 'playrooms',
+    id: 'pass-git-tokens',
+  },
   { label: 'Defaults', path: 'playrooms', id: 'defaults-title' },
   ...playroomDefaultKeys.map((key): SettingsSearchEntry => ({
     label: PLAYROOM_OPTION_TEXTS[key].label,

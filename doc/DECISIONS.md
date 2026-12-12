@@ -30,6 +30,7 @@ it, update the entry.
 - [Git repositories are checked before creation](#git-repositories-are-checked-before-creation)
 
 - [Forwarded variables can come from the login shell](#forwarded-variables-can-come-from-the-login-shell)
+- [Git tokens are passed only with device-local consent](#git-tokens-are-passed-only-with-device-local-consent)
 
 - [Port links require a reported tailnet hostname](#port-links-require-a-reported-tailnet-hostname)
 - [The health check judges Tailscale use from room hosts](#the-health-check-judges-tailscale-use-from-room-hosts)
@@ -298,6 +299,38 @@ environment input.
 
 Revisit if supported shells need another startup mode or repeated startup proves
 slow; caching secret values or sourcing extra files is not implicit consent.
+
+### Git tokens are passed only with device-local consent
+
+Settings → Playrooms offers **Pass my GitLab/GitHub token to new playrooms**,
+off by default. The warning names the personal token's full rights and recommends
+a separate GitLab `read_repository` token or fine-grained read-only GitHub token.
+Consent stays on this device and is excluded from settings export/import.
+
+Only an explicit Create checks token availability; creation rechecks it. The
+backend finds `glab`/`gh` using PATH and the same absolute package-manager paths
+as other tools, including Homebrew. It reads `gh auth token --hostname HOST` for
+`github.com`; other remote hosts use glab's host-specific token. It detects
+`glab auth token` support from `--help` only, otherwise checks `config get --help`
+for `--host` and uses `glab config get token --host HOST`. Each command has a
+three-second timeout. Missing tools, unsupported commands, failed reads and empty
+tokens block creation with an install/login remedy or the option to disable this
+setting; no command output is included in errors or logs.
+
+Tokens extend the existing login-shell `Environment` in backend memory and enter
+only the acloud child environment. Previews and activity commands contain bare
+`--env GITLAB_TOKEN` / `--env GITHUB_TOKEN` keys; child output uses the existing
+redaction path. Bindings expose only per-repository provider/status and a fixed
+remedy. No token is stored, exported, or returned to the frontend. Manual KEY or
+KEY=VALUE forwarding takes precedence, including `GH_TOKEN` for GitHub.
+
+Multiple repositories on one host share one read. Different hosts of the same
+provider are refused because they cannot share one host-specific token. Automatic
+forwarding is also refused when it would introduce multiple clone-token keys:
+acloud selects the first forwarded clone token for all repositories. Create those
+repositories separately or forward a token manually. Revisit when acloud supports
+host-specific clone credentials; the app must not silently send one host's token
+to another host.
 
 ### Port links require a reported tailnet hostname
 
