@@ -10,10 +10,7 @@ package gui
 
 // Wails reports "requires approval" as not enabled, so the status is read here.
 static bool loginItemRequiresApprovalStatus(void) {
-	if (@available(macOS 13.0, *)) {
-		return [[SMAppService mainAppService] status] == SMAppServiceStatusRequiresApproval;
-	}
-	return false;
+	return [[SMAppService mainAppService] status] == SMAppServiceStatusRequiresApproval;
 }
 */
 import "C"
