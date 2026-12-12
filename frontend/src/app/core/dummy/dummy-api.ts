@@ -561,6 +561,19 @@ const simulatedApi: typeof liveApi = {
       Repositories: repositories,
     });
   },
+  listGitBranches: (cloneUrl: string) => {
+    // Only the sample hosts of the repo picker have branches, like a CLI logged in to them.
+    const known =
+      cloneUrl.startsWith('https://gitlab.example.com/') ||
+      cloneUrl.startsWith('https://github.com/');
+    return read({
+      Available: known,
+      Message: '',
+      DefaultBranch: known ? 'main' : '',
+      Branches: known ? dummyGitBranches : [],
+      Truncated: false,
+    });
+  },
   listPlayhouses: async () => {
     if (failNextPlayhousesRead) {
       failNextPlayhousesRead = false;
@@ -746,6 +759,8 @@ const dummyGitLabProjects = [
     CloneURL: `https://gitlab.example.com/${path}.git`,
   };
 });
+
+const dummyGitBranches = ['main', 'develop', 'feature/login', 'release/1.2', 'fix/timeout'];
 
 const dummyGitHubRepositories = [
   'avisi-cloud/acloud-playrooms|Desktop app for playrooms',

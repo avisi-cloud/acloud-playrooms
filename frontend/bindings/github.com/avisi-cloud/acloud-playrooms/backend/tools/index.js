@@ -4,6 +4,7 @@
 
 export {
     BinarySource,
+    GitBranches,
     GitHubRepository,
     GitHubSearch,
     GitLabProject,

@@ -49,6 +49,12 @@ export function parseGitRepository(entry: string): GitRepository {
   };
 }
 
+/** The entry with another ref; an empty ref writes the plain URL, which clones the default branch. */
+export function gitRepositoryWithRef(entry: string, ref: string): string {
+  const { url } = parseGitRepository(entry);
+  return ref ? `${url}@${ref}` : url;
+}
+
 /** Why acloud would not clone this entry, in one line; empty when it would (or the row is blank). */
 export function gitRepositoryProblem(entry: string): string {
   const raw = entry.trim();

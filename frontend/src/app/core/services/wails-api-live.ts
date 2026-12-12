@@ -47,6 +47,7 @@ export type GitLabSearch = toolsModels.GitLabSearch;
 export type GitLabProject = toolsModels.GitLabProject;
 export type GitHubSearch = toolsModels.GitHubSearch;
 export type GitHubRepository = toolsModels.GitHubRepository;
+export type GitBranches = toolsModels.GitBranches;
 export type ScheduleSettings = localModels.ScheduleSettings;
 export type ScheduleEvent = localModels.ScheduleEvent;
 export type ScheduleAction = localModels.ScheduleAction;
@@ -213,6 +214,7 @@ export const wailsApi = {
     app.SearchGitLabRepositories(text),
   searchGitHubRepositories: (text: string): Promise<GitHubSearch> =>
     app.SearchGitHubRepositories(text),
+  listGitBranches: (cloneUrl: string): Promise<GitBranches> => app.ListGitBranches(cloneUrl),
 
   // Playhouse
   listPlayhouses: (): Promise<PlayhouseEntry[]> => app.ListPlayhouses(),
