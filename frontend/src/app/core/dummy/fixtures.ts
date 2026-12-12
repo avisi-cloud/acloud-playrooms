@@ -122,6 +122,8 @@ const dummyRooms: Record<string, ListingDto[]> = {
       Status: 'ImagePullBackOff',
       Image: 'custom-image:missing',
       SSHHost: '',
+      // Never started, so it reports no system files: this room shows the Show more fold.
+      System: '',
     }),
     room('workspace-with-a-long-name-for-layout-experiments', {
       Owner: 'jordan@example.test',

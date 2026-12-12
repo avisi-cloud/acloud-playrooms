@@ -60,6 +60,7 @@ import {
 } from '../../../../shared/utils';
 import { describeSshHost } from '../../../../shared/utils/playroom-connection';
 import {
+  describeHomeFolderSize,
   describeResourceReservations,
   FULLY_FOLDABLE_DETAIL_SECTIONS,
   FoldableDetailField,
@@ -174,25 +175,34 @@ export class RoomDetailPageComponent implements OnDestroy {
     if (!room) return [];
     const usage = measurePlayroomUsage(room);
     const reservations = describeResourceReservations(room);
+    const reservationNote = (reservation: { reserved: string | null; limit: string | null }) =>
+      `Reserved ${reservation.reserved ?? 'Not reported'} · limit ${reservation.limit ?? 'Not reported'}`;
+    const homeFolderSize = describeHomeFolderSize(room);
     return [
-      { field: 'cpu', label: 'CPU', measurement: usage.cpu, reservation: reservations.cpu },
+      {
+        field: 'cpu',
+        label: 'CPU',
+        measurement: usage.cpu,
+        note: reservationNote(reservations.cpu),
+      },
       {
         field: 'memory',
         label: 'Memory',
         measurement: usage.memory,
-        reservation: reservations.memory,
+        note: reservationNote(reservations.memory),
       },
       {
         field: 'homeFolderUsage',
         label: 'Home folder',
         measurement: usage.disk,
-        reservation: null,
+        // The usage text already carries the size.
+        note: homeFolderSize && !usage.disk ? `Size ${homeFolderSize}` : null,
       },
     ] satisfies {
       field: FoldableDetailField;
       label: string;
       measurement: typeof usage.cpu;
-      reservation: typeof reservations.cpu | null;
+      note: string | null;
     }[];
   });
   readonly connection = computed(() => describeSshHost(this.room()?.host));

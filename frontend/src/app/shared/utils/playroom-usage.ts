@@ -8,6 +8,16 @@ function formatAmount(value: number): string {
   return String(Number(value.toFixed(2)));
 }
 
+export type QuantityUnit = 'cores' | 'GiB';
+
+const QUANTITY_DIVISORS: Record<QuantityUnit, number> = { cores: 1, GiB: GIB };
+
+/** One unit style per metric: a reported quantity like `2Gi` or `250m` as `2 GiB` or `0.25 cores`. */
+export function formatQuantity(quantity: string, unit: QuantityUnit): string | null {
+  const value = parseResourceQuantity(quantity);
+  return value === null ? null : `${formatAmount(value / QUANTITY_DIVISORS[unit])} ${unit}`;
+}
+
 export interface UsageMeasurement {
   /** The exact value, for example `0.12 / 4 cores`, or `1.1 GiB` without a limit. */
   text: string;
@@ -18,9 +28,9 @@ export interface UsageMeasurement {
 function measureUsage(
   used: string | undefined,
   limit: string,
-  divisor: number,
-  unit: 'cores' | 'GiB',
+  unit: QuantityUnit,
 ): UsageMeasurement | null {
+  const divisor = QUANTITY_DIVISORS[unit];
   const usage = parseResourceQuantity(used ?? '');
   if (usage === null) return null;
 
@@ -37,9 +47,9 @@ function measureUsage(
 export function measurePlayroomUsage(room: Playroom) {
   if (room.status === 'stopped') return { cpu: null, memory: null, disk: null };
   return {
-    cpu: measureUsage(room.cpuUsed, room.cpuLim, 1, 'cores'),
-    memory: measureUsage(room.memUsed, room.memLim, GIB, 'GiB'),
-    disk: measureUsage(room.diskUsed, room.disk, GIB, 'GiB'),
+    cpu: measureUsage(room.cpuUsed, room.cpuLim, 'cores'),
+    memory: measureUsage(room.memUsed, room.memLim, 'GiB'),
+    disk: measureUsage(room.diskUsed, room.disk, 'GiB'),
   };
 }
 

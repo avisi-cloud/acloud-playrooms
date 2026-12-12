@@ -308,12 +308,12 @@ describe('Playroom details', () => {
   it('keeps stopped reservations visible without usage meters', async () => {
     const fixture = await render({ Status: 'Stopped', CPUUsed: '1', MemUsed: '1Gi' });
     const root = fixture.nativeElement as HTMLElement;
-    expect(root.querySelectorAll('.resource-tile')).toHaveLength(2);
+    expect(root.querySelectorAll('.resource-tile')).toHaveLength(3);
     expect(root.querySelector('[role="meter"]')).toBeNull();
-    expect(root.querySelector('.resource-reservation')?.textContent).toContain(
-      'Reserved 250m · limit 4',
+    expect(root.querySelector('.resource-note')?.textContent).toContain(
+      'Reserved 0.25 cores · limit 4 cores',
     );
-    expect(rowValue(fixture, 'Home folder')).toBe('20Gi');
+    expect(rowValue(fixture, 'Home folder')).toBeUndefined();
   });
 
   it('folds a fully unreported metric and reveals it without a meter', async () => {
@@ -327,7 +327,7 @@ describe('Playroom details', () => {
     const tile = root.querySelector('.resource-tile')!;
     expect(tile.querySelector('h3')?.textContent).toBe('CPU');
     expect(tile.querySelector('.resource-value')?.textContent?.trim()).toBe('Not reported');
-    expect(tile.querySelector('.resource-reservation')?.textContent).toContain(
+    expect(tile.querySelector('.resource-note')?.textContent).toContain(
       'Reserved Not reported · limit Not reported',
     );
     expect(tile.querySelector('[role="meter"]')).toBeNull();
@@ -418,6 +418,79 @@ describe('Playroom details', () => {
     expect(banner.textContent).toContain('ImagePullBackOff');
     expect(banner.classList.contains('bad')).toBe(true);
     expect(banner.querySelector('.pi-spinner')).toBeNull();
+  });
+
+  it('puts the reported status chip right after the failure label', async () => {
+    const fixture = await render({ Status: 'ImagePullBackOff' });
+    const banner = fixture.nativeElement.querySelector('.status-banner') as HTMLElement;
+    const label = banner.querySelector('span')!;
+    expect(label.textContent?.trim()).toBe('Playroom failed. Reported status:');
+    expect(label.nextElementSibling?.tagName).toBe('CODE');
+    expect(label.nextElementSibling?.getAttribute('aria-label')).toBe(
+      'Reported status: ImagePullBackOff',
+    );
+    expect(getComputedStyle(label).flexGrow).toBe('0');
+  });
+
+  it('shows the image in Metadata and the home folder size once, in Resources', async () => {
+    const fixture = await render({ DiskUsed: '3.2Gi', CPUUsed: '120m', MemUsed: '1Gi' });
+    const root = fixture.nativeElement as HTMLElement;
+    const sectionOf = (title: string) =>
+      [...root.querySelectorAll('.list-section')].find(
+        (section) => section.querySelector('.section-title')?.textContent?.trim() === title,
+      )!;
+    expect(sectionOf('Resources').textContent).not.toContain('opencode');
+    expect(sectionOf('Metadata').textContent).toContain('opencode');
+    expect(sectionOf('Resources').textContent).toContain('3.2 / 20 GiB');
+    expect(sectionOf('Storage & security').textContent).not.toContain('Home folder');
+    expect(sectionOf('Storage & security').textContent).not.toContain('20');
+    expect(sectionOf('Storage & security').textContent).toContain('Storage type');
+    expect(root.textContent?.match(/20\s?Gi/g)).toHaveLength(1);
+  });
+
+  it('shows the home folder size for a stopped room without inventing usage', async () => {
+    const fixture = await render({ Status: 'Stopped' });
+    const tile = [...fixture.nativeElement.querySelectorAll('.resource-tile')].find(
+      (candidate: Element) => candidate.querySelector('h3')?.textContent === 'Home folder',
+    )!;
+    expect(tile.querySelector('.resource-value')?.textContent?.trim()).toBe('Not reported');
+    expect(tile.querySelector('.resource-note')?.textContent?.trim()).toBe('Size 20 GiB');
+  });
+
+  it('writes memory reservations in GiB, like the meter', async () => {
+    const fixture = await render({ MemUsed: '1Gi' });
+    const memory = [...fixture.nativeElement.querySelectorAll('.resource-tile')].find(
+      (candidate: Element) => candidate.querySelector('h3')?.textContent === 'Memory',
+    )!;
+    expect(memory.querySelector('.resource-value')?.textContent?.trim()).toBe('1 / 2 GiB');
+    expect(memory.querySelector('.resource-note')?.textContent?.trim()).toBe(
+      'Reserved 2 GiB · limit 2 GiB',
+    );
+  });
+
+  it('lays the four panels out as two independent columns in reading order', async () => {
+    const fixture = await render();
+    const stacks = [...fixture.nativeElement.querySelectorAll('.detail-list > .detail-stack')];
+    expect(
+      stacks.map((stack) =>
+        [...stack.querySelectorAll('.section-title')].map((title) => title.textContent?.trim()),
+      ),
+    ).toEqual([
+      ['Connection', 'Resources'],
+      ['Storage & security', 'Metadata'],
+    ]);
+  });
+
+  it('copies the connection command from an icon-only button', async () => {
+    const fixture = await render();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const button = fixture.nativeElement.querySelector(
+      '.connection-command [aria-label="Copy connection command"]',
+    ) as HTMLButtonElement;
+    expect(button.textContent?.trim()).toBe('');
+    expect(button.querySelector('.pi-copy')).not.toBeNull();
+    expect(button.classList).toContain('reach-copy-btn');
   });
 
   it('puts Keep running and its note inside the action bar of an own room only', async () => {
@@ -656,8 +729,8 @@ describe('Playroom details', () => {
       DiskUsed: '3Gi',
     });
     expect(unreportedToggle(fixture)).toBeNull();
-    expect(fixture.nativeElement.querySelector('.resource-reservation')?.textContent).toContain(
-      'Reserved none · limit 4',
+    expect(fixture.nativeElement.querySelector('.resource-note')?.textContent).toContain(
+      'Reserved none · limit 4 cores',
     );
     expect(rowValue(fixture, 'Forwarded ports')).toBe('None');
     expect(rowValue(fixture, 'Activity')).toBe('No commands this session');
@@ -666,7 +739,12 @@ describe('Playroom details', () => {
   });
 
   it('always shows connection rows and notices, even when they are unknown', async () => {
-    const fixture = await render({ SSHHost: '', Ports: undefined, Status: 'Pending' });
+    const fixture = await render({
+      SSHHost: '',
+      Ports: undefined,
+      Status: 'Pending',
+      System: '',
+    });
     const root = fixture.nativeElement as HTMLElement;
     expect(rowValue(fixture, 'Forwarded ports')).toBe('Not reported');
     expect(root.querySelector('.ssh-empty')?.textContent).toBe('not yet assigned');

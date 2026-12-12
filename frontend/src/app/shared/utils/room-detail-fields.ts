@@ -1,21 +1,16 @@
 import { Playroom } from '../models';
 import { renderCapabilities } from './playroom-outdated';
-import { parseResourceQuantity } from './requested-resources';
-import { describePlayroomUsage } from './playroom-usage';
+import { describePlayroomUsage, formatQuantity, QuantityUnit } from './playroom-usage';
 
-const RESOURCES_DETAIL_FIELDS = ['image', 'cpu', 'memory', 'homeFolderUsage'] as const;
+const RESOURCES_DETAIL_FIELDS = ['cpu', 'memory', 'homeFolderUsage'] as const;
 
-const STORAGE_AND_SECURITY_DETAIL_FIELDS = [
-  'homeFolder',
-  'storageType',
-  'systemFiles',
-  'capabilities',
-] as const;
+const STORAGE_AND_SECURITY_DETAIL_FIELDS = ['storageType', 'systemFiles', 'capabilities'] as const;
 
 /** Room detail rows that fold away while acloud reports no value for them. */
 export type FoldableDetailField =
   | (typeof RESOURCES_DETAIL_FIELDS)[number]
   | (typeof STORAGE_AND_SECURITY_DETAIL_FIELDS)[number]
+  | 'image'
   | 'created'
   | 'age';
 
@@ -42,8 +37,7 @@ export function unreportedDetailFields(room: Playroom): FoldableDetailField[] {
       usage.memory !== null ||
       reservations.memory.reserved !== null ||
       reservations.memory.limit !== null,
-    homeFolderUsage: usage.disk !== null,
-    homeFolder: !!room.disk,
+    homeFolderUsage: usage.disk !== null || describeHomeFolderSize(room) !== null,
     storageType: !!room.diskType,
     systemFiles: !!room.system,
     capabilities: !!renderCapabilities(room),
@@ -55,12 +49,21 @@ export function unreportedDetailFields(room: Playroom): FoldableDetailField[] {
 
 /** Keep reported quantities and explicit unset values distinct from unknown values. */
 export function describeResourceReservations(room: Playroom) {
-  const reportedQuantity = (quantity: string): string | null => {
-    const value = quantity.trim();
-    return value === 'none' || parseResourceQuantity(value) !== null ? value : null;
-  };
+  const reportedQuantity = (quantity: string, unit: QuantityUnit): string | null =>
+    quantity.trim() === 'none' ? 'none' : formatQuantity(quantity, unit);
   return {
-    cpu: { reserved: reportedQuantity(room.cpuReq), limit: reportedQuantity(room.cpuLim) },
-    memory: { reserved: reportedQuantity(room.memReq), limit: reportedQuantity(room.memLim) },
+    cpu: {
+      reserved: reportedQuantity(room.cpuReq, 'cores'),
+      limit: reportedQuantity(room.cpuLim, 'cores'),
+    },
+    memory: {
+      reserved: reportedQuantity(room.memReq, 'GiB'),
+      limit: reportedQuantity(room.memLim, 'GiB'),
+    },
   };
+}
+
+/** The home folder size is shown once, in Resources, in the unit of its meter. */
+export function describeHomeFolderSize(room: Playroom): string | null {
+  return formatQuantity(room.disk, 'GiB');
 }

@@ -315,197 +315,195 @@
 
         <!-- Info list -->
         <div class="detail-list" id="room-detail-list">
-          <div class="list-section">
-            <div class="list-section-head">
-              <div class="card-icon-wrap"><i class="pi pi-desktop card-icon"></i></div>
-              <h2 class="section-title">Connection</h2>
-            </div>
-            @if (connection().description; as description) {
-              <p class="section-note section-note--padded">{{ description }}</p>
-            }
-            <div class="connection-command">
-              <div class="connection-command-head">
-                <span>Connection command</span>
-                <p-button
-                  [label]="commandCopied() ? 'Copied' : 'Copy'"
-                  icon="pi pi-copy"
-                  severity="secondary"
-                  [text]="true"
-                  size="small"
-                  [disabled]="!connectionCommand()"
-                  (click)="copyConnectionCommand()"
-                />
+          <div class="detail-stack">
+            <div class="list-section">
+              <div class="list-section-head">
+                <div class="card-icon-wrap"><i class="pi pi-desktop card-icon"></i></div>
+                <h2 class="section-title">Connection</h2>
               </div>
-              @if (connectionCommandFailure()) {
-                <p class="command-failure" role="alert">{{ connectionCommandFailure() }}</p>
-                <p-button
-                  label="Try again"
-                  severity="secondary"
-                  [text]="true"
-                  size="small"
-                  (click)="retryConnectionCommand()"
-                />
-              } @else if (connectionCommand()) {
-                <code class="connection-command-text">{{ connectionCommand() }}</code>
-              } @else {
-                <p class="section-note" role="status">Building connection command…</p>
+              @if (connection().description; as description) {
+                <p class="section-note section-note--padded">{{ description }}</p>
               }
-              <p class="section-note">
-                For the selected context and organisation. SSH agent forwarding is off; use Connect
-                for other options.
-              </p>
-            </div>
-          </div>
-
-          <div class="list-section">
-            <div class="list-section-head">
-              <div class="card-icon-wrap"><i class="pi pi-microchip card-icon"></i></div>
-              <h2 class="section-title">Resources</h2>
-            </div>
-            <ul class="resource-tiles" aria-label="Resource usage">
-              @for (tile of resourceTiles(); track tile.field) {
-                @if (!isFolded(tile.field)) {
-                  <li class="resource-tile">
-                    <h3>{{ tile.label }}</h3>
-                    <strong class="resource-value">{{
-                      tile.measurement?.text ?? 'Not reported'
-                    }}</strong>
-                    @if (tile.measurement; as measurement) {
-                      @if (measurement.usedFraction !== null) {
-                        <app-usage-meter
-                          [label]="tile.label + ' used'"
-                          [text]="measurement.text"
-                          [fraction]="measurement.usedFraction"
-                        />
-                      }
-                    }
-                    @if (tile.reservation; as reservation) {
-                      <p class="resource-reservation">
-                        Reserved {{ reservation.reserved ?? 'Not reported' }} · limit
-                        {{ reservation.limit ?? 'Not reported' }}
-                      </p>
-                    }
-                  </li>
-                }
-              }
-            </ul>
-            @if (!isFolded('image')) {
-              <div class="list-row">
-                <span>Image</span
-                ><strong
-                  class="mono truncate"
-                  [pTooltip]="room()!.image"
-                  tooltipEvent="both"
-                  tabindex="0"
-                  >{{ room()!.image || 'Not reported' }}</strong
-                >
-              </div>
-            }
-            @if (isSectionFolded('resources')) {
-              <div class="list-row unreported-section-row"><span>Not reported</span></div>
-            }
-            <p class="section-note section-note--padded">
-              “none” means the reservation or limit is unset.
-            </p>
-          </div>
-
-          <div class="list-section">
-            <div class="list-section-head">
-              <div class="card-icon-wrap"><i class="pi pi-shield card-icon"></i></div>
-              <h2 class="section-title">Storage &amp; security</h2>
-            </div>
-            @if (!isFolded('homeFolder')) {
-              <div class="list-row">
-                <span>Home folder</span><strong>{{ room()!.disk || 'Not reported' }}</strong>
-              </div>
-            }
-            @if (!isFolded('storageType')) {
-              <div class="list-row">
-                <span>Storage type</span><strong>{{ room()!.diskType || 'Not reported' }}</strong>
-              </div>
-            }
-            @if (!isFolded('systemFiles')) {
-              <div class="list-row">
-                <span>System files</span><strong>{{ room()!.system || 'Not reported' }}</strong>
-              </div>
-            }
-            @if (!isFolded('capabilities')) {
-              <div class="list-row">
-                <span>Capabilities</span
-                ><strong>{{ renderCapabilities(room()!) || 'Not reported' }}</strong>
-              </div>
-            }
-            @if (isSectionFolded('storageAndSecurity')) {
-              <div class="list-row unreported-section-row"><span>Not reported</span></div>
-            }
-            @if (room()!.ephemeral) {
-              <p class="storage-warning">
-                <i class="pi pi-info-circle" aria-hidden="true"></i>Your home folder is wiped
-                whenever this playroom restarts.
-              </p>
-            }
-          </div>
-
-          <div class="list-section">
-            <div class="list-section-head">
-              <div class="card-icon-wrap"><i class="pi pi-info-circle card-icon"></i></div>
-              <h2 class="section-title">Metadata</h2>
-            </div>
-            <div class="list-row">
-              <span>Owner</span><strong>{{ room()!.owner }}</strong>
-            </div>
-            <div class="list-row">
-              <span>Playhouse</span><strong>{{ room()!.playhouse }}</strong>
-            </div>
-            <div class="list-row">
-              <span>Room configuration</span>
-              @if (describeOutdated(room()!); as badge) {
-                <strong [pTooltip]="badge.hint" tooltipEvent="both" tabindex="0">{{
-                  badge.label
-                }}</strong>
-              } @else {
-                <strong>Up to date</strong>
-              }
-            </div>
-            @if (!isFolded('created')) {
-              <div class="list-row">
-                <span>Created</span>
-                @if (room()!.createdAt; as createdAt) {
-                  <strong
-                    ><time [attr.datetime]="createdAt">{{
-                      createdAt | date: 'd MMM y, HH:mm z'
-                    }}</time></strong
-                  >
+              <div class="connection-command">
+                <div class="connection-command-head">
+                  <span>Connection command</span>
+                  <p-button
+                    [icon]="commandCopied() ? 'pi pi-check' : 'pi pi-copy'"
+                    severity="secondary"
+                    [text]="true"
+                    size="small"
+                    styleClass="copy-btn reach-copy-btn"
+                    [pTooltip]="commandCopied() ? 'Copied' : 'Copy connection command'"
+                    ariaLabel="Copy connection command"
+                    [disabled]="!connectionCommand()"
+                    (click)="copyConnectionCommand()"
+                    tooltipEvent="both"
+                  />
+                </div>
+                @if (connectionCommandFailure()) {
+                  <p class="command-failure" role="alert">{{ connectionCommandFailure() }}</p>
+                  <p-button
+                    label="Try again"
+                    severity="secondary"
+                    [text]="true"
+                    size="small"
+                    (click)="retryConnectionCommand()"
+                  />
+                } @else if (connectionCommand()) {
+                  <code class="connection-command-text">{{ connectionCommand() }}</code>
                 } @else {
-                  <strong>Not reported</strong>
+                  <p class="section-note" role="status">Building connection command…</p>
                 }
+                <p class="section-note">
+                  For the selected context and organisation. SSH agent forwarding is off; use
+                  Connect for other options.
+                </p>
               </div>
-            }
-            @if (!isFolded('age')) {
-              <div class="list-row">
-                <span>Age</span><strong>{{ ageLabel() }}</strong>
+            </div>
+
+            <div class="list-section">
+              <div class="list-section-head">
+                <div class="card-icon-wrap"><i class="pi pi-microchip card-icon"></i></div>
+                <h2 class="section-title">Resources</h2>
               </div>
-            }
-            <div class="list-row activity-row">
-              <span>Activity</span>
-              @if (latestActivityId()) {
-                <p-button
-                  label="View latest command"
-                  icon="pi pi-history"
-                  severity="secondary"
-                  [text]="true"
-                  size="small"
-                  pTooltip="Jump to this room's latest command in the shared Activity log"
-                  (click)="openRoomActivity()"
-                  tooltipEvent="both"
-                />
-              } @else {
-                <strong>No commands this session</strong>
+              <ul class="resource-tiles" aria-label="Resource usage">
+                @for (tile of resourceTiles(); track tile.field) {
+                  @if (!isFolded(tile.field)) {
+                    <li class="resource-tile">
+                      <h3>{{ tile.label }}</h3>
+                      <strong class="resource-value">{{
+                        tile.measurement?.text ?? 'Not reported'
+                      }}</strong>
+                      @if (tile.measurement; as measurement) {
+                        @if (measurement.usedFraction !== null) {
+                          <app-usage-meter
+                            [label]="tile.label + ' used'"
+                            [text]="measurement.text"
+                            [fraction]="measurement.usedFraction"
+                          />
+                        }
+                      }
+                      @if (tile.note) {
+                        <p class="resource-note">{{ tile.note }}</p>
+                      }
+                    </li>
+                  }
+                }
+              </ul>
+              @if (isSectionFolded('resources')) {
+                <div class="list-row unreported-section-row"><span>Not reported</span></div>
+              }
+              <p class="section-note section-note--padded">
+                “none” means the reservation or limit is unset.
+              </p>
+            </div>
+          </div>
+          <div class="detail-stack">
+            <div class="list-section">
+              <div class="list-section-head">
+                <div class="card-icon-wrap"><i class="pi pi-shield card-icon"></i></div>
+                <h2 class="section-title">Storage &amp; security</h2>
+              </div>
+              @if (!isFolded('storageType')) {
+                <div class="list-row">
+                  <span>Storage type</span><strong>{{ room()!.diskType || 'Not reported' }}</strong>
+                </div>
+              }
+              @if (!isFolded('systemFiles')) {
+                <div class="list-row">
+                  <span>System files</span><strong>{{ room()!.system || 'Not reported' }}</strong>
+                </div>
+              }
+              @if (!isFolded('capabilities')) {
+                <div class="list-row">
+                  <span>Capabilities</span
+                  ><strong>{{ renderCapabilities(room()!) || 'Not reported' }}</strong>
+                </div>
+              }
+              @if (isSectionFolded('storageAndSecurity')) {
+                <div class="list-row unreported-section-row"><span>Not reported</span></div>
+              }
+              @if (room()!.ephemeral) {
+                <p class="storage-warning">
+                  <i class="pi pi-info-circle" aria-hidden="true"></i>Your home folder is wiped
+                  whenever this playroom restarts.
+                </p>
               }
             </div>
-            <p class="section-note section-note--padded">
-              Activity covers this app session and scope only, not the room's full history.
-            </p>
+
+            <div class="list-section">
+              <div class="list-section-head">
+                <div class="card-icon-wrap"><i class="pi pi-info-circle card-icon"></i></div>
+                <h2 class="section-title">Metadata</h2>
+              </div>
+              <div class="list-row">
+                <span>Owner</span><strong>{{ room()!.owner }}</strong>
+              </div>
+              <div class="list-row">
+                <span>Playhouse</span><strong>{{ room()!.playhouse }}</strong>
+              </div>
+              @if (!isFolded('image')) {
+                <div class="list-row">
+                  <span>Image</span
+                  ><strong
+                    class="mono truncate"
+                    [pTooltip]="room()!.image"
+                    tooltipEvent="both"
+                    tabindex="0"
+                    >{{ room()!.image || 'Not reported' }}</strong
+                  >
+                </div>
+              }
+              <div class="list-row">
+                <span>Room configuration</span>
+                @if (describeOutdated(room()!); as badge) {
+                  <strong [pTooltip]="badge.hint" tooltipEvent="both" tabindex="0">{{
+                    badge.label
+                  }}</strong>
+                } @else {
+                  <strong>Up to date</strong>
+                }
+              </div>
+              @if (!isFolded('created')) {
+                <div class="list-row">
+                  <span>Created</span>
+                  @if (room()!.createdAt; as createdAt) {
+                    <strong
+                      ><time [attr.datetime]="createdAt">{{
+                        createdAt | date: 'd MMM y, HH:mm z'
+                      }}</time></strong
+                    >
+                  } @else {
+                    <strong>Not reported</strong>
+                  }
+                </div>
+              }
+              @if (!isFolded('age')) {
+                <div class="list-row">
+                  <span>Age</span><strong>{{ ageLabel() }}</strong>
+                </div>
+              }
+              <div class="list-row activity-row">
+                <span>Activity</span>
+                @if (latestActivityId()) {
+                  <p-button
+                    label="View latest command"
+                    icon="pi pi-history"
+                    severity="secondary"
+                    [text]="true"
+                    size="small"
+                    pTooltip="Jump to this room's latest command in the shared Activity log"
+                    (click)="openRoomActivity()"
+                    tooltipEvent="both"
+                  />
+                } @else {
+                  <strong>No commands this session</strong>
+                }
+              </div>
+              <p class="section-note section-note--padded">
+                Activity covers this app session and scope only, not the room's full history.
+              </p>
+            </div>
           </div>
         </div>
         @if (unreportedFields().length) {
