@@ -1,3 +1,26 @@
+<section class="environment-settings" aria-labelledby="git-tokens-title">
+  <h2 appPageHeading class="settings-section-title" id="git-tokens-title">Git tokens</h2>
+  <div class="field-group">
+    <label class="field-label" for="pass-git-tokens"
+      >Pass my GitLab/GitHub token to new playrooms</label
+    >
+    <div class="appearance-toggle">
+      <p-toggleswitch
+        inputId="pass-git-tokens"
+        [ngModel]="environment.passGitTokens()"
+        (ngModelChange)="environment.setPassGitTokens($event)"
+        appFieldDescription="pass-git-tokens-hint"
+      />
+      <span>{{ environment.passGitTokens() ? 'On' : 'Off' }}</span>
+    </div>
+    <p class="field-hint" id="pass-git-tokens-hint">
+      Your personal token, with all its rights, ends up inside the playroom. A separate GitLab token
+      with only read_repository, or a fine-grained GitHub token with read-only repository access, is
+      safer. Reads from glab or gh only when creating. Unavailable tokens block creation with a
+      login remedy. This choice stays on this device and is excluded from settings export.
+    </p>
+  </div>
+</section>
 <section class="template-settings" aria-labelledby="templates-title">
   <h2 appPageHeading class="settings-section-title" id="templates-title">Playroom templates</h2>
   <p class="settings-section-description">

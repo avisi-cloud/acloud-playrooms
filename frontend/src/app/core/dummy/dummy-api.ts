@@ -16,6 +16,7 @@ import type {
 } from '../services/wails-api-live';
 import { TERMINALS } from '../../shared/data';
 import {
+  dummyGitTokenUnavailableHost,
   dummyTemplates,
   dummyContexts,
   dummyLoginShellEnvironmentKeys,
@@ -108,7 +109,12 @@ function applyRoomSettings(
 async function preview(action: string, input: object): Promise<string[]> {
   const args = ['dummy-preview', ...action.split(' ')];
   for (const [key, value] of Object.entries(input)) {
-    if (key === 'ReadVariablesFromLoginShell' || key === 'MissingEnvironmentConfirmed') continue;
+    if (
+      key === 'PassGitTokens' ||
+      key === 'ReadVariablesFromLoginShell' ||
+      key === 'MissingEnvironmentConfirmed'
+    )
+      continue;
     if (value === '' || value === undefined || value === false || value === null) continue;
     args.push(
       `--${key
@@ -331,6 +337,36 @@ const simulatedApi: typeof liveApi = {
   getScheduleNotices: () => read(schedule.notices),
   runScheduleAction: (id, action) => schedule.act(id, action),
   onScheduleNotice: (receive) => schedule.subscribe(receive),
+  checkGitTokens: async (repositories, entries) => ({
+    Presence: repositories
+      .filter((repository) => repository.trim())
+      .map((repository) => {
+        const github = repository.includes('github.com/');
+        const manual = entries.some((entry) =>
+          (github ? ['GITHUB_TOKEN', 'GH_TOKEN'] : ['GITLAB_TOKEN']).includes(
+            entry.split('=')[0].trim(),
+          ),
+        );
+        return {
+          Repository: repository,
+          Provider: github ? 'GitHub' : 'GitLab',
+          Status: manual
+            ? 'forwarded manually'
+            : repository.includes(dummyGitTokenUnavailableHost)
+              ? 'not available'
+              : github
+                ? 'passed from gh'
+                : 'passed from glab',
+        };
+      }),
+    Problem:
+      repositories.some((repository) => repository.includes(dummyGitTokenUnavailableHost)) &&
+      !entries.some((entry) => entry.split('=')[0].trim() === 'GITLAB_TOKEN')
+        ? 'GitLab token not available; run glab auth login --hostname ' +
+          dummyGitTokenUnavailableHost +
+          ', or turn off passing Git tokens in Settings'
+        : '',
+  }),
   getEnvironmentPresence: (entries, readVariablesFromLoginShell) =>
     read(
       entries

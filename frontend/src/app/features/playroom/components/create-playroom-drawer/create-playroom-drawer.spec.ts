@@ -1,3 +1,4 @@
+import { EnvironmentService } from '../../../../core/services/environment';
 import { templateFromCreateForm } from '../../../../shared/utils/playroom-template';
 import { vi } from 'vitest';
 
@@ -641,12 +642,16 @@ describe('Create playroom drawer', () => {
 
 describe('Create environment confirmation', () => {
   beforeEach(async () => {
+    localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [CreatePlayroomDrawerComponent],
       providers: [MessageService, provideRouter([])],
     }).compileComponents();
   });
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    localStorage.clear();
+    vi.restoreAllMocks();
+  });
 
   function readyDrawer() {
     const component = drawer();
@@ -654,6 +659,64 @@ describe('Create environment confirmation', () => {
     component.form = { ...blankCreateForm('playhouse-demo'), name: 'demo', env: ['MISSING_KEY'] };
     return component;
   }
+
+  it('passes Git token consent only when enabled and blocks unavailable tokens with a remedy', async () => {
+    const component = readyDrawer();
+    component.form.env = [];
+    component.form.git = ['https://github.com/team/repo'];
+    const check = vi.spyOn(wailsApi, 'checkGitTokens').mockResolvedValue({
+      Presence: [
+        { Repository: component.form.git[0], Provider: 'GitHub', Status: 'not available' },
+      ],
+      Problem: 'GitHub token not available; run gh auth login --hostname github.com',
+    });
+    const start = vi
+      .spyOn(TestBed.inject(PlayroomLifecycleService), 'startCreate')
+      .mockReturnValue(true);
+    expect(component.toInput().PassGitTokens).toBeUndefined();
+    expect(check).not.toHaveBeenCalled();
+    TestBed.inject(EnvironmentService).setPassGitTokens(true);
+    component.create();
+    await vi.waitFor(() => expect(component.submitFailure).toContain('gh auth login'));
+    expect(start).not.toHaveBeenCalled();
+    expect(component.gitTokenPresence[0].Status).toBe('not available');
+    check.mockResolvedValue({
+      Presence: [
+        { Repository: component.form.git[0], Provider: 'GitHub', Status: 'passed from gh' },
+      ],
+      Problem: '',
+    });
+    vi.spyOn(wailsApi, 'getEnvironmentPresence').mockResolvedValue([]);
+    component.create();
+    await vi.waitFor(() => expect(start).toHaveBeenCalled());
+    expect(check).toHaveBeenCalledWith(component.form.git, []);
+    expect(start).toHaveBeenCalledWith(
+      component.form,
+      expect.objectContaining({ PassGitTokens: true }),
+      expect.any(Function),
+    );
+  });
+
+  it('ignores a stale Git token check after repository changes', async () => {
+    const component = readyDrawer();
+    component.form.env = [];
+    component.form.git = ['https://github.com/team/repo'];
+    TestBed.inject(EnvironmentService).setPassGitTokens(true);
+    let finish!: (value: { Presence: []; Problem: string }) => void;
+    vi.spyOn(wailsApi, 'checkGitTokens').mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const start = vi
+      .spyOn(TestBed.inject(PlayroomLifecycleService), 'startCreate')
+      .mockReturnValue(true);
+    component.create();
+    component.form.git = ['https://gitlab.example/other/repo'];
+    finish({ Presence: [], Problem: '' });
+    await vi.waitFor(() => expect(component.checkingEnvironment).toBe(false));
+    expect(start).not.toHaveBeenCalled();
+  });
 
   it('asks before creating, cancels safely, then sends only the confirmed key', async () => {
     vi.spyOn(wailsApi, 'getEnvironmentPresence').mockResolvedValue([

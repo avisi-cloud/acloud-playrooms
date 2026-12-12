@@ -1,8 +1,9 @@
+import { EnvironmentService } from './environment';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { vi } from 'vitest';
-import { readCache } from '../../shared/utils/cache';
+import { CACHE_KEY, readCache } from '../../shared/utils/cache';
 import { readSettingsFile } from '../../shared/utils/settings-file';
 import { EveningStopService } from './evening-stop';
 import { PlayroomStateService } from './playroom-state';
@@ -85,6 +86,16 @@ describe('SettingsFileService', () => {
     });
     expect(file.toolPaths).toEqual({ acloud: '/usr/local/bin/acloud', tailscale: '', t3Code: '' });
     expect(file.playroomDefaults).toEqual({ image: 'claude-code' });
+  });
+
+  it('excludes Git token consent and private cache data from settings export', async () => {
+    TestBed.inject(EnvironmentService).setPassGitTokens(true);
+    const stored = JSON.parse(localStorage.getItem(CACHE_KEY)!);
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ ...stored, token: 'fake-private-token' }));
+    const text = await exportedText();
+    expect(text).not.toContain('fake-private-token');
+    expect(text).not.toContain('passGitTokens');
+    expect(vi.spyOn(wailsApi, 'checkGitTokens')).not.toHaveBeenCalled();
   });
 
   it('exports a file it can import again without changes', async () => {

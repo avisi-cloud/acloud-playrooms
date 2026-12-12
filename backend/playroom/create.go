@@ -23,6 +23,7 @@ type CreateInput struct {
 	MemoryLimit                 string
 	SSHKey                      string
 	EnvVars                     []string
+	PassGitTokens               bool
 	ReadVariablesFromLoginShell bool
 	MissingEnvironmentConfirmed []string
 	GitRepos                    []string
@@ -53,6 +54,11 @@ func Create(ctx context.Context, operationID string, input CreateInput) error {
 	if err != nil {
 		return err
 	}
+	if input.PassGitTokens {
+		if err := environment.ResolveGitTokens(ctx, input.GitRepos, input.EnvVars); err != nil {
+			return err
+		}
+	}
 	unsetEnvironment := []string{}
 	for _, presence := range environment.Presence {
 		if presence.Set {
@@ -81,6 +87,10 @@ func validateCreateInput(input CreateInput) error {
 // buildCreateArguments serializes a GUI input into the arguments for
 // `acloud playroom create`. Pure serialization — no defaults, no behaviour.
 func buildCreateArguments(input CreateInput) []string {
+	entries := input.EnvVars
+	if input.PassGitTokens {
+		entries = append(append([]string{}, entries...), local.GitTokenEnvironmentKeys(input.GitRepos, entries)...)
+	}
 	return cli.NewCommandArguments("playroom", "create").Positional(input.Name).
 		Str("--playhouse", input.Playhouse).
 		Str("--image", input.Image).
@@ -90,7 +100,7 @@ func buildCreateArguments(input CreateInput) []string {
 		Str("--memory-request", input.MemoryRequest).
 		Str("--memory-limit", input.MemoryLimit).
 		Str("--ssh-key", input.SSHKey).
-		Repeat("--env", input.EnvVars).
+		Repeat("--env", entries).
 		Repeat("--git", input.GitRepos).
 		Repeat("--copy", input.Copies).
 		Repeat("--port", input.Ports).

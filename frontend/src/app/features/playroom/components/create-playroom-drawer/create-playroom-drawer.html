@@ -723,6 +723,11 @@
     </section>
   }
 
+  @for (token of gitTokenPresence; track token.Repository) {
+    <p class="field-hint" role="status">
+      {{ token.Repository }} — {{ token.Provider }} token: {{ token.Status }}
+    </p>
+  }
   @if (submitFailure) {
     <p class="read-failure" role="alert">{{ submitFailure }}</p>
   }

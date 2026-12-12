@@ -48,6 +48,7 @@ const WIRED: Record<string, string[]> = {
     'SSHKey',
     'EnvVars',
     'ReadVariablesFromLoginShell',
+    'PassGitTokens',
     'MissingEnvironmentConfirmed',
     'GitRepos',
     'Copies',

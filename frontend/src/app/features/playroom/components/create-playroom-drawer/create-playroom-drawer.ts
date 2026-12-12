@@ -34,6 +34,7 @@ import { PlayroomStateService } from '../../../../core/services/playroom-state';
 import { ImageCatalogService } from '../../../../core/services/image-catalog';
 import { UiSessionService } from '../../../../core/services/ui-session';
 import {
+  GitTokenPresence,
   NodePoolDetails,
   PlayroomCreateInput,
   wailsApi,
@@ -144,6 +145,7 @@ export class CreatePlayroomDrawerComponent implements OnChanges, OnDestroy {
   checkingEnvironment = false;
   private environmentCheckRevision = 0;
   submitFailure = '';
+  gitTokenPresence: GitTokenPresence[] = [];
 
   get submitting(): boolean {
     return !!this.actions.pendingOperation(this.form.name);
@@ -189,6 +191,7 @@ export class CreatePlayroomDrawerComponent implements OnChanges, OnDestroy {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['visible']) {
+      this.gitTokenPresence = [];
       this.environmentCheckRevision++;
       this.checkingEnvironment = false;
       this.cancelMissingEnvironment();
@@ -328,6 +331,7 @@ export class CreatePlayroomDrawerComponent implements OnChanges, OnDestroy {
   toInput(): Partial<PlayroomCreateInput> {
     return {
       ...createInputFor(this.form),
+      ...(this.environment.passGitTokens() ? { PassGitTokens: true } : {}),
       ...(this.environment.readVariablesFromLoginShell()
         ? { ReadVariablesFromLoginShell: true }
         : {}),
@@ -558,8 +562,12 @@ export class CreatePlayroomDrawerComponent implements OnChanges, OnDestroy {
     this.touched = true;
     if (!this.canCreate()) return;
     this.submitFailure = '';
+    this.gitTokenPresence = [];
     const input = this.toInput();
-    if (this.form.env.some((entry) => entry.trim() && !entry.includes('='))) {
+    if (
+      (input.PassGitTokens && input.GitRepos?.some((entry) => entry.trim())) ||
+      this.form.env.some((entry) => entry.trim() && !entry.includes('='))
+    ) {
       void this.checkEnvironment(input);
       return;
     }
@@ -571,6 +579,20 @@ export class CreatePlayroomDrawerComponent implements OnChanges, OnDestroy {
     const fingerprint = JSON.stringify(input);
     const revision = this.environmentCheckRevision;
     try {
+      if (input.PassGitTokens) {
+        const check = await wailsApi.checkGitTokens(input.GitRepos ?? [], input.EnvVars ?? []);
+        if (
+          revision !== this.environmentCheckRevision ||
+          !this.visible ||
+          JSON.stringify(this.toInput()) !== fingerprint
+        )
+          return;
+        this.gitTokenPresence = check.Presence;
+        if (check.Problem) {
+          this.submitFailure = check.Problem;
+          return;
+        }
+      }
       const presence = await wailsApi.getEnvironmentPresence(
         input.EnvVars ?? [],
         !!input.ReadVariablesFromLoginShell,
@@ -589,9 +611,12 @@ export class CreatePlayroomDrawerComponent implements OnChanges, OnDestroy {
     } catch {
       if (revision === this.environmentCheckRevision && this.visible)
         this.submitFailure =
-          'Could not check environment variables. Check your login shell setting and try again.';
+          'Could not check environment variables or Git tokens. Check your login shell setting and glab/gh login, then try again.';
     } finally {
-      if (revision === this.environmentCheckRevision) this.checkingEnvironment = false;
+      if (revision === this.environmentCheckRevision) {
+        this.checkingEnvironment = false;
+        this.changeDetector.markForCheck();
+      }
     }
   }
 

@@ -11,6 +11,7 @@ export const defaultCache: CacheState = {
   playroomView: 'grid',
   groupByOwner: false,
   preferredAction: 'nothing',
+  passGitTokens: false,
   readVariablesFromLoginShell: false,
   notifications: true,
   dockBadge: 'failed',

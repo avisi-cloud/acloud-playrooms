@@ -1,3 +1,6 @@
+import { EnvironmentService } from '../../../../core/services/environment';
+import { ToggleSwitchModule } from 'primeng/toggleswitch';
+import { FieldDescriptionDirective } from '../../../../shared/directives/field-description';
 import { Component, inject, signal } from '@angular/core';
 import { PageHeadingDirective } from '../../../../shared/directives/page-heading';
 import type { PlayroomTemplate } from '../../../../shared/models/playroom-template';
@@ -11,6 +14,8 @@ import { DefaultsPageComponent } from '../../../defaults/pages/defaults/defaults
   selector: 'app-playrooms-settings',
   imports: [
     PageHeadingDirective,
+    ToggleSwitchModule,
+    FieldDescriptionDirective,
     FormsModule,
     InputTextModule,
     ButtonModule,
@@ -20,6 +25,7 @@ import { DefaultsPageComponent } from '../../../defaults/pages/defaults/defaults
   styleUrls: ['../settings/settings-sections.css', './playrooms.css'],
 })
 export class PlayroomsSettingsComponent {
+  readonly environment = inject(EnvironmentService);
   readonly templates = inject(PlayroomTemplatesService);
 
   readonly renamingTemplate = signal('');

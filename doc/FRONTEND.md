@@ -1117,3 +1117,9 @@ even when app update checks are off. Release links use the fixed public reposito
 Dummy mode uses `?updates=available` for both available versions; add
 `&channel=beta` to show the acloud-beta notice. Seed
 `lastSeenAppVersion` in the dummy cache with a different version to show What's new.
+
+Git token forwarding is off by default under Settings → Playrooms. In dummy mode,
+enabling it illustrates per-repository token status without reading credentials.
+Use `https://gitlab-unavailable.example/team/repo.git` to preview a blocked create
+with a login remedy. Token consent stays device-local and is excluded from settings
+export/import.

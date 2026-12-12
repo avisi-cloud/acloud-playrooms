@@ -146,3 +146,21 @@ it.each([
     });
   },
 );
+
+it('illustrates Git token status and the unavailable-token remedy without credentials', async () => {
+  const available = await api.checkGitTokens(['https://github.com/team/repo'], []);
+  expect(available).toEqual({
+    Presence: [
+      { Repository: 'https://github.com/team/repo', Provider: 'GitHub', Status: 'passed from gh' },
+    ],
+    Problem: '',
+  });
+  const repository = 'https://gitlab-unavailable.example/team/repo';
+  const unavailable = await api.checkGitTokens([repository], []);
+  expect(unavailable.Presence[0].Status).toBe('not available');
+  expect(unavailable.Problem).toContain('glab auth login');
+  const manual = await api.checkGitTokens([repository], ['GITLAB_TOKEN=fake-private-token']);
+  expect(manual.Presence[0].Status).toBe('forwarded manually');
+  expect(manual.Problem).toBe('');
+  expect(JSON.stringify(manual)).not.toContain('fake-private-token');
+});

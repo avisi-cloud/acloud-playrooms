@@ -12,6 +12,10 @@ func (app *App) GetEnvironmentPresence(entries []string, readVariablesFromLoginS
 	return environment.Presence, err
 }
 
+func (app *App) CheckGitTokens(repositories, entries []string) local.GitTokenCheck {
+	return local.CheckGitTokens(app.commandContext(), repositories, entries)
+}
+
 func (app *App) ListPlayrooms(input playroom.ListInput) ([]playroom.Listing, error) {
 	operationContext, cancel := app.createReadContext()
 	defer cancel()

@@ -152,6 +152,117 @@ export class EnvironmentPresence {
     }
 }
 
+export class GitTokenCheck {
+    /**
+     * Creates a new GitTokenCheck instance.
+     * @param {Partial<GitTokenCheck>} [$$source = {}] - The source object to create the GitTokenCheck.
+     */
+    constructor($$source = {}) {
+        if (!("Presence" in $$source)) {
+            /**
+             * @member
+             * @type {GitTokenPresence[]}
+             */
+            this["Presence"] = [];
+        }
+        if (!("Problem" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["Problem"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new GitTokenCheck instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {GitTokenCheck}
+     */
+    static createFrom($$source = {}) {
+        const $$createField0_0 = $$createType1;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("Presence" in $$parsedSource) {
+            $$parsedSource["Presence"] = $$createField0_0($$parsedSource["Presence"]);
+        }
+        return new GitTokenCheck(/** @type {Partial<GitTokenCheck>} */($$parsedSource));
+    }
+}
+
+export class GitTokenPresence {
+    /**
+     * Creates a new GitTokenPresence instance.
+     * @param {Partial<GitTokenPresence>} [$$source = {}] - The source object to create the GitTokenPresence.
+     */
+    constructor($$source = {}) {
+        if (!("Repository" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["Repository"] = "";
+        }
+        if (!("Provider" in $$source)) {
+            /**
+             * @member
+             * @type {GitTokenProvider}
+             */
+            this["Provider"] = GitTokenProvider.$zero;
+        }
+        if (!("Status" in $$source)) {
+            /**
+             * @member
+             * @type {GitTokenStatus}
+             */
+            this["Status"] = GitTokenStatus.$zero;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new GitTokenPresence instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {GitTokenPresence}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new GitTokenPresence(/** @type {Partial<GitTokenPresence>} */($$parsedSource));
+    }
+}
+
+/**
+ * @readonly
+ * @enum {string}
+ */
+export const GitTokenProvider = {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero: "",
+
+    GitTokenGitLab: "GitLab",
+    GitTokenGitHub: "GitHub",
+};
+
+/**
+ * @readonly
+ * @enum {string}
+ */
+export const GitTokenStatus = {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero: "",
+
+    GitTokenUnavailable: "not available",
+    GitTokenManual: "forwarded manually",
+    GitTokenGlab: "passed from glab",
+    GitTokenGh: "passed from gh",
+};
+
 /**
  * HealthAction is a fix the screen can start itself, next to the copyable command.
  * @readonly
@@ -417,7 +528,7 @@ export class PlayroomTemplate {
      * @returns {PlayroomTemplate}
      */
     static createFrom($$source = {}) {
-        const $$createField1_0 = $$createType0;
+        const $$createField1_0 = $$createType2;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("options" in $$parsedSource) {
             $$parsedSource["options"] = $$createField1_0($$parsedSource["options"]);
@@ -596,11 +707,11 @@ export class PlayroomTemplateOptions {
      * @returns {PlayroomTemplateOptions}
      */
     static createFrom($$source = {}) {
-        const $$createField6_0 = $$createType1;
-        const $$createField7_0 = $$createType1;
-        const $$createField8_0 = $$createType1;
-        const $$createField9_0 = $$createType1;
-        const $$createField14_0 = $$createType1;
+        const $$createField6_0 = $$createType3;
+        const $$createField7_0 = $$createType3;
+        const $$createField8_0 = $$createType3;
+        const $$createField9_0 = $$createType3;
+        const $$createField14_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("env" in $$parsedSource) {
             $$parsedSource["env"] = $$createField6_0($$parsedSource["env"]);
@@ -694,7 +805,7 @@ export class ScheduleEvent {
      * @returns {ScheduleEvent}
      */
     static createFrom($$source = {}) {
-        const $$createField3_0 = $$createType3;
+        const $$createField3_0 = $$createType5;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("Rooms" in $$parsedSource) {
             $$parsedSource["Rooms"] = $$createField3_0($$parsedSource["Rooms"]);
@@ -947,7 +1058,9 @@ export class UpdateStatus {
 }
 
 // Private type creation functions
-const $$createType0 = PlayroomTemplateOptions.createFrom;
-const $$createType1 = $Create.Array($Create.Any);
-const $$createType2 = ScheduleRoom.createFrom;
-const $$createType3 = $Create.Array($$createType2);
+const $$createType0 = GitTokenPresence.createFrom;
+const $$createType1 = $Create.Array($$createType0);
+const $$createType2 = PlayroomTemplateOptions.createFrom;
+const $$createType3 = $Create.Array($Create.Any);
+const $$createType4 = ScheduleRoom.createFrom;
+const $$createType5 = $Create.Array($$createType4);
