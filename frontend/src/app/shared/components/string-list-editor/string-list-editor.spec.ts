@@ -36,6 +36,28 @@ describe('StringListEditorComponent', () => {
     expect(editor.values()).toEqual(['changed', '']);
   });
 
+  it('offers an optional action for just its row and returns focus to the input', () => {
+    const fixture = TestBed.createComponent(StringListEditorComponent);
+    fixture.componentRef.setInput('values', ['first', 'second']);
+    fixture.componentRef.setInput('itemLabel', 'value');
+    fixture.componentRef.setInput('itemActions', [
+      undefined,
+      { label: 'Fix value', value: 'fixed' },
+    ]);
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const button = root.querySelector<HTMLButtonElement>(
+      'button[aria-label="Fix value for value 2"]',
+    )!;
+    expect(button.type).toBe('button');
+    expect(button.disabled).toBe(false);
+    expect(root.querySelectorAll('button')).toHaveLength(4);
+    button.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.values()).toEqual(['first', 'fixed']);
+    expect(document.activeElement).toBe(root.querySelectorAll('input')[1]);
+  });
+
   it('retains one blank row after removing the last value', () => {
     const fixture = TestBed.createComponent(StringListEditorComponent);
     fixture.componentRef.setInput('values', ['only']);

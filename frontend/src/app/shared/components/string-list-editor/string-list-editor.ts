@@ -5,6 +5,11 @@ import { InputTextModule } from 'primeng/inputtext';
 
 let nextSuggestionListNumber = 1;
 
+export interface StringListItemAction {
+  label: string;
+  value: string;
+}
+
 /** Pasting several lines fills one row per line; null leaves a single-line paste to the browser. */
 export function valuesWithPastedLinesAt(
   values: string[],
@@ -39,6 +44,7 @@ export class StringListEditorComponent {
   @Input() itemHints: string[] = [];
   /** Shown instead of the row's hint, in the error colour. */
   @Input() itemErrors: string[] = [];
+  @Input() itemActions: (StringListItemAction | undefined)[] = [];
   /** Offered while typing in any row. */
   @Input() suggestions: string[] = [];
   @Input() placeholder = '';

@@ -2,10 +2,58 @@ import {
   gitRepositoryProblem,
   gitRepositoryUrlWithoutCredentials,
   gitTokenHint,
+  httpsFromSshRemote,
   parseGitRepository,
   rememberRecentGitRepositories,
   tokenAcloudClonesWith,
 } from './git-repository';
+
+describe('httpsFromSshRemote', () => {
+  it.each([
+    ['git@github.com:org/tool.git', 'https://github.com/org/tool.git'],
+    ['git@github.com:org/tool', 'https://github.com/org/tool'],
+    [
+      'git@gitlab.example.com:group/subgroup/repo.git@feature/x',
+      'https://gitlab.example.com/group/subgroup/repo.git@feature/x',
+    ],
+    [
+      'ssh://git@gitlab.example.com/group/subgroup/repo.git',
+      'https://gitlab.example.com/group/subgroup/repo.git',
+    ],
+    ['ssh://git@github.com/org/tool@v1.2', 'https://github.com/org/tool@v1.2'],
+    ['ssh://git@github.com:22/org/tool.git@main', 'https://github.com/org/tool.git@main'],
+    ['  git@github.com:org/tool.git@main  ', 'https://github.com/org/tool.git@main'],
+  ])('converts %s to %s', (entry, expected) => {
+    expect(httpsFromSshRemote(entry)).toBe(expected);
+    expect(gitRepositoryProblem(expected)).toBe('');
+  });
+
+  it.each([
+    '',
+    'odd input',
+    'https://github.com/org/tool.git',
+    'ssh://git@host:2222/group/repo.git',
+    'ssh://git@host:443/group/repo.git',
+    'ssh://git@host:bad/group/repo.git',
+    'ssh://user@host/group/repo.git',
+    'ssh://git:secret@host/group/repo.git',
+    'git@host:',
+    'git@host:/group/repo',
+    'git@host:group/.git',
+    'git@host:group/repo@',
+    'git@host:group/re po',
+    'git@host:group/../repo',
+    'git@host:group//repo',
+    'git@-host:group/repo',
+    'git@host:group/repo?query',
+    'git@host:group/repo#fragment',
+    'git@host:group/repo\\extra',
+    'ssh://git@host',
+    'git@host/group/repo',
+  ])('does not guess an HTTPS URL for %j', (entry) => {
+    expect(httpsFromSshRemote(entry)).toBeUndefined();
+  });
+});
 
 describe('parseGitRepository', () => {
   it.each([

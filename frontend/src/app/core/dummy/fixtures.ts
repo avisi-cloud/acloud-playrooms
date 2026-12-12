@@ -247,6 +247,11 @@ export const dummyTemplates = [
     image: 'opencode',
     ports: ['8080:8080'],
   }),
+  templateFromCreateForm('SSH repository conversion', {
+    ...blankCreateForm(''),
+    image: 'opencode',
+    git: ['git@github.com:example/demo.git@main'],
+  }),
 ];
 
 const dummyClusterTypes: Record<string, ClusterDetails['type']> = {
