@@ -43,3 +43,26 @@ test('keeps the Keep running switch inside the action bar of an own room', async
   await expect(actions.getByRole('switch', { name: 'Keep running' })).toBeVisible();
   await expect(actions).toContainText('Skip evening stops for this playroom on this Mac');
 });
+
+test('stacks the panels in two columns without a large gap at 1280px', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/rooms/api-development');
+  const panel = (title: string) =>
+    page.locator('.list-section').filter({ has: page.getByRole('heading', { name: title }) });
+  await expect(panel('Resources')).toBeVisible();
+  const [connection, resources, storage, metadata] = await Promise.all(
+    ['Connection', 'Resources', 'Storage & security', 'Metadata'].map((title) =>
+      panel(title).evaluate((element) => {
+        const bounds = element.getBoundingClientRect();
+        return { top: bounds.top, bottom: bounds.bottom };
+      }),
+    ),
+  );
+  expect(resources.top - connection.bottom).toBeLessThanOrEqual(16);
+  expect(metadata.top - storage.bottom).toBeLessThanOrEqual(16);
+
+  const resourcesPanel = panel('Resources');
+  await expect(resourcesPanel).not.toContainText('opencode');
+  await expect(panel('Metadata')).toContainText('opencode');
+  await expect(panel('Storage & security')).not.toContainText('Home folder');
+});

@@ -1,6 +1,7 @@
 import { Playroom } from '../models';
 import { listingToRoom } from './playroom-mappers';
 import {
+  describeHomeFolderSize,
   describeResourceReservations,
   FoldableDetailField,
   unreportedDetailFields,
@@ -46,8 +47,7 @@ describe('unreportedDetailFields', () => {
     ['image', { image: '' }],
     ['cpu', { cpuReq: '', cpuLim: '', cpuUsed: '' }],
     ['memory', { memReq: '', memLim: '', memUsed: '' }],
-    ['homeFolderUsage', { diskUsed: '' }],
-    ['homeFolder', { disk: '' }],
+    ['homeFolderUsage', { diskUsed: '', disk: '' }],
     ['storageType', { diskType: '' }],
     ['systemFiles', { system: '' }],
     ['capabilities', { capabilityProfile: '' }],
@@ -67,20 +67,22 @@ describe('unreportedDetailFields', () => {
     ]);
   });
 
-  it('keeps stopped CPU and memory tiles for their reported reservations', () => {
-    expect(unreportedDetailFields({ ...reportedRoom, status: 'stopped' })).toEqual([
-      'homeFolderUsage',
-    ]);
+  it('keeps stopped tiles for their reported reservations and home folder size', () => {
+    expect(unreportedDetailFields({ ...reportedRoom, status: 'stopped' })).toEqual([]);
+  });
+
+  it('keeps the home folder tile for a size without usage', () => {
+    expect(unreportedDetailFields({ ...reportedRoom, diskUsed: '' })).toEqual([]);
   });
 });
 
 describe('describeResourceReservations', () => {
   it.each([
-    ['250m', '4', { reserved: '250m', limit: '4' }],
+    ['250m', '4', { reserved: '0.25 cores', limit: '4 cores' }],
     ['none', 'none', { reserved: 'none', limit: 'none' }],
     ['', '', { reserved: null, limit: null }],
     ['broken', 'unknown', { reserved: null, limit: null }],
-    ['0', '0', { reserved: '0', limit: '0' }],
+    ['0', '0', { reserved: '0 cores', limit: '0 cores' }],
   ])('describes reserved %s and limit %s without guessing', (reserved, limit, expected) => {
     const room = listingToRoom(
       {
@@ -93,6 +95,27 @@ describe('describeResourceReservations', () => {
       },
       'ph',
     );
-    expect(describeResourceReservations(room)).toEqual({ cpu: expected, memory: expected });
+    expect(describeResourceReservations(room).cpu).toEqual(expected);
+  });
+
+  it('writes memory in GiB, like the usage meter', () => {
+    const room = listingToRoom({ Name: 'demo', MemRequest: '2Gi', MemLimit: '512Mi' }, 'ph');
+    expect(describeResourceReservations(room).memory).toEqual({
+      reserved: '2 GiB',
+      limit: '0.5 GiB',
+    });
+  });
+});
+
+describe('describeHomeFolderSize', () => {
+  it.each([
+    ['20Gi', '20 GiB'],
+    ['500Mi', '0.49 GiB'],
+    ['', null],
+    ['broken', null],
+  ])('describes %s as %s', (disk, expected) => {
+    expect(describeHomeFolderSize(listingToRoom({ Name: 'demo', DiskSize: disk }, 'ph'))).toBe(
+      expected,
+    );
   });
 });

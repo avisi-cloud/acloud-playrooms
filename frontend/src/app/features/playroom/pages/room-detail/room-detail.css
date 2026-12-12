@@ -92,7 +92,7 @@
   background: color-mix(in srgb, var(--banner-tone) 8%, transparent);
 }
 .status-banner > span {
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 160px;
 }
 .status-banner {
@@ -114,7 +114,6 @@
   color: var(--banner-tone);
 }
 .status-banner code {
-  margin-left: auto;
   font-family: var(--font-mono);
   font-size: 11.5px;
   background: var(--surf-3);
@@ -167,6 +166,13 @@ app-room-keep-running:not(:empty) + .actions-end {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   align-items: start;
+}
+/* Two independent stacks, so a short panel never leaves a gap under it. */
+.detail-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
 }
 
 .list-section {
@@ -234,9 +240,9 @@ app-room-keep-running:not(:empty) + .actions-end {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-/* .mono no longer carries a size of its own. */
+/* .mono no longer carries a size of its own; 12px matches the SSH host. */
 .list-row strong.mono {
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 /* SSH host row */
@@ -444,7 +450,7 @@ app-room-keep-running:not(:empty) + .actions-end {
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-.resource-reservation {
+.resource-note {
   margin: 8px 0 0;
   color: var(--tx-2);
   font-size: 12px;

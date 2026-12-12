@@ -1,5 +1,5 @@
 import { listingToRoom } from './playroom-mappers';
-import { describePlayroomUsage, measurePlayroomUsage } from './playroom-usage';
+import { describePlayroomUsage, formatQuantity, measurePlayroomUsage } from './playroom-usage';
 
 describe('measurePlayroomUsage', () => {
   it('returns a fraction when both used and limit are reported', () => {
@@ -95,5 +95,20 @@ describe('describePlayroomUsage', () => {
       'ph',
     );
     expect(describePlayroomUsage(room)).toEqual({ cpu: null, memory: null, disk: null });
+  });
+});
+
+describe('formatQuantity', () => {
+  it.each([
+    ['2Gi', 'GiB', '2 GiB'],
+    ['512Mi', 'GiB', '0.5 GiB'],
+    ['4294967296', 'GiB', '4 GiB'],
+    ['250m', 'cores', '0.25 cores'],
+    ['4', 'cores', '4 cores'],
+    ['', 'cores', null],
+    ['none', 'GiB', null],
+    ['broken', 'GiB', null],
+  ] as const)('writes %s as %s in %s', (quantity, unit, expected) => {
+    expect(formatQuantity(quantity, unit)).toBe(expected);
   });
 });
