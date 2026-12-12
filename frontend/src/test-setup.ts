@@ -38,26 +38,15 @@ beforeEach(() => {
 window.matchMedia = (query: string): MediaQueryList => {
   const mediaQuery = new EventTarget();
   return Object.assign(mediaQuery, {
-    matches: false,
+    // PrimeNG respects reduced motion; skip CSS animation reads that can race jsdom
+    // teardown and reject with Specificity.max errors after a dialog test finishes.
+    matches: query === '(prefers-reduced-motion: reduce)',
     media: query,
     onchange: null,
     addListener: vi.fn(),
     removeListener: vi.fn(),
   });
 };
-
-// jsdom 28 throws "Cannot destructure property 'value' of 'Specificity.max(...)'" when
-// a PrimeNG motion reads the style of an element a closed dialog already detached; the
-// throw surfaces as a random unhandled rejection. An empty style ends that motion at once.
-const computeStyle = window.getComputedStyle.bind(window);
-window.getComputedStyle = ((...styleArguments: Parameters<typeof computeStyle>) => {
-  try {
-    return computeStyle(...styleArguments);
-  } catch (error) {
-    if (!(error instanceof TypeError) || !error.message.includes('Specificity.max')) throw error;
-    return document.createElement('div').style;
-  }
-}) as typeof window.getComputedStyle;
 
 /**
  * Stops a timer started at import time from outliving the file that started it,
