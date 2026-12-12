@@ -1123,3 +1123,22 @@ enabling it illustrates per-repository token status without reading credentials.
 Use `https://gitlab-unavailable.example/team/repo.git` to preview a blocked create
 with a login remedy. Token consent stays device-local and is excluded from settings
 export/import.
+
+### Favourite repositories
+
+`FavouriteGitRepositoriesService` keeps the shared favourites signal in local
+repository settings (`acloud-playroom-gui-repository-settings`, with a separate
+dummy key). Its first load migrates legacy `favouriteGitRepositories` from the
+cache, saving before removing the old key. Later loads use only repository
+settings. Dummy mode starts with example GitLab and GitHub favourites.
+
+Settings export includes `favouriteGitRepositories`, an optional version 1 key.
+Imports validate HTTPS URLs without credentials or refs, preview the changed
+list, and replace it only after confirmation. An explicit empty list clears it;
+older files with no key preserve the current favourites. Older app versions
+that reject unknown keys cannot import new exports containing this field.
+
+The git field offers starred favourites before recent URLs, excluding duplicate
+and already listed URLs. The star is a suggestion label, never part of the
+inserted URL. Settings → Playrooms → Favourite repositories offers Remove even
+when neither repository search tool is available.

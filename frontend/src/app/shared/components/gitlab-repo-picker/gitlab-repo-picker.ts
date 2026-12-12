@@ -3,6 +3,7 @@ import {
   computed,
   effect,
   ElementRef,
+  inject,
   model,
   output,
   signal,
@@ -15,6 +16,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { wailsApi, type GitLabProject, type GitLabSearch } from '../../../core/services/wails-api';
 import type { GitRepositorySource } from '../../models';
 import { OverlayFocusDirective } from '../../directives';
+import { FavouriteGitRepositoriesService } from '../../../core/services/favourite-git-repositories';
 import { readCache, updateCache } from '../../utils';
 
 /** Waits for a pause in typing, so one search runs per word instead of per key. */
@@ -275,7 +277,8 @@ export class GitLabRepoPickerComponent {
   readonly message = signal('');
   readonly loading = signal(false);
   private readonly results = signal<GitLabProject[]>([]);
-  private readonly favourites = signal<string[]>(readCache().favouriteGitRepositories);
+  private readonly favouriteSettings = inject(FavouriteGitRepositoriesService);
+  private readonly favourites = this.favouriteSettings.favouriteGitRepositories;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private latestRequest = 0;
 
@@ -421,8 +424,7 @@ export class GitLabRepoPickerComponent {
     const next = row.favourite
       ? this.favourites().filter((url) => url !== row.cloneUrl)
       : [row.cloneUrl, ...this.favourites()];
-    this.favourites.set(next);
-    updateCache({ favouriteGitRepositories: next });
+    this.favouriteSettings.save(next);
   }
 
   pick(row: PickerRow): void {

@@ -90,7 +90,10 @@ terminal, pinned rooms) are not included.
 missing from the file is unset, and an empty tool path returns to automatic
 lookup. Every change is listed (current → new) before anything runs. Changes
 apply in that order and stop at the first failure, which is named; earlier
-changes stay applied. Version 1 refuses unknown or missing keys, other versions
+changes stay applied. Favourite repositories use an optional version 1 key: an
+explicit list replaces the current list (including an empty list); older files
+without the key preserve favourites. This additive field needs no version bump
+and keeps existing exports importable. Version 1 refuses other unknown or missing keys, other versions
 and defaults the running acloud does not know. Revisit if teams want to share a
 partial file, such as defaults only.
 
@@ -392,7 +395,7 @@ the GitHub repositories you can reach (#295). The rules for both:
 - **The tools are found by hand.** The app starts without the shell's PATH, so Homebrew directories are searched too.
 - **`membership=true`.** `glab repo list` alone lists only projects you own, which is none for most people.
 - **`gh` lists, the app filters.** `gh search repos` and the search API need the owner and every organisation named, and a missing one silently hides repositories. The list of reachable repositories is read once, kept for two minutes, and filtered by the typed text in the app.
-- Favourites are HTTPS clone URLs, so one list serves both sources; the picker shows the ones on the host being searched. They stay on this device for now; #294 moves them to the settings file.
+- Favourites are HTTPS clone URLs, so one list serves both sources; the picker shows the ones on the host being searched. They are included in exported settings. Existing cache favourites move once to a separate local repository settings store; the picker, git field and Settings share that list.
 
 ### Signing in to a playhouse again
 

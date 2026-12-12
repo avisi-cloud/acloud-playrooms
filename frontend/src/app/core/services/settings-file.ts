@@ -10,6 +10,7 @@ import {
   readSettingsFile,
   writeSettingsFile,
 } from '../../shared/utils/settings-file';
+import { FavouriteGitRepositoriesService } from './favourite-git-repositories';
 import { DesktopNotificationsService } from './desktop-notifications';
 import { EnvironmentService } from './environment';
 import { EveningStopService } from './evening-stop';
@@ -29,6 +30,7 @@ export interface PendingImport {
 /** Exports and imports the Settings screen's preferences and the `playroom config` defaults. */
 @Injectable({ providedIn: 'root' })
 export class SettingsFileService {
+  private readonly favourites = inject(FavouriteGitRepositoriesService);
   private readonly state = inject(PlayroomStateService);
   private readonly updates = inject(UpdatesService);
   private readonly desktop = inject(DesktopNotificationsService);
@@ -120,6 +122,8 @@ export class SettingsFileService {
 
   private async applyChange(change: SettingsChange, file: SettingsFile): Promise<void> {
     switch (change.section) {
+      case 'Favourite repositories':
+        return this.favourites.save(file.favouriteGitRepositories!);
       case 'App preferences':
         return this.applyAppPreference(change.key, file.appPreferences);
       case 'Tool paths':
@@ -200,6 +204,7 @@ export class SettingsFileService {
     return {
       format: SETTINGS_FILE_FORMAT,
       version: SETTINGS_FILE_VERSION,
+      favouriteGitRepositories: this.favourites.favouriteGitRepositories(),
       appPreferences: {
         theme: this.state.themePreference(),
         backgroundGrain: this.state.backgroundGrain(),

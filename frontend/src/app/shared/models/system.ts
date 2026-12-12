@@ -38,7 +38,6 @@ export interface CacheState {
   /** Newest first, URLs only: offered as suggestions in the create drawer's git repositories. */
   recentGitRepositories: string[];
   /** Clone URLs starred in the GitLab repo picker; shown above search results. */
-  favouriteGitRepositories: string[];
   /** The source last used in the repo picker; null until one was chosen. */
   lastGitRepositorySource: GitRepositorySource | null;
   /** Set once setup is finished; leaving it with "Set up later" does not set it. */

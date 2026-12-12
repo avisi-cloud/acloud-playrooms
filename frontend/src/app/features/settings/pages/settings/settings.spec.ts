@@ -10,6 +10,7 @@ import { routes } from '../../../../app.routes';
 import { SettingsPageComponent } from './settings';
 import { DeepLinksService } from '../../../../core/services/deep-links';
 import { AcloudSessionService } from '../../../../core/services/acloud-session';
+import { FavouriteGitRepositoriesService } from '../../../../core/services/favourite-git-repositories';
 import { SettingsFileService } from '../../../../core/services/settings-file';
 import { GeneralSettingsComponent } from '../general/general';
 import { NotificationsSettingsComponent } from '../notifications/notifications';
@@ -72,6 +73,21 @@ describe('Settings page', () => {
   afterEach(() => {
     localStorage.clear();
     vi.restoreAllMocks();
+  });
+
+  it('removes a favourite from Playrooms settings without opening the picker', async () => {
+    const favourites = TestBed.inject(FavouriteGitRepositoriesService);
+    const url = 'https://github.com/org/tool.git';
+    favourites.save([url]);
+    const harness = await RouterTestingHarness.create('/settings/playrooms');
+    const remove = harness.routeNativeElement?.querySelector<HTMLButtonElement>(
+      'button[aria-label="Remove favourite ' + url + '"]',
+    );
+    expect(remove).not.toBeNull();
+    remove!.click();
+    harness.detectChanges();
+    expect(favourites.favouriteGitRepositories()).toEqual([]);
+    expect(harness.routeNativeElement?.textContent).toContain('No favourite repositories yet.');
   });
 
   it('redirects old routes and keeps query parameters and fragments', async () => {

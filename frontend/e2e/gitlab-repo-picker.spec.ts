@@ -27,12 +27,12 @@ test('searches GitLab, stars a project and adds the picked one once', async ({ p
   await search.press('ArrowDown');
   await search.press('Enter');
   await expect(picker).toBeHidden();
-  await expect(drawer.getByRole('textbox', { name: 'git repository 1', exact: true })).toHaveValue(
+  await expect(drawer.getByRole('combobox', { name: 'git repository 1', exact: true })).toHaveValue(
     'https://gitlab.example.com/platform/state-api.git',
   );
 
   await drawer.getByRole('button', { name: /Search repositories$/ }).click();
   await picker.getByRole('textbox', { name: 'Search GitLab projects' }).fill('state-api');
   await picker.getByRole('button', { name: /^platform\/state-api/ }).click({ force: true });
-  await expect(drawer.getByRole('textbox', { name: /^git repository/ })).toHaveCount(1);
+  await expect(drawer.getByRole('combobox', { name: /^git repository/ })).toHaveCount(1);
 });

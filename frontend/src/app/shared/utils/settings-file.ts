@@ -1,3 +1,4 @@
+import { gitRepositoryProblem, gitRepositoryUrlWithoutCredentials } from './git-repository';
 import { DockBadge, PreferredAction, ThemePreference } from '../models/system';
 
 /** Names the file, so another app's JSON is refused rather than half-read. */
@@ -45,6 +46,8 @@ export interface SettingsFile {
   toolPaths: ToolPaths;
   /** Only the configured `playroom config` defaults; missing keys use the built-in value. */
   playroomDefaults: Record<string, string>;
+  /** Optional in version 1; older files leave existing favourites unchanged. */
+  favouriteGitRepositories?: string[];
 }
 
 /** The current value of one playroom default, as `playroom config view` reports it. */
@@ -55,9 +58,20 @@ export interface PlayroomDefaultState {
 }
 
 export type SettingsSection =
-  'App preferences' | 'Evening stop' | 'Tool paths' | 'Playroom defaults';
+  | 'App preferences'
+  | 'Evening stop'
+  | 'Tool paths'
+  | 'Playroom defaults'
+  | 'Favourite repositories';
 
 export type SettingsChange =
+  | {
+      section: 'Favourite repositories';
+      key: 'favouriteGitRepositories';
+      label: string;
+      currentText: string;
+      nextText: string;
+    }
   | {
       section: 'App preferences';
       key: keyof AppPreferences;
@@ -227,7 +241,10 @@ export function readSettingsFile(text: string, knownDefaultKeys: string[]): Sett
       `Settings file version ${JSON.stringify(file['version'])} is not supported. This app reads version ${SETTINGS_FILE_VERSION}${newer ? '. Update the app to import it.' : '.'}`,
     );
   }
-  refuseUnknownAndMissingKeys(file, TOP_LEVEL_KEYS, 'the settings file');
+  const { favouriteGitRepositories, ...requiredFields } = file;
+  refuseUnknownAndMissingKeys(requiredFields, TOP_LEVEL_KEYS, 'the settings file');
+  if (Object.hasOwn(file, 'favouriteGitRepositories'))
+    validateFavouriteGitRepositories(favouriteGitRepositories);
   const playroomDefaults = requireObject(file['playroomDefaults'], '"playroomDefaults"');
   for (const [key, value] of Object.entries(playroomDefaults)) {
     if (!knownDefaultKeys.includes(key))
@@ -242,6 +259,9 @@ export function readSettingsFile(text: string, knownDefaultKeys: string[]): Sett
     eveningStop: readSection(file['eveningStop'], 'eveningStop', EVENING_STOP_RULES),
     toolPaths: readSection(file['toolPaths'], 'toolPaths', TOOL_PATH_RULES),
     playroomDefaults: playroomDefaults as Record<string, string>,
+    ...(Object.hasOwn(file, 'favouriteGitRepositories')
+      ? { favouriteGitRepositories: favouriteGitRepositories as string[] }
+      : {}),
   };
 }
 
@@ -300,6 +320,19 @@ export function listSettingsChanges(
       builtin: entry.builtin,
     });
   }
+  if (
+    next.favouriteGitRepositories !== undefined &&
+    JSON.stringify(current.favouriteGitRepositories ?? []) !==
+      JSON.stringify(next.favouriteGitRepositories)
+  ) {
+    changes.push({
+      section: 'Favourite repositories',
+      key: 'favouriteGitRepositories',
+      label: 'Favourite repositories',
+      currentText: current.favouriteGitRepositories?.join(', ') || 'None',
+      nextText: next.favouriteGitRepositories.join(', ') || 'None',
+    });
+  }
   return changes;
 }
 
@@ -329,4 +362,23 @@ function readSection<Section>(value: unknown, name: string, rules: Rules<Section
       throw new Error(`Setting "${name}.${key}" must be ${rule.expected}.`);
   }
   return section as Section;
+}
+
+/** Exported favourites must never carry credentials or refs. */
+export function validateFavouriteGitRepositories(value: unknown): asserts value is string[] {
+  if (
+    !Array.isArray(value) ||
+    value.some(
+      (url) =>
+        typeof url !== 'string' ||
+        !url ||
+        gitRepositoryProblem(url) ||
+        gitRepositoryUrlWithoutCredentials(url) !== url,
+    )
+  )
+    throw new Error(
+      'Favourite repositories must be HTTPS repository URLs without credentials or refs.',
+    );
+  if (new Set(value).size !== value.length)
+    throw new Error('Favourite repositories must not contain duplicates.');
 }

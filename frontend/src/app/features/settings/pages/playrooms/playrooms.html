@@ -116,4 +116,28 @@
     <p class="field-hint">No templates yet. Save one in Create playroom.</p>
   }
 </section>
+<section class="template-settings" aria-labelledby="favourites-title">
+  <h2 appPageHeading class="settings-section-title" id="favourites-title">
+    Favourite repositories
+  </h2>
+  <p class="settings-section-description">
+    Star repositories in the repository picker. Favourites appear first in the git field and travel
+    with exported settings.
+  </p>
+  @for (url of favourites.favouriteGitRepositories(); track url) {
+    <div class="template-row">
+      <span class="template-name">{{ url }}</span>
+      <p-button
+        label="Remove"
+        [ariaLabel]="'Remove favourite ' + url"
+        severity="danger"
+        [text]="true"
+        size="small"
+        (click)="favourites.remove(url)"
+      />
+    </div>
+  } @empty {
+    <p class="field-hint">No favourite repositories yet.</p>
+  }
+</section>
 <app-defaults-page />
