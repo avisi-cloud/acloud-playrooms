@@ -349,14 +349,17 @@ should be confirmed or replaced deliberately.**
 ### `glab` and `gh` are read-only extras — 2026-12-12
 
 The repo picker in the create drawer is the first read outside `acloud`: it runs
-`glab api "projects?membership=true&…"` to search the projects you belong to.
-The rules, so the next source (`gh`, #295) follows them:
+`glab api "projects?membership=true&…"` to search the projects you belong to, and
+`gh api --paginate "user/repos?affiliation=owner,collaborator,organization_member"` to search
+the GitHub repositories you can reach (#295). The rules for both:
 
 - **Only search, never write.** One read-only call per search; nothing is created, starred or changed on the server.
-- **The tool keeps its own login.** The GUI never asks for or stores a GitLab credential, and does not read the token (the one exception is the opt-in token setting of #296).
-- **It hides itself.** Without the tool, or when logged out, the button is replaced by a hint with the fix (`brew install glab`, `glab auth login`); the paste field keeps working.
+- **The tool keeps its own login.** The GUI never asks for or stores a GitLab or GitHub credential, and does not read the token (the one exception is the opt-in token setting of #296). Only the host the tool is logged in to is searched.
+- **It hides itself.** Without the tool, or when logged out, the button is replaced by a hint with the fix (`brew install glab`, `glab auth login`, `brew install gh`, `gh auth login`); the paste field keeps working. With both tools the picker shows a GitLab / GitHub switch (only for sources that work) and remembers the last one on this device.
+- **The tools are found by hand.** The app starts without the shell's PATH, so Homebrew directories are searched too.
 - **`membership=true`.** `glab repo list` alone lists only projects you own, which is none for most people.
-- Favourites stay on this device for now; #294 moves them to the settings file.
+- **`gh` lists, the app filters.** `gh search repos` and the search API need the owner and every organisation named, and a missing one silently hides repositories. The list of reachable repositories is read once, kept for two minutes, and filtered by the typed text in the app.
+- Favourites are HTTPS clone URLs, so one list serves both sources; the picker shows the ones on the host being searched. They stay on this device for now; #294 moves them to the settings file.
 
 ### Signing in to a playhouse again
 

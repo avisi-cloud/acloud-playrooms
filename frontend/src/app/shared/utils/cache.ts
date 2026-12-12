@@ -27,6 +27,7 @@ export const defaultCache: CacheState = {
   createPlayroomMode: 'easy',
   recentGitRepositories: [],
   favouriteGitRepositories: [],
+  lastGitRepositorySource: null,
   setupCompleted: runtimeMode.dummy,
 };
 

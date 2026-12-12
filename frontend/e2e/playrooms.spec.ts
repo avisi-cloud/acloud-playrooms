@@ -627,3 +627,29 @@ test('deep links open room details and confirmation surfaces within the current 
   );
   await expect(page).toHaveURL('/rooms');
 });
+
+test('searches GitHub next to GitLab in the repo picker and remembers the last source', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
+  await drawer.getByRole('button', { name: 'Show advanced options' }).click();
+  await expect(drawer.getByRole('navigation', { name: 'Wizard steps' })).toBeVisible();
+  await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill('github-picker-room');
+  await drawer.getByRole('button', { name: /\bNext$/ }).click();
+  await drawer.getByRole('button', { name: /\bNext$/ }).click();
+  await drawer.getByRole('button', { name: /Search repositories$/ }).click();
+  const picker = page.getByRole('dialog', { name: /^Search (GitLab|GitHub)$/ });
+  await picker.getByRole('button', { name: 'GitHub', exact: true }).click();
+  const search = picker.getByRole('textbox', { name: 'Search GitHub projects' });
+  await search.fill('terraform');
+  await expect(picker.getByText('avisi-cloud/terraform-provider-acloud')).toBeVisible();
+  await search.press('ArrowDown');
+  await search.press('Enter');
+  await expect(picker).toBeHidden();
+  await expect(drawer.getByRole('textbox', { name: 'git repository 1', exact: true })).toHaveValue(
+    'https://github.com/avisi-cloud/terraform-provider-acloud.git',
+  );
+  await drawer.getByRole('button', { name: /Search repositories$/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Search GitHub', exact: true })).toBeVisible();
+});

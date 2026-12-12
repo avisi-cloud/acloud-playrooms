@@ -23,6 +23,107 @@ export const BinarySource = {
 };
 
 /**
+ * GitHubRepository is one search hit: only what the repo picker shows and fills in.
+ */
+export class GitHubRepository {
+    /**
+     * Creates a new GitHubRepository instance.
+     * @param {Partial<GitHubRepository>} [$$source = {}] - The source object to create the GitHubRepository.
+     */
+    constructor($$source = {}) {
+        if (!("Path" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["Path"] = "";
+        }
+        if (!("Description" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["Description"] = "";
+        }
+        if (!("CloneURL" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["CloneURL"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new GitHubRepository instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {GitHubRepository}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new GitHubRepository(/** @type {Partial<GitHubRepository>} */($$parsedSource));
+    }
+}
+
+/**
+ * GitHubSearch says whether gh could search and, if so, what it found.
+ */
+export class GitHubSearch {
+    /**
+     * Creates a new GitHubSearch instance.
+     * @param {Partial<GitHubSearch>} [$$source = {}] - The source object to create the GitHubSearch.
+     */
+    constructor($$source = {}) {
+        if (!("Available" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["Available"] = false;
+        }
+        if (!("Host" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["Host"] = "";
+        }
+        if (!("Message" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["Message"] = "";
+        }
+        if (!("Repositories" in $$source)) {
+            /**
+             * @member
+             * @type {GitHubRepository[]}
+             */
+            this["Repositories"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new GitHubSearch instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {GitHubSearch}
+     */
+    static createFrom($$source = {}) {
+        const $$createField3_0 = $$createType1;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("Repositories" in $$parsedSource) {
+            $$parsedSource["Repositories"] = $$createField3_0($$parsedSource["Repositories"]);
+        }
+        return new GitHubSearch(/** @type {Partial<GitHubSearch>} */($$parsedSource));
+    }
+}
+
+/**
  * GitLabProject is one search hit: only what the repo picker shows and fills in.
  */
 export class GitLabProject {
@@ -114,7 +215,7 @@ export class GitLabSearch {
      * @returns {GitLabSearch}
      */
     static createFrom($$source = {}) {
-        const $$createField3_0 = $$createType1;
+        const $$createField3_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("Projects" in $$parsedSource) {
             $$parsedSource["Projects"] = $$createField3_0($$parsedSource["Projects"]);
@@ -257,5 +358,7 @@ export class TailscaleBinaryStatus {
 }
 
 // Private type creation functions
-const $$createType0 = GitLabProject.createFrom;
+const $$createType0 = GitHubRepository.createFrom;
 const $$createType1 = $Create.Array($$createType0);
+const $$createType2 = GitLabProject.createFrom;
+const $$createType3 = $Create.Array($$createType2);

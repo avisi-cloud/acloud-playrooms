@@ -229,7 +229,7 @@ for (const theme of ['light', 'dark']) {
       await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill('picker-room');
       await drawer.getByRole('button', { name: /\bNext$/ }).click();
       await drawer.getByRole('button', { name: /\bNext$/ }).click();
-      const opener = drawer.getByRole('button', { name: /Search GitLab$/ });
+      const opener = drawer.getByRole('button', { name: /Search repositories$/ });
       await opener.click();
       const dialog = page.getByRole('dialog', { name: 'Search GitLab', exact: true });
       await expect(dialog).toBeVisible();

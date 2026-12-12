@@ -4,6 +4,8 @@
 
 export {
     BinarySource,
+    GitHubRepository,
+    GitHubSearch,
     GitLabProject,
     GitLabSearch,
     T3CodePathStatus,

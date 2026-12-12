@@ -44,6 +44,8 @@ export type TailscaleBinaryStatus = toolsModels.TailscaleBinaryStatus;
 export type T3CodePathStatus = toolsModels.T3CodePathStatus;
 export type GitLabSearch = toolsModels.GitLabSearch;
 export type GitLabProject = toolsModels.GitLabProject;
+export type GitHubSearch = toolsModels.GitHubSearch;
+export type GitHubRepository = toolsModels.GitHubRepository;
 export type ScheduleSettings = localModels.ScheduleSettings;
 export type ScheduleEvent = localModels.ScheduleEvent;
 export type ScheduleAction = localModels.ScheduleAction;
@@ -206,6 +208,8 @@ export const wailsApi = {
   // Git repositories (read-only, through glab)
   searchGitLabRepositories: (text: string): Promise<GitLabSearch> =>
     app.SearchGitLabRepositories(text),
+  searchGitHubRepositories: (text: string): Promise<GitHubSearch> =>
+    app.SearchGitHubRepositories(text),
 
   // Playhouse
   listPlayhouses: (): Promise<PlayhouseEntry[]> => app.ListPlayhouses(),

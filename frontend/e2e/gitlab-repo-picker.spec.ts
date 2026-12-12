@@ -10,7 +10,7 @@ test('searches GitLab, stars a project and adds the picked one once', async ({ p
   await drawer.getByRole('button', { name: /\bNext$/ }).click();
   await drawer.getByRole('button', { name: /\bNext$/ }).click();
 
-  await drawer.getByRole('button', { name: /Search GitLab$/ }).click();
+  await drawer.getByRole('button', { name: /Search repositories$/ }).click();
   const picker = page.getByRole('dialog', { name: 'Search GitLab', exact: true });
   const search = picker.getByRole('textbox', { name: 'Search GitLab projects' });
   await search.fill('api');
@@ -31,7 +31,7 @@ test('searches GitLab, stars a project and adds the picked one once', async ({ p
     'https://gitlab.example.com/platform/state-api.git',
   );
 
-  await drawer.getByRole('button', { name: /Search GitLab$/ }).click();
+  await drawer.getByRole('button', { name: /Search repositories$/ }).click();
   await picker.getByRole('textbox', { name: 'Search GitLab projects' }).fill('state-api');
   await picker.getByRole('button', { name: /^platform\/state-api/ }).click({ force: true });
   await expect(drawer.getByRole('textbox', { name: /^git repository/ })).toHaveCount(1);
