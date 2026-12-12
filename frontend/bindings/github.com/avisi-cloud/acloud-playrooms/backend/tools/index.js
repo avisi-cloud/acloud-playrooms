@@ -4,6 +4,8 @@
 
 export {
     BinarySource,
+    GitLabProject,
+    GitLabSearch,
     T3CodePathStatus,
     TailscaleBinaryStatus
 } from "./models.js";

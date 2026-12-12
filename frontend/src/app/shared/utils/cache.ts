@@ -26,6 +26,7 @@ export const defaultCache: CacheState = {
   ameRobot: true,
   createPlayroomMode: 'easy',
   recentGitRepositories: [],
+  favouriteGitRepositories: [],
   setupCompleted: runtimeMode.dummy,
 };
 

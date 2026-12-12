@@ -22,6 +22,107 @@ export const BinarySource = {
     SourceNone: "none",
 };
 
+/**
+ * GitLabProject is one search hit: only what the repo picker shows and fills in.
+ */
+export class GitLabProject {
+    /**
+     * Creates a new GitLabProject instance.
+     * @param {Partial<GitLabProject>} [$$source = {}] - The source object to create the GitLabProject.
+     */
+    constructor($$source = {}) {
+        if (!("Path" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["Path"] = "";
+        }
+        if (!("Description" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["Description"] = "";
+        }
+        if (!("CloneURL" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["CloneURL"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new GitLabProject instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {GitLabProject}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new GitLabProject(/** @type {Partial<GitLabProject>} */($$parsedSource));
+    }
+}
+
+/**
+ * GitLabSearch says whether glab could search and, if so, what it found.
+ */
+export class GitLabSearch {
+    /**
+     * Creates a new GitLabSearch instance.
+     * @param {Partial<GitLabSearch>} [$$source = {}] - The source object to create the GitLabSearch.
+     */
+    constructor($$source = {}) {
+        if (!("Available" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["Available"] = false;
+        }
+        if (!("Host" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["Host"] = "";
+        }
+        if (!("Message" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["Message"] = "";
+        }
+        if (!("Projects" in $$source)) {
+            /**
+             * @member
+             * @type {GitLabProject[]}
+             */
+            this["Projects"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new GitLabSearch instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {GitLabSearch}
+     */
+    static createFrom($$source = {}) {
+        const $$createField3_0 = $$createType1;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("Projects" in $$parsedSource) {
+            $$parsedSource["Projects"] = $$createField3_0($$parsedSource["Projects"]);
+        }
+        return new GitLabSearch(/** @type {Partial<GitLabSearch>} */($$parsedSource));
+    }
+}
+
 export class T3CodePathStatus {
     /**
      * Creates a new T3CodePathStatus instance.
@@ -154,3 +255,7 @@ export class TailscaleBinaryStatus {
         return new TailscaleBinaryStatus(/** @type {Partial<TailscaleBinaryStatus>} */($$parsedSource));
     }
 }
+
+// Private type creation functions
+const $$createType0 = GitLabProject.createFrom;
+const $$createType1 = $Create.Array($$createType0);
