@@ -40,6 +40,7 @@ it, update the entry.
 
 **Settled**
 
+- [`glab` and `gh` are read-only extras](#glab-and-gh-are-read-only-extras--2026-12-12)
 - [Signing in to a playhouse again](#signing-in-to-a-playhouse-again)
 
 - [Releases are tagged by hand and published by GoReleaser](#releases-are-tagged-by-hand-and-published-by-goreleaser--2026-11-03)
@@ -344,6 +345,18 @@ should be confirmed or replaced deliberately.**
 ---
 
 ## Settled
+
+### `glab` and `gh` are read-only extras — 2026-12-12
+
+The repo picker in the create drawer is the first read outside `acloud`: it runs
+`glab api "projects?membership=true&…"` to search the projects you belong to.
+The rules, so the next source (`gh`, #295) follows them:
+
+- **Only search, never write.** One read-only call per search; nothing is created, starred or changed on the server.
+- **The tool keeps its own login.** The GUI never asks for or stores a GitLab credential, and does not read the token (the one exception is the opt-in token setting of #296).
+- **It hides itself.** Without the tool, or when logged out, the button is replaced by a hint with the fix (`brew install glab`, `glab auth login`); the paste field keeps working.
+- **`membership=true`.** `glab repo list` alone lists only projects you own, which is none for most people.
+- Favourites stay on this device for now; #294 moves them to the settings file.
 
 ### Signing in to a playhouse again
 

@@ -1,5 +1,4 @@
-import { Component, computed, input, model, signal } from '@angular/core';
-import { ButtonModule } from 'primeng/button';
+import { Component, computed, input, model } from '@angular/core';
 import { GitLabRepoPickerComponent } from '../gitlab-repo-picker/gitlab-repo-picker';
 import { StringListEditorComponent } from '../string-list-editor/string-list-editor';
 import { PLAYROOM_OPTION_TEXTS } from '../../data';
@@ -12,7 +11,7 @@ import {
 
 @Component({
   selector: 'app-git-repository-editor',
-  imports: [StringListEditorComponent, ButtonModule, GitLabRepoPickerComponent],
+  imports: [StringListEditorComponent, GitLabRepoPickerComponent],
   template: `<app-string-list-editor
       [label]="optionTexts.git.label"
       [hint]="optionTexts.git.hint"
@@ -25,15 +24,7 @@ import {
       addLabel="add git repo"
       itemLabel="git repository"
     />
-    <p-button
-      label="Search GitLab"
-      icon="pi pi-search"
-      severity="secondary"
-      [text]="true"
-      size="small"
-      (click)="pickerOpen.set(true)"
-    />
-    <app-gitlab-repo-picker [(visible)]="pickerOpen" (picked)="add($event)" />`,
+    <app-gitlab-repo-picker (picked)="add($event)" />`,
 })
 export class GitRepositoryEditorComponent {
   readonly values = model.required<string[]>();
@@ -46,12 +37,18 @@ export class GitRepositoryEditorComponent {
   readonly tokenHints = computed(() =>
     this.values().map((entry) => gitTokenHint(entry, this.environmentVariables())),
   );
-  readonly pickerOpen = signal(false);
 
   /** Adds a repository chosen in the GitLab picker, once. */
   add(url: string): void {
     const listed = new Set(this.values().map(gitRepositoryUrlWithoutCredentials));
-    if (!listed.has(url)) this.values.set([...this.values(), url]);
+    if (listed.has(url)) return;
+    // The list always keeps one blank row; the pick fills it instead of leaving it above.
+    const blank = this.values().findIndex((value) => !value.trim());
+    this.values.set(
+      blank < 0
+        ? [...this.values(), url]
+        : this.values().map((value, index) => (index === blank ? url : value)),
+    );
   }
 
   /** Recent repositories not already in the list. */

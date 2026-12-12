@@ -220,6 +220,27 @@ for (const theme of ['light', 'dark']) {
       await expectNoAxeViolations(page);
     });
 
+    test('checks the GitLab picker and returns focus to its button', async ({ page }) => {
+      await page.goto('/rooms');
+      await page.getByRole('button', { name: /Create Playroom$/ }).click();
+      const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
+      await drawer.getByRole('button', { name: 'Show advanced options' }).click();
+      await expect(drawer.getByRole('navigation', { name: 'Wizard steps' })).toBeVisible();
+      await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill('picker-room');
+      await drawer.getByRole('button', { name: /\bNext$/ }).click();
+      await drawer.getByRole('button', { name: /\bNext$/ }).click();
+      const opener = drawer.getByRole('button', { name: /Search GitLab$/ });
+      await opener.click();
+      const dialog = page.getByRole('dialog', { name: 'Search GitLab', exact: true });
+      await expect(dialog).toBeVisible();
+      await dialog.getByRole('textbox', { name: 'Search GitLab projects' }).fill('console');
+      await expect(dialog.getByText('platform/console', { exact: true })).toBeVisible();
+      await expectNoAxeViolations(page);
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await expect(opener).toBeFocused();
+    });
+
     test('names card actions and announces a reported status change', async ({ page }) => {
       await page.goto('/rooms');
       const card = page.getByRole('link', { name: 'Open playroom api-development', exact: true });

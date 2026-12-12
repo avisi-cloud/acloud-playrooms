@@ -694,6 +694,15 @@ Import returns validated templates for merging; duplicate names refuse the
 whole merge. Cancelled dialogs change nothing. This is local GUI data with no
 CLI equivalent; creation still runs the normal acloud command.
 
+## GitLab project search
+
+`tools.SearchGitLabProjects` finds `glab` (also in the Homebrew paths, since the
+app starts without the shell's PATH), reads the logged-in host from `glab auth
+status`, and runs one read-only `glab api projects?membership=true&search=…`.
+It returns `Available: false` with a message naming the fix when `glab` is missing
+or logged out. glab keeps its own login; the token is never read. See the
+decision on read-only extras.
+
 ## Version checks
 
 `local/updates.go` reads the public app release from a fixed GitHub API endpoint.
