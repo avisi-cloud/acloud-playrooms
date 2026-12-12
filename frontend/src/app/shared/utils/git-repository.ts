@@ -13,6 +13,28 @@ export type GitCloneToken = (typeof GIT_CLONE_TOKENS)[number];
 
 export const RECENT_GIT_REPOSITORY_LIMIT = 10;
 
+/** Only standard SSH remotes have a predictable HTTPS equivalent. */
+export function httpsFromSshRemote(entry: string): string | undefined {
+  const raw = entry.trim();
+  const match = /^(?:git@([a-z0-9.-]+):|ssh:\/\/git@([a-z0-9.-]+)(?::22)?\/)(.+)$/i.exec(raw);
+  if (!match) return undefined;
+  const host = match[1] ?? match[2];
+  const pathWithRef = match[3];
+  const refStart = pathWithRef.lastIndexOf('@');
+  const path = refStart < 0 ? pathWithRef : pathWithRef.slice(0, refStart);
+  const ref = refStart < 0 ? '' : pathWithRef.slice(refStart);
+  if (
+    !host.split('.').every((label) => /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i.test(label)) ||
+    /[\s@?#:\\]/.test(path) ||
+    path.split('/').some((part) => !part || part === '.' || part === '..') ||
+    (ref && (ref === '@' || /\s/.test(ref)))
+  ) {
+    return undefined;
+  }
+  const https = `https://${host}/${path}${ref}`;
+  return gitRepositoryProblem(https) ? undefined : https;
+}
+
 /** Matches acloud's URL[@REF] parsing: the last '@' after '://' starts the ref, because acloud forbids credentials in the URL. */
 export function parseGitRepository(entry: string): GitRepository {
   const raw = entry.trim();

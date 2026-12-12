@@ -6,6 +6,7 @@ import {
   gitRepositoryProblem,
   gitRepositoryUrlWithoutCredentials,
   gitTokenHint,
+  httpsFromSshRemote,
   readCache,
 } from '../../utils';
 
@@ -18,6 +19,7 @@ import {
       [values]="values()"
       (valuesChange)="values.set($event)"
       [itemErrors]="problems()"
+      [itemActions]="httpsActions()"
       [itemHints]="tokenHints()"
       [suggestions]="suggestions()"
       placeholder="https://gitlab.avisi.cloud/team/repo.git"
@@ -34,6 +36,12 @@ export class GitRepositoryEditorComponent {
   private readonly recentGitRepositories = readCache().recentGitRepositories;
 
   readonly problems = computed(() => this.values().map(gitRepositoryProblem));
+  readonly httpsActions = computed(() =>
+    this.values().map((entry) => {
+      const value = httpsFromSshRemote(entry);
+      return value ? { label: 'Use HTTPS instead', value } : undefined;
+    }),
+  );
   readonly tokenHints = computed(() =>
     this.values().map((entry) => gitTokenHint(entry, this.environmentVariables())),
   );

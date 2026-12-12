@@ -8,6 +8,7 @@
   @for (value of values(); track $index) {
     <div class="repeat-row">
       <input
+        #valueInput
         [attr.aria-label]="itemLabel + ' ' + ($index + 1)"
         pInputText
         class="flex-1"
@@ -41,6 +42,16 @@
         [attr.role]="itemErrors[$index] ? 'alert' : null"
         >{{ text }}</small
       >
+    }
+    @if (itemActions[$index]; as action) {
+      <p-button
+        [label]="action.label"
+        [ariaLabel]="action.label + ' for ' + itemLabel + ' ' + ($index + 1)"
+        severity="secondary"
+        [text]="true"
+        size="small"
+        (click)="replaceValueAt($index, action.value); valueInput.focus()"
+      />
     }
   }
   @if (suggestions.length) {

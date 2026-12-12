@@ -41,6 +41,32 @@ describe('GitRepositoryEditorComponent', () => {
     const input = fixture.nativeElement.querySelector('input');
     expect(input.getAttribute('list')).toBe(fixture.nativeElement.querySelector('datalist').id);
   });
+
+  it('replaces only the chosen SSH remote, preserves its ref and clears its error', () => {
+    const fixture = TestBed.createComponent(GitRepositoryEditorComponent);
+    fixture.componentRef.setInput('values', [
+      'https://github.com/org/other',
+      'git@github.com:org/tool.git@feature/x',
+      'ssh://git@host:2222/group/repo',
+    ]);
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const button = root.querySelector<HTMLButtonElement>(
+      'button[aria-label="Use HTTPS instead for git repository 2"]',
+    )!;
+    expect(root.querySelectorAll('button[aria-label^="Use HTTPS instead"]')).toHaveLength(1);
+    button.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.values()).toEqual([
+      'https://github.com/org/other',
+      'https://github.com/org/tool.git@feature/x',
+      'ssh://git@host:2222/group/repo',
+    ]);
+    expect(fixture.componentInstance.problems()[1]).toBe('');
+    expect(root.querySelectorAll('input')[1].getAttribute('aria-invalid')).toBeNull();
+    expect(root.querySelectorAll('button[aria-label^="Use HTTPS instead"]')).toHaveLength(0);
+    expect(document.activeElement).toBe(root.querySelectorAll('input')[1]);
+  });
 });
 
 describe('GitRepositoryEditorComponent picking', () => {
