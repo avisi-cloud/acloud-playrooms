@@ -23,6 +23,72 @@ export const BinarySource = {
 };
 
 /**
+ * GitBranches says whether glab or gh could list the branches of one repository and, if so, which.
+ */
+export class GitBranches {
+    /**
+     * Creates a new GitBranches instance.
+     * @param {Partial<GitBranches>} [$$source = {}] - The source object to create the GitBranches.
+     */
+    constructor($$source = {}) {
+        if (!("Available" in $$source)) {
+            /**
+             * Available is false when neither tool is logged in to the repository's host, or the read failed.
+             * @member
+             * @type {boolean}
+             */
+            this["Available"] = false;
+        }
+        if (!("Message" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["Message"] = "";
+        }
+        if (!("DefaultBranch" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["DefaultBranch"] = "";
+        }
+        if (!("Branches" in $$source)) {
+            /**
+             * Branches has the default branch first.
+             * @member
+             * @type {string[]}
+             */
+            this["Branches"] = [];
+        }
+        if (!("Truncated" in $$source)) {
+            /**
+             * Truncated is true when the host has more branches than the one page that was read.
+             * @member
+             * @type {boolean}
+             */
+            this["Truncated"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new GitBranches instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {GitBranches}
+     */
+    static createFrom($$source = {}) {
+        const $$createField3_0 = $$createType0;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("Branches" in $$parsedSource) {
+            $$parsedSource["Branches"] = $$createField3_0($$parsedSource["Branches"]);
+        }
+        return new GitBranches(/** @type {Partial<GitBranches>} */($$parsedSource));
+    }
+}
+
+/**
  * GitHubRepository is one search hit: only what the repo picker shows and fills in.
  */
 export class GitHubRepository {
@@ -114,7 +180,7 @@ export class GitHubSearch {
      * @returns {GitHubSearch}
      */
     static createFrom($$source = {}) {
-        const $$createField3_0 = $$createType1;
+        const $$createField3_0 = $$createType2;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("Repositories" in $$parsedSource) {
             $$parsedSource["Repositories"] = $$createField3_0($$parsedSource["Repositories"]);
@@ -215,7 +281,7 @@ export class GitLabSearch {
      * @returns {GitLabSearch}
      */
     static createFrom($$source = {}) {
-        const $$createField3_0 = $$createType3;
+        const $$createField3_0 = $$createType4;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("Projects" in $$parsedSource) {
             $$parsedSource["Projects"] = $$createField3_0($$parsedSource["Projects"]);
@@ -358,7 +424,8 @@ export class TailscaleBinaryStatus {
 }
 
 // Private type creation functions
-const $$createType0 = GitHubRepository.createFrom;
-const $$createType1 = $Create.Array($$createType0);
-const $$createType2 = GitLabProject.createFrom;
-const $$createType3 = $Create.Array($$createType2);
+const $$createType0 = $Create.Array($Create.Any);
+const $$createType1 = GitHubRepository.createFrom;
+const $$createType2 = $Create.Array($$createType1);
+const $$createType3 = GitLabProject.createFrom;
+const $$createType4 = $Create.Array($$createType3);

@@ -116,4 +116,19 @@ describe('GitRepositoryEditorComponent picking', () => {
     fixture.componentInstance.add('https://gitlab.example.com/a/c.git');
     expect(fixture.componentInstance.values()).toEqual(['https://gitlab.example.com/a/c.git']);
   });
+
+  it('writes the chosen branch into its own row only', () => {
+    const fixture = TestBed.createComponent(GitRepositoryEditorComponent);
+    fixture.componentRef.setInput('values', [
+      'https://gitlab.example.com/a/b.git',
+      'https://gitlab.example.com/a/c.git',
+    ]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('app-git-branch-picker').length).toBe(2);
+    fixture.componentInstance.replaceAt(1, 'https://gitlab.example.com/a/c.git@develop');
+    expect(fixture.componentInstance.values()).toEqual([
+      'https://gitlab.example.com/a/b.git',
+      'https://gitlab.example.com/a/c.git@develop',
+    ]);
+  });
 });

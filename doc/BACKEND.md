@@ -703,6 +703,10 @@ It returns `Available: false` with a message naming the fix when `glab` is missi
 or logged out. glab keeps its own login; the token is never read. See the
 decision on read-only extras.
 
+`tools.ListGitBranches` reads the branches of one clone URL through whichever of
+`glab` or `gh` is logged in to that URL's host (default branch first, first 100
+branches). Any other host returns `Available: false` with no message.
+
 ## Version checks
 
 `local/updates.go` reads the public app release from a fixed GitHub API endpoint.

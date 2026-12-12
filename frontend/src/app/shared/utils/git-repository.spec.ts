@@ -2,6 +2,7 @@ import {
   gitRepositoryProblem,
   gitRepositoryUrlWithoutCredentials,
   gitTokenHint,
+  gitRepositoryWithRef,
   httpsFromSshRemote,
   parseGitRepository,
   rememberRecentGitRepositories,
@@ -166,5 +167,19 @@ describe('recent git repositories', () => {
       'https://github.com/org/new',
       ...recent.filter((url) => !url.endsWith('old-3')).slice(0, 8),
     ]);
+  });
+});
+
+describe('gitRepositoryWithRef', () => {
+  it('replaces, adds and clears the ref', () => {
+    expect(gitRepositoryWithRef('https://h.example/a/b.git@old', 'feature/x')).toBe(
+      'https://h.example/a/b.git@feature/x',
+    );
+    expect(gitRepositoryWithRef('https://h.example/a/b.git', 'main')).toBe(
+      'https://h.example/a/b.git@main',
+    );
+    expect(gitRepositoryWithRef('https://h.example/a/b.git@main', '')).toBe(
+      'https://h.example/a/b.git',
+    );
   });
 });

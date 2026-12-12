@@ -1,4 +1,5 @@
-import { Component, Input, model } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, Input, model, TemplateRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
@@ -8,6 +9,12 @@ let nextSuggestionListNumber = 1;
 export interface StringListItemAction {
   label: string;
   value: string;
+}
+
+export interface StringListItemControlContext {
+  $implicit: string;
+  /** Position of the row, starting at 0. */
+  index: number;
 }
 
 /** Pasting several lines fills one row per line; null leaves a single-line paste to the browser. */
@@ -32,7 +39,7 @@ export function valuesWithPastedLinesAt(
 /** Repeating string input used by env, git, copy and port flag lists. */
 @Component({
   selector: 'app-string-list-editor',
-  imports: [FormsModule, ButtonModule, InputTextModule],
+  imports: [FormsModule, ButtonModule, InputTextModule, NgTemplateOutlet],
   templateUrl: './string-list-editor.html',
 })
 export class StringListEditorComponent {
@@ -45,6 +52,8 @@ export class StringListEditorComponent {
   /** Shown instead of the row's hint, in the error colour. */
   @Input() itemErrors: string[] = [];
   @Input() itemActions: (StringListItemAction | undefined)[] = [];
+  /** Extra control rendered under each row; the owner of the list decides what it is. */
+  @Input() itemControl?: TemplateRef<StringListItemControlContext>;
   /** Offered while typing in any row. */
   @Input() suggestions: string[] = [];
   @Input() suggestionLabels: Record<string, string> = {};

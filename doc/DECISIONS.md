@@ -395,6 +395,7 @@ the GitHub repositories you can reach (#295). The rules for both:
 - **The tools are found by hand.** The app starts without the shell's PATH, so Homebrew directories are searched too.
 - **`membership=true`.** `glab repo list` alone lists only projects you own, which is none for most people.
 - **`gh` lists, the app filters.** `gh search repos` and the search API need the owner and every organisation named, and a missing one silently hides repositories. The list of reachable repositories is read once, kept for two minutes, and filtered by the typed text in the app.
+- **Branches use the same tools (#298).** A git row gets a branch list only when `glab` or `gh` is logged in to the host of its URL; other rows keep plain typing. One read per repository (`glab api projects/<path>/repository/branches`, `gh api repos/<owner>/<repo>/branches`, plus `gh api repos/<owner>/<repo>` for the default branch), the first 100 branches, filtered in the app. The default branch is listed first and marked; choosing it writes no `@ref`. Tags and commits stay typed by hand.
 - Favourites are HTTPS clone URLs, so one list serves both sources; the picker shows the ones on the host being searched. They are included in exported settings. Existing cache favourites move once to a separate local repository settings store; the picker, git field and Settings share that list.
 
 ### Signing in to a playhouse again

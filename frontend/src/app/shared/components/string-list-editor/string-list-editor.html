@@ -53,6 +53,12 @@
         (click)="replaceValueAt($index, action.value); valueInput.focus()"
       />
     }
+    @if (itemControl) {
+      <ng-container
+        [ngTemplateOutlet]="itemControl"
+        [ngTemplateOutletContext]="{ $implicit: value, index: $index }"
+      />
+    }
   }
   @if (suggestions.length) {
     <datalist [id]="suggestionListId">
