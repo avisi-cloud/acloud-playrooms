@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { wailsApi, type GitLabSearch } from '../../../core/services/wails-api';
+import { wailsApi, type GitHubSearch, type GitLabSearch } from '../../../core/services/wails-api';
 import { readCache, updateCache } from '../../utils';
 import { GitLabRepoPickerComponent } from './gitlab-repo-picker';
 
@@ -19,8 +19,19 @@ function found(...paths: string[]): GitLabSearch {
   };
 }
 
-async function setup(search: (text: string) => Promise<GitLabSearch>) {
+const noGitHub = {
+  Available: false,
+  Host: '',
+  Message: 'gh is not installed.',
+  Repositories: [],
+};
+
+async function setup(
+  search: (text: string) => Promise<GitLabSearch>,
+  github: GitHubSearch = noGitHub,
+) {
   vi.spyOn(wailsApi, 'searchGitLabRepositories').mockImplementation(search);
+  vi.spyOn(wailsApi, 'searchGitHubRepositories').mockResolvedValue(github);
   const fixture = TestBed.createComponent(GitLabRepoPickerComponent);
   await fixture.whenStable();
   fixture.detectChanges();
@@ -39,6 +50,33 @@ describe('GitLabRepoPickerComponent', () => {
     const fixture = await setup(async () => found());
     expect(fixture.nativeElement.textContent).toContain('Search GitLab');
     expect(fixture.nativeElement.querySelector('.picker-unavailable')).toBeNull();
+  });
+
+  it('offers a GitLab / GitHub switch only for working sources and remembers the choice', async () => {
+    const github: GitHubSearch = {
+      Available: true,
+      Host: 'github.com',
+      Message: '',
+      Repositories: [
+        { Path: 'acme/tool', Description: '', CloneURL: 'https://github.com/acme/tool.git' },
+      ],
+    };
+    const fixture = await setup(async () => found('platform/api'), github);
+    expect(fixture.nativeElement.textContent).toContain('Search repositories');
+    const picker = fixture.componentInstance;
+    expect(picker.availableSources().map((entry) => entry.id)).toEqual(['gitlab', 'github']);
+    picker.switchSource(picker.availableSources()[1]);
+    await vi.waitFor(() => expect(picker.host()).toBe('github.com'));
+    expect(readCache().lastGitRepositorySource).toBe('github');
+    expect(picker.source().label).toBe('GitHub');
+    const next = TestBed.createComponent(GitLabRepoPickerComponent);
+    expect(next.componentInstance.source().id).toBe('github');
+  });
+
+  it('shows no switch when only one source works', async () => {
+    const fixture = await setup(async () => found());
+    expect(fixture.componentInstance.availableSources().length).toBe(1);
+    expect(fixture.nativeElement.textContent).toContain('Search GitLab');
   });
 
   it.each([

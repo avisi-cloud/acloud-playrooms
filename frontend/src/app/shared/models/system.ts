@@ -11,6 +11,9 @@ export type PreferredAction = 'connect' | 'open' | 'nothing';
 
 export type DockBadge = 'failed' | 'running' | 'off';
 
+/** Where the repo picker searches: glab or gh. */
+export type GitRepositorySource = 'gitlab' | 'github';
+
 export interface CacheState {
   checkForUpdates: boolean;
   lastSeenAppVersion: string;
@@ -35,6 +38,8 @@ export interface CacheState {
   recentGitRepositories: string[];
   /** Clone URLs starred in the GitLab repo picker; shown above search results. */
   favouriteGitRepositories: string[];
+  /** The source last used in the repo picker; null until one was chosen. */
+  lastGitRepositorySource: GitRepositorySource | null;
   /** Set once setup is finished; leaving it with "Set up later" does not set it. */
   setupCompleted: boolean;
 }

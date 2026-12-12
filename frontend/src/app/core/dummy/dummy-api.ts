@@ -511,6 +511,20 @@ const simulatedApi: typeof liveApi = {
       : [];
     return read({ Available: true, Host: 'gitlab.example.com', Message: '', Projects: projects });
   },
+  searchGitHubRepositories: (text: string) => {
+    const needle = text.trim().toLowerCase();
+    const repositories = needle
+      ? dummyGitHubRepositories.filter((repository) =>
+          `${repository.Path} ${repository.Description}`.toLowerCase().includes(needle),
+        )
+      : [];
+    return read({
+      Available: true,
+      Host: 'github.com',
+      Message: '',
+      Repositories: repositories,
+    });
+  },
   listPlayhouses: async () => {
     if (failNextPlayhousesRead) {
       failNextPlayhousesRead = false;
@@ -695,6 +709,16 @@ const dummyGitLabProjects = [
     Description: description,
     CloneURL: `https://gitlab.example.com/${path}.git`,
   };
+});
+
+const dummyGitHubRepositories = [
+  'avisi-cloud/acloud-playrooms|Desktop app for playrooms',
+  'avisi-cloud/terraform-provider-acloud|Avisi Cloud Terraform Provider',
+  'avisi-cloud/acloud-cli|The acloud command line',
+  'sample-user/dotfiles|My shell setup',
+].map((entry) => {
+  const [path, description] = entry.split('|');
+  return { Path: path, Description: description, CloneURL: `https://github.com/${path}.git` };
 });
 
 export const dummyApi: typeof liveApi = {

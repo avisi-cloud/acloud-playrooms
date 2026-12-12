@@ -13,6 +13,7 @@ import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { wailsApi, type GitLabProject, type GitLabSearch } from '../../../core/services/wails-api';
+import type { GitRepositorySource } from '../../models';
 import { OverlayFocusDirective } from '../../directives';
 import { readCache, updateCache } from '../../utils';
 
@@ -35,19 +36,39 @@ function pathFromCloneUrl(url: string): string {
   }
 }
 
-/**
- * A place to search for repositories. A second source (GitHub, #295) adds an entry here and
- * a `source` input; the modal below only talks to this shape.
- */
+/** "https://host/group/project.git" → "host". */
+function hostOf(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return '';
+  }
+}
+
+/** A place to search for repositories; the modal below only talks to this shape. */
 interface RepositorySource {
+  id: GitRepositorySource;
   label: string;
   search: (text: string) => Promise<GitLabSearch>;
 }
 
 const GITLAB_SOURCE: RepositorySource = {
+  id: 'gitlab',
   label: 'GitLab',
   search: (text) => wailsApi.searchGitLabRepositories(text),
 };
+
+const GITHUB_SOURCE: RepositorySource = {
+  id: 'github',
+  label: 'GitHub',
+  // GitHub's hits have the same fields as GitLab's, under another list name.
+  search: async (text) => {
+    const result = await wailsApi.searchGitHubRepositories(text);
+    return { ...result, Projects: result.Repositories ?? [] };
+  },
+};
+
+const SOURCES = [GITLAB_SOURCE, GITHUB_SOURCE];
 
 @Component({
   selector: 'app-gitlab-repo-picker',
@@ -56,7 +77,7 @@ const GITLAB_SOURCE: RepositorySource = {
     @if (status() === 'available') {
       <p-button
         #opener
-        [label]="'Search ' + source.label"
+        [label]="buttonLabel()"
         icon="pi pi-search"
         severity="secondary"
         [text]="true"
@@ -67,9 +88,9 @@ const GITLAB_SOURCE: RepositorySource = {
       <p class="field-hint picker-unavailable">{{ unavailableHint() }}</p>
     }
     <p-dialog
-      [appOverlayFocus]="'Search ' + source.label"
+      [appOverlayFocus]="'Search ' + source().label"
       [appOverlayVisible]="visible()"
-      [header]="'Search ' + source.label"
+      [header]="'Search ' + source().label"
       [modal]="true"
       [draggable]="false"
       closeAriaLabel="Close search"
@@ -84,14 +105,28 @@ const GITLAB_SOURCE: RepositorySource = {
       (onShow)="opened()"
     >
       <div class="picker-body" role="presentation" (keydown.escape)="closeFromEscape($event)">
+        @if (availableSources().length > 1) {
+          <div class="picker-sources" role="group" aria-label="Source">
+            @for (option of availableSources(); track option.id) {
+              <button
+                type="button"
+                class="picker-source"
+                [attr.aria-pressed]="option.id === source().id"
+                (click)="switchSource(option)"
+              >
+                {{ option.label }}
+              </button>
+            }
+          </div>
+        }
         <input
           pInputText
           class="picker-search"
-          [placeholder]="'Type to search your ' + source.label + ' projects'"
+          [placeholder]="'Type to search your ' + source().label + ' projects'"
           [ngModel]="query()"
           (ngModelChange)="search($event)"
           (keydown)="keydown($event)"
-          [attr.aria-label]="'Search ' + source.label + ' projects'"
+          [attr.aria-label]="'Search ' + source().label + ' projects'"
           [attr.aria-activedescendant]="activeId()"
         />
         <p class="picker-meta" aria-live="polite">
@@ -105,7 +140,7 @@ const GITLAB_SOURCE: RepositorySource = {
         @if (message()) {
           <p class="picker-message" role="alert">{{ message() }}</p>
         }
-        <ul class="picker-list" [attr.aria-label]="source.label + ' projects'">
+        <ul class="picker-list" [attr.aria-label]="source().label + ' projects'">
           @for (row of rows(); track row.cloneUrl; let index = $index) {
             <li
               class="picker-row"
@@ -145,6 +180,23 @@ const GITLAB_SOURCE: RepositorySource = {
     }
     .picker-search {
       width: 100%;
+    }
+    .picker-sources {
+      display: flex;
+      gap: 0.4rem;
+      margin-bottom: 0.5rem;
+    }
+    .picker-source {
+      background: none;
+      border: 1px solid var(--surf-3);
+      border-radius: var(--r-sm);
+      color: inherit;
+      cursor: pointer;
+      padding: 0.25rem 0.75rem;
+    }
+    .picker-source[aria-pressed='true'] {
+      background: var(--surf-3);
+      font-weight: 600;
     }
     .picker-meta {
       margin: 0.4rem 0;
@@ -202,8 +254,16 @@ const GITLAB_SOURCE: RepositorySource = {
 })
 export class GitLabRepoPickerComponent {
   readonly visible = model(false);
-  readonly source = GITLAB_SOURCE;
-  /** The button shows only once the source answered that it can search. */
+  /** Starts on the source used last; the switch only offers sources that can search. */
+  readonly source = signal(
+    SOURCES.find((entry) => entry.id === readCache().lastGitRepositorySource) ?? GITLAB_SOURCE,
+  );
+  readonly availableSources = signal<RepositorySource[]>([]);
+  /** One name covers both sources on the button; with one source it says which. */
+  readonly buttonLabel = computed(() =>
+    this.availableSources().length > 1 ? 'Search repositories' : `Search ${this.source().label}`,
+  );
+  /** The button shows only once a source answered that it can search. */
   readonly status = signal<'checking' | 'available' | 'unavailable'>('checking');
   readonly unavailableHint = signal('');
   readonly activeIndex = signal(-1);
@@ -224,6 +284,7 @@ export class GitLabRepoPickerComponent {
     const needle = this.query().trim().toLowerCase();
     const favouriteRows = this.favourites()
       .map((cloneUrl) => ({ cloneUrl, path: pathFromCloneUrl(cloneUrl) }))
+      .filter((row) => !this.host() || hostOf(row.cloneUrl) === this.host())
       .filter((row) => !needle || row.path.toLowerCase().includes(needle))
       .map((row) => ({
         ...row,
@@ -261,17 +322,42 @@ export class GitLabRepoPickerComponent {
     });
   }
 
-  /** Hides the button, with the fix as a hint, when glab is missing or logged out. */
+  /** Hides the button, with the fixes as hints, when neither glab nor gh can search. */
   private async checkAvailability(): Promise<void> {
-    try {
-      const result = await this.source.search('');
-      this.host.set(result.Host);
-      this.status.set(result.Available ? 'available' : 'unavailable');
-      this.unavailableHint.set(result.Message);
-    } catch (error) {
+    const checks = await Promise.all(
+      SOURCES.map(async (entry) => {
+        try {
+          const result = await entry.search('');
+          return { entry, result, message: result.Message };
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          return { entry, result: null, message };
+        }
+      }),
+    );
+    const working = checks.filter((check) => check.result?.Available);
+    this.availableSources.set(working.map((check) => check.entry));
+    if (working.length === 0) {
       this.status.set('unavailable');
-      this.unavailableHint.set(error instanceof Error ? error.message : String(error));
+      this.unavailableHint.set(checks.map((check) => check.message).join(' '));
+      return;
     }
+    // A saved source that stopped working falls back to the first one that works.
+    const current = working.find((check) => check.entry.id === this.source().id) ?? working[0];
+    this.source.set(current.entry);
+    this.host.set(current.result?.Host ?? '');
+    this.status.set('available');
+  }
+
+  switchSource(entry: RepositorySource): void {
+    if (entry.id === this.source().id) return;
+    this.source.set(entry);
+    updateCache({ lastGitRepositorySource: entry.id });
+    this.host.set('');
+    this.results.set([]);
+    this.message.set('');
+    this.activeIndex.set(-1);
+    void this.runSearch(this.query());
   }
 
   /** Starts with a fresh search box each time the dialog opens. */
@@ -316,7 +402,7 @@ export class GitLabRepoPickerComponent {
     const request = ++this.latestRequest;
     this.loading.set(true);
     try {
-      const result = await this.source.search(text);
+      const result = await this.source().search(text);
       // A slower, older search must not overwrite the newest one.
       if (request !== this.latestRequest) return;
       this.host.set(result.Host);
