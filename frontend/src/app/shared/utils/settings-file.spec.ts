@@ -42,6 +42,46 @@ describe('settings file', () => {
     expect(readSettingsFile(text, KNOWN_DEFAULT_KEYS)).toEqual(sampleSettings());
   });
 
+  it('round-trips an optional favourites list and keeps older files importable', () => {
+    const settings = {
+      ...sampleSettings(),
+      favouriteGitRepositories: ['https://github.com/org/tool.git'],
+    };
+    expect(readSettingsFile(writeSettingsFile(settings), KNOWN_DEFAULT_KEYS)).toEqual(settings);
+    expect(
+      readSettingsFile(writeSettingsFile(sampleSettings()), KNOWN_DEFAULT_KEYS)
+        .favouriteGitRepositories,
+    ).toBeUndefined();
+  });
+
+  it.each([
+    null,
+    'https://github.com/org/tool',
+    [42],
+    ['http://github.com/org/tool'],
+    ['https://user:token@github.com/org/tool'],
+    ['https://github.com/org/tool@main'],
+    ['https://github.com/org/tool', 'https://github.com/org/tool'],
+  ])('refuses invalid favourites: %j', (favourites) => {
+    const text = withChange((file) => (file['favouriteGitRepositories'] = favourites));
+    expect(() => readSettingsFile(text, KNOWN_DEFAULT_KEYS)).toThrow('Favourite repositories');
+  });
+
+  it('previews replacement and clearing, while old files preserve favourites', () => {
+    const url = 'https://github.com/org/tool';
+    const current = { ...sampleSettings(), favouriteGitRepositories: [url] };
+    const next = { ...sampleSettings(), favouriteGitRepositories: [] };
+    expect(listSettingsChanges(current, [], next)).toEqual([
+      expect.objectContaining({
+        section: 'Favourite repositories',
+        currentText: url,
+        nextText: 'None',
+      }),
+    ]);
+    expect(listSettingsChanges(current, [], sampleSettings())).toEqual([]);
+    expect(listSettingsChanges(current, [], current)).toEqual([]);
+  });
+
   it('writes playroom defaults sorted by key, so files compare cleanly', () => {
     const text = writeSettingsFile(sampleSettings());
     expect(Object.keys(JSON.parse(text).playroomDefaults)).toEqual(['image', 'storage']);

@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { GitRepositoryEditorComponent } from './git-repository-editor';
+import { FavouriteGitRepositoriesService } from '../../../core/services/favourite-git-repositories';
 import { updateCache } from '../../utils';
 
 describe('GitRepositoryEditorComponent', () => {
@@ -25,6 +26,32 @@ describe('GitRepositoryEditorComponent', () => {
     fixture.componentRef.setInput('environmentVariables', ['GITLAB_TOKEN']);
     fixture.detectChanges();
     expect(fixture.componentInstance.tokenHints()[1]).toBe('');
+  });
+
+  it('offers starred favourites first, then unique recent URLs, and updates after removal', () => {
+    const api = 'https://github.com/org/api';
+    const web = 'https://github.com/org/web';
+    const tools = 'https://github.com/org/tools';
+    updateCache({ recentGitRepositories: [web, tools, tools, api] });
+    const favourites = TestBed.inject(FavouriteGitRepositoriesService);
+    favourites.save([api, web]);
+    const fixture = TestBed.createComponent(GitRepositoryEditorComponent);
+    fixture.componentRef.setInput('values', [api + '@main']);
+    fixture.detectChanges();
+    const options = [
+      ...fixture.nativeElement.querySelectorAll('datalist option'),
+    ] as HTMLOptionElement[];
+    expect(options.map((option) => [option.value, option.label])).toEqual([
+      [web, '★ ' + web],
+      [tools, tools],
+    ]);
+    favourites.save(['https://github.com/org/new']);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.suggestions()).toEqual([
+      'https://github.com/org/new',
+      web,
+      tools,
+    ]);
   });
 
   it('suggests recent repositories that are not listed yet', () => {

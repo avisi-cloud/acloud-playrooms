@@ -5,6 +5,7 @@ import { MessageService } from 'primeng/api';
 import { vi } from 'vitest';
 import { CACHE_KEY, readCache } from '../../shared/utils/cache';
 import { readSettingsFile } from '../../shared/utils/settings-file';
+import { FavouriteGitRepositoriesService } from './favourite-git-repositories';
 import { EveningStopService } from './evening-stop';
 import { PlayroomStateService } from './playroom-state';
 import { SettingsFileService } from './settings-file';
@@ -111,6 +112,46 @@ describe('SettingsFileService', () => {
     await service.chooseSettingsToImport();
 
     expect(service.pendingImport()?.changes).toEqual([]);
+  });
+
+  it('exports favourites and imports the file into a clean profile after preview confirmation', async () => {
+    const favourites = TestBed.inject(FavouriteGitRepositoriesService);
+    const urls = ['https://github.com/org/tool.git', 'https://gitlab.example.com/team/api.git'];
+    favourites.save(urls);
+    const text = await exportedText();
+    expect(JSON.parse(text).favouriteGitRepositories).toEqual(urls);
+    localStorage.clear();
+    favourites.save([]);
+    vi.spyOn(wailsApi, 'readSettingsToImport').mockResolvedValue(text);
+    await service.chooseSettingsToImport();
+    expect(service.pendingImport()?.changes).toEqual([
+      expect.objectContaining({
+        section: 'Favourite repositories',
+        currentText: 'None',
+        nextText: urls.join(', '),
+      }),
+    ]);
+    expect(favourites.favouriteGitRepositories()).toEqual([]);
+    await service.applyPendingImport();
+    expect(new FavouriteGitRepositoriesService().favouriteGitRepositories()).toEqual(urls);
+  });
+
+  it('clears favourites on an explicit empty list, and preserves them for older files', async () => {
+    const favourites = TestBed.inject(FavouriteGitRepositoriesService);
+    favourites.save(['https://github.com/org/tool.git']);
+    const old = JSON.parse(await exportedText());
+    delete old.favouriteGitRepositories;
+    vi.spyOn(wailsApi, 'readSettingsToImport').mockResolvedValue(JSON.stringify(old));
+    await service.chooseSettingsToImport();
+    expect(service.pendingImport()?.changes).toEqual([]);
+    await service.applyPendingImport();
+    expect(favourites.favouriteGitRepositories()).toHaveLength(1);
+    vi.spyOn(wailsApi, 'readSettingsToImport').mockResolvedValue(
+      JSON.stringify({ ...old, favouriteGitRepositories: [] }),
+    );
+    await service.chooseSettingsToImport();
+    await service.applyPendingImport();
+    expect(new FavouriteGitRepositoriesService().favouriteGitRepositories()).toEqual([]);
   });
 
   it('refuses an export while the playroom defaults cannot be read', async () => {

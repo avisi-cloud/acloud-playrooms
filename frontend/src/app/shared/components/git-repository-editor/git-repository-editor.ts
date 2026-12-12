@@ -1,5 +1,6 @@
-import { Component, computed, input, model } from '@angular/core';
+import { Component, computed, inject, input, model } from '@angular/core';
 import { GitLabRepoPickerComponent } from '../gitlab-repo-picker/gitlab-repo-picker';
+import { FavouriteGitRepositoriesService } from '../../../core/services/favourite-git-repositories';
 import { StringListEditorComponent } from '../string-list-editor/string-list-editor';
 import { PLAYROOM_OPTION_TEXTS } from '../../data';
 import {
@@ -22,6 +23,7 @@ import {
       [itemActions]="httpsActions()"
       [itemHints]="tokenHints()"
       [suggestions]="suggestions()"
+      [suggestionLabels]="suggestionLabels()"
       placeholder="https://gitlab.avisi.cloud/team/repo.git"
       addLabel="add git repo"
       itemLabel="git repository"
@@ -33,6 +35,10 @@ export class GitRepositoryEditorComponent {
   /** The create form's environment variables, which say which clone token is forwarded. */
   readonly environmentVariables = input<string[]>([]);
   readonly optionTexts = PLAYROOM_OPTION_TEXTS;
+  private readonly favourites = inject(FavouriteGitRepositoriesService);
+  readonly suggestionLabels = computed(() =>
+    Object.fromEntries(this.favourites.favouriteGitRepositories().map((url) => [url, '★ ' + url])),
+  );
   private readonly recentGitRepositories = readCache().recentGitRepositories;
 
   readonly problems = computed(() => this.values().map(gitRepositoryProblem));
@@ -59,9 +65,11 @@ export class GitRepositoryEditorComponent {
     );
   }
 
-  /** Recent repositories not already in the list. */
+  /** Favourites first, then recent repositories, excluding URLs already listed. */
   readonly suggestions = computed(() => {
     const listed = new Set(this.values().map(gitRepositoryUrlWithoutCredentials));
-    return this.recentGitRepositories.filter((url) => !listed.has(url));
+    return [
+      ...new Set([...this.favourites.favouriteGitRepositories(), ...this.recentGitRepositories]),
+    ].filter((url) => !listed.has(url));
   });
 }

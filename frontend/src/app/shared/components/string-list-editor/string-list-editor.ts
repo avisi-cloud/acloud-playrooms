@@ -47,6 +47,7 @@ export class StringListEditorComponent {
   @Input() itemActions: (StringListItemAction | undefined)[] = [];
   /** Offered while typing in any row. */
   @Input() suggestions: string[] = [];
+  @Input() suggestionLabels: Record<string, string> = {};
   @Input() placeholder = '';
   @Input() addLabel = 'add value';
   @Input() itemLabel = 'value';

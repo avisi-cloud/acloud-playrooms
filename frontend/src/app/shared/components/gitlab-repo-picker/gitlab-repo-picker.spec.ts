@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { wailsApi, type GitHubSearch, type GitLabSearch } from '../../../core/services/wails-api';
-import { readCache, updateCache } from '../../utils';
+import { FavouriteGitRepositoriesService } from '../../../core/services/favourite-git-repositories';
+import { readCache } from '../../utils';
 import { GitLabRepoPickerComponent } from './gitlab-repo-picker';
 
 const api = 'https://gitlab.example.com/platform/api.git';
@@ -123,7 +124,8 @@ describe('GitLabRepoPickerComponent', () => {
   });
 
   it('lists favourites matching the text before the hits, and saves a star', async () => {
-    updateCache({ favouriteGitRepositories: [web] });
+    const favourites = TestBed.inject(FavouriteGitRepositoriesService);
+    favourites.save([web]);
     const fixture = await setup(async () => found('platform/api', 'platform/web'));
     const picker = fixture.componentInstance;
     picker.query.set('platform');
@@ -134,9 +136,18 @@ describe('GitLabRepoPickerComponent', () => {
     ]);
 
     picker.toggleFavourite(picker.rows()[1]);
-    expect(readCache().favouriteGitRepositories).toEqual([api, web]);
+    expect(favourites.favouriteGitRepositories()).toEqual([api, web]);
     picker.query.set('api');
     expect(picker.rows().map((row) => row.path)).toEqual(['platform/api', 'platform/web']);
+  });
+
+  it('reacts to saved favourites and keeps the host filter', async () => {
+    const fixture = await setup(async () => found());
+    const favourites = TestBed.inject(FavouriteGitRepositoriesService);
+    favourites.save([web, 'https://github.com/acme/tool.git']);
+    expect(fixture.componentInstance.rows().map((row) => row.cloneUrl)).toEqual([web]);
+    favourites.remove(web);
+    expect(fixture.componentInstance.rows()).toEqual([]);
   });
 
   it('moves with the arrow keys and picks with Enter', async () => {

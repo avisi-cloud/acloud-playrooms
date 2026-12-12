@@ -57,7 +57,7 @@
   @if (suggestions.length) {
     <datalist [id]="suggestionListId">
       @for (suggestion of suggestions; track suggestion) {
-        <option [value]="suggestion"></option>
+        <option [value]="suggestion" [label]="suggestionLabels[suggestion] || suggestion"></option>
       }
     </datalist>
   }
