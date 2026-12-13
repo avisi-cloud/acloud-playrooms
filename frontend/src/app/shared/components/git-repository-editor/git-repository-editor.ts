@@ -12,9 +12,9 @@ import {
 import { GitBranchPickerComponent } from '../git-branch-picker/git-branch-picker';
 import { GitRepositorySearchComponent } from '../git-repository-search/git-repository-search';
 
-type RepositorySourceTag = 'GitLab' | 'GitHub' | 'Git';
+export type RepositorySourceTag = 'GitLab' | 'GitHub' | 'Git';
 
-function repositorySourceTag(host: string | undefined): RepositorySourceTag {
+export function repositorySourceTag(host: string | undefined): RepositorySourceTag {
   if (host === 'github.com') return 'GitHub';
   if (host?.includes('gitlab')) return 'GitLab';
   return 'Git';

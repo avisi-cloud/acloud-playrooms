@@ -134,8 +134,27 @@
     </div>
   </ng-template>
 
+  <ng-template #capacityLine>
+    @if (capacityHint(); as hint) {
+      <small
+        class="field-hint capacity-hint"
+        [class.capacity-hint--warn]="hint.severity === 'warn'"
+        role="status"
+        id="create-capacity-hint"
+      >
+        <i
+          class="pi"
+          [class.pi-exclamation-triangle]="hint.severity === 'warn'"
+          [class.pi-info-circle]="hint.severity === 'info'"
+          aria-hidden="true"
+        ></i>
+        {{ hint.text }}
+      </small>
+    }
+  </ng-template>
+
   <!-- Which size is selected is read from the four values, never stored. -->
-  <ng-template #sizeField>
+  <ng-template #sizeField let-capacityBelow="capacityBelow">
     <div class="field-group">
       <span class="field-label" id="create-size-label">Size</span>
       @let sizeChoice = customSizeOpen ? 'custom' : selectedSize();
@@ -156,30 +175,19 @@
         }
       </div>
       <small class="field-hint" id="create-size-hint-1">{{ describeSize(sizeChoice) }}</small>
-      @if (capacityHint(); as hint) {
-        <small
-          class="field-hint capacity-hint"
-          [class.capacity-hint--warn]="hint.severity === 'warn'"
-          role="status"
-          id="create-capacity-hint"
-        >
-          <i
-            class="pi"
-            [class.pi-exclamation-triangle]="hint.severity === 'warn'"
-            [class.pi-info-circle]="hint.severity === 'info'"
-            aria-hidden="true"
-          ></i>
-          {{ hint.text }}
-        </small>
+      @if (!capacityBelow) {
+        <ng-container *ngTemplateOutlet="capacityLine" />
       }
     </div>
   </ng-template>
 
   <!-- What is inside, the same in Easy and in Advanced step 1. -->
-  <ng-template #insideSection>
+  <ng-template #insideSection let-heading="heading">
     <section class="easy-section" aria-labelledby="create-inside-heading">
       <div class="easy-section-head">
-        <h2 class="easy-section-heading" id="create-inside-heading">What's inside</h2>
+        <h2 class="easy-section-heading" id="create-inside-heading">
+          {{ heading || "What's inside" }}
+        </h2>
         <div class="image-chip">
           <span class="image-chip-glyph" aria-hidden="true">
             <svg
@@ -228,7 +236,7 @@
         (valuesChange)="changeRepositories($event)"
         [environmentVariables]="form.env"
       />
-      @if (apiKeyLine(); as line) {
+      @if (mode === 'easy' && apiKeyLine(); as line) {
         <p
           class="key-line"
           [class.key-line--warn]="line.state === 'passed-but-not-set-on-your-mac'"
@@ -314,25 +322,30 @@
     <section class="wizard-card step-card">
       @switch (stepKey()) {
         @case ('inside') {
-          <ng-container *ngTemplateOutlet="nameField" />
-          <ng-container *ngTemplateOutlet="insideSection" />
-          <app-environment-editor [(values)]="form.env" />
-          <app-string-list-editor
-            [label]="optionTexts.copy.label"
-            [hint]="optionTexts.copy.hint"
-            [hintInTooltip]="true"
-            [(values)]="form.copy"
-            placeholder="~/work/api"
-            addLabel="add copy path"
-            itemLabel="copy path"
+          <ng-container *ngTemplateOutlet="insideSection; context: { heading: 'Repositories' }" />
+          <app-environment-list
+            [(values)]="form.env"
+            [imageApiKey]="imageApiKey()"
+            [imageApiKeyTag]="imageApiKeyTag()"
           />
+          <app-token-list-editor
+            [label]="'Copy from your Mac'"
+            [hint]="optionTexts.copy.hint"
+            [inputId]="'create-copy-input'"
+            [placeholder]="'~/path, or ~/path:/where/in/playroom'"
+            [itemLabel]="'copy path'"
+            [(values)]="form.copy"
+          />
+          <ng-container *ngTemplateOutlet="nameField" />
         }
         @case ('resources') {
-          <ng-container *ngTemplateOutlet="sizeField" />
-          <div class="resource-panel">
-            <div class="label-with-tip">
-              <span class="field-label">Resources</span>
-              <app-info-tip label="Resources" [text]="resourcesHint()" />
+          <ng-container *ngTemplateOutlet="sizeField; context: { capacityBelow: true }" />
+          <section class="resource-sliders" aria-labelledby="create-guaranteed-heading">
+            <div class="label-with-tip resource-sliders-head">
+              <h2 class="easy-section-heading" id="create-guaranteed-heading">
+                Guaranteed and maximum
+              </h2>
+              <app-info-tip label="guaranteed and maximum" [text]="resourcesHint()" />
             </div>
             <app-resource-slider
               resource="CPU"
@@ -349,18 +362,14 @@
               (guaranteedChange)="form.memReq = $event; customSizeOpen = false"
             />
             <app-resource-slider resource="Disk" [(maximum)]="form.storage" />
-          </div>
+          </section>
+          <ng-container *ngTemplateOutlet="capacityLine" />
         }
         @case ('access') {
           <div class="field-group">
             <div class="label-with-tip">
-              <span class="field-label" id="create-exposure-label">{{
-                optionTexts.exposure.label
-              }}</span>
-              <app-info-tip
-                [label]="optionTexts.exposure.label"
-                [text]="optionTexts.exposure.hint"
-              />
+              <span class="field-label" id="create-exposure-label">How your Mac reaches it</span>
+              <app-info-tip label="how your Mac reaches it" [text]="optionTexts.exposure.hint" />
             </div>
             <div class="segmented" role="group" aria-labelledby="create-exposure-label">
               @for (option of exposureOptions; track option.id) {
@@ -375,14 +384,15 @@
               }
             </div>
           </div>
-          <app-string-list-editor
+          <app-token-list-editor
             [label]="optionTexts.port.label"
             [hint]="optionTexts.port.hint"
-            [hintInTooltip]="true"
+            [inputId]="'create-port-input'"
+            [placeholder]="'e.g. 3000 or 8080:3000'"
+            [itemLabel]="'port'"
+            [problemOf]="portProblemOf"
+            [fixOf]="portFixOf"
             [(values)]="form.ports"
-            placeholder="3000 or 80:3000"
-            addLabel="add port"
-            itemLabel="port"
           />
           <div class="switch-list">
             <app-switch-row
@@ -403,18 +413,41 @@
                 [text]="optionTexts['ssh-key'].hint"
               />
             </div>
-            <input
-              id="create-ssh-key"
-              pInputText
-              class="w-full"
-              [(ngModel)]="form.sshKey"
-              placeholder="~/.ssh/id_ed25519.pub"
-            />
+            <div class="name-input">
+              <input
+                id="create-ssh-key"
+                pInputText
+                class="w-full"
+                [class.name-input--tagged]="!form.sshKey"
+                [(ngModel)]="form.sshKey"
+                placeholder="~/.ssh/id_ed25519.pub"
+                spellcheck="false"
+              />
+              @if (!form.sshKey) {
+                <span class="name-tag">auto-detected</span>
+              }
+            </div>
           </div>
-          <details class="fold-row" [open]="!!form.proxyGroup">
+          <details class="fold-plain" [open]="!!form.proxyGroup">
             <summary>
+              <svg
+                class="fold-chevron"
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m9 6 6 6-6 6" />
+              </svg>
               <span>{{ optionTexts['proxy-group'].label }}</span>
-              <span class="fold-row-state">{{ form.proxyGroup || 'Not set' }}</span>
+              @if (form.proxyGroup) {
+                <span class="fold-row-state">{{ form.proxyGroup }}</span>
+              }
             </summary>
             <div class="field-group fold-row-body">
               <div class="label-with-tip">
@@ -438,11 +471,11 @@
         @case ('safety') {
           <div class="field-group">
             <div class="label-with-tip">
-              <span class="field-label" id="create-capabilities-label">{{
-                optionTexts.capabilities.label
-              }}</span>
+              <span class="field-label" id="create-capabilities-label"
+                >What sudo may do inside</span
+              >
               <app-info-tip
-                [label]="optionTexts.capabilities.label"
+                label="what sudo may do inside"
                 [text]="optionTexts.capabilities.hint"
               />
             </div>
@@ -488,10 +521,37 @@
             [open]="form.privileged || capAddCount() > 0 || advancedSecurityOpenedFromImageError"
           >
             <summary>
-              <span>Extra capabilities and privileged mode</span>
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6z" />
+              </svg>
+              <span class="fold-row-title">Extra capabilities and privileged mode</span>
               <span class="fold-row-state">{{
                 form.privileged ? 'Privileged' : capAddCount() ? capAddCount() + ' added' : 'Off'
               }}</span>
+              <svg
+                class="fold-chevron"
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m9 6 6 6-6 6" />
+              </svg>
             </summary>
             <div class="fold-row-body">
               <app-string-list-editor
@@ -540,11 +600,11 @@
             <h2 class="easy-section-heading" id="create-when-creating">When creating</h2>
             <div class="switch-list">
               <div class="switch-row stepper-row">
-                <span class="switch-row-label" id="create-wait-timeout-label">{{
-                  optionTexts['wait-timeout'].label
-                }}</span>
+                <span class="switch-row-label" id="create-wait-timeout-label"
+                  >Wait until it's ready, up to</span
+                >
                 <app-info-tip
-                  [label]="optionTexts['wait-timeout'].label"
+                  label="waiting until it's ready"
                   [text]="optionTexts['wait-timeout'].hint"
                 />
                 <div class="stepper" role="group" aria-labelledby="create-wait-timeout-label">
@@ -561,7 +621,7 @@
                   }}</output>
                   <button
                     type="button"
-                    aria-label="Wait more"
+                    aria-label="Wait longer"
                     [disabled]="form.noWait"
                     (click)="stepWaitTimeout(1)"
                   >
@@ -576,7 +636,7 @@
               />
               <app-switch-row
                 inputId="create-force-install"
-                [label]="optionTexts['force-install'].label"
+                label="Sign in to the playhouse again first"
                 [(checked)]="form.forceInstall"
               />
             </div>
@@ -596,18 +656,37 @@
             <ul class="review-list">
               @for (repository of reviewRepositories(); track $index) {
                 <li>
-                  <span class="review-row-main">{{ repository.path }}</span>
+                  <span
+                    class="review-source"
+                    [class.review-source--gitlab]="repository.source === 'GitLab'"
+                    >{{ repository.source }}</span
+                  >
+                  <span class="review-row-main"
+                    ><span class="review-row-group">{{ repository.group }}</span
+                    >{{ repository.name }}</span
+                  >
                   <span class="review-row-meta">{{ repository.ref }}</span>
+                  @if (repository.tokenPassed) {
+                    <span class="review-token"
+                      ><i class="pi pi-lock" aria-hidden="true"></i>Token passed</span
+                    >
+                  }
                 </li>
               }
               @for (variable of reviewEnvironment(); track $index) {
                 <li>
+                  <i class="pi pi-key review-row-icon" aria-hidden="true"></i>
                   <span class="review-row-main review-row-mono">{{ variable.key }}</span>
-                  <span class="review-row-meta">{{ variable.value }}</span>
+                  <span
+                    class="review-row-meta"
+                    [class.review-row-mono]="variable.value !== 'from your Mac'"
+                    >{{ variable.value }}</span
+                  >
                 </li>
               }
               @for (path of reviewCopyPaths(); track $index) {
                 <li>
+                  <i class="pi pi-copy review-row-icon" aria-hidden="true"></i>
                   <span class="review-row-main review-row-mono">{{ path }}</span>
                   <span class="review-row-meta">copied in</span>
                 </li>
@@ -627,8 +706,8 @@
                 <ul class="review-list">
                   @for (changed of changedSteps; track changed.key) {
                     <li>
-                      <span class="review-row-main">{{ changed.label }}</span>
-                      <span class="review-row-meta">{{ changed.summary }}</span>
+                      <span class="review-row-main review-row-label">{{ changed.label }}</span>
+                      <span class="review-row-meta review-row-summary">{{ changed.summary }}</span>
                       <button
                         type="button"
                         class="review-edit"
@@ -643,7 +722,9 @@
               </section>
             }
           }
-          <p class="review-note">Everything else uses your defaults.</p>
+          <p class="review-note">
+            <i class="pi pi-check-circle" aria-hidden="true"></i>{{ reviewDefaultsLine() }}
+          </p>
           <!-- Whatever is blocking Create, said next to the footer. -->
           @if (blockingError()) {
             <div class="danger-copy danger-copy--strong" role="alert">

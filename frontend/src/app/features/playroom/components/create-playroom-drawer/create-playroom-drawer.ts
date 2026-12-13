@@ -11,8 +11,13 @@ import { MenuModule } from 'primeng/menu';
 import type { MenuItem } from 'primeng/api';
 import type { Menu } from 'primeng/menu';
 import { EnvironmentService } from '../../../../core/services/environment';
-import { EnvironmentEditorComponent } from '../../../../shared/components/environment-editor/environment-editor';
-import { GitRepositoryEditorComponent } from '../../../../shared/components/git-repository-editor/git-repository-editor';
+import { EnvironmentListComponent } from '../../../../shared/components/environment-list/environment-list';
+import { TokenListEditorComponent } from '../../../../shared/components/token-list-editor/token-list-editor';
+import {
+  GitRepositoryEditorComponent,
+  RepositorySourceTag,
+  repositorySourceTag,
+} from '../../../../shared/components/git-repository-editor/git-repository-editor';
 import { CommonModule } from '@angular/common';
 import {
   Component,
@@ -54,6 +59,7 @@ import {
   CreateStepKey,
   CreateStepWithSettings,
   describeStepChanges,
+  describeStepsUsingDefaults,
   describeWaitTimeout,
   inputFieldsDifferentFromDefaults,
   steppedWaitTimeout,
@@ -94,14 +100,28 @@ import {
   gitRepositoryProblem,
   parseGitRepository,
   pickRandomPlayroomName,
+  portFixOf,
+  portProblemOf,
   readCache,
   resourcesOfSize,
   sizeMatchingResources,
   suggestPlayroomNameFromRepository,
+  tokenAcloudClonesWith,
+  tokensAcceptedByHost,
   updateCache,
 } from '../../../../shared/utils';
 
 /** What Easy says about the image's API key; only the last three read the Mac, and only the last two know the answer. */
+export interface ReviewRepository {
+  path: string;
+  /** The path up to its last slash, shown muted before the name. */
+  group: string;
+  name: string;
+  source: RepositorySourceTag;
+  ref: string;
+  tokenPassed: boolean;
+}
+
 export type ApiKeyLineState =
   | 'not-passed'
   | 'set-in-this-form'
@@ -150,7 +170,8 @@ const INPUT_FIELDS_SHOWN_IN_EASY_MODE: (keyof PlayroomCreateInput)[] = [
     MenuModule,
     InfoTipComponent,
     SwitchRowComponent,
-    EnvironmentEditorComponent,
+    EnvironmentListComponent,
+    TokenListEditorComponent,
     GitRepositoryEditorComponent,
     FormsModule,
     DrawerModule,
@@ -617,6 +638,15 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
       }));
   }
 
+  /** Review's closing line, naming the steps whose values are still your defaults. */
+  reviewDefaultsLine(): string {
+    const changed = this.reviewChangedSteps().map((step) => step.key);
+    const unchanged = (['resources', 'access', 'safety'] as const)
+      .filter((key) => !changed.includes(key))
+      .map((key) => CREATE_STEP_LABELS[key]);
+    return describeStepsUsingDefaults(unchanged);
+  }
+
   editStep(key: CreateStepKey): void {
     this.goStep(this.stepKeys.indexOf(key));
   }
@@ -627,10 +657,28 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
   }
 
   /** What Review lists under What's inside: the repositories with their branch, then keys and copy paths. */
-  reviewRepositories(): { path: string; ref: string }[] {
+  reviewRepositories(): ReviewRepository[] {
+    const cloneToken = tokenAcloudClonesWith(this.form.env);
     return this.form.git.filter(Boolean).map((entry) => {
       const { url, ref } = parseGitRepository(entry);
-      return { path: gitRepositoryHostAndPath(url)?.path ?? url, ref: ref || 'default branch' };
+      const address = gitRepositoryHostAndPath(url);
+      const path = address?.path ?? url;
+      const separator = address ? path.lastIndexOf('/') + 1 : 0;
+      const acceptedTokens = address ? tokensAcceptedByHost(address.host) : [];
+      // The same rule the repository cards use for their "Token passed" badge.
+      const tokenPassed =
+        !gitRepositoryProblem(entry) &&
+        acceptedTokens.length > 0 &&
+        (this.environment.passGitTokens() ||
+          (cloneToken !== undefined && acceptedTokens.includes(cloneToken)));
+      return {
+        path,
+        group: path.slice(0, separator),
+        name: path.slice(separator),
+        source: repositorySourceTag(address?.host),
+        ref: ref || 'default branch',
+        tokenPassed,
+      };
     });
   }
 
@@ -979,6 +1027,18 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
     if (this.apiKeyPresence === 'not-set') return { key, state: 'passed-but-not-set-on-your-mac' };
     return { key, state: 'passed-from-your-mac' };
   }
+
+  /** The key the chosen image needs, for the tag on its row in the environment list. */
+  imageApiKey(): ImageApiKey | undefined {
+    return apiKeyOfImage(this.form.image);
+  }
+
+  imageApiKeyTag(): string {
+    return this.imageApiKey() ? 'for Claude Code' : '';
+  }
+
+  readonly portProblemOf = portProblemOf;
+  readonly portFixOf = portFixOf;
 
   /** Fills a blank row first, so the Advanced list does not keep an empty row beside the key. */
   passApiKeyFromYourMac(): void {

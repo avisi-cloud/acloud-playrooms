@@ -382,7 +382,7 @@ test('offers a session fix on the room error panel', async ({ page }) => {
   const failure = page.locator('.read-failure');
   await expect(failure).toContainText('session not active');
   await failure
-    .getByRole('button', { name: 'Sign in to the playhouse again', exact: true })
+    .getByRole('button', { name: 'Sign in to the playhouse again first', exact: true })
     .click();
   await expect(failure).toBeHidden();
   await expect(

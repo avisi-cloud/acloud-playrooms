@@ -342,13 +342,17 @@ describe('Create playroom drawer', () => {
         );
       };
       expect(tipsOf('inside')).toEqual(
-        expect.arrayContaining(['About Environment variables', 'About Copy paths']),
+        expect.arrayContaining(['About Environment variables', 'About Copy from your Mac']),
       );
       expect(tipsOf('access')).toEqual(
-        expect.arrayContaining(['About Exposure', 'About Forwarded ports', 'About SSH public key']),
+        expect.arrayContaining([
+          'About how your Mac reaches it',
+          'About Forwarded ports',
+          'About SSH public key',
+        ]),
       );
       expect(tipsOf('safety')).toEqual(
-        expect.arrayContaining(['About Capabilities', 'About Read-only system files']),
+        expect.arrayContaining(['About what sudo may do inside', 'About Read-only system files']),
       );
       fixture.destroy();
     });
@@ -1511,7 +1515,16 @@ describe('Create playroom drawer: suggested name and API key line', () => {
       component.form.git = ['https://gitlab.example.com/team/api.git@feat/x', ''];
       component.form.env = ['ANTHROPIC_API_KEY', 'MODE=local'];
       component.form.copy = ['~/.config/gh', ''];
-      expect(component.reviewRepositories()).toEqual([{ path: 'team/api', ref: 'feat/x' }]);
+      expect(component.reviewRepositories()).toEqual([
+        {
+          path: 'team/api',
+          group: 'team/',
+          name: 'api',
+          source: 'GitLab',
+          ref: 'feat/x',
+          tokenPassed: false,
+        },
+      ]);
       expect(component.reviewEnvironment()).toEqual([
         { key: 'ANTHROPIC_API_KEY', value: 'from your Mac' },
         { key: 'MODE', value: 'local' },
@@ -1554,7 +1567,9 @@ describe('Create playroom drawer: suggested name and API key line', () => {
       fixture.debugElement.injector.get(ChangeDetectorRef).markForCheck();
       fixture.detectChanges();
       expect(document.body.textContent).toContain('Changed from your defaults');
-      expect(document.body.textContent).toContain('Everything else uses your defaults.');
+      expect(document.body.textContent).toContain(
+        'Resources, Safety and everything else use your defaults.',
+      );
       fixture.destroy();
     });
   });
