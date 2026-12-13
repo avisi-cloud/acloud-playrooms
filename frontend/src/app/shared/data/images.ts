@@ -9,7 +9,9 @@ export type ImageApiKey = 'ANTHROPIC_API_KEY';
  * Which API key each image alias needs, mirroring the aliases in backend/local/images.go.
  * acloud does not report this, so the GUI keeps its own table.
  */
-export const API_KEY_OF_IMAGE_ALIAS: Readonly<Record<string, ImageApiKey>> = {
+export type ImageAliasWithApiKey = 'claude-code' | 'claude-code-rootless' | 'claude-code-dind';
+
+export const API_KEY_OF_IMAGE_ALIAS: Readonly<Record<ImageAliasWithApiKey, ImageApiKey>> = {
   'claude-code': 'ANTHROPIC_API_KEY',
   'claude-code-rootless': 'ANTHROPIC_API_KEY',
   'claude-code-dind': 'ANTHROPIC_API_KEY',
@@ -17,7 +19,9 @@ export const API_KEY_OF_IMAGE_ALIAS: Readonly<Record<string, ImageApiKey>> = {
 
 /** An exact alias match only: a registry path or an unknown alias has no known key. */
 export function apiKeyOfImage(image: string): ImageApiKey | undefined {
-  return Object.hasOwn(API_KEY_OF_IMAGE_ALIAS, image) ? API_KEY_OF_IMAGE_ALIAS[image] : undefined;
+  return Object.hasOwn(API_KEY_OF_IMAGE_ALIAS, image)
+    ? API_KEY_OF_IMAGE_ALIAS[image as ImageAliasWithApiKey]
+    : undefined;
 }
 
 export const EDITORS = [

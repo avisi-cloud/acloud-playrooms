@@ -710,7 +710,11 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
         (item) => item.Key === key,
       );
       if (result) presence = result.Set ? 'set' : 'not-set';
-    } catch {
+    } catch (error) {
+      console.warn(
+        `Could not check whether ${key} is set; the key line shows it as unknown.`,
+        error,
+      );
       presence = 'unknown';
     }
     if (revision !== this.apiKeyCheckRevision) return;
