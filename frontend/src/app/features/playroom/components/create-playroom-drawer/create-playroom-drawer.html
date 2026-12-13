@@ -821,13 +821,16 @@
         </svg>
       </button>
       <div class="footer-spacer"></div>
-      <p-button
-        label="Cancel"
-        severity="secondary"
-        [outlined]="true"
-        styleClass="footer-action"
-        (click)="close()"
-      />
+      <!-- Advanced has Back and Next here instead; the header's close button cancels (DESIGN.md §8). -->
+      @if (mode === 'easy') {
+        <p-button
+          label="Cancel"
+          severity="secondary"
+          [outlined]="true"
+          styleClass="footer-action"
+          (click)="close()"
+        />
+      }
       @if (mode === 'advanced' && step > 0) {
         <p-button
           label="Back"

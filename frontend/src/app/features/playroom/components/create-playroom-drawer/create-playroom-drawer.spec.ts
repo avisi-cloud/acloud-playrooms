@@ -584,6 +584,12 @@ describe('Create playroom drawer', () => {
       expect(component.countAdvancedOptionsDifferentFromDefaults()).toBe(2);
     });
 
+    it('does not count repositories, which Easy shows', () => {
+      const component = drawer();
+      component.form.git = ['https://gitlab.example.com/team/api-service.git'];
+      expect(component.countAdvancedOptionsDifferentFromDefaults()).toBe(0);
+    });
+
     it('does not count a change that sends nothing different', () => {
       const component = drawer();
       component.form.env = ['', ''];

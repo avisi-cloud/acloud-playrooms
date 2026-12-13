@@ -154,6 +154,7 @@ const INPUT_FIELDS_SHOWN_IN_EASY_MODE: (keyof PlayroomCreateInput)[] = [
   'Name',
   'Playhouse',
   'Image',
+  'GitRepos',
   'CPURequest',
   'CPULimit',
   'MemoryRequest',
