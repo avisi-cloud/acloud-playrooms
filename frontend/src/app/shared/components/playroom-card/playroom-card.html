@@ -38,37 +38,44 @@
       >
         <i [class]="pinned ? 'pi pi-star-fill' : 'pi pi-star'" aria-hidden="true"></i>
       </button>
-      <div class="card-name">{{ room.name }}<span class="punt">.</span></div>
-      @if (room.diskType) {
-        <span
-          class="card-storage-kind"
-          role="img"
-          [attr.aria-label]="storageKindName()"
-          [pTooltip]="storageKindDescription()"
-          tooltipEvent="both"
-          tabindex="0"
-          ><i [class]="storageKindIcon()" aria-hidden="true"></i
-        ></span>
-      }
-    </div>
-    <div class="card-sub">
-      <span class="card-owner">{{ ownerLabel() }}</span>
-      <span class="card-sep"> · </span
-      ><span
-        class="card-image"
-        [pTooltip]="room.image"
-        [tooltipDisabled]="!imageShortened()"
-        tooltipEvent="both"
-        [attr.tabindex]="imageShortened() ? 0 : null"
-        >{{ shortImage() || 'Not reported' }}</span
-      >
-    </div>
-    <div class="card-status-row">
+      <div class="card-name" [pTooltip]="room.name" tooltipEvent="both">
+        <span class="card-name-text">{{ room.name }}</span>
+      </div>
       <app-playroom-status-chip
         class="card-status-chip"
         [room]="room"
         [onDark]="room.status !== 'stopped'"
       />
+    </div>
+    <div class="card-sub">
+      <span class="card-sub-text">
+        @if (ownerName(); as owner) {
+          <span class="card-owner">{{ owner }}</span><span class="card-sep"> · </span>
+        }
+        <span
+          class="card-image"
+          [pTooltip]="room.image"
+          [tooltipDisabled]="!imageShortened()"
+          tooltipEvent="both"
+          [attr.tabindex]="imageShortened() ? 0 : null"
+          >{{ shortImage() || 'Not reported' }}</span
+        >
+        @if (ageText(); as age) {
+          <span class="card-sep"> · </span><span class="card-age">{{ age }}</span>
+        }
+        @if (subDisk(); as disk) {
+          <span class="card-sep"> · </span><span class="card-disk">{{ disk }} disk</span>
+        }
+      </span>
+      @if (room.diskType === 'ephemeral') {
+        <span
+          class="card-tag"
+          pTooltip="The disk is discarded when the playroom goes"
+          tooltipEvent="both"
+          tabindex="0"
+          >Disposable</span
+        >
+      }
       @if (outdatedBadge(); as badge) {
         @if (badge.opensUpdate && !pendingOperation) {
           <button
@@ -92,72 +99,23 @@
 
   <!-- ── Light body ── -->
   <div class="card-body">
-    <div class="card-metadata">
-      <div class="card-info-row">
-        <div class="card-info-item card-fact-age">
-          <i class="pi pi-clock card-info-icon"></i>
-          <span class="card-info-label">Age</span>
-          <span class="card-info-val">{{ ageLabel() }}</span>
-        </div>
-        <div class="card-info-item card-fact-disk">
-          <i class="pi pi-database card-info-icon"></i>
-          <span class="card-info-label">Disk</span>
-          <span class="card-info-val">{{ room.disk || 'Not reported' }}</span>
+    @if (showsStartupProgress()) {
+      <div class="card-progress">
+        <i [class]="statusIconClass()" aria-hidden="true"></i>
+        <div class="card-progress-text">
+          <div>{{ statusDescription() }}</div>
+          @if (nodeStartHint) {
+            <div class="card-progress-hint" [id]="'node-start-hint-' + room.name">
+              {{ nodeStartHint }}
+            </div>
+          }
         </div>
       </div>
-      @if (showsStartupProgress()) {
-        <div class="card-progress">
-          <i [class]="statusIconClass()" aria-hidden="true"></i>
-          <div class="card-progress-text">
-            <div>{{ statusDescription() }}</div>
-            @if (nodeStartHint) {
-              <div class="card-progress-hint" [id]="'node-start-hint-' + room.name">
-                {{ nodeStartHint }}
-              </div>
-            }
-          </div>
-        </div>
-      } @else {
-        <div class="card-connection">
-          @if (connection().type === 'unknown') {
-            <span class="card-connection-unknown">{{ connection().label }}</span>
-          } @else {
-            <span
-              class="card-connection-badge"
-              role="img"
-              [attr.aria-label]="'Connection: ' + connection().label"
-              [pTooltip]="connection().label + ' — ' + connection().description"
-              tooltipEvent="both"
-              tabindex="0"
-              ><i [class]="connection().icon" aria-hidden="true"></i
-            ></span>
-          }
-          @if (connection().copyableHost; as host) {
-            <span class="card-host" [pTooltip]="host" tooltipEvent="both" tabindex="0">{{
-              host
-            }}</span>
-            <p-button
-              [label]="hostCopied() ? 'Copied' : undefined"
-              icon="pi pi-copy"
-              severity="secondary"
-              [text]="true"
-              size="small"
-              styleClass="copy-btn"
-              [pTooltip]="hostCopied() ? 'Copied' : 'Copy SSH host'"
-              [ariaLabel]="'Copy SSH host for ' + room.name"
-              (click)="$event.stopPropagation(); copyHost()"
-              tooltipEvent="both"
-            />
-          } @else if (connection().type !== 'unknown') {
-            <span>{{ connection().label }}</span>
-          }
-        </div>
-      }
-    </div>
+    }
     @if (reportedUsage().length) {
       <div class="card-usage" role="group" aria-label="Live usage">
         @for (metric of reportedUsage(); track metric.label) {
-          <div class="card-usage-item">
+          <div class="card-usage-item" [class.warning]="metric.tone === 'warning'">
             <span class="card-info-label">{{ metric.label }}</span>
             <span class="card-usage-value">{{ metric.text }}</span>
             @if (metric.usedFraction !== null) {
@@ -165,11 +123,21 @@
                 [label]="metric.label"
                 [text]="metric.text"
                 [fraction]="metric.usedFraction"
+                [tone]="metric.tone"
               />
+            }
+            @if (metric.tone === 'warning') {
+              <span class="card-usage-warning">Almost full</span>
             }
           </div>
         }
       </div>
+    } @else if (keptFilesNote(); as note) {
+      <p class="card-note">{{ note }}</p>
+    } @else if (failureNote(); as failure) {
+      <p class="card-note card-note-bad">
+        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>{{ failure }}
+      </p>
     } @else {
       <!-- Keeps the divider where the meters would start, so it lines up across cards. -->
       <div class="card-usage card-usage-none" aria-hidden="true"></div>
@@ -187,27 +155,40 @@
           (click)="$event.stopPropagation(); connectRoom.emit(room.name)"
         />
         <p-button
-          label="Open"
+          icon="pi pi-code"
           size="small"
           severity="secondary"
           [outlined]="true"
-          styleClass="card-labeled-btn"
+          styleClass="card-icon-btn"
           pTooltip="Open in editor"
           [ariaLabel]="'Open playroom ' + room.name + ' in editor'"
           (click)="$event.stopPropagation(); openInEditor.emit(room.name)"
           tooltipEvent="both"
         />
         <p-button
-          label="Stop"
+          icon="pi pi-stop"
           size="small"
           severity="secondary"
           [outlined]="true"
-          styleClass="card-labeled-btn"
+          styleClass="card-icon-btn"
           pTooltip="Stop"
           [ariaLabel]="'Stop playroom ' + room.name"
           (click)="$event.stopPropagation(); stopRoom.emit(room.name)"
           tooltipEvent="both"
         />
+        @if (connection().copyableHost) {
+          <p-button
+            icon="pi pi-copy"
+            size="small"
+            severity="secondary"
+            [outlined]="true"
+            styleClass="card-icon-btn"
+            [pTooltip]="hostCopied() ? 'Copied' : 'Copy SSH host'"
+            [ariaLabel]="'Copy SSH host for ' + room.name"
+            (click)="$event.stopPropagation(); copyHost()"
+            tooltipEvent="both"
+          />
+        }
       } @else if (room.status === 'stopped') {
         <p-button
           label="Start"
@@ -245,6 +226,17 @@
           tooltipEvent="both"
         />
         <p-menu #menu [model]="menuItems()" [popup]="true" appendTo="body">
+          <ng-template #item let-item>
+            <a class="p-menu-item-link" tabindex="-1" [attr.title]="item.title">
+              <span [class]="'p-menu-item-icon ' + item.icon"></span>
+              <span class="menu-item-text">
+                <span class="p-menu-item-label">{{ item.label }}</span>
+                @if (item.secondary) {
+                  <span class="menu-item-secondary">{{ item.secondary }}</span>
+                }
+              </span>
+            </a>
+          </ng-template>
           <ng-template #end>
             <p class="ssh-menu-hint">SSH works after the first Connect or Open.</p>
           </ng-template>

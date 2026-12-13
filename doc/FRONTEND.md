@@ -516,7 +516,8 @@ limit or home-folder size when available. Cards add a thin bar meter
 text) only when both usage and a limit or size above 0 are reported; without a
 limit they show the text alone, never an empty bar.
 `measurePlayroomUsage()` in `shared/utils/playroom-usage.ts` supplies the text
-and the used fraction. Missing or unreadable usage is
+and the used fraction. At 80% used (`ALMOST_FULL_FRACTION`) a metric turns to the
+warning tone, through the meter's `tone` input, and says **Almost full**. Missing or unreadable usage is
 omitted in the overview and shown as **Not reported** in details, including
 for stopped rooms.
 
@@ -926,8 +927,16 @@ loading branch.
 
 Form and flow patterns (Easy and Advanced, quiet text, search-first pickers): see [Design](DESIGN.md).
 
+The grid card has a slim dark header: the pin, the name and the status chip on
+one row, and under the name the owner (only when it is not you), the short image
+and the age, with the outdated badge and a **Disposable** tag for an ephemeral
+disk at the right. The body is usage first; without usage the disk size joins
+the sub line, and a stopped persistent room says its files are kept. Connect is
+followed by icon-only Open in editor, Stop and Copy SSH host buttons, then the
+overflow menu. The host itself is not printed on the card; details show it.
+
 A dense operational console, not a landing page: persistent navigation, compact
-cards exposing status/owner/image/age/host with direct actions, drawers for
+cards exposing status/owner/image/age with direct actions, drawers for
 creation and editing, dialogs for short decisions, typed confirmation for
 deletes.
 
@@ -943,7 +952,7 @@ storage is persistent or ephemeral. `listDeleteConsequences()` builds the list
 from what the room reports only: it omits an unreported size and leaves out the
 storage line unless the type is persistent or ephemeral. A missing `DiskType` stays unreported:
 room details folds the Storage type row and shows **Not reported** when expanded,
-the card hides its storage icon, and Create similar leaves the storage kind at
+the card shows no Disposable tag, and Create similar leaves the storage kind at
 its configured default. `playroom list` reports no workspace namespace, so none is listed.
 
 The shell's styles are four component stylesheets rather than one, listed in

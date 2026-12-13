@@ -14,3 +14,7 @@
   border-radius: 3px;
   background: var(--busy);
 }
+/* --warn against --surf-3 keeps the 3:1 contrast in both themes. */
+.usage-meter.warning .usage-meter-fill {
+  background: var(--warn);
+}

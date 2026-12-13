@@ -2,11 +2,12 @@ import { TestBed } from '@angular/core/testing';
 import { UsageMeterComponent } from './usage-meter';
 
 describe('UsageMeterComponent', () => {
-  function render(fraction: number) {
+  function render(fraction: number, tone?: 'normal' | 'warning') {
     const fixture = TestBed.createComponent(UsageMeterComponent);
     fixture.componentRef.setInput('label', 'CPU used');
     fixture.componentRef.setInput('text', '1 / 4 cores');
     fixture.componentRef.setInput('fraction', fraction);
+    if (tone) fixture.componentRef.setInput('tone', tone);
     fixture.detectChanges();
     return fixture.nativeElement.querySelector('[role="meter"]') as HTMLElement;
   }
@@ -21,5 +22,12 @@ describe('UsageMeterComponent', () => {
 
   it('keeps the value between 0 and 100', () => {
     expect(render(3).getAttribute('aria-valuenow')).toBe('100');
+  });
+
+  it('uses the warning tone only when asked, and keeps role meter', () => {
+    expect(render(0.9).classList.contains('warning')).toBe(false);
+    const warning = render(0.9, 'warning');
+    expect(warning.classList.contains('warning')).toBe(true);
+    expect(warning.getAttribute('role')).toBe('meter');
   });
 });
