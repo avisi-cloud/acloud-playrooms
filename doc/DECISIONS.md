@@ -42,6 +42,8 @@ it, update the entry.
 
 **Settled**
 
+- [Create and Defaults share resource stops](#create-and-defaults-share-resource-stops)
+
 - [`glab` and `gh` are read-only extras](#glab-and-gh-are-read-only-extras--2026-12-12)
 - [Signing in to a playhouse again](#signing-in-to-a-playhouse-again)
 
@@ -394,6 +396,15 @@ should be confirmed or replaced deliberately.**
 ---
 
 ## Settled
+
+### Create and Defaults share resource stops
+
+The create drawer and Defaults use one set of resource lists so the GUI offers
+the same Kubernetes quantities in both places. The create sliders write only
+supported stops when edited. Templates, drafts, copied rooms and CLI
+configuration can carry other values, so opening the controls preserves those
+values until a user changes them. Size presets are matched against the four CPU
+and memory values so both create modes describe the same command.
 
 ### `glab` and `gh` are read-only extras — 2026-12-12
 

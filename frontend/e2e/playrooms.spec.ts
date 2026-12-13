@@ -185,6 +185,36 @@ test('creates a simulated playroom in Easy mode', async ({ page }) => {
   await expect(room).toBeVisible();
 });
 
+test('chooses a size preset and adjusts supported resources', async ({ page }) => {
+  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
+  const sizes = drawer.getByRole('group', { name: 'Size', exact: true });
+  await sizes.getByRole('button', { name: 'Medium', exact: true }).click();
+  await expect(sizes.getByRole('button', { name: 'Medium', pressed: true })).toBeVisible();
+
+  await sizes.getByRole('button', { name: 'Custom', exact: true }).click();
+  await drawer.getByRole('button', { name: 'Decrease CPU maximum', exact: true }).click();
+  await expect(drawer.getByRole('slider', { name: 'CPU maximum', exact: true })).toHaveAttribute(
+    'aria-valuetext',
+    '2 CPU',
+  );
+  await drawer.getByRole('button', { name: 'Increase Disk', exact: true }).click();
+  await expect(drawer.getByRole('slider', { name: 'Disk', exact: true })).toHaveAttribute(
+    'aria-valuetext',
+    '50 GiB',
+  );
+
+  await drawer.getByRole('button', { name: 'Show advanced options' }).click();
+  await drawer.getByRole('button', { name: /\bNext$/ }).click();
+  const maximum = drawer.getByRole('slider', { name: 'CPU maximum', exact: true });
+  const guaranteed = drawer.getByRole('slider', { name: 'CPU guaranteed', exact: true });
+  await expect(maximum).toHaveAttribute('aria-valuetext', '2 CPU');
+  await maximum.press('Home');
+  await guaranteed.press('Home');
+  await expect(maximum).toHaveAttribute('aria-valuetext', 'None');
+  await expect(guaranteed).toHaveAttribute('aria-valuetext', 'None');
+});
+
 test('puts what is inside first in Easy mode and suggests a name', async ({ page }) => {
   await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
   const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
@@ -426,8 +456,13 @@ for (const entry of ['card', 'details'] as const) {
     await expect(drawer.locator('#create-image')).toHaveValue('opencode');
     await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill(`similar-${entry}`);
     await drawer.getByRole('button', { name: /\bNext$/ }).click();
-    await expect(drawer.getByRole('textbox', { name: /Guaranteed CPU/ })).toHaveValue('500m');
-    await expect(drawer.getByRole('textbox', { name: 'Storage', exact: true })).toHaveValue('20Gi');
+    await expect(
+      drawer.getByRole('slider', { name: 'CPU guaranteed', exact: true }),
+    ).toHaveAttribute('aria-valuetext', '0.5 CPU');
+    await expect(drawer.getByRole('slider', { name: 'Disk', exact: true })).toHaveAttribute(
+      'aria-valuetext',
+      '20 GiB',
+    );
     await drawer.getByRole('button', { name: /\bNext$/ }).click();
     await expect(drawer.getByRole('textbox', { name: 'port 1', exact: true })).toHaveValue('3000');
     await expect(drawer.getByRole('textbox', { name: 'port 2', exact: true })).toHaveValue(

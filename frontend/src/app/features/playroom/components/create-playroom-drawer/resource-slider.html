@@ -1,0 +1,57 @@
+<ng-template #stepper let-handle="handle" let-value="value">
+  @let decrease = stepTarget(handle, -1);
+  @let increase = stepTarget(handle, 1);
+  <div class="resource-stepper">
+    <button
+      type="button"
+      [attr.aria-label]="'Decrease ' + handleName(handle)"
+      [disabled]="decrease === undefined"
+      (click)="decrease !== undefined && setValue(handle, decrease)"
+    >
+      −
+    </button>
+    <output>{{ label(value) }}</output>
+    <button
+      type="button"
+      [attr.aria-label]="'Increase ' + handleName(handle)"
+      [disabled]="increase === undefined"
+      (click)="increase !== undefined && setValue(handle, increase)"
+    >
+      +
+    </button>
+  </div>
+</ng-template>
+
+<div class="resource-row" [class.resource-row--range]="range()">
+  <span class="resource-label">{{ resource() }}</span>
+  @if (range()) {
+    <div class="resource-bound">
+      <span class="resource-end">Guaranteed</span>
+      <ng-container
+        *ngTemplateOutlet="stepper; context: { handle: 'guaranteed', value: guaranteed() }"
+      />
+    </div>
+  }
+  <div class="resource-bound">
+    @if (range()) {
+      <span class="resource-end">Maximum</span>
+    }
+    <ng-container *ngTemplateOutlet="stepper; context: { handle: 'maximum', value: maximum() }" />
+  </div>
+</div>
+
+<div class="resource-track">
+  <span class="resource-end">{{ label(stops()[0]) }}</span>
+  <p-slider
+    #slider
+    [range]="range()"
+    [min]="0"
+    [max]="lastIndex()"
+    [step]="0.01"
+    [pt]="passThrough()"
+    [ngModel]="sliderModel()"
+    (onChange)="onSliderChange(slider, $event)"
+    (onSlideEnd)="onSlideEnd(slider, $event)"
+  />
+  <span class="resource-end">{{ label(stops()[lastIndex()]) }}</span>
+</div>
