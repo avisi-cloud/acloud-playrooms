@@ -1,5 +1,4 @@
 import { runtimeMode } from '../../core/development/runtime-mode';
-import { dummyRecentGitRepositories } from '../../core/dummy/fixtures';
 import { CacheState } from '../models/system';
 
 export const CACHE_KEY = runtimeMode.dummy
@@ -27,7 +26,7 @@ export const defaultCache: CacheState = {
   backgroundGrain: true,
   ameRobot: true,
   createPlayroomMode: 'easy',
-  recentGitRepositories: runtimeMode.dummy ? dummyRecentGitRepositories : [],
+  recentGitRepositories: [],
   lastGitRepositorySource: null,
   setupCompleted: runtimeMode.dummy,
 };

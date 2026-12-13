@@ -13,7 +13,12 @@ import {
 import { FavouriteGitRepositoriesService } from '../../../core/services/favourite-git-repositories';
 import { wailsApi, type GitLabProject, type GitLabSearch } from '../../../core/services/wails-api';
 import type { GitRepositorySource } from '../../models';
-import { gitRepositorySelectionKey, readCache, updateCache } from '../../utils';
+import {
+  gitRepositoryHostAndPath,
+  gitRepositorySelectionKey,
+  readCache,
+  updateCache,
+} from '../../utils';
 
 const SEARCH_DELAY_MS = 250;
 const SUGGESTION_LIMIT = 5;
@@ -56,13 +61,11 @@ interface SearchSection {
   rows: SearchRow[];
 }
 
-function cloneUrlDetails(url: string): { host: string; path: string } {
-  try {
-    const parsed = new URL(url);
-    return { host: parsed.host, path: parsed.pathname.replace(/^\//, '').replace(/\.git$/, '') };
-  } catch {
-    return { host: '', path: url };
-  }
+function repositoriesOnHost(urls: string[], host: string): { cloneUrl: string; path: string }[] {
+  return urls.flatMap((cloneUrl) => {
+    const address = gitRepositoryHostAndPath(cloneUrl);
+    return address?.host === host ? [{ cloneUrl, path: address.path }] : [];
+  });
 }
 
 function looksLikeUrl(text: string): boolean {
@@ -115,9 +118,9 @@ export class GitRepositorySearchComponent {
 
     const needle = this.query().trim().toLowerCase();
     const results = new Map(this.results().map((project) => [project.CloneURL, project]));
-    const matchingFavourites = this.favourites()
-      .map((cloneUrl) => ({ cloneUrl, ...cloneUrlDetails(cloneUrl) }))
-      .filter((row) => row.host === host && row.path.toLowerCase().includes(needle));
+    const matchingFavourites = repositoriesOnHost(this.favourites(), host).filter((row) =>
+      row.path.toLowerCase().includes(needle),
+    );
     const favourites = needle ? matchingFavourites : matchingFavourites.slice(0, SUGGESTION_LIMIT);
     const favouriteUrls = new Set(matchingFavourites.map((row) => row.cloneUrl));
 
@@ -139,9 +142,8 @@ export class GitRepositorySearchComponent {
     } else {
       sections.push({
         label: 'Recent',
-        rows: [...new Set(this.recent)]
-          .map((cloneUrl) => ({ cloneUrl, ...cloneUrlDetails(cloneUrl) }))
-          .filter((row) => row.host === host && !favouriteUrls.has(row.cloneUrl))
+        rows: repositoriesOnHost([...new Set(this.recent)], host)
+          .filter((row) => !favouriteUrls.has(row.cloneUrl))
           .slice(0, SUGGESTION_LIMIT)
           .map(({ cloneUrl, path }) => this.row(cloneUrl, path, '', false)),
       });
@@ -211,6 +213,7 @@ export class GitRepositorySearchComponent {
     this.availableSources.set(working);
     const current = working.find((entry) => entry.id === remembered) ?? working[0];
     this.source.set(current);
+    // The Wails bridge can reject a source check with an empty error message.
     if (!current)
       this.unavailableHint.set(
         checks

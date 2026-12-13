@@ -415,7 +415,8 @@ In the create drawer's **Git repositories** section, **Add a repository** opens
 an inline dropdown. The GitLab and GitHub tabs show which hosts can search and
 remember the last source used. If that source becomes unavailable, the first
 working source is selected. With neither source available, the field shows the
-setup hint and still accepts pasted URLs.
+setup hint and still accepts pasted URLs. If the source checks fail without a
+message, the field shows **Repository search is unavailable.**
 
 Before typing, the dropdown shows up to five favourites and five recent
 repositories for the selected host. Typing shows matching favourites before

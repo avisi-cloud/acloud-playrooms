@@ -68,9 +68,7 @@ export function gitRepositoryProblem(entry: string): string {
   if (hasCredentialsInUrl(raw)) {
     return 'Remove the user name from the URL and forward a token under Environment variables.';
   }
-  const repository = parseGitRepository(raw);
-  const { host, path } = hostAndPathOfUrl(repository.url);
-  if (!host || !path || !repository.directory) {
+  if (!gitRepositoryHostAndPath(raw)) {
     return 'Add the repository path, such as https://host/group/repo.git.';
   }
   return '';
@@ -78,8 +76,10 @@ export function gitRepositoryProblem(entry: string): string {
 
 /** A hint, never a block: a public repository clones without a token, and only the host says which token a private one needs. */
 export function gitTokenHint(entry: string, environmentVariables: string[]): string {
-  if (!entry.trim() || gitRepositoryProblem(entry)) return '';
-  const neededTokens = tokensAcceptedByHost(hostAndPathOfUrl(parseGitRepository(entry).url).host);
+  if (gitRepositoryProblem(entry)) return '';
+  const address = gitRepositoryHostAndPath(entry);
+  if (!address) return '';
+  const neededTokens = tokensAcceptedByHost(address.host);
   if (!neededTokens.length) return '';
   const cloneToken = tokenAcloudClonesWith(environmentVariables);
   if (cloneToken && neededTokens.includes(cloneToken)) return '';
@@ -100,6 +100,20 @@ export function gitRepositoryUrlWithoutCredentials(entry: string): string {
   return parseGitRepository(
     entry.trim().replace(/^([a-z][a-z0-9+.-]*:\/\/)[^/]*@(?=[^/]*\/)/i, '$1'),
   ).url;
+}
+
+/** Reads the repository's display path without credentials, a clone suffix or a ref. */
+export function gitRepositoryHostAndPath(
+  entry: string,
+): { host: string; path: string } | undefined {
+  const remote = entry.trim().replace(/^git@([a-z0-9.-]+):/i, 'ssh://git@$1/');
+  try {
+    const { host, pathname } = new URL(gitRepositoryUrlWithoutCredentials(remote));
+    const path = pathname.replace(/^\/+|\/+$/g, '').replace(/\.git$/, '');
+    return host && path && !path.endsWith('/') ? { host, path } : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** Search results use clone URLs, while pasted browser URLs can omit the .git suffix. */
@@ -133,16 +147,6 @@ function hasCredentialsInUrl(raw: string): boolean {
   const afterScheme = raw.slice(raw.indexOf('://') + 3);
   const pathStart = afterScheme.indexOf('/');
   return pathStart >= 0 && afterScheme.slice(0, pathStart).includes('@');
-}
-
-function hostAndPathOfUrl(url: string): { host: string; path: string } {
-  const afterScheme = url.slice(url.indexOf('://') + 3);
-  const pathStart = afterScheme.indexOf('/');
-  if (pathStart < 0) return { host: afterScheme, path: '' };
-  return {
-    host: afterScheme.slice(0, pathStart),
-    path: afterScheme.slice(pathStart + 1).replace(/\/+$/, ''),
-  };
 }
 
 // acloud's clone folder: the last path segment, without trailing slashes or ".git".

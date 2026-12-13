@@ -5,6 +5,7 @@
 }
 
 .repository-card {
+  container-type: inline-size;
   min-width: 0;
   border: 1px solid var(--border-2);
   border-radius: 10px;
@@ -55,6 +56,10 @@
   text-overflow: ellipsis;
 }
 
+.repository-group {
+  min-width: 0;
+}
+
 .repository-path strong {
   flex: none;
   max-width: 100%;
@@ -75,6 +80,16 @@
 
 .token-badge i {
   font-size: 11px;
+}
+
+@container (max-width: 460px) {
+  .token-badge-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 
 app-git-branch-picker {

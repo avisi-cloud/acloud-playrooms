@@ -8,7 +8,10 @@
         ><strong>{{ card.name }}</strong></span
       >
       @if (card.tokenPassed) {
-        <span class="token-badge"><i class="pi pi-lock" aria-hidden="true"></i>Token passed</span>
+        <span class="token-badge" title="Token passed"
+          ><i class="pi pi-lock" aria-hidden="true"></i
+          ><span class="token-badge-label">Token passed</span></span
+        >
       }
       <app-git-branch-picker
         [entry]="card.entry"

@@ -35,6 +35,7 @@ const LOOKUP_DELAY_MS = 400;
           filterBy="label"
           size="small"
           scrollHeight="9rem"
+          [motionOptions]="branchMenuMotion"
           appendTo="body"
           [ariaLabel]="'Branch of git repository ' + position()"
         >
@@ -62,6 +63,8 @@ export class GitBranchPickerComponent {
 
   readonly branches = signal<GitBranches | null>(null);
   readonly message = signal('');
+  // Finish removing the previous menu before the select can reopen it.
+  protected readonly branchMenuMotion = { leave: false };
   private readonly url = computed(() =>
     gitRepositoryProblem(this.entry()) ? '' : parseGitRepository(this.entry()).url,
   );

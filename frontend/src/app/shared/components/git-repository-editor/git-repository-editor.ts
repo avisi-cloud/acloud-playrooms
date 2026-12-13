@@ -1,9 +1,9 @@
 import { Component, computed, inject, input, model } from '@angular/core';
 import { EnvironmentService } from '../../../core/services/environment';
 import {
+  gitRepositoryHostAndPath,
   gitRepositoryProblem,
   gitRepositorySelectionKey,
-  gitRepositoryUrlWithoutCredentials,
   gitTokenHint,
   httpsFromSshRemote,
   tokenAcloudClonesWith,
@@ -14,26 +14,10 @@ import { GitRepositorySearchComponent } from '../git-repository-search/git-repos
 
 type RepositorySourceTag = 'GitLab' | 'GitHub' | 'Git';
 
-function repositorySourceTag(host: string): RepositorySourceTag {
+function repositorySourceTag(host: string | undefined): RepositorySourceTag {
   if (host === 'github.com') return 'GitHub';
-  if (host.includes('gitlab')) return 'GitLab';
+  if (host?.includes('gitlab')) return 'GitLab';
   return 'Git';
-}
-
-function repositoryAddress(entry: string): { host: string; path: string } {
-  const url = gitRepositoryUrlWithoutCredentials(httpsFromSshRemote(entry) ?? entry);
-  try {
-    const address = new URL(url);
-    const path = address.pathname
-      .replace(/^\//, '')
-      .replace(/\/+$/, '')
-      .replace(/\.git$/, '');
-    return { host: address.hostname.toLowerCase(), path: path || address.host };
-  } catch {
-    const remote = /^git@([^:]+):(.+)$/.exec(url);
-    if (remote) return { host: remote[1].toLowerCase(), path: remote[2].replace(/\.git$/, '') };
-    return { host: '', path: url };
-  }
 }
 
 @Component({
@@ -53,10 +37,11 @@ export class GitRepositoryEditorComponent {
     const passGitTokens = this.environment.passGitTokens();
     return this.values().flatMap((entry, index) => {
       if (!entry.trim()) return [];
-      const { host, path } = repositoryAddress(entry);
-      const separator = path.lastIndexOf('/') + 1;
+      const address = gitRepositoryHostAndPath(entry);
+      const path = address?.path ?? entry.trim();
+      const separator = address ? path.lastIndexOf('/') + 1 : 0;
       const problem = gitRepositoryProblem(entry);
-      const acceptedTokens = tokensAcceptedByHost(host);
+      const acceptedTokens = address ? tokensAcceptedByHost(address.host) : [];
       const tokenPassed =
         !problem &&
         acceptedTokens.length > 0 &&
@@ -65,7 +50,7 @@ export class GitRepositoryEditorComponent {
         {
           index,
           entry,
-          source: repositorySourceTag(host),
+          source: repositorySourceTag(address?.host),
           path,
           group: path.slice(0, separator),
           name: path.slice(separator),
