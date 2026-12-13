@@ -8,6 +8,7 @@ and the development quick start.
 | The rules between the app and the CLI        | [Architecture](ARCHITECTURE.md)    |
 | Go packages, commands and cancellation       | [Backend](BACKEND.md)              |
 | Angular screens, state and styling           | [Frontend](FRONTEND.md)            |
+| How forms and flows look and behave          | [Design](DESIGN.md)                |
 | Why earlier choices were made                | [Decisions](DECISIONS.md)          |
 | GitHub setup, releases, Homebrew and signing | [Releasing](RELEASING.md)          |
 | Local checks and pull request conventions    | [Contributing](../CONTRIBUTING.md) |
