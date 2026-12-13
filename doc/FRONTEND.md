@@ -459,11 +459,23 @@ still requires acknowledgement. Closing saves this form as the new create draft.
 ### Playroom templates
 
 The create drawer saves named options as local templates and applies them to the
-same `CreateForm` used by Create similar. When templates exist, a compact top row
-offers one-click choices in Easy and Start from template in Advanced. Save as
-template… is in the footer's ⋯ menu and opens a small dialog with the name field.
-Applying keeps the current room name,
-playhouse and SSH key, replaces every saved option, and resets privileged acknowledgement. Creation
+same `CreateForm` used by Create similar. In both modes a **Start from** row of pills
+(30px) sits above the form: **Last used** (with a clock icon) first, then one pill per
+saved template. The applied pill is highlighted until the form changes. **Last used**
+is the last submitted create form without name, playhouse, SSH key and inline
+environment values (the same fields a template leaves out). It is kept in the cache as
+`lastUsedCreate` when Create is accepted, and no pill shows until one exists.
+
+Picking a pill replaces the form at once, keeping a copy of the form as it was, and
+shows the toast "Applied “<name>”." with **Undo**. Undo puts the copy back exactly,
+including the name and where the name came from. The copy is dropped when the drawer
+closes or another pill is applied (an older toast then does nothing). The toast keeps
+its normal five-second timer. `ToastService.toastWithUndo()` carries a typed
+`UndoAction` (label `Undo`); it is shown on the toast only and is not kept in the
+notification history. Save as template… is in the footer's ⋯ menu and opens a small
+dialog with the name field.
+Applying keeps the current room name, playhouse and SSH key, replaces every saved
+option, and resets privileged acknowledgement. Creation
 still uses the normal validation, environment presence check, preview and CLI path.
 Acloud refuses unsupported playhouse options with its normal failure message;
 node-pool availability is not reported by the playhouse list, so the GUI does not

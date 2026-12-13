@@ -79,3 +79,28 @@ test('refuses unknown fields on import without changing saved templates', async 
   await expect(settings.getByRole('alert')).toContainText('Unknown');
   await expect(settings.getByText('Web development', { exact: true })).toBeVisible();
 });
+
+test('applies a template from a chip, undoes it from the toast and offers Last used', async ({
+  page,
+}) => {
+  await page.goto('/rooms');
+  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
+  await drawer.getByLabel('Name', { exact: true }).fill('undo-room');
+  const chip = drawer.getByRole('button', { name: 'Web development', exact: true });
+  await expect(chip).toHaveAttribute('aria-pressed', 'false');
+  await expect(drawer.getByRole('button', { name: 'Last used' })).toHaveCount(0);
+
+  await chip.click();
+  await expect(page.getByText('Applied “Web development”.')).toBeVisible();
+  await expect(chip).toHaveAttribute('aria-pressed', 'true');
+  await expect(drawer.getByLabel('Name', { exact: true })).toHaveValue('undo-room');
+
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(chip).toHaveAttribute('aria-pressed', 'false');
+
+  await drawer.getByRole('button', { name: /\bCreate$/ }).click();
+  await expect(drawer).toBeHidden();
+  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  await expect(drawer.getByRole('button', { name: 'Last used', exact: true })).toBeVisible();
+});

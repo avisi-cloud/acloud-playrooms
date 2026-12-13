@@ -1557,4 +1557,118 @@ describe('Create playroom drawer: suggested name and API key line', () => {
       fixture.destroy();
     });
   });
+
+  describe('Start from', () => {
+    const webTemplate = () =>
+      templateFromCreateForm('Web', {
+        ...blankCreateForm('other'),
+        image: 'base',
+        git: ['https://gitlab.example.com/team/web.git'],
+        ports: ['3000'],
+      });
+
+    it('replaces the form, toasts with Undo, and Undo puts the form back exactly', () => {
+      const component = drawer();
+      const toasted = vi.spyOn(TestBed.inject(ToastService), 'toastWithUndo');
+      component.form = { ...blankCreateForm('current'), name: 'typed-room', storage: '77Gi' };
+      component.nameSource = 'typed';
+      component.step = 2;
+      const before = structuredClone(component.form);
+
+      component.applyTemplate(webTemplate());
+      expect(component.form.image).toBe('base');
+      expect(component.form.name).toBe('typed-room');
+      expect(toasted).toHaveBeenCalledWith('Applied “Web”.', expect.any(Function));
+
+      toasted.mock.calls[0][1]();
+      expect(component.form).toEqual(before);
+      expect(component.nameSource).toBe('typed');
+      expect(component.step).toBe(2);
+    });
+
+    it('puts a suggested name source back too', () => {
+      const component = drawer();
+      vi.spyOn(TestBed.inject(ToastService), 'toastWithUndo');
+      component.form = { ...blankCreateForm('current'), name: 'random-room' };
+      component.nameSource = 'random';
+      const before = structuredClone(component.form);
+      component.applyTemplate(webTemplate());
+      expect(component.nameSource).toBe('first-repository');
+
+      const undo = vi.mocked(TestBed.inject(ToastService).toastWithUndo).mock.calls[0][1];
+      undo();
+      expect(component.form).toEqual(before);
+      expect(component.nameSource).toBe('random');
+    });
+
+    it('lets only the latest toast undo, and drops the copy when the drawer closes', () => {
+      const component = drawer();
+      const toasted = vi.spyOn(TestBed.inject(ToastService), 'toastWithUndo');
+      component.form = { ...blankCreateForm('current'), name: 'room' };
+      component.applyTemplate(webTemplate());
+      component.applyTemplate({ ...webTemplate(), name: 'Second' });
+      const afterSecond = structuredClone(component.form);
+
+      toasted.mock.calls[0][1]();
+      expect(component.form).toEqual(afterSecond);
+
+      component.onVisibleChange(false);
+      toasted.mock.calls[1][1]();
+      expect(component.form).toEqual(afterSecond);
+    });
+
+    it('keeps the submitted form as Last used, with no name, playhouse, SSH key or env values', () => {
+      const component = drawer();
+      vi.spyOn(TestBed.inject(PlayroomLifecycleService), 'startCreate').mockReturnValue(true);
+      component.form = {
+        ...blankCreateForm('current'),
+        name: 'kept-private',
+        sshKey: '~/.ssh/id.pub',
+        env: ['TOKEN=abc'],
+        ports: ['3000'],
+      };
+
+      component.create();
+
+      const stored = readCache().lastUsedCreate;
+      expect(stored?.ports).toEqual(['3000']);
+      expect(stored?.env).toEqual(['TOKEN']);
+      expect(JSON.stringify(stored)).not.toContain('kept-private');
+      expect(JSON.stringify(stored)).not.toContain('.ssh');
+    });
+
+    it('highlights the applied choice until the form changes', () => {
+      const component = drawer();
+      vi.spyOn(TestBed.inject(ToastService), 'toastWithUndo');
+      component.form = { ...blankCreateForm('current'), name: 'room' };
+      component.applyTemplate(webTemplate());
+      expect(component.isStartFromApplied('template:Web')).toBe(true);
+      component.form.storage = '1Ti';
+      expect(component.isStartFromApplied('template:Web')).toBe(false);
+    });
+
+    it('offers Last used first once a create has been submitted, without name, playhouse or keys', () => {
+      const component = drawer();
+      expect(component.startFromChoices()).toEqual([]);
+
+      updateCache({
+        lastUsedCreate: templateFromCreateForm('Last used', {
+          ...blankCreateForm('x'),
+          name: 'secret-name',
+          sshKey: '~/.ssh/id.pub',
+          env: ['API_KEY=abc'],
+        }).options,
+      });
+      vi.spyOn(wailsApi, 'listPlayroomImages').mockResolvedValue([]);
+      vi.spyOn(wailsApi, 'getPlayroomDefaults').mockResolvedValue([]);
+      vi.spyOn(wailsApi, 'getPlayroomTemplates').mockResolvedValue([]);
+      component.visible = true;
+      component.ngOnChanges({ visible: { currentValue: true } as never });
+      const [lastUsed] = component.startFromChoices();
+      expect(lastUsed).toMatchObject({ key: 'last-used', isLastUsed: true });
+      expect(JSON.stringify(lastUsed.template)).not.toContain('secret-name');
+      expect(JSON.stringify(lastUsed.template)).not.toContain('.ssh');
+      expect(lastUsed.template.options.env).toEqual(['API_KEY']);
+    });
+  });
 });

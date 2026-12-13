@@ -29,6 +29,12 @@ const SEVERITY_LABELS: Record<NotificationSeverity, string> = {
 
 export const NOTIFICATION_DURATION_MS = 5000;
 
+/** A one-step way back, shown as a button on its toast; only the toast offers it. */
+export interface UndoAction {
+  label: 'Undo';
+  run: () => void;
+}
+
 export interface NotificationRecord {
   id: number;
   createdAt: Date;
@@ -49,6 +55,7 @@ export interface ToastLink {
   operationId: string;
   remedy?: string;
   action?: FailureAction;
+  undo?: UndoAction;
 }
 
 /**
@@ -72,6 +79,16 @@ export class ToastService {
       detail: describeError(message),
       closable: true,
       data: operationId ? ({ operationId } satisfies ToastLink) : undefined,
+    });
+  }
+
+  /** The change is already done; Undo puts it back, for as long as the toast shows. */
+  toastWithUndo(message: string, undo: () => void): void {
+    this.show({
+      severity: 'success',
+      detail: describeError(message),
+      closable: true,
+      data: { operationId: '', undo: { label: 'Undo', run: undo } } satisfies ToastLink,
     });
   }
 

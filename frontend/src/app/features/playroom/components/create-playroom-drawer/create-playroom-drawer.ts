@@ -2,7 +2,10 @@ import { GUARANTEED_STOPS, ResourceSliderComponent, resourceValueLabel } from '.
 import { parseResourceQuantity } from '../../../../shared/utils/requested-resources';
 import { PlayroomTemplatesService } from '../../../../core/services/playroom-templates';
 import type { PlayroomTemplate } from '../../../../shared/models/playroom-template';
-import { createFormFromTemplate } from '../../../../shared/utils/playroom-template';
+import {
+  createFormFromTemplate,
+  templateFromCreateForm,
+} from '../../../../shared/utils/playroom-template';
 import { DialogModule } from 'primeng/dialog';
 import { MenuModule } from 'primeng/menu';
 import type { MenuItem } from 'primeng/api';
@@ -113,6 +116,16 @@ export interface ApiKeyLine {
 
 type ApiKeyPresence = 'unknown' | 'set' | 'not-set';
 
+interface FormBeforeStartFrom {
+  form: CreateForm;
+  nameSource: PlayroomNameSource;
+  step: number;
+  notCopiedHint: string;
+}
+
+/** The key of the Last used choice, apart from the keys of saved templates. */
+const LAST_USED_KEY = 'last-used';
+
 /** A random name is tried again this often before a numbered one is taken instead. */
 const RANDOM_NAME_ATTEMPTS = 20;
 
@@ -160,7 +173,43 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
   templateSaved = false;
   private templateRevision = 0;
 
-  applyTemplate(template: PlayroomTemplate): void {
+  /** The last submitted form as a choice of its own, offered until the first create has happened. */
+  lastUsed: PlayroomTemplate | null = null;
+  private appliedStartFrom: { key: string; fingerprint: string } | null = null;
+  /** The form as it was before a choice replaced it; the toast's Undo puts it back. */
+  private undoSnapshot: FormBeforeStartFrom | null = null;
+
+  /** Last used first, then the saved templates. */
+  startFromChoices(): { key: string; template: PlayroomTemplate; isLastUsed: boolean }[] {
+    return [
+      ...(this.lastUsed ? [{ key: LAST_USED_KEY, template: this.lastUsed, isLastUsed: true }] : []),
+      ...this.templates.templates().map((template) => ({
+        key: `template:${template.name}`,
+        template,
+        isLastUsed: false,
+      })),
+    ];
+  }
+
+  /** Highlighted until the form changes, so it says what the form still is. */
+  isStartFromApplied(key: string): boolean {
+    return (
+      this.appliedStartFrom?.key === key &&
+      this.appliedStartFrom.fingerprint === JSON.stringify(this.form)
+    );
+  }
+
+  applyStartFrom(choice: { key: string; template: PlayroomTemplate }): void {
+    this.applyTemplate(choice.template, choice.key);
+  }
+
+  applyTemplate(template: PlayroomTemplate, key = `template:${template.name}`): void {
+    const snapshot = {
+      form: structuredClone(this.form),
+      nameSource: this.nameSource,
+      step: this.step,
+      notCopiedHint: this.notCopiedHint,
+    };
     this.templateRevision++;
     this.environmentCheckRevision++;
     this.checkingEnvironment = false;
@@ -174,6 +223,31 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
     this.touched = false;
     this.step = 0;
     this.focusName();
+    this.undoSnapshot = snapshot;
+    this.appliedStartFrom = { key, fingerprint: JSON.stringify(this.form) };
+    this.toast.toastWithUndo(`Applied “${template.name}”.`, () => this.undoTemplate(snapshot));
+  }
+
+  /** Only the latest choice can be undone; an older toast does nothing once a newer one replaced the form. */
+  private undoTemplate(snapshot: FormBeforeStartFrom): void {
+    if (this.undoSnapshot !== snapshot) return;
+    this.templateRevision++;
+    this.environmentCheckRevision++;
+    this.checkingEnvironment = false;
+    this.cancelMissingEnvironment();
+    this.form = structuredClone(snapshot.form);
+    this.nameSource = snapshot.nameSource;
+    this.step = snapshot.step;
+    this.notCopiedHint = snapshot.notCopiedHint;
+    this.submitFailure = '';
+    this.undoSnapshot = null;
+    this.appliedStartFrom = null;
+    this.changeDetector.markForCheck();
+  }
+
+  private dropUndo(): void {
+    this.undoSnapshot = null;
+    this.appliedStartFrom = null;
   }
 
   async saveTemplate(): Promise<void> {
@@ -331,6 +405,8 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
       this.step = draft?.step ?? 0;
       this.advancedSecurityOpenedFromImageError = false;
       if (draft?.options) this.goToPrivilegedModeOnSafetyStep();
+      this.dropUndo();
+      this.lastUsed = lastUsedChoice();
       void this.templates.loadTemplates();
       this.templateSaved = false;
       void this.loadImages();
@@ -407,6 +483,7 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
 
   onVisibleChange(value: boolean): void {
     if (!value) {
+      this.dropUndo();
       this.rememberDraft();
       this.environmentCheckRevision++;
       this.checkingEnvironment = false;
@@ -1059,7 +1136,14 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
       this.submitFailure = 'This room is already being changed, or the selected playhouse changed.';
       return;
     }
+    updateCache({ lastUsedCreate: templateFromCreateForm('Last used', submittedForm).options });
     this.visible = false;
     this.visibleChange.emit(false);
   }
+}
+
+/** The Last used choice from the cache; none until a create has been submitted. */
+function lastUsedChoice(): PlayroomTemplate | null {
+  const options = readCache().lastUsedCreate;
+  return options ? { name: 'Last used', options: structuredClone(options) } : null;
 }

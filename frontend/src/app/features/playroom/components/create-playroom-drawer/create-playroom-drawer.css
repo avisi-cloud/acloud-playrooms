@@ -24,32 +24,6 @@
   gap: 12px;
 }
 
-.template-controls {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 16px;
-  flex: none;
-  min-width: 0;
-}
-.template-controls > .field-label {
-  margin: 0;
-  flex: none;
-}
-.template-controls > p-select {
-  flex: 1;
-  min-width: 0;
-}
-.template-choices {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  min-width: 0;
-}
-.template-choices p-button {
-  flex: none;
-}
-
 /* Only a hint: it never disables Create, so the warning is a colour and an icon, not an error. */
 .capacity-hint {
   display: flex;
@@ -583,4 +557,42 @@
   margin: 0;
   font-size: 12px;
   color: var(--tx-3);
+}
+
+/* The Start from row: Last used, then the saved templates, as pills. */
+.start-from {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.start-from .easy-section-heading {
+  margin-right: 4px;
+}
+.start-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--border-2);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--tx-2);
+  font-family: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.start-chip:hover {
+  background: var(--surf-3);
+}
+.start-chip--active {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--cyan) 14%, transparent);
+  color: var(--link);
+  font-weight: 500;
+}
+.start-chip .pi {
+  font-size: 12px;
 }
