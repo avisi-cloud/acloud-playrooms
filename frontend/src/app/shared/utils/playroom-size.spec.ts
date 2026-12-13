@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PLAYROOM_SIZE_PRESETS } from '../data/playroom-sizes';
 import {
   describeResourcesInPlainWords,
+  describeSizeInPlainWords,
   resourcesOfSize,
   sizeMatchingResources,
 } from './playroom-size';
@@ -14,7 +15,7 @@ describe('sizeMatchingResources', () => {
   });
 
   it('reads each preset by its four values', () => {
-    for (const size of ['small', 'medium', 'large'] as const) {
+    for (const size of ['small', 'medium', 'max'] as const) {
       expect(sizeMatchingResources(PLAYROOM_SIZE_PRESETS[size], yourDefaults), size).toBe(size);
     }
   });
@@ -34,11 +35,11 @@ describe('sizeMatchingResources', () => {
 
 describe('resourcesOfSize', () => {
   it('gives the preset values for a preset', () => {
-    expect(resourcesOfSize('large', yourDefaults)).toEqual({
+    expect(resourcesOfSize('max', yourDefaults)).toEqual({
       cpuReq: '1',
-      cpuLim: '8',
-      memReq: '8Gi',
-      memLim: '8Gi',
+      cpuLim: 'none',
+      memReq: '4Gi',
+      memLim: 'none',
     });
   });
 
@@ -56,8 +57,17 @@ describe('describeResourcesInPlainWords', () => {
     expect(describeResourcesInPlainWords(PLAYROOM_SIZE_PRESETS.medium)).toBe(
       '0.5–4 CPU · 4 GiB memory',
     );
-    expect(describeResourcesInPlainWords(PLAYROOM_SIZE_PRESETS.large)).toBe(
-      '1–8 CPU · 8 GiB memory',
+    expect(describeResourcesInPlainWords(PLAYROOM_SIZE_PRESETS.max)).toBe(
+      'at least 1 CPU · at least 4 GiB memory',
+    );
+  });
+
+  it('says Max is the whole machine, and other sizes by their values', () => {
+    expect(describeSizeInPlainWords('max', PLAYROOM_SIZE_PRESETS.max)).toBe(
+      'The whole machine, no cap · 1 CPU and 4 GiB memory reserved',
+    );
+    expect(describeSizeInPlainWords('small', PLAYROOM_SIZE_PRESETS.small)).toBe(
+      '0.25–2 CPU · 2 GiB memory',
     );
   });
 

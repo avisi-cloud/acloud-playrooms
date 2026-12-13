@@ -94,6 +94,7 @@ import {
   CapacityHint,
   describePlayroomCapacity,
   describeResourcesInPlainWords,
+  describeSizeInPlainWords,
   findImageEntry,
   firstFreePlayroomName,
   gitRepositoryHostAndPath,
@@ -145,6 +146,8 @@ interface FormBeforeStartFrom {
 
 /** The key of the Last used choice, apart from the keys of saved templates. */
 const LAST_USED_KEY = 'last-used';
+/** Long enough to read the bar and reach Undo. */
+const UNDO_BAR_DURATION_MS = 8000;
 
 /** A random name is tried again this often before a numbered one is taken instead. */
 const RANDOM_NAME_ATTEMPTS = 20;
@@ -198,8 +201,11 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
   /** The last submitted form as a choice of its own, offered until the first create has happened. */
   lastUsed: PlayroomTemplate | null = null;
   private appliedStartFrom: { key: string; fingerprint: string } | null = null;
-  /** The form as it was before a choice replaced it; the toast's Undo puts it back. */
+  /** The form as it was before a choice replaced it; the Undo bar puts it back. */
   private undoSnapshot: FormBeforeStartFrom | null = null;
+  /** What the Undo bar above the footer says; it hides itself after a while. */
+  undoMessage = '';
+  private undoBarTimer: ReturnType<typeof setTimeout> | undefined;
 
   /** Last used first, then the saved templates. */
   startFromChoices(): { key: string; template: PlayroomTemplate; isLastUsed: boolean }[] {
@@ -247,15 +253,34 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
     this.focusName();
     this.undoSnapshot = snapshot;
     this.appliedStartFrom = { key, fingerprint: JSON.stringify(this.form) };
-    this.toast.toastWithUndo(
+    this.showUndoBar(
       `Applied “${template.name}”. Your previous repositories and size were replaced.`,
-      () => this.undoTemplate(snapshot),
     );
   }
 
-  /** Only the latest choice can be undone; an older toast does nothing once a newer one replaced the form. */
+  /** The bar sits in the drawer, next to what it undoes; the copy stays until the drawer closes. */
+  private showUndoBar(message: string): void {
+    clearTimeout(this.undoBarTimer);
+    this.undoMessage = message;
+    this.undoBarTimer = setTimeout(() => {
+      this.undoMessage = '';
+      this.changeDetector.markForCheck();
+    }, UNDO_BAR_DURATION_MS);
+  }
+
+  private hideUndoBar(): void {
+    clearTimeout(this.undoBarTimer);
+    this.undoMessage = '';
+  }
+
+  undoLastStartFrom(): void {
+    if (this.undoSnapshot) this.undoTemplate(this.undoSnapshot);
+  }
+
+  /** Only the latest choice can be undone. */
   private undoTemplate(snapshot: FormBeforeStartFrom): void {
     if (this.undoSnapshot !== snapshot) return;
+    this.hideUndoBar();
     this.templateRevision++;
     this.environmentCheckRevision++;
     this.checkingEnvironment = false;
@@ -271,6 +296,7 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
   }
 
   private dropUndo(): void {
+    this.hideUndoBar();
     this.undoSnapshot = null;
     this.appliedStartFrom = null;
   }
@@ -533,6 +559,7 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
   }
 
   ngOnDestroy(): void {
+    clearTimeout(this.undoBarTimer);
     this.environmentCheckRevision++;
     this.destroyed = true;
     if (this.visible) this.rememberDraft();
@@ -715,7 +742,7 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
 
   readonly describeWaitTimeout = describeWaitTimeout;
 
-  readonly sizeOptions: PlayroomSize[] = ['defaults', 'small', 'medium', 'large', 'custom'];
+  readonly sizeOptions: PlayroomSize[] = ['defaults', 'small', 'medium', 'max', 'custom'];
   customSizeOpen = false;
 
   selectedSize(): PlayroomSize {
@@ -805,7 +832,7 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
 
   describeSize(size: PlayroomSize): string {
     if (size === 'custom') return describeResourcesInPlainWords(this.form);
-    return describeResourcesInPlainWords(resourcesOfSize(size, this.formFilledWithYourDefaults()));
+    return describeSizeInPlainWords(size, resourcesOfSize(size, this.formFilledWithYourDefaults()));
   }
 
   // ── Step navigation ────────────────────────────────────────────────────────

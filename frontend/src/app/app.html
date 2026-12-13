@@ -38,14 +38,6 @@
           <span class="toast-remedy">{{ message.data.remedy }}</span>
         }
       </div>
-      @if (message.data?.undo; as undo) {
-        <p-button
-          class="toast-fix"
-          [label]="undo.label"
-          size="small"
-          (click)="undo.run(); closeFn($event)"
-        />
-      }
       @if (message.data?.action; as action) {
         <p-button
           class="toast-fix"

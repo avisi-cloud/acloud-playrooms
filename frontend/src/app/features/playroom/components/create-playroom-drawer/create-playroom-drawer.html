@@ -162,7 +162,9 @@
         class="size-options"
         role="group"
         aria-labelledby="create-size-label"
-        [attr.aria-describedby]="sizeChoice === 'custom' ? null : 'create-size-hint-1'"
+        [attr.aria-describedby]="
+          sizeChoice === 'custom' ? 'create-size-hint-2' : 'create-size-hint-1 create-size-hint-2'
+        "
       >
         @for (size of sizeOptions; track size) {
           <button
@@ -177,6 +179,9 @@
       @if (sizeChoice !== 'custom') {
         <small class="size-meta" id="create-size-hint-1">{{ describeSize(sizeChoice) }}</small>
       }
+      <small class="size-meta" id="create-size-hint-2">
+        Sizes are parts of one playroom machine. Max can use all of it.
+      </small>
       @if (!capacityBelow) {
         <ng-container *ngTemplateOutlet="capacityLine" />
       }
@@ -767,6 +772,14 @@
 
   <ng-template pTemplate="footer">
     <div class="footer-bar">
+      <!-- Undo sits in the drawer, just above the footer, next to the form it puts back. -->
+      @if (undoMessage) {
+        <div class="undo-bar" role="status">
+          <i class="pi pi-undo" aria-hidden="true"></i>
+          <span class="undo-bar-text">{{ undoMessage }}</span>
+          <button type="button" class="undo-bar-button" (click)="undoLastStartFrom()">Undo</button>
+        </div>
+      }
       <div class="split-button">
         <button
           type="button"

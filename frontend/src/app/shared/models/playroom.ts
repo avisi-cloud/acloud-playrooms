@@ -98,7 +98,7 @@ export interface CreateForm {
 
 /** The CPU and memory a playroom asks for; a size sets all four at once. */
 export type PlayroomResources = Pick<CreateForm, 'cpuReq' | 'cpuLim' | 'memReq' | 'memLim'>;
-export type PlayroomSizePreset = 'small' | 'medium' | 'large';
+export type PlayroomSizePreset = 'small' | 'medium' | 'max';
 /** Your defaults, a preset, or custom when the four values match neither. */
 export type PlayroomSize = 'defaults' | PlayroomSizePreset | 'custom';
 

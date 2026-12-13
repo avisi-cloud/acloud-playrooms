@@ -542,15 +542,26 @@ describe('Create playroom drawer', () => {
 
     it('starts Easy Custom with the default guarantees and the preset maximums', () => {
       const component = drawer();
-      component.chooseSize('large');
+      component.chooseSize('medium');
       component.chooseSize('custom');
 
       expect(component.form).toMatchObject({
         cpuReq: '250m',
-        cpuLim: '8',
+        cpuLim: '4',
         memReq: '2Gi',
-        memLim: '8Gi',
+        memLim: '4Gi',
       });
+    });
+
+    it('offers Max as the whole machine: no CPU or memory cap', () => {
+      const component = drawer();
+      component.chooseSize('max');
+
+      expect(component.form).toMatchObject({ cpuLim: 'none', memLim: 'none' });
+      expect(component.selectedSize()).toBe('max');
+      expect(component.describeSize('max')).toBe(
+        'The whole machine, no cap · 1 CPU and 4 GiB memory reserved',
+      );
     });
 
     it('restores the values the form was seeded with when Your defaults is chosen', async () => {
@@ -559,7 +570,7 @@ describe('Create playroom drawer', () => {
       component.form = blankCreateForm('playhouse-demo', defaults);
       expect(component.selectedSize()).toBe('defaults');
 
-      component.chooseSize('large');
+      component.chooseSize('max');
       component.chooseSize('defaults');
 
       expect(component.form).toMatchObject({ cpuReq: '1', memLim: '6Gi' });
@@ -572,7 +583,7 @@ describe('Create playroom drawer', () => {
       const component = drawer();
       component.form.name = 'demo';
       component.form.image = 'claude-code';
-      component.chooseSize('large');
+      component.chooseSize('max');
       expect(component.countAdvancedOptionsDifferentFromDefaults()).toBe(0);
     });
 
@@ -1603,9 +1614,8 @@ describe('Create playroom drawer: suggested name and API key line', () => {
         ports: ['3000'],
       });
 
-    it('replaces the form, toasts with Undo, and Undo puts the form back exactly', () => {
+    it('replaces the form, shows the Undo bar, and Undo puts the form back exactly', () => {
       const component = drawer();
-      const toasted = vi.spyOn(TestBed.inject(ToastService), 'toastWithUndo');
       component.form = { ...blankCreateForm('current'), name: 'typed-room', storage: '77Gi' };
       component.nameSource = 'typed';
       component.step = 2;
@@ -1614,46 +1624,61 @@ describe('Create playroom drawer: suggested name and API key line', () => {
       component.applyTemplate(webTemplate());
       expect(component.form.image).toBe('base');
       expect(component.form.name).toBe('typed-room');
-      expect(toasted).toHaveBeenCalledWith(
+      expect(component.undoMessage).toBe(
         'Applied “Web”. Your previous repositories and size were replaced.',
-        expect.any(Function),
       );
 
-      toasted.mock.calls[0][1]();
+      component.undoLastStartFrom();
       expect(component.form).toEqual(before);
       expect(component.nameSource).toBe('typed');
       expect(component.step).toBe(2);
+      expect(component.undoMessage).toBe('');
     });
 
     it('puts a suggested name source back too', () => {
       const component = drawer();
-      vi.spyOn(TestBed.inject(ToastService), 'toastWithUndo');
       component.form = { ...blankCreateForm('current'), name: 'random-room' };
       component.nameSource = 'random';
       const before = structuredClone(component.form);
       component.applyTemplate(webTemplate());
       expect(component.nameSource).toBe('first-repository');
 
-      const undo = vi.mocked(TestBed.inject(ToastService).toastWithUndo).mock.calls[0][1];
-      undo();
+      component.undoLastStartFrom();
       expect(component.form).toEqual(before);
       expect(component.nameSource).toBe('random');
     });
 
-    it('lets only the latest toast undo, and drops the copy when the drawer closes', () => {
+    it('undoes only the latest choice, and drops the copy and the bar when the drawer closes', () => {
       const component = drawer();
-      const toasted = vi.spyOn(TestBed.inject(ToastService), 'toastWithUndo');
       component.form = { ...blankCreateForm('current'), name: 'room' };
       component.applyTemplate(webTemplate());
+      const afterFirst = structuredClone(component.form);
       component.applyTemplate({ ...webTemplate(), name: 'Second' });
-      const afterSecond = structuredClone(component.form);
+      component.undoLastStartFrom();
+      expect(component.form).toEqual(afterFirst);
 
-      toasted.mock.calls[0][1]();
-      expect(component.form).toEqual(afterSecond);
-
+      component.applyTemplate({ ...webTemplate(), name: 'Third' });
+      const afterThird = structuredClone(component.form);
       component.onVisibleChange(false);
-      toasted.mock.calls[1][1]();
-      expect(component.form).toEqual(afterSecond);
+      expect(component.undoMessage).toBe('');
+      component.undoLastStartFrom();
+      expect(component.form).toEqual(afterThird);
+    });
+
+    it('hides the Undo bar after a while, and Undo still works until the drawer closes', () => {
+      vi.useFakeTimers();
+      try {
+        const component = drawer();
+        component.form = { ...blankCreateForm('current'), name: 'room' };
+        const before = structuredClone(component.form);
+        component.applyTemplate(webTemplate());
+        vi.advanceTimersByTime(8000);
+        expect(component.undoMessage).toBe('');
+        component.undoLastStartFrom();
+        expect(component.form).toEqual(before);
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it('keeps the submitted form as Last used, with no name, playhouse, SSH key or env values', () => {
@@ -1678,7 +1703,6 @@ describe('Create playroom drawer: suggested name and API key line', () => {
 
     it('highlights the applied choice until the form changes', () => {
       const component = drawer();
-      vi.spyOn(TestBed.inject(ToastService), 'toastWithUndo');
       component.form = { ...blankCreateForm('current'), name: 'room' };
       component.applyTemplate(webTemplate());
       expect(component.isStartFromApplied('template:Web')).toBe(true);

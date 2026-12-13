@@ -395,7 +395,9 @@ the right of the heading, and the API key line. The chip is the same editable
 select as Advanced Inside, in its small size, named "Image". The image error
 ("needs privileged mode") and its **Go to Safety** button sit under the section.
 
-**Size** offers Your default, Small, Medium, Large and Custom. The presets set
+**Size** offers Your default, Small, Medium, Max and Custom. Small and Medium are
+parts of the playroom machine; Max sets no CPU or memory cap, so it can use the
+whole machine, and reserves 1 CPU and 4 GiB. The presets set
 CPU and memory together; disk keeps its current value. Custom in Easy opens
 CPU maximum, memory maximum and disk sliders with one-stop steppers. When a
 maximum falls below your default guaranteed value, the guaranteed value follows
@@ -467,12 +469,12 @@ environment values (the same fields a template leaves out). It is kept in the ca
 `lastUsedCreate` when Create is accepted, and no pill shows until one exists.
 
 Picking a pill replaces the form at once, keeping a copy of the form as it was, and
-shows the toast "Applied “<name>”." with **Undo**. Undo puts the copy back exactly,
-including the name and where the name came from. The copy is dropped when the drawer
-closes or another pill is applied (an older toast then does nothing). The toast keeps
-its normal five-second timer. `ToastService.toastWithUndo()` carries a typed
-`UndoAction` (label `Undo`); it is shown on the toast only and is not kept in the
-notification history. Save as template… is in the footer's ⋯ menu and opens a small
+shows a dark bar just above the footer, inside the drawer: "Applied “<name>”. Your
+previous repositories and size were replaced." with **Undo**. Undo puts the copy back
+exactly, including the name and where the name came from. The bar hides after eight
+seconds; it is not a toast and is not kept in the notification history. Only the
+latest pill can be undone, and the copy is dropped when the drawer closes.
+Save as template… is in the footer's ⋯ menu and opens a small
 dialog with the name field.
 Applying keeps the current room name, playhouse and SSH key, replaces every saved
 option, and resets privileged acknowledgement. Creation

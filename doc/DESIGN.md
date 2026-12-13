@@ -92,8 +92,8 @@ For anything picked from a large list (repositories, and later images or branche
 ## 7. Templates
 
 - "Start from" chips above the form: Last used, then saved templates.
-- Applying a template replaces the form and shows a toast with **Undo**. It never asks
-  first.
+- Applying a template replaces the form and shows a bar with **Undo** just above the
+  footer, inside the drawer. It never asks first.
 - Saving a template is a secondary action in the ⋯ menu (section 8), not a section of the
   form.
 
