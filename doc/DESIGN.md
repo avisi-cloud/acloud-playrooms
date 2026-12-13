@@ -107,6 +107,25 @@ For anything picked from a large list (repositories, and later images or branche
 - **A draft notice appears only when a draft was actually restored:** a slim bar at the top,
   "Picked up where you left off · Start fresh". Nothing is shown otherwise.
 
+## 9. Cards
+
+A card in a list answers "is it okay, and what do I do next?" at a glance. The playroom card is
+the reference.
+
+- **Header:** name and status on one line. Under the name, one line of facts (image and age),
+  with the owner only when it is not you. Badges that need attention (Update available,
+  Disposable) sit at the right of that line. The faint initial letter stays in the background.
+- **Health first:** the body is the live usage (CPU, memory, disk). A meter turns to the warning
+  colour with "Almost full" from 80%.
+- **One sentence per state:** Starting says why it is slow, Stopped says the files are kept,
+  Failed shows the reason the room reports. Nothing is shown when nothing is reported.
+- **Actions:** one labelled primary action per state (Connect, Start or Edit). Frequent
+  secondary actions are icon buttons with a tooltip and an accessible name (Open in editor,
+  Stop, Copy SSH host). Everything else is in ⋯, where an item may show what it does in a
+  second line (the `ssh` command).
+- **Details stay in details:** host, connection type and storage type are on the details
+  screen, not on the card face.
+
 ## Visual reference
 
 All values are tokens from `shared/styles/_tokens.css`; dark mode follows from them.
@@ -132,4 +151,5 @@ All values are tokens from `shared/styles/_tokens.css`; dark mode follows from t
 - [ ] Fixed sets are segmented controls or selects; numbers are sliders with steppers.
 - [ ] Large lists use a search-first picker with Favourites, Recent and source tabs.
 - [ ] Footer: Copy command, ⋯ for secondary actions, Cancel and primary at the right.
+- [ ] Cards: status and the main action first, health as the body, details on the details screen.
 - [ ] Checked in light and dark, with a long name, and with the keyboard only.
