@@ -197,12 +197,13 @@
   outline-offset: -2px;
 }
 
-.resource-panel {
-  display: grid;
-  gap: 10px;
-  padding: 14px 16px;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--surf-3) 50%, var(--surf-2));
+.resource-sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.resource-sliders-head {
+  margin-bottom: -6px;
 }
 
 .easy-custom-size {
@@ -380,12 +381,16 @@
 .step-card > * {
   flex-shrink: 0;
 }
+.step-card > .field-group,
+.step-card > .easy-section {
+  margin-bottom: 0;
+}
 /* The step never shrinks below its content, so a shown command sits under the form instead of over it. */
 .step-card {
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;
-  gap: 18px;
+  gap: 22px;
   min-height: 0;
   padding: 0;
   border: 0;
@@ -422,6 +427,42 @@
 .segmented button:focus-visible {
   outline: 2px solid var(--cyan);
   outline-offset: -2px;
+}
+
+/* The summary of a fold, as a row of the design: icon, title, state, chevron. */
+.fold-row > summary {
+  list-style: none;
+}
+.fold-row > summary::-webkit-details-marker,
+.fold-plain > summary::-webkit-details-marker {
+  display: none;
+}
+.fold-row-title {
+  flex: 1;
+  min-width: 0;
+}
+.fold-chevron {
+  flex: none;
+  color: var(--tx-3);
+  transition: transform 0.12s ease;
+}
+details[open] > summary .fold-chevron {
+  transform: rotate(90deg);
+}
+.fold-row > summary > svg:first-child {
+  color: var(--tx-2);
+}
+
+/* A fold with no frame, for settings that are rarely needed. */
+.fold-plain > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  color: var(--tx-2);
+  font-size: 12.5px;
+  cursor: pointer;
+  list-style: none;
 }
 
 /* A folded row that opens to more settings. */
@@ -463,6 +504,7 @@
 }
 .stepper-row .switch-row-label {
   flex: 1;
+  color: var(--tx);
   min-width: 0;
   font-size: 13px;
 }
@@ -573,9 +615,67 @@
   background: color-mix(in srgb, var(--cyan) 14%, transparent);
 }
 .review-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
   font-size: 12px;
   color: var(--tx-3);
+}
+.review-row-group {
+  color: var(--tx-3);
+}
+.review-row-icon {
+  flex: none;
+  font-size: 13px;
+  color: var(--tx-3);
+}
+.review-source {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--surf-3);
+  color: var(--tx-2);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+.review-source--gitlab {
+  background: color-mix(in srgb, var(--warn) 10%, transparent);
+  color: var(--warn);
+}
+.review-token {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ok) 10%, transparent);
+  color: var(--ok);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.review-token .pi {
+  font-size: 11px;
+}
+/* Inside rows push their detail right; changed rows keep a fixed label column and a left-aligned summary. */
+.review-row-label {
+  flex: none;
+  width: 110px;
+  font-weight: 500;
+}
+.review-row-summary {
+  flex: 1;
+  margin-left: 0;
+  text-align: left;
+}
+.review-row-main:not(.review-row-label):not(.review-row-mono) {
+  flex: 1;
+}
+.review-row-mono + .review-row-meta,
+.review-row-main + .review-row-meta {
+  margin-left: auto;
 }
 
 /* The Start from row: Last used, then the saved templates, as pills. */

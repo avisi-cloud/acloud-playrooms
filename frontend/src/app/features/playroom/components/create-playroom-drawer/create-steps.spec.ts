@@ -1,6 +1,7 @@
 import { blankCreateForm } from '../../../../shared/utils';
 import {
   describeStepChanges,
+  describeStepsUsingDefaults,
   describeWaitTimeout,
   inputFieldsDifferentFromDefaults,
   steppedWaitTimeout,
@@ -56,5 +57,15 @@ describe('create steps', () => {
     expect(steppedWaitTimeout('45s', 1)).toBeNull();
     expect(describeWaitTimeout('10m')).toBe('10 min');
     expect(describeWaitTimeout('45s')).toBe('45s');
+  });
+
+  it('names the steps left at your defaults in the closing line of Review', () => {
+    expect(describeStepsUsingDefaults([])).toBe('Everything else uses your defaults.');
+    expect(describeStepsUsingDefaults(['Safety'])).toBe(
+      'Safety and everything else use your defaults.',
+    );
+    expect(describeStepsUsingDefaults(['Resources', 'Safety'])).toBe(
+      'Resources, Safety and everything else use your defaults.',
+    );
   });
 });

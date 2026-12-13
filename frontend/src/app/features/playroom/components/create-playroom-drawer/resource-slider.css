@@ -15,38 +15,39 @@
   flex-wrap: wrap;
 }
 
-.resource-row--range .resource-bound {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
+.resource-row {
+  flex-wrap: nowrap;
+  margin-bottom: 10px;
 }
 
-.resource-row {
-  margin-bottom: 8px;
+.resource-row--range .resource-bound + .resource-bound {
+  margin-left: 8px;
 }
 
 .resource-label {
   flex: 1;
   color: var(--tx);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 500;
 }
 
 .resource-end {
   color: var(--tx-2);
-  font-size: 11px;
+  font-size: 12px;
+  line-height: 1.45;
   white-space: nowrap;
 }
 
 .resource-track {
-  gap: 14px;
+  gap: 10px;
 }
 
 .resource-track > .resource-end {
-  min-width: 44px;
+  min-width: 36px;
 }
 
 .resource-track > .resource-end:last-child {
+  min-width: 56px;
   text-align: right;
 }
 
@@ -61,10 +62,10 @@
 }
 
 .resource-stepper output {
-  min-width: 64px;
+  min-width: 68px;
   padding: 0 4px;
   color: var(--tx);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-align: center;
@@ -72,7 +73,7 @@
 
 .resource-stepper button {
   align-self: stretch;
-  width: 26px;
+  width: 30px;
   border: 0;
   background: transparent;
   color: var(--tx-2);
@@ -96,21 +97,21 @@
 
 p-slider.p-slider {
   flex: 1;
-  height: 4px;
+  height: 6px;
   border: 0;
-  background: var(--border-2);
+  background: var(--surf-3);
 }
 
 :host ::ng-deep .p-slider-range {
-  background: var(--cyan);
+  background: var(--busy);
 }
 
 :host ::ng-deep .p-slider-handle {
-  width: 16px;
-  height: 16px;
-  border: 2px solid var(--win);
-  background: var(--cyan);
-  box-shadow: 0 0 0 2px var(--cyan);
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--busy);
+  background: var(--surf-2);
+  box-shadow: var(--shadow);
 }
 
 :host ::ng-deep .p-slider-handle:hover,

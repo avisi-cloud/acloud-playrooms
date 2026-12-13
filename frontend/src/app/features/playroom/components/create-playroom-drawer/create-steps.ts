@@ -157,3 +157,9 @@ export function describeWaitTimeout(waitTimeout: string): string {
   const minutes = waitTimeoutMinutes(waitTimeout);
   return minutes === null ? waitTimeout : `${minutes} min`;
 }
+
+/** Review's closing line: the steps that were left alone, then everything else. */
+export function describeStepsUsingDefaults(unchangedStepLabels: string[]): string {
+  if (!unchangedStepLabels.length) return 'Everything else uses your defaults.';
+  return `${listInPlainWords([...unchangedStepLabels, 'everything else'])} use your defaults.`;
+}
