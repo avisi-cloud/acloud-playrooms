@@ -12,3 +12,4 @@ export * from './usage-meter/usage-meter';
 export * from './info-tip/info-tip';
 export * from './switch-row/switch-row';
 export * from './step-tabs/step-tabs';
+export * from './coding-tool-chip/coding-tool-chip';

@@ -1,0 +1,150 @@
+:host {
+  position: relative;
+  display: inline-flex;
+}
+.tool-chip {
+  display: flex;
+  align-items: center;
+  color: var(--tx);
+  font-family: inherit;
+  gap: 7px;
+  height: 30px;
+  max-width: 260px;
+  padding: 0 9px 0 6px;
+  border: 1px solid var(--border-2);
+  border-radius: 8px;
+  background: var(--surf-2);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.tool-chip--open,
+.tool-chip:focus-visible {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cyan) 18%, transparent);
+  outline: 0;
+}
+.tool-chip-glyph {
+  display: grid;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border-radius: 5px;
+  background: var(--surf-1);
+  color: var(--busy-on-dark);
+}
+.tool-chip-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tool-panel {
+  position: absolute;
+  top: 38px;
+  right: 0;
+  z-index: 5;
+  width: 360px;
+  max-width: calc(100vw - 48px);
+  padding: 6px;
+  border: 1px solid var(--border-2);
+  border-radius: 12px;
+  background: var(--surf-2);
+  box-shadow: var(--shadow-lg);
+}
+.tool-option,
+.tool-other {
+  display: flex;
+  align-items: center;
+  font-family: inherit;
+  color: var(--tx);
+}
+.tool-other:focus-within {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cyan) 18%, transparent);
+}
+.tool-option-name,
+.tool-option-reference {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tool-option {
+  gap: 10px;
+  width: 100%;
+  min-height: 54px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.tool-option:hover {
+  background: var(--surf-3);
+}
+.tool-option--selected,
+.tool-option--selected:hover {
+  background: color-mix(in srgb, var(--cyan) 14%, transparent);
+  color: var(--link);
+}
+.tool-option:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: -2px;
+}
+.tool-option-text {
+  flex: 1;
+  min-width: 0;
+}
+.tool-option-name {
+  font-size: 13px;
+  font-weight: 500;
+}
+.tool-option--selected .tool-option-name {
+  font-weight: 600;
+}
+.tool-option-reference {
+  font: 11.5px var(--font-mono);
+  color: var(--tx-3);
+}
+.tool-tag,
+.tool-warning {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--surf-3);
+  font-size: 11px;
+  white-space: nowrap;
+  color: var(--tx-3);
+}
+.tool-warning {
+  background: color-mix(in srgb, var(--warn) 16%, transparent);
+  color: var(--warn);
+}
+.tool-divider {
+  height: 1px;
+  margin: 6px 4px;
+  background: var(--border);
+}
+.tool-other {
+  gap: 8px;
+  height: 36px;
+  margin: 4px;
+  padding: 0 12px;
+  border: 1px solid var(--border-2);
+  border-radius: 8px;
+  color: var(--tx-3);
+}
+.tool-other input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: 13px inherit;
+  color: var(--tx);
+}

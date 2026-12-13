@@ -37,7 +37,6 @@ import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DrawerModule } from 'primeng/drawer';
 import { InputTextModule } from 'primeng/inputtext';
-import { SelectModule } from 'primeng/select';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import {
   createInputFor,
@@ -66,6 +65,7 @@ import {
   stepsWithFields,
 } from './create-steps';
 import { CommandPreviewComponent } from '../../../../shared/components/command-preview/command-preview';
+import { CodingToolChipComponent } from '../../../../shared/components/coding-tool-chip/coding-tool-chip';
 import { InfoTipComponent } from '../../../../shared/components/info-tip/info-tip';
 import { SwitchRowComponent } from '../../../../shared/components/switch-row/switch-row';
 import { StringListEditorComponent } from '../../../../shared/components/string-list-editor/string-list-editor';
@@ -169,6 +169,7 @@ const INPUT_FIELDS_SHOWN_IN_EASY_MODE: (keyof PlayroomCreateInput)[] = [
     DialogModule,
     MenuModule,
     InfoTipComponent,
+    CodingToolChipComponent,
     SwitchRowComponent,
     EnvironmentListComponent,
     TokenListEditorComponent,
@@ -176,7 +177,6 @@ const INPUT_FIELDS_SHOWN_IN_EASY_MODE: (keyof PlayroomCreateInput)[] = [
     FormsModule,
     DrawerModule,
     ButtonModule,
-    SelectModule,
     InputTextModule,
     ToggleSwitchModule,
     CommandPreviewComponent,
@@ -246,7 +246,10 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
     this.focusName();
     this.undoSnapshot = snapshot;
     this.appliedStartFrom = { key, fingerprint: JSON.stringify(this.form) };
-    this.toast.toastWithUndo(`Applied “${template.name}”.`, () => this.undoTemplate(snapshot));
+    this.toast.toastWithUndo(
+      `Applied “${template.name}”. Your previous repositories and size were replaced.`,
+      () => this.undoTemplate(snapshot),
+    );
   }
 
   /** Only the latest choice can be undone; an older toast does nothing once a newer one replaced the form. */
@@ -783,7 +786,7 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
     return (
       this.guaranteedLowered() ||
       (this.form.cpuReq === defaults.cpuReq && this.form.memReq === defaults.memReq
-        ? 'Guaranteed stays at your default.'
+        ? 'These set the maximum. Guaranteed stays at your default.'
         : 'Changing a maximum uses your default guaranteed value.')
     );
   }
@@ -1039,6 +1042,12 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
 
   readonly portProblemOf = portProblemOf;
   readonly portFixOf = portFixOf;
+
+  /** The value of an unset key goes in the environment list, which only Advanced has. */
+  addApiKeyValueUnderInside(): void {
+    this.switchToAdvancedMode();
+    this.goStep(this.stepKeys.indexOf('inside'));
+  }
 
   /** Fills a blank row first, so the Advanced list does not keep an empty row beside the key. */
   passApiKeyFromYourMac(): void {

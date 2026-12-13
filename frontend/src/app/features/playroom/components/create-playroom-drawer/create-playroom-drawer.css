@@ -13,9 +13,23 @@
   margin-top: 0;
 }
 
-/* Easy has no steps, so its card takes the full width and the free height. */
-.easy-card {
+/* Easy has no steps and no card: sections sit on the drawer, 22px apart, and take the free height. */
+.easy-form,
+.easy-body {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+}
+.easy-body .field-group {
+  margin-bottom: 0;
+}
+.easy-body .label-with-tip {
+  margin-bottom: 8px;
+}
+.easy-form .start-from {
+  margin-bottom: 0;
 }
 
 .wizard-side {
@@ -40,7 +54,6 @@
   flex-direction: column;
   align-items: stretch;
   gap: 10px;
-  margin-bottom: 22px;
   min-width: 0;
 }
 .easy-section > p-button {
@@ -60,44 +73,6 @@
   line-height: 1.4;
   text-transform: uppercase;
   color: var(--tx-3);
-}
-
-/* The image is a compact chip beside the heading: a terminal glyph, the alias, a chevron. */
-.image-chip {
-  position: relative;
-  flex: 0 1 220px;
-  min-width: 180px;
-  max-width: 260px;
-}
-.image-chip-glyph {
-  position: absolute;
-  top: 50%;
-  left: 5px;
-  z-index: 1;
-  display: grid;
-  width: 20px;
-  height: 20px;
-  place-items: center;
-  border-radius: 5px;
-  background: var(--surf-1);
-  color: var(--cyan);
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-.image-chip ::ng-deep .image-chip-select.p-select {
-  width: 100%;
-  height: 30px;
-  border-radius: 8px;
-  border: 1px solid var(--border-2);
-}
-.image-chip ::ng-deep .image-chip-select .p-select-label {
-  padding: 0 4px 0 33px;
-  font-size: 12.5px;
-  font-weight: 500;
-  border: 0;
-}
-.image-chip ::ng-deep .image-chip-select .p-select-dropdown {
-  width: 28px;
 }
 
 /* The key the image needs: one muted line, the key name in monospace. */
@@ -123,8 +98,17 @@
   font-weight: 700;
   color: var(--ok);
 }
-.key-line p-button {
+.key-line-action {
   margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--link);
+  font: inherit;
+  cursor: pointer;
+}
+.key-line-action:hover {
+  text-decoration: underline;
 }
 
 /* The tag sits inside the name field and the shuffle button beside it. */
@@ -140,6 +124,30 @@
 }
 .name-input input {
   height: 40px;
+}
+.name-error-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 7px;
+}
+.name-error {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--bad);
+}
+.name-suggestion {
+  height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--cyan) 14%, transparent);
+  color: var(--link);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
 }
 .name-input--tagged {
   padding-right: 110px;
@@ -163,6 +171,12 @@
   height: 40px;
   padding: 0;
   flex: none;
+}
+
+.size-meta {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--tx-2);
 }
 
 .size-options {
@@ -206,9 +220,10 @@
   margin-bottom: -6px;
 }
 
+/* The panel belongs to the Size section: 10px under it instead of the 22px between sections. */
 .easy-custom-size {
   gap: 16px;
-  margin: -4px 0 16px;
+  margin-top: -12px;
 }
 
 .resource-note {
@@ -306,7 +321,8 @@
   border-radius: 0 8px 8px 0;
   font-size: 12px;
 }
-.footer-btn[aria-expanded='true'] {
+.footer-btn[aria-expanded='true'],
+.footer-btn--on {
   background: color-mix(in srgb, var(--cyan) 14%, transparent);
   color: var(--link);
 }
@@ -360,12 +376,29 @@
   background: color-mix(in srgb, var(--cyan) 18%, transparent);
 }
 
-/* The last line of Easy says what it leaves alone. */
+/* The last line of Easy says what it leaves alone, under a dashed rule. */
 .easy-bottom-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: auto 0 0;
-  padding-top: 18px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--border-2);
   font-size: 12px;
-  color: var(--tx-3);
+  line-height: 1.45;
+  color: var(--tx-2);
+}
+.easy-bottom-check {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ok);
+}
+.easy-bottom-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cyan);
 }
 
 /* The step tabs sit against the header, so they stay put while a step scrolls. */
