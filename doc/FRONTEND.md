@@ -207,6 +207,7 @@ unreported exposure; select NodePort explicitly when its path is otherwise unkno
 Dummy mode supports `?failure=session` on the room list, `?failure=outdated`
 then starting a stopped room, and `?failure=privileged` then creating a room.
 Each simulates one failure per page load; fixes and allowlist updates stay simulated.
+`?presence=failed` makes every environment presence check fail, for the Easy API key line.
 
 `describeError()` is the same reading collapsed to one line, for the inline
 error states that have room for one.
@@ -330,16 +331,50 @@ Ephemeral storage cannot be changed here.
 
 ### Easy and Advanced create
 
-The create-playroom drawer shows one form in two modes. **Easy** is one screen
-with name, image and size; **Advanced** is the five-step wizard with every
-option. Both edit the same `CreateForm` and send the same `toInput()`, so
-switching never adds or drops a flag, and the command preview stays on screen in
-both. The size is read from the four CPU and memory values rather than stored,
-so it cannot disagree with what is sent, and Easy says how many advanced options
-differ from your defaults instead of hiding them. The chosen mode is remembered
-in the local cache. Option names and their one-line explanations live in
-`shared/data/playroom-options.ts`, keyed by CLI flag, so the create, update and
-Defaults screens use the same words.
+The create-playroom drawer shows one form in two modes. **Easy** is one screen;
+**Advanced** is the five-step wizard with every option. Both edit the same
+`CreateForm` and send the same `toInput()`, so switching never adds or drops a
+flag, and the command preview stays on screen in both. The size is read from the
+four CPU and memory values rather than stored, so it cannot disagree with what is
+sent, and Easy says how many advanced options differ from your defaults instead
+of hiding them. The chosen mode is remembered in the local cache. Option names and
+their one-line explanations live in `shared/data/playroom-options.ts`, keyed by
+CLI flag, so the create, update and Defaults screens use the same words.
+
+Easy leads with what is inside the playroom. Top to bottom: the template row, the
+**What's inside** section, **Size** and **Name**. What's inside holds the
+repository search and cards (`app-git-repository-editor`), an **image chip** at
+the right of the heading, and the API key line. The chip is the same editable
+select as Advanced Basics, in its small size, named "Image". The image error
+("needs privileged mode") and its **Go to Options** button sit under the section.
+
+The **API key line** reads the key the image needs from `apiKeyOfImage` in
+`shared/data/images.ts` (an exact alias match; any other image has no line, see
+[the decision](DECISIONS.md#the-gui-knows-which-api-key-an-image-needs)). It has
+five states, from `form.env`:
+
+- no entry: "is not passed", with **Pass it from your Mac**, which adds the bare
+  key and fills a blank row first;
+- `KEY=VALUE`: "set in this form";
+- bare `KEY`, checked with `getEnvironmentPresence` (and the login shell setting):
+  set shows "passed from your Mac" with an ok check, not set shows a warning
+  "isn't set on your Mac", and a failed or not yet finished check shows "passed
+  from your Mac" with no check. Unknown never shows the check, and a reply for an
+  earlier form is ignored.
+
+In the dummy preview the bare key is set only while Settings reads the login shell;
+`?presence=failed` makes the check fail.
+
+The name is suggested, so nobody types one first. `PlayroomNameSource` (`typed`,
+`first-repository` or `random`) says where it came from. When the drawer opens with
+an empty name it takes the clone folder of the first repository that would clone,
+cleaned and cut to 50 characters, and otherwise an `adjective-noun` pair from two
+fixed word lists. A suggestion follows `form.git` until the user types in the field;
+a taken name (from the loaded rooms of this playhouse) gets `-2`, `-3` and so on.
+The shuffle button (**Pick a random name**) sets a random name, and a small tag in
+the field says "from first repo" or "random" and is hidden once typed. Drafts store
+the source; a draft from before it counts as typed. The helpers are in
+`shared/utils/playroom-name.ts`.
 
 The Forwarding step reports Set / Not set under each bare environment key and
 warns that inline `KEY=VALUE` entries enter the command line. Settings can opt into
@@ -353,7 +388,7 @@ that lowercases, replaces spaces and underscores with dashes, drops invalid
 characters and trims edge dashes. The CLI still validates the submitted name.
 
 **Create similar** in a card's menu or the room details menu starts Advanced on
-Basics with an empty name, replacing the restored draft. Reported image, CPU,
+Basics with a suggested random name (the copy has none), replacing the restored draft. Reported image, CPU,
 memory, storage size, ports, known capability profile, additions and ephemeral
 storage override the configured defaults. Everything else keeps its defaults,
 with a **Not copied** hint naming those settings. Privileged mode starts off and

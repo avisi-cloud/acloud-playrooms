@@ -50,23 +50,63 @@
   }
 
   <!-- Easy and Advanced edit one form, so the fields both show are written once. -->
-  <ng-template #nameAndImageFields>
+  <ng-template #nameField>
     <div class="field-group" [class.has-error]="nameError()">
       <label class="field-label" for="create-name">Name</label>
-      <input
-        id="create-name"
-        [attr.aria-invalid]="!!nameError()"
-        aria-describedby="create-name-hint"
-        pInputText
-        class="w-full"
-        [(ngModel)]="form.name"
-        (blur)="touched = true"
-        placeholder="api-refactor"
-        spellcheck="false"
-        autocorrect="off"
-        autocapitalize="off"
-        autocomplete="off"
-      />
+      <div class="name-row">
+        <div class="name-input">
+          <input
+            id="create-name"
+            [attr.aria-invalid]="!!nameError()"
+            [attr.aria-describedby]="
+              nameTag() ? 'create-name-hint create-name-source' : 'create-name-hint'
+            "
+            pInputText
+            class="w-full"
+            [class.name-input--tagged]="nameTag()"
+            [ngModel]="form.name"
+            (ngModelChange)="typeName($event)"
+            (blur)="touched = true"
+            placeholder="api-refactor"
+            spellcheck="false"
+            autocorrect="off"
+            autocapitalize="off"
+            autocomplete="off"
+          />
+          @if (nameTag(); as tag) {
+            <span class="name-tag" id="create-name-source">{{ tag }}</span>
+          }
+        </div>
+        @if (mode === 'easy') {
+          <p-button
+            ariaLabel="Pick a random name"
+            severity="secondary"
+            [outlined]="true"
+            styleClass="shuffle-name"
+            (click)="pickRandomName()"
+          >
+            <ng-template #icon>
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M16 3h5v5" />
+                <path d="M4 20 21 3" />
+                <path d="M21 16v5h-5" />
+                <path d="m15 15 6 6" />
+                <path d="M4 4l5 5" />
+              </svg>
+            </ng-template>
+          </p-button>
+        }
+      </div>
       <small
         id="create-name-hint"
         class="field-hint"
@@ -85,6 +125,9 @@
         />
       }
     </div>
+  </ng-template>
+
+  <ng-template #imageField>
     <div class="field-group">
       <label class="field-label" for="create-image">{{ optionTexts.image.label }}</label>
       <p-select
@@ -249,7 +292,8 @@
                 <div class="step-sub">The name becomes the SSH host and workspace folder.</div>
               </div>
             </div>
-            <ng-container *ngTemplateOutlet="nameAndImageFields" />
+            <ng-container *ngTemplateOutlet="nameField" />
+            <ng-container *ngTemplateOutlet="imageField" />
           }
           @case ('resources') {
             <div class="step-head">
@@ -371,7 +415,11 @@
             >
               <span class="field-label" id="create-git-label">{{ optionTexts.git.label }}</span>
               <small class="field-hint" id="create-git-hint">{{ optionTexts.git.hint }}</small>
-              <app-git-repository-editor [(values)]="form.git" [environmentVariables]="form.env" />
+              <app-git-repository-editor
+                [values]="form.git"
+                (valuesChange)="changeRepositories($event)"
+                [environmentVariables]="form.env"
+              />
             </div>
             <app-string-list-editor
               [label]="optionTexts.copy.label"
@@ -690,18 +738,15 @@
   } @else {
     <section class="wizard-card easy-card">
       <div class="step-head">
-        <div>
-          <div class="step-title">Name, image and size</div>
-          <!-- Easy sends the advanced options too, so it says when they differ
-               from your defaults instead of hiding them. -->
-          <div class="step-sub">
-            @if (countAdvancedOptionsDifferentFromDefaults(); as changed) {
-              {{ changed }} advanced {{ changed === 1 ? 'option' : 'options' }} changed from your
-              defaults.
-            } @else {
-              Everything else uses your defaults.
-            }
-          </div>
+        <!-- Easy sends the advanced options too, so it says when they differ
+             from your defaults instead of hiding them. -->
+        <div class="step-sub">
+          @if (countAdvancedOptionsDifferentFromDefaults(); as changed) {
+            {{ changed }} advanced {{ changed === 1 ? 'option' : 'options' }} changed from your
+            defaults.
+          } @else {
+            Everything else uses your defaults.
+          }
         </div>
         <p-button
           label="Show advanced options"
@@ -711,8 +756,115 @@
           (click)="switchToAdvancedMode()"
         />
       </div>
-      <ng-container *ngTemplateOutlet="nameAndImageFields" />
+      <section class="easy-section" aria-labelledby="create-inside-heading">
+        <div class="easy-section-head">
+          <h2 class="easy-section-heading" id="create-inside-heading">What's inside</h2>
+          <div class="image-chip">
+            <span class="image-chip-glyph" aria-hidden="true">
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="m6 8 4 4-4 4" />
+                <path d="M13 16h5" />
+              </svg>
+            </span>
+            <p-select
+              ariaLabel="Image"
+              inputId="create-image"
+              size="small"
+              [options]="images"
+              [ngModel]="form.image"
+              (ngModelChange)="form.image = $event ?? ''"
+              optionValue="Name"
+              optionLabel="Name"
+              [editable]="true"
+              placeholder="Select or type an image"
+              appendTo="body"
+              styleClass="image-chip-select"
+              [panelStyle]="{ minWidth: '22rem' }"
+            >
+              <ng-template let-image pTemplate="item">
+                <div class="ca-option">
+                  <span class="ca-name"
+                    >{{ image.Name }}{{ image.IsDefault ? ' (default)' : ''
+                    }}{{ image.RequiresPrivileged ? ' (needs privileged mode)' : '' }}</span
+                  >
+                  <span class="ca-meta">{{ image.Reference }}</span>
+                </div>
+              </ng-template>
+            </p-select>
+          </div>
+        </div>
+        <app-git-repository-editor
+          [values]="form.git"
+          (valuesChange)="changeRepositories($event)"
+          [environmentVariables]="form.env"
+        />
+        @if (apiKeyLine(); as line) {
+          <p
+            class="key-line"
+            [class.key-line--warn]="line.state === 'passed-but-not-set-on-your-mac'"
+            role="status"
+          >
+            <i
+              class="pi"
+              [class.pi-key]="line.state !== 'passed-but-not-set-on-your-mac'"
+              [class.pi-exclamation-triangle]="line.state === 'passed-but-not-set-on-your-mac'"
+              aria-hidden="true"
+            ></i>
+            <span class="key-name">{{ line.key }}</span>&ngsp;
+            @switch (line.state) {
+              @case ('not-passed') {
+                <span>is not passed</span>
+                <p-button
+                  label="Pass it from your Mac"
+                  severity="secondary"
+                  [text]="true"
+                  size="small"
+                  (click)="passApiKeyFromYourMac()"
+                />
+              }
+              @case ('set-in-this-form') {
+                <span>set in this form</span>
+              }
+              @case ('passed-from-your-mac') {
+                <span>passed from your Mac</span>
+              }
+              @case ('passed-and-set-on-your-mac') {
+                <span>passed from your Mac</span>&ngsp;
+                <i class="pi pi-check key-line-ok" aria-hidden="true"></i>
+                <span class="sr-only">(set on your Mac)</span>
+              }
+              @case ('passed-but-not-set-on-your-mac') {
+                <span>isn't set on your Mac</span>
+              }
+            }
+          </p>
+        }
+        @if (imageErrorShown()) {
+          <small class="field-hint error" id="create-image-error" role="alert">{{
+            imageErrorShown()
+          }}</small>
+          <p-button
+            label="Go to Options"
+            icon="pi pi-arrow-right"
+            iconPos="right"
+            severity="secondary"
+            [text]="true"
+            size="small"
+            (click)="goToPrivilegedModeOnOptionsStep()"
+          />
+        }
+      </section>
       <ng-container *ngTemplateOutlet="sizeField" />
+      <ng-container *ngTemplateOutlet="nameField" />
       <!-- The one blocker with no field in Easy, said next to the disabled Create. -->
       @if (privilegedError()) {
         <div class="danger-copy danger-copy--strong" role="alert">

@@ -12,6 +12,7 @@ import {
   ChangeDetectorRef,
   EventEmitter,
   Input,
+  DoCheck,
   OnChanges,
   OnDestroy,
   Output,
@@ -47,8 +48,10 @@ import {
 } from '../../../../shared/components/wizard-stepper/wizard-stepper';
 import { OverlayFocusDirective } from '../../../../shared/directives';
 import {
+  apiKeyOfImage,
   CAPABILITIES,
   EXPOSURES,
+  ImageApiKey,
   PLAYROOM_OPTION_TEXTS,
   PLAYROOM_SIZE_LABELS,
 } from '../../../../shared/data';
@@ -56,6 +59,7 @@ import {
   CreateForm,
   CreatePlayroomMode,
   ImageEntry,
+  PlayroomNameSource,
   PlayroomSize,
 } from '../../../../shared/models';
 import {
@@ -66,14 +70,35 @@ import {
   describePlayroomCapacity,
   describeResourcesInPlainWords,
   findImageEntry,
+  firstFreePlayroomName,
   gitRepositoryProblem,
+  pickRandomPlayroomName,
   readCache,
   resourcesOfSize,
   sizeMatchingResources,
+  suggestPlayroomNameFromRepository,
   updateCache,
 } from '../../../../shared/utils';
 
 type CreateStepKey = 'basics' | 'resources' | 'forwarding' | 'options' | 'review';
+
+/** What Easy says about the image's API key; only the last three read the Mac, and only the last two know the answer. */
+export type ApiKeyLineState =
+  | 'not-passed'
+  | 'set-in-this-form'
+  | 'passed-from-your-mac'
+  | 'passed-and-set-on-your-mac'
+  | 'passed-but-not-set-on-your-mac';
+
+export interface ApiKeyLine {
+  key: ImageApiKey;
+  state: ApiKeyLineState;
+}
+
+type ApiKeyPresence = 'unknown' | 'set' | 'not-set';
+
+/** A random name is tried again this often before a numbered one is taken instead. */
+const RANDOM_NAME_ATTEMPTS = 20;
 
 /** What Easy mode shows, plus the playhouse it was opened in; every other input is an advanced option. */
 const INPUT_FIELDS_SHOWN_IN_EASY_MODE: (keyof PlayroomCreateInput)[] = [
@@ -109,7 +134,7 @@ const INPUT_FIELDS_SHOWN_IN_EASY_MODE: (keyof PlayroomCreateInput)[] = [
   templateUrl: './create-playroom-drawer.html',
   styleUrl: './create-playroom-drawer.css',
 })
-export class CreatePlayroomDrawerComponent implements OnChanges, OnDestroy {
+export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDestroy {
   readonly templates = inject(PlayroomTemplatesService);
   templateName = '';
   templateSaved = false;
@@ -121,6 +146,7 @@ export class CreatePlayroomDrawerComponent implements OnChanges, OnDestroy {
     this.checkingEnvironment = false;
     this.cancelMissingEnvironment();
     this.form = createFormFromTemplate(template, this.form);
+    this.suggestNameWhenNotTyped();
     this.templateSaved = false;
     this.notCopiedHint = '';
     this.submitFailure = '';
@@ -180,6 +206,8 @@ export class CreatePlayroomDrawerComponent implements OnChanges, OnDestroy {
   private readonly changeDetector = inject(ChangeDetectorRef);
 
   form: CreateForm = blankCreateForm('');
+  /** Whether the name still follows the repositories; an older draft without it was typed. */
+  nameSource: PlayroomNameSource = 'typed';
   touched = false;
   step = 0;
   /** Both modes edit the same form; only how much of it is on screen differs. */
@@ -204,11 +232,15 @@ export class CreatePlayroomDrawerComponent implements OnChanges, OnDestroy {
             step: number;
             notCopiedHint?: string;
             options?: boolean;
+            nameSource?: PlayroomNameSource;
           }>('create');
       this.form = draft?.form ?? {
         ...blankCreateForm(this.playhouse, this.defaults),
         ...structuredClone(this.initialForm ?? {}),
       };
+      this.nameSource = draft?.nameSource ?? 'typed';
+      this.suggestNameWhenEmpty();
+      this.apiKeyCheckFingerprint = '';
       this.notCopiedHint = this.initialForm ? this.notCopiedHint : (draft?.notCopiedHint ?? '');
       if (this.initialForm) this.switchToAdvancedMode();
       else if (this.openInEasyMode) this.switchToEasyMode();
@@ -242,7 +274,9 @@ export class CreatePlayroomDrawerComponent implements OnChanges, OnDestroy {
     if (!this.visible || this.playhouse !== opened) return;
     if (this.templateRevision !== templateRevision || JSON.stringify(this.form) !== pristine)
       return;
+    const suggestedName = this.nameSource === 'typed' ? '' : this.form.name;
     this.form = { ...blankCreateForm(opened, this.defaults), ...initialForm };
+    if (suggestedName && !this.form.name) this.form.name = suggestedName;
     this.changeDetector.markForCheck();
   }
 
@@ -304,6 +338,7 @@ export class CreatePlayroomDrawerComponent implements OnChanges, OnDestroy {
         form: this.form,
         step: this.step,
         notCopiedHint: this.notCopiedHint,
+        nameSource: this.nameSource,
       });
   }
 
@@ -318,6 +353,8 @@ export class CreatePlayroomDrawerComponent implements OnChanges, OnDestroy {
     this.session.forget('create');
     this.notCopiedHint = '';
     this.form = blankCreateForm(this.playhouse, this.defaults);
+    this.nameSource = 'typed';
+    this.suggestNameWhenEmpty();
     this.step = 0;
     this.touched = false;
     this.submitFailure = '';
@@ -537,6 +574,62 @@ export class CreatePlayroomDrawerComponent implements OnChanges, OnDestroy {
       .some((room) => room.playhouse === this.form.playhouse && room.name === this.form.name);
   }
 
+  /** Says where a suggested name came from; a typed name has no tag. */
+  nameTag(): string {
+    if (this.nameSource === 'first-repository') return 'from first repo';
+    if (this.nameSource === 'random') return 'random';
+    return '';
+  }
+
+  /** Typing is the user's own name, so the repositories stop suggesting one. */
+  typeName(name: string): void {
+    this.form.name = name;
+    this.nameSource = 'typed';
+  }
+
+  /** The repositories decide the name until the user types one; every change of them lands here. */
+  changeRepositories(repositories: string[]): void {
+    this.form.git = repositories;
+    this.suggestNameWhenNotTyped();
+  }
+
+  pickRandomName(): void {
+    const takenNames = this.takenNames();
+    let name = pickRandomPlayroomName();
+    for (let attempt = 1; attempt < RANDOM_NAME_ATTEMPTS && takenNames.includes(name); attempt++) {
+      name = pickRandomPlayroomName();
+    }
+    this.form.name = firstFreePlayroomName(name, takenNames);
+    this.nameSource = 'random';
+  }
+
+  private suggestNameWhenEmpty(): void {
+    if (!this.form.name.trim()) this.suggestName();
+  }
+
+  private suggestNameWhenNotTyped(): void {
+    if (this.nameSource !== 'typed') this.suggestName();
+  }
+
+  /** The first repository that would clone names the playroom; without one a random name stays until a repository arrives. */
+  private suggestName(): void {
+    const repositoryName = this.form.git.map(suggestPlayroomNameFromRepository).find(Boolean);
+    if (repositoryName) {
+      this.form.name = firstFreePlayroomName(repositoryName, this.takenNames());
+      this.nameSource = 'first-repository';
+      return;
+    }
+    if (this.nameSource === 'random' && this.form.name) return;
+    this.pickRandomName();
+  }
+
+  private takenNames(): string[] {
+    return this.state
+      .rooms()
+      .filter((room) => room.playhouse === this.form.playhouse)
+      .map((room) => room.name);
+  }
+
   nameSuggestion(): string {
     if (!this.form.name || NAME_RE.test(this.form.name)) return '';
     const suggestion = suggestPlayroomName(this.form.name);
@@ -553,6 +646,76 @@ export class CreatePlayroomDrawerComponent implements OnChanges, OnDestroy {
     if (!NAME_RE.test(this.form.name)) return 'lowercase letters, digits, dashes (DNS-1123)';
     if (this.nameTaken()) return 'Already used in this playhouse';
     return '';
+  }
+
+  // ── API key of the image ───────────────────────────────────────────────────
+
+  private apiKeyPresence: ApiKeyPresence = 'unknown';
+  private apiKeyCheckFingerprint = '';
+  private apiKeyCheckRevision = 0;
+
+  /** The last entry for the key wins, as it does on the command line. */
+  private apiKeyEntryInEnvironment(key: ImageApiKey): 'missing' | 'bare' | 'with-value' {
+    const entries = this.form.env.filter((entry) => entry.split('=')[0].trim() === key);
+    const last = entries.at(-1);
+    if (last === undefined) return 'missing';
+    return last.includes('=') ? 'with-value' : 'bare';
+  }
+
+  /** One line under the repositories; an image with no known key has none. */
+  apiKeyLine(): ApiKeyLine | undefined {
+    const key = apiKeyOfImage(this.form.image);
+    if (!key) return undefined;
+    const entry = this.apiKeyEntryInEnvironment(key);
+    if (entry === 'missing') return { key, state: 'not-passed' };
+    if (entry === 'with-value') return { key, state: 'set-in-this-form' };
+    if (this.apiKeyPresence === 'set') return { key, state: 'passed-and-set-on-your-mac' };
+    if (this.apiKeyPresence === 'not-set') return { key, state: 'passed-but-not-set-on-your-mac' };
+    return { key, state: 'passed-from-your-mac' };
+  }
+
+  /** Fills a blank row first, so the Advanced list does not keep an empty row beside the key. */
+  passApiKeyFromYourMac(): void {
+    const key = apiKeyOfImage(this.form.image);
+    if (!key) return;
+    const blankRow = this.form.env.findIndex((entry) => !entry.trim());
+    this.form.env =
+      blankRow < 0
+        ? [...this.form.env, key]
+        : this.form.env.map((entry, index) => (index === blankRow ? key : entry));
+  }
+
+  /** Checks again whenever the key, or whether the login shell is read, changes while Easy shows the line. */
+  ngDoCheck(): void {
+    const line = this.visible && this.mode === 'easy' ? this.apiKeyLine() : undefined;
+    const readShell = this.environment.readVariablesFromLoginShell();
+    const checked =
+      line && this.apiKeyEntryInEnvironment(line.key) === 'bare' ? `${line.key}|${readShell}` : '';
+    if (checked === this.apiKeyCheckFingerprint) return;
+    this.apiKeyCheckFingerprint = checked;
+    this.apiKeyPresence = 'unknown';
+    const revision = ++this.apiKeyCheckRevision;
+    if (line && checked) void this.checkApiKeyPresence(line.key, readShell, revision);
+  }
+
+  /** A failed or outdated check leaves the answer unknown; it is never shown as set. */
+  private async checkApiKeyPresence(
+    key: ImageApiKey,
+    readShell: boolean,
+    revision: number,
+  ): Promise<void> {
+    let presence: ApiKeyPresence = 'unknown';
+    try {
+      const result = (await wailsApi.getEnvironmentPresence([key], readShell)).find(
+        (item) => item.Key === key,
+      );
+      if (result) presence = result.Set ? 'set' : 'not-set';
+    } catch {
+      presence = 'unknown';
+    }
+    if (revision !== this.apiKeyCheckRevision) return;
+    this.apiKeyPresence = presence;
+    this.changeDetector.markForCheck();
   }
 
   // ── Create ─────────────────────────────────────────────────────────────────
@@ -636,18 +799,21 @@ export class CreatePlayroomDrawerComponent implements OnChanges, OnDestroy {
   private submitCreate(input: Partial<PlayroomCreateInput>): void {
     this.rememberDraft();
     const submittedForm = structuredClone(this.form);
+    const submittedNameSource = this.nameSource;
     if (
       !this.actions.startCreate(this.form, input, () => {
         this.session.remember('create', {
           form: submittedForm,
           step: this.steps.findIndex((step) => step.key === 'options'),
           options: true,
+          nameSource: submittedNameSource,
         });
         if (this.destroyed) {
           void this.router.navigate(['/rooms'], { queryParams: { create: true } });
           return;
         }
         this.form = structuredClone(submittedForm);
+        this.nameSource = submittedNameSource;
         this.visible = true;
         this.visibleChange.emit(true);
         this.goToPrivilegedModeOnOptionsStep();

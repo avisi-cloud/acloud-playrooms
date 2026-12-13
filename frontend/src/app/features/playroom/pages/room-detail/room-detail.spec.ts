@@ -406,7 +406,7 @@ describe('Playroom details', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     const name = document.body.querySelector('#create-name') as HTMLInputElement;
-    expect(name.value).toBe('');
+    expect(name.value).toMatch(/^[a-z]+-[a-z]+$/);
     expect(document.body.querySelector('app-wizard-stepper')).not.toBeNull();
     expect(document.body.textContent).toContain('Not copied:');
     fixture.destroy();

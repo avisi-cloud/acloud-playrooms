@@ -12,7 +12,7 @@ import type {
   PlayroomDefaultEntry,
 } from '../services/wails-api-live';
 
-export const dummyLoginShellEnvironmentKeys = ['DEMO_API_KEY'];
+export const dummyLoginShellEnvironmentKeys = ['DEMO_API_KEY', 'ANTHROPIC_API_KEY'];
 
 export const dummyUser = 'alex@example.test';
 

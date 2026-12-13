@@ -185,6 +185,53 @@ test('creates a simulated playroom in Easy mode', async ({ page }) => {
   await expect(room).toBeVisible();
 });
 
+test('puts what is inside first in Easy mode and suggests a name', async ({ page }) => {
+  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
+  const inside = drawer.getByRole('heading', { name: "What's inside", exact: true });
+  const name = drawer.getByRole('textbox', { name: 'Name', exact: true });
+  const nameSource = drawer.locator('#create-name-source');
+  await expect(inside).toBeVisible();
+  await expect(drawer.getByRole('heading', { name: 'Name, image and size' })).toHaveCount(0);
+  const insideBox = await inside.boundingBox();
+  const sizeBox = await drawer.getByText('Size', { exact: true }).first().boundingBox();
+  const nameBox = await name.boundingBox();
+  expect(insideBox!.y).toBeLessThan(sizeBox!.y);
+  expect(sizeBox!.y).toBeLessThan(nameBox!.y);
+
+  await expect(name).toHaveValue(/^[a-z]+-[a-z]+$/);
+  await expect(nameSource).toHaveText('random');
+  await drawer.getByRole('button', { name: 'Pick a random name', exact: true }).click();
+  await expect(name).toHaveValue(/^[a-z]+-[a-z]+$/);
+
+  const search = drawer.getByRole('combobox', { name: 'Add a repository' });
+  await search.fill('state-api');
+  await drawer
+    .getByRole('listbox', { name: 'Repositories' })
+    .getByRole('option', { name: /platform\/state-api/ })
+    .click();
+  await expect(name).toHaveValue('state-api');
+  await expect(nameSource).toHaveText('from first repo');
+
+  await name.fill('my-own-room');
+  await expect(nameSource).toHaveCount(0);
+  await drawer.getByRole('button', { name: 'Remove platform/state-api' }).click();
+  await expect(name).toHaveValue('my-own-room');
+});
+
+test('shows what Easy create does with the API key of a Claude Code image', async ({ page }) => {
+  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
+  const keyLine = drawer.locator('.key-line');
+  await expect(keyLine).toHaveCount(0);
+  await drawer.locator('#create-image').fill('claude-code');
+  await expect(keyLine).toContainText('ANTHROPIC_API_KEY is not passed');
+  await drawer.getByRole('button', { name: 'Pass it from your Mac', exact: true }).click();
+  await expect(keyLine).toContainText('ANTHROPIC_API_KEY passed from your Mac');
+  await drawer.locator('#create-image').fill('opencode');
+  await expect(keyLine).toHaveCount(0);
+});
+
 test('stops and starts a playroom', async ({ page }) => {
   await openRoom(page, 'api-development');
   await page.getByRole('button', { name: /\bStop$/ }).click();
@@ -370,7 +417,10 @@ for (const entry of ['card', 'details'] as const) {
     await page.getByRole('menuitem', { name: 'Create similar', exact: true }).click();
     const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
     await expect(drawer.getByRole('navigation', { name: 'Wizard steps' })).toBeVisible();
-    await expect(drawer.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('');
+    // A copy has no name of its own, so the drawer suggests a random one.
+    await expect(drawer.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue(
+      /^[a-z]+-[a-z]+$/,
+    );
     await expect(drawer.getByText(/Not copied:/)).toBeVisible();
     // By id: once the image catalog loads, the select names its input after the chosen image.
     await expect(drawer.locator('#create-image')).toHaveValue('opencode');
