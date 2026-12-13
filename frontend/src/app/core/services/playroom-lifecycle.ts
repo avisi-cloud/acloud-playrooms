@@ -380,7 +380,7 @@ export class PlayroomLifecycleService {
     }
   }
 
-  startCreate(form: CreateForm, input = createInputFor(form), options?: () => void): boolean {
+  startCreate(form: CreateForm, input = createInputFor(form), safety?: () => void): boolean {
     const selection = this.state.captureSelection();
     if (form.playhouse !== selection.playhouse) return false;
     const finish = this.beginOperation(form.name, form.playhouse, 'Creating');
@@ -393,7 +393,7 @@ export class PlayroomLifecycleService {
       submittedRevision,
       finish,
       structuredClone(input),
-      options,
+      safety,
     );
     return true;
   }
@@ -404,7 +404,7 @@ export class PlayroomLifecycleService {
     submittedRevision: number | undefined,
     finish: () => void,
     input: Partial<PlayroomCreateInput>,
-    options?: () => void,
+    safety?: () => void,
   ): Promise<void> {
     const optimistic: Playroom = {
       name: form.name,
@@ -478,10 +478,10 @@ export class PlayroomLifecycleService {
               this.startCreate(
                 { ...form, forceInstall: true },
                 { ...input, ForceInstall: true },
-                options,
+                safety,
               );
             },
-            options,
+            safety,
           },
           selection,
         ),

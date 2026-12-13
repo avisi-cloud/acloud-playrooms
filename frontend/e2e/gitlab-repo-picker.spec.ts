@@ -32,6 +32,6 @@ test('searches GitLab, stars a project and adds the picked one once', async ({ p
   await search.press('ArrowDown');
   await search.press('Enter');
   await expect(drawer.getByRole('button', { name: 'Remove platform/state-api' })).toHaveCount(1);
-  await drawer.getByText('Git repositories', { exact: true }).click();
+  await drawer.getByRole('textbox', { name: 'Name', exact: true }).click();
   await expect(results).toBeHidden();
 });

@@ -380,8 +380,10 @@
 .step-card > * {
   flex-shrink: 0;
 }
+/* The step never shrinks below its content, so a shown command sits under the form instead of over it. */
 .step-card {
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
   gap: 18px;
   min-height: 0;

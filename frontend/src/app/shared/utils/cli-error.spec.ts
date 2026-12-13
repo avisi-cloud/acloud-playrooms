@@ -108,7 +108,7 @@ describe('command fixes from CLI messages', () => {
     ],
     [
       "image \"claude-code-dind\" runs a Docker daemon and requires a privileged playroom (--privileged at create); use 'claude-code' (or 'claude-code-rootless') for an unprivileged playroom",
-      'options',
+      'safety',
     ],
   ] as const)('recognises the real message: %s', (message, fix) => {
     expect(commandFix(new Error(JSON.stringify({ message })))).toBe(fix);
