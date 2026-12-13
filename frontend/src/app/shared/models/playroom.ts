@@ -56,6 +56,9 @@ export interface Playroom {
   copy: string[];
 }
 
+/** Where the name in the create form came from: typed names are never replaced; the other two follow the repositories. */
+export type PlayroomNameSource = 'typed' | 'first-repository' | 'random';
+
 export interface CreateForm {
   name: string;
   playhouse: string;

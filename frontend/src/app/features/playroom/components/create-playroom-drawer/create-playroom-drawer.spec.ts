@@ -210,7 +210,13 @@ describe('Create playroom drawer', () => {
     const component = fixture.componentInstance;
     expect(component.mode).toBe('advanced');
     expect(component.step).toBe(0);
-    expect(component.form).toMatchObject({ ...blankCreateForm('ph', defaults), ...initialForm });
+    // A copy starts without a name, so the drawer suggests one.
+    expect(component.nameSource).toBe('random');
+    expect(component.form).toMatchObject({
+      ...blankCreateForm('ph', defaults),
+      ...initialForm,
+      name: component.form.name,
+    });
     expect(document.body.textContent).toContain('Not copied: SSH key');
     expect(component.form.acknowledgePrivileged).toBe(false);
     component.form.name = 'new-draft';
@@ -388,7 +394,7 @@ describe('Create playroom drawer', () => {
     await TestBed.inject(PlayroomDefaultsService).loadConfiguredDefaultsOnce();
     await fixture.whenStable();
     expect(fixture.componentInstance.form).toMatchObject({
-      name: '',
+      name: fixture.componentInstance.form.name,
       image: 'copied-image',
       cpuReq: '2',
       storage: '50Gi',
@@ -883,5 +889,349 @@ describe('Create playroom capacity hint', () => {
     component.form.name = 'demo';
     expect(component.capacityHint()?.severity).toBe('warn');
     expect(component.canCreate()).toBe(true);
+  });
+});
+
+describe('Create playroom drawer: suggested name and API key line', () => {
+  const gitlabApi = 'https://gitlab.example.com/team/api-service.git';
+  const githubDocs = 'https://github.com/avisi-cloud/acloud-docs.git';
+
+  beforeEach(async () => {
+    let stored: string | null = null;
+    vi.stubGlobal('localStorage', {
+      getItem: vi.fn(() => stored),
+      setItem: vi.fn((_key: string, value: string) => {
+        stored = value;
+      }),
+    });
+    vi.spyOn(wailsApi, 'listPlayroomImages').mockResolvedValue([]);
+    vi.spyOn(wailsApi, 'getPlayroomDefaults').mockResolvedValue([]);
+    await TestBed.configureTestingModule({
+      imports: [CreatePlayroomDrawerComponent],
+      providers: [MessageService, provideRouter([])],
+    }).compileComponents();
+    // The session service clears its drafts on its first tick, so it is made before the tests remember one.
+    TestBed.inject(UiSessionService);
+    TestBed.inject(PlayroomStateService).selectPlayhouse('ph');
+    TestBed.tick();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  async function openDrawer() {
+    const fixture = TestBed.createComponent(CreatePlayroomDrawerComponent);
+    fixture.componentRef.setInput('playhouse', 'ph');
+    fixture.componentRef.setInput('visible', true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    return fixture;
+  }
+
+  function roomsOfThisPlayhouse(...names: string[]) {
+    TestBed.inject(PlayroomStateService).setRooms(
+      names.map((Name) => listingToRoom({ Name }, 'ph')),
+    );
+  }
+
+  describe('suggested name', () => {
+    it('opens on a random name when there is no repository yet', async () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+      const { componentInstance: component } = await openDrawer();
+      expect(component.form.name).toBe('amber-badger');
+      expect(component.nameSource).toBe('random');
+      expect(component.nameTag()).toBe('random');
+      expect(component.canCreate()).toBe(true);
+    });
+
+    it('follows the first repository, and a random name returns when it goes', async () => {
+      const { componentInstance: component } = await openDrawer();
+      component.changeRepositories([gitlabApi]);
+      expect(component.form.name).toBe('api-service');
+      expect(component.nameSource).toBe('first-repository');
+      expect(component.nameTag()).toBe('from first repo');
+      component.changeRepositories([gitlabApi, githubDocs]);
+      expect(component.form.name).toBe('api-service');
+      component.changeRepositories([githubDocs, gitlabApi]);
+      expect(component.form.name).toBe('acloud-docs');
+      component.changeRepositories(['']);
+      expect(component.nameSource).toBe('random');
+      expect(component.form.name).toMatch(/^[a-z]+-[a-z]+$/);
+    });
+
+    it('skips a first row that would not clone and keeps its random name while no repository is valid', async () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0.5);
+      const { componentInstance: component } = await openDrawer();
+      const random = component.form.name;
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+      component.changeRepositories(['git@gitlab.example.com:team/api.git']);
+      expect(component.form.name).toBe(random);
+      component.changeRepositories(['git@gitlab.example.com:team/api.git', gitlabApi]);
+      expect(component.form.name).toBe('api-service');
+    });
+
+    it('stops suggesting once the name is typed', async () => {
+      const { componentInstance: component } = await openDrawer();
+      component.changeRepositories([gitlabApi]);
+      component.typeName('my-own');
+      expect(component.nameSource).toBe('typed');
+      expect(component.nameTag()).toBe('');
+      component.changeRepositories([githubDocs]);
+      expect(component.form.name).toBe('my-own');
+    });
+
+    it('keeps a typed name when the form opens with one', async () => {
+      TestBed.inject(UiSessionService).remember('create', {
+        form: { ...blankCreateForm('ph'), name: 'from-the-form' },
+        step: 0,
+      });
+      const { componentInstance: component } = await openDrawer();
+      expect(component.form.name).toBe('from-the-form');
+      expect(component.nameSource).toBe('typed');
+      component.changeRepositories([gitlabApi]);
+      expect(component.form.name).toBe('from-the-form');
+    });
+
+    it('shuffles to a new random name and marks it random', async () => {
+      const { componentInstance: component } = await openDrawer();
+      component.changeRepositories([gitlabApi]);
+      vi.spyOn(Math, 'random').mockReturnValue(0.999);
+      component.pickRandomName();
+      expect(component.form.name).toBe('witty-zebra');
+      expect(component.nameSource).toBe('random');
+      expect(component.nameTag()).toBe('random');
+      component.changeRepositories([githubDocs]);
+      expect(component.nameSource).toBe('first-repository');
+      expect(component.form.name).toBe('acloud-docs');
+    });
+
+    it('avoids names already taken in this playhouse only', async () => {
+      roomsOfThisPlayhouse('api-service', 'api-service-2');
+      TestBed.inject(PlayroomStateService).setRooms([
+        listingToRoom({ Name: 'api-service' }, 'ph'),
+        listingToRoom({ Name: 'api-service-2' }, 'ph'),
+        listingToRoom({ Name: 'acloud-docs' }, 'elsewhere'),
+      ]);
+      const { componentInstance: component } = await openDrawer();
+      component.changeRepositories([gitlabApi]);
+      expect(component.form.name).toBe('api-service-3');
+      component.changeRepositories([githubDocs]);
+      expect(component.form.name).toBe('acloud-docs');
+      expect(component.canCreate()).toBe(true);
+    });
+
+    it('avoids a taken random name', async () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+      roomsOfThisPlayhouse('amber-badger');
+      const { componentInstance: component } = await openDrawer();
+      expect(component.form.name).toBe('amber-badger-2');
+      expect(component.canCreate()).toBe(true);
+    });
+
+    it('survives a draft: the suggestion keeps following, and a typed name stays typed', async () => {
+      const first = await openDrawer();
+      first.componentInstance.changeRepositories([gitlabApi]);
+      first.componentInstance.close();
+      first.destroy();
+      const reopened = await openDrawer();
+      expect(reopened.componentInstance.form.name).toBe('api-service');
+      expect(reopened.componentInstance.nameSource).toBe('first-repository');
+      reopened.componentInstance.changeRepositories([githubDocs]);
+      expect(reopened.componentInstance.form.name).toBe('acloud-docs');
+      reopened.componentInstance.typeName('typed-name');
+      reopened.componentInstance.close();
+      reopened.destroy();
+      const typedAgain = await openDrawer();
+      expect(typedAgain.componentInstance.form.name).toBe('typed-name');
+      expect(typedAgain.componentInstance.nameSource).toBe('typed');
+      typedAgain.destroy();
+    });
+
+    it('counts a draft from before name sources as typed', async () => {
+      TestBed.inject(UiSessionService).remember('create', {
+        form: { ...blankCreateForm('ph'), name: 'old-draft', git: [gitlabApi] },
+        step: 0,
+      });
+      const { componentInstance: component } = await openDrawer();
+      expect(component.nameSource).toBe('typed');
+      component.changeRepositories([githubDocs]);
+      expect(component.form.name).toBe('old-draft');
+    });
+
+    it('suggests again after the draft is discarded', async () => {
+      const { componentInstance: component } = await openDrawer();
+      component.typeName('mine');
+      component.discardDraft();
+      expect(component.nameSource).toBe('random');
+      expect(component.form.name).toMatch(/^[a-z]+-[a-z]+$/);
+      component.changeRepositories([gitlabApi]);
+      expect(component.form.name).toBe('api-service');
+    });
+
+    it('keeps the suggested name when your defaults arrive after opening', async () => {
+      const defaults = TestBed.inject(PlayroomDefaultsService);
+      vi.spyOn(defaults, 'loadConfiguredDefaultsOnce').mockResolvedValue(undefined);
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+      const { componentInstance: component } = await openDrawer();
+      expect(component.form.name).toBe('amber-badger');
+      expect(component.nameSource).toBe('random');
+    });
+
+    it('keeps the suggestion when a template is applied, and follows its repositories', async () => {
+      const { componentInstance: component } = await openDrawer();
+      component.changeRepositories([gitlabApi]);
+      component.applyTemplate(
+        templateFromCreateForm('Docs', { ...blankCreateForm('ph'), git: [githubDocs] }),
+      );
+      expect(component.form.git).toEqual([githubDocs]);
+      expect(component.form.name).toBe('acloud-docs');
+      expect(component.nameSource).toBe('first-repository');
+    });
+  });
+
+  describe('API key line', () => {
+    const environmentOf = () => TestBed.inject(EnvironmentService);
+
+    async function openWithImage(image: string, env: string[] = ['']) {
+      const fixture = await openDrawer();
+      fixture.componentInstance.form.image = image;
+      fixture.componentInstance.form.env = env;
+      refresh(fixture);
+      return fixture;
+    }
+
+    /** A real edit arrives through an event, which marks the component for checking; a test has to do it. */
+    function refresh(fixture: Awaited<ReturnType<typeof openDrawer>>) {
+      fixture.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+    }
+
+    async function settle(fixture: Awaited<ReturnType<typeof openDrawer>>) {
+      await fixture.whenStable();
+      refresh(fixture);
+    }
+
+    it('has no line for an image with no known key', async () => {
+      const presence = vi.spyOn(wailsApi, 'getEnvironmentPresence');
+      const fixture = await openWithImage('opencode', ['ANTHROPIC_API_KEY']);
+      expect(fixture.componentInstance.apiKeyLine()).toBeUndefined();
+      fixture.componentInstance.form.image = 'registry.example.com/claude-code:latest';
+      expect(fixture.componentInstance.apiKeyLine()).toBeUndefined();
+      expect(presence).not.toHaveBeenCalled();
+      expect(document.body.textContent).not.toContain('ANTHROPIC_API_KEY');
+    });
+
+    it('says the key is not passed, and passes it into the first blank row', async () => {
+      const presence = vi.spyOn(wailsApi, 'getEnvironmentPresence').mockResolvedValue([]);
+      const fixture = await openWithImage('claude-code', ['GITLAB_TOKEN', '', 'OTHER']);
+      const component = fixture.componentInstance;
+      expect(component.apiKeyLine()).toEqual({ key: 'ANTHROPIC_API_KEY', state: 'not-passed' });
+      expect(document.body.textContent).toContain('ANTHROPIC_API_KEY');
+      expect(document.body.textContent).toContain('is not passed');
+      expect(presence).not.toHaveBeenCalled();
+      component.passApiKeyFromYourMac();
+      expect(component.form.env).toEqual(['GITLAB_TOKEN', 'ANTHROPIC_API_KEY', 'OTHER']);
+      expect(component.toInput().EnvVars).toContain('ANTHROPIC_API_KEY');
+    });
+
+    it('adds the key as a new row when no row is blank', async () => {
+      const fixture = await openWithImage('claude-code-dind', ['GITLAB_TOKEN']);
+      vi.spyOn(wailsApi, 'getEnvironmentPresence').mockResolvedValue([]);
+      fixture.componentInstance.passApiKeyFromYourMac();
+      expect(fixture.componentInstance.form.env).toEqual(['GITLAB_TOKEN', 'ANTHROPIC_API_KEY']);
+    });
+
+    it('shows an ok check only after the Mac says the key is set', async () => {
+      let answer: (value: { Key: string; Set: boolean }[]) => void = () => undefined;
+      const presence = vi.spyOn(wailsApi, 'getEnvironmentPresence').mockReturnValue(
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+      );
+      const fixture = await openWithImage('claude-code-rootless', ['ANTHROPIC_API_KEY']);
+      const component = fixture.componentInstance;
+      expect(presence).toHaveBeenCalledWith(['ANTHROPIC_API_KEY'], false);
+      expect(component.apiKeyLine()?.state).toBe('passed-from-your-mac');
+      expect(document.body.querySelector('.key-line-ok')).toBeNull();
+      answer([{ Key: 'ANTHROPIC_API_KEY', Set: true }]);
+      await settle(fixture);
+      expect(component.apiKeyLine()?.state).toBe('passed-and-set-on-your-mac');
+      expect(document.body.querySelector('.key-line-ok')).not.toBeNull();
+    });
+
+    it('warns when the key is not set on the Mac', async () => {
+      vi.spyOn(wailsApi, 'getEnvironmentPresence').mockResolvedValue([
+        { Key: 'ANTHROPIC_API_KEY', Set: false },
+      ]);
+      const fixture = await openWithImage('claude-code', ['ANTHROPIC_API_KEY']);
+      await settle(fixture);
+      expect(fixture.componentInstance.apiKeyLine()?.state).toBe('passed-but-not-set-on-your-mac');
+      expect(document.body.textContent).toContain("isn't set on your Mac");
+      expect(document.body.querySelector('.key-line--warn')).not.toBeNull();
+    });
+
+    it('never shows the ok check when the check fails or does not report the key', async () => {
+      const presence = vi
+        .spyOn(wailsApi, 'getEnvironmentPresence')
+        .mockRejectedValue(new Error('login shell timed out'));
+      const fixture = await openWithImage('claude-code', ['ANTHROPIC_API_KEY']);
+      await settle(fixture);
+      expect(fixture.componentInstance.apiKeyLine()?.state).toBe('passed-from-your-mac');
+      expect(document.body.querySelector('.key-line-ok')).toBeNull();
+      expect(document.body.textContent).toContain('passed from your Mac');
+      presence.mockResolvedValue([{ Key: 'OTHER_KEY', Set: true }]);
+      environmentOf().setReadVariablesFromLoginShell(true);
+      refresh(fixture);
+      await settle(fixture);
+      expect(fixture.componentInstance.apiKeyLine()?.state).toBe('passed-from-your-mac');
+    });
+
+    it('says the value is set in this form without asking the Mac', async () => {
+      const presence = vi.spyOn(wailsApi, 'getEnvironmentPresence').mockResolvedValue([]);
+      const fixture = await openWithImage('claude-code', ['ANTHROPIC_API_KEY=sk-demo']);
+      await settle(fixture);
+      expect(fixture.componentInstance.apiKeyLine()?.state).toBe('set-in-this-form');
+      expect(document.body.textContent).toContain('set in this form');
+      expect(document.body.textContent).not.toContain('sk-demo');
+      expect(presence).not.toHaveBeenCalled();
+    });
+
+    it('ignores a reply that arrives after the form changed', async () => {
+      const replies: ((value: { Key: string; Set: boolean }[]) => void)[] = [];
+      const presence = vi.spyOn(wailsApi, 'getEnvironmentPresence').mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            replies.push(resolve);
+          }),
+      );
+      const fixture = await openWithImage('claude-code', ['ANTHROPIC_API_KEY']);
+      environmentOf().setReadVariablesFromLoginShell(true);
+      refresh(fixture);
+      expect(presence).toHaveBeenCalledTimes(2);
+      expect(presence).toHaveBeenLastCalledWith(['ANTHROPIC_API_KEY'], true);
+      replies[1]([{ Key: 'ANTHROPIC_API_KEY', Set: true }]);
+      await settle(fixture);
+      replies[0]([{ Key: 'ANTHROPIC_API_KEY', Set: false }]);
+      await settle(fixture);
+      expect(fixture.componentInstance.apiKeyLine()?.state).toBe('passed-and-set-on-your-mac');
+    });
+
+    it('forgets an answer when the key leaves the form and asks again when it returns', async () => {
+      const presence = vi
+        .spyOn(wailsApi, 'getEnvironmentPresence')
+        .mockResolvedValue([{ Key: 'ANTHROPIC_API_KEY', Set: true }]);
+      const fixture = await openWithImage('claude-code', ['ANTHROPIC_API_KEY']);
+      await settle(fixture);
+      fixture.componentInstance.form.env = [''];
+      refresh(fixture);
+      expect(fixture.componentInstance.apiKeyLine()?.state).toBe('not-passed');
+      presence.mockReturnValue(new Promise(() => undefined));
+      fixture.componentInstance.form.env = ['ANTHROPIC_API_KEY'];
+      refresh(fixture);
+      expect(fixture.componentInstance.apiKeyLine()?.state).toBe('passed-from-your-mac');
+      expect(presence).toHaveBeenCalledTimes(2);
+    });
   });
 });

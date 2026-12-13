@@ -63,6 +63,15 @@ it('previews and simulates allow-current-ip without contacting a real backend', 
 });
 
 describe('Dummy environment presence', () => {
+  it('reports the API key of the Claude Code images as set only when the login shell is read', async () => {
+    expect(await api.getEnvironmentPresence(['ANTHROPIC_API_KEY'], false)).toEqual([
+      { Key: 'ANTHROPIC_API_KEY', Set: false },
+    ]);
+    expect(await api.getEnvironmentPresence(['ANTHROPIC_API_KEY'], true)).toEqual([
+      { Key: 'ANTHROPIC_API_KEY', Set: true },
+    ]);
+  });
+
   it('simulates login-shell presence without exposing any values', async () => {
     const entries = ['DEMO_API_KEY', 'MISSING_KEY', 'INLINE=example'];
     expect(await api.getEnvironmentPresence(entries, false)).toEqual([

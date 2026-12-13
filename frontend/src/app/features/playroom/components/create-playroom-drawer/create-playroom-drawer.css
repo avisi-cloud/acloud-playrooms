@@ -80,3 +80,134 @@
 .capacity-hint--warn {
   color: var(--warn);
 }
+
+/* Easy sections: 10px inside a section, 22px between sections. */
+.easy-section {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  margin-bottom: 22px;
+  min-width: 0;
+}
+.easy-section > p-button {
+  align-self: flex-start;
+}
+.easy-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.easy-section-heading {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--tx-3);
+}
+
+/* The image is a compact chip beside the heading: a terminal glyph, the alias, a chevron. */
+.image-chip {
+  position: relative;
+  flex: 0 1 220px;
+  min-width: 180px;
+  max-width: 260px;
+}
+.image-chip-glyph {
+  position: absolute;
+  top: 50%;
+  left: 5px;
+  z-index: 1;
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border-radius: 5px;
+  background: var(--surf-1);
+  color: var(--cyan);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.image-chip ::ng-deep .image-chip-select.p-select {
+  width: 100%;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--border-2);
+}
+.image-chip ::ng-deep .image-chip-select .p-select-label {
+  padding: 0 4px 0 33px;
+  font-size: 12.5px;
+  font-weight: 500;
+  border: 0;
+}
+.image-chip ::ng-deep .image-chip-select .p-select-dropdown {
+  width: 28px;
+}
+
+/* The key the image needs: one muted line, the key name in monospace. */
+.key-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  padding: 2px 2px 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--tx-2);
+}
+.key-line--warn {
+  color: var(--warn);
+}
+.key-name {
+  font-family: var(--font-mono);
+}
+.key-line-ok {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ok);
+}
+.key-line p-button {
+  margin-left: auto;
+}
+
+/* The tag sits inside the name field and the shuffle button beside it. */
+.name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.name-input {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.name-input input {
+  height: 40px;
+}
+.name-input--tagged {
+  padding-right: 110px;
+}
+.name-tag {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--surf-3);
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: nowrap;
+  color: var(--tx-3);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.name-row ::ng-deep .shuffle-name.p-button {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  flex: none;
+}

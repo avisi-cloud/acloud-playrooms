@@ -20,6 +20,7 @@ it, update the entry.
 **Open — revisit these**
 
 - [A settings file replaces, it does not merge](#a-settings-file-replaces-it-does-not-merge)
+- [The GUI knows which API key an image needs](#the-gui-knows-which-api-key-an-image-needs)
 - [Evening stops run inside the app](#evening-stops-run-inside-the-app)
 - [Open at login starts in the menu bar](#open-at-login-starts-in-the-menu-bar)
 
@@ -76,6 +77,18 @@ it, update the entry.
 ---
 
 ## Open — revisit these
+
+### The GUI knows which API key an image needs
+
+Easy create says whether the image's API key is passed. acloud does not report
+which key an image reads, so `shared/data/images.ts` keeps a typed table: the
+aliases `claude-code`, `claude-code-rootless` and `claude-code-dind` map to
+`ANTHROPIC_API_KEY`, mirroring the aliases in `backend/local/images.go`.
+`apiKeyOfImage` matches an alias exactly. A registry path, a tag or any other
+alias has no known key, and the line stays away rather than guessing from the
+name. The table is a second place to update when an image is added or changes
+its tool. It should move to the image catalog, or to acloud itself, so the GUI
+reads the key instead of keeping a copy. Revisit when acloud reports it.
 
 ### A settings file replaces, it does not merge
 
