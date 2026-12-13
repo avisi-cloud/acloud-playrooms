@@ -23,7 +23,7 @@
       <span class="key">{{ row.parsed.key }}</span>
       @if (row.parsed.kind === 'with-value') {
         <span class="key value">= {{ row.parsed.value }}</span>
-      } @else {
+      } @else if (presenceOfKey()[row.parsed.key] !== 'not-set') {
         <span class="meta">from your Mac</span>
       }
       <span class="spacer"></span>

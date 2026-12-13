@@ -48,6 +48,22 @@ describe('EnvironmentListComponent', () => {
     fixture.destroy();
   });
 
+  it('says only "not set on your Mac" for a missing key', async () => {
+    vi.spyOn(wailsApi, 'getEnvironmentPresence').mockResolvedValue([{ Key: 'TOKEN', Set: false }]);
+    const fixture = TestBed.createComponent(EnvironmentListComponent);
+    fixture.componentRef.setInput('values', ['TOKEN']);
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(root.querySelector('.presence--missing')?.textContent).toContain(
+        'not set on your Mac',
+      );
+    });
+    expect(root.querySelector('.lrow .meta')).toBeNull();
+    fixture.destroy();
+  });
+
   it('shows no presence when the check fails', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     vi.spyOn(wailsApi, 'getEnvironmentPresence').mockRejectedValue(new Error('shell failed'));
