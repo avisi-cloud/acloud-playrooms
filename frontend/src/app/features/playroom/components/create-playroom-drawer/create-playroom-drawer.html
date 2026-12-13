@@ -61,7 +61,7 @@
   <ng-template #nameField>
     <div class="field-group" [class.has-error]="nameError()">
       <div class="label-with-tip">
-        <label class="field-label" for="create-name">{{ optionTexts.name.label }}</label>
+        <label class="easy-section-heading" for="create-name">{{ optionTexts.name.label }}</label>
         <app-info-tip [label]="optionTexts.name.label" [text]="optionTexts.name.hint" />
       </div>
       <div class="name-row">
@@ -119,17 +119,17 @@
           </p-button>
         }
       </div>
-      @if (nameError(); as error) {
-        <small id="create-name-hint" class="field-hint error" role="alert">{{ error }}</small>
-      }
-      @if (nameSuggestion(); as suggestion) {
-        <p-button
-          [label]="'Use ' + suggestion"
-          severity="secondary"
-          [text]="true"
-          size="small"
-          (click)="useNameSuggestion()"
-        />
+      @if (nameError() || nameSuggestion()) {
+        <div class="name-error-row">
+          @if (nameError(); as error) {
+            <small id="create-name-hint" class="name-error" role="alert">{{ error }}</small>
+          }
+          @if (nameSuggestion(); as suggestion) {
+            <button type="button" class="name-suggestion" (click)="useNameSuggestion()">
+              Use {{ suggestion }}
+            </button>
+          }
+        </div>
       }
     </div>
   </ng-template>
@@ -137,13 +137,13 @@
   <!-- Which size is selected is read from the four values, never stored. -->
   <ng-template #sizeField>
     <div class="field-group">
-      <span class="field-label" id="create-size-label">Size</span>
+      <span class="easy-section-heading" id="create-size-label">Size</span>
       @let sizeChoice = customSizeOpen ? 'custom' : selectedSize();
       <div
         class="size-options"
         role="group"
         aria-labelledby="create-size-label"
-        aria-describedby="create-size-hint-1"
+        [attr.aria-describedby]="sizeChoice === 'custom' ? null : 'create-size-hint-1'"
       >
         @for (size of sizeOptions; track size) {
           <button
@@ -155,7 +155,9 @@
           </button>
         }
       </div>
-      <small class="field-hint" id="create-size-hint-1">{{ describeSize(sizeChoice) }}</small>
+      @if (sizeChoice !== 'custom') {
+        <small class="size-meta" id="create-size-hint-1">{{ describeSize(sizeChoice) }}</small>
+      }
       @if (capacityHint(); as hint) {
         <small
           class="field-hint capacity-hint"
@@ -180,48 +182,7 @@
     <section class="easy-section" aria-labelledby="create-inside-heading">
       <div class="easy-section-head">
         <h2 class="easy-section-heading" id="create-inside-heading">What's inside</h2>
-        <div class="image-chip">
-          <span class="image-chip-glyph" aria-hidden="true">
-            <svg
-              width="13"
-              height="13"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="m6 8 4 4-4 4" />
-              <path d="M13 16h5" />
-            </svg>
-          </span>
-          <p-select
-            ariaLabel="Image"
-            inputId="create-image"
-            size="small"
-            [options]="images"
-            [ngModel]="form.image"
-            (ngModelChange)="form.image = $event ?? ''"
-            optionValue="Name"
-            optionLabel="Name"
-            [editable]="true"
-            placeholder="Select or type an image"
-            appendTo="body"
-            styleClass="image-chip-select"
-            [panelStyle]="{ minWidth: '22rem' }"
-          >
-            <ng-template let-image pTemplate="item">
-              <div class="ca-option">
-                <span class="ca-name"
-                  >{{ image.Name }}{{ image.IsDefault ? ' (default)' : ''
-                  }}{{ image.RequiresPrivileged ? ' (needs privileged mode)' : '' }}</span
-                >
-                <span class="ca-meta">{{ image.Reference }}</span>
-              </div>
-            </ng-template>
-          </p-select>
-        </div>
+        <app-coding-tool-chip [images]="images" [(image)]="form.image" />
       </div>
       <app-git-repository-editor
         [values]="form.git"
@@ -244,13 +205,9 @@
           @switch (line.state) {
             @case ('not-passed') {
               <span>is not passed</span>
-              <p-button
-                label="Pass it from your Mac"
-                severity="secondary"
-                [text]="true"
-                size="small"
-                (click)="passApiKeyFromYourMac()"
-              />
+              <button type="button" class="key-line-action" (click)="passApiKeyFromYourMac()">
+                Pass it from your Mac
+              </button>
             }
             @case ('set-in-this-form') {
               <span>set in this form</span>
@@ -265,6 +222,9 @@
             }
             @case ('passed-but-not-set-on-your-mac') {
               <span>isn't set on your Mac</span>
+              <button type="button" class="key-line-action" (click)="addApiKeyValueUnderInside()">
+                Add a value
+              </button>
             }
           }
         </p>
@@ -654,51 +614,55 @@
       }
     </section>
   } @else {
-    <ng-container *ngTemplateOutlet="startFromRow" />
-    <section class="wizard-card easy-card">
-      <ng-container *ngTemplateOutlet="insideSection" />
-      <ng-container *ngTemplateOutlet="sizeField" />
-      @if (customSizeOpen || selectedSize() === 'custom') {
-        <div class="resource-panel easy-custom-size">
-          <app-resource-slider
-            resource="CPU"
-            [maximum]="form.cpuLim"
-            (maximumChange)="setEasyMaximum('CPU', $event)"
-          />
-          <app-resource-slider
-            resource="Memory"
-            [maximum]="form.memLim"
-            (maximumChange)="setEasyMaximum('Memory', $event)"
-          />
-          <app-resource-slider resource="Disk" [(maximum)]="form.storage" />
-          <small class="field-hint resource-note" role="status">{{ easyGuaranteedHint() }}</small>
-        </div>
-      }
-      <ng-container *ngTemplateOutlet="nameField" />
-      <!-- The one blocker with no field in Easy, said next to the disabled Create. -->
-      @if (privilegedError()) {
-        <div class="danger-copy danger-copy--strong" role="alert">
-          <i class="pi pi-exclamation-triangle"></i>{{ privilegedError() }}
-        </div>
-        <p-button
-          label="Go to Safety"
-          icon="pi pi-arrow-right"
-          iconPos="right"
-          severity="secondary"
-          [text]="true"
-          size="small"
-          (click)="goToPrivilegedModeOnSafetyStep()"
-        />
-      }
-      <p class="easy-bottom-line">
-        @if (countAdvancedOptionsDifferentFromDefaults(); as changed) {
-          {{ changed }} advanced {{ changed === 1 ? 'setting' : 'settings' }} changed from your
-          defaults.
-        } @else {
-          Network, safety and everything else use your defaults.
+    <div class="easy-form">
+      <ng-container *ngTemplateOutlet="startFromRow" />
+      <div class="easy-body">
+        <ng-container *ngTemplateOutlet="insideSection" />
+        <ng-container *ngTemplateOutlet="sizeField" />
+        @if (customSizeOpen || selectedSize() === 'custom') {
+          <div class="resource-panel easy-custom-size">
+            <app-resource-slider
+              resource="CPU"
+              [maximum]="form.cpuLim"
+              (maximumChange)="setEasyMaximum('CPU', $event)"
+            />
+            <app-resource-slider
+              resource="Memory"
+              [maximum]="form.memLim"
+              (maximumChange)="setEasyMaximum('Memory', $event)"
+            />
+            <app-resource-slider resource="Disk" [(maximum)]="form.storage" />
+            <small class="size-meta resource-note" role="status">{{ easyGuaranteedHint() }}</small>
+          </div>
         }
-      </p>
-    </section>
+        <ng-container *ngTemplateOutlet="nameField" />
+        <!-- The one blocker with no field in Easy, said next to the disabled Create. -->
+        @if (privilegedError()) {
+          <div class="danger-copy danger-copy--strong" role="alert">
+            <i class="pi pi-exclamation-triangle"></i>{{ privilegedError() }}
+          </div>
+          <p-button
+            label="Go to Safety"
+            icon="pi pi-arrow-right"
+            iconPos="right"
+            severity="secondary"
+            [text]="true"
+            size="small"
+            (click)="goToPrivilegedModeOnSafetyStep()"
+          />
+        }
+        <p class="easy-bottom-line">
+          @if (countAdvancedOptionsDifferentFromDefaults(); as changed) {
+            <span class="easy-bottom-dot" aria-hidden="true"></span>
+            {{ changed }} advanced {{ changed === 1 ? 'setting' : 'settings' }} changed from your
+            defaults.
+          } @else {
+            <i class="pi pi-check easy-bottom-check" aria-hidden="true"></i>
+            Network, safety and everything else use your defaults.
+          }
+        </p>
+      </div>
+    </div>
   }
 
   @for (token of gitTokenPresence; track token.Repository) {
@@ -723,7 +687,12 @@
   <ng-template pTemplate="footer">
     <div class="footer-bar">
       <div class="split-button">
-        <button type="button" class="footer-btn footer-btn--split-main" (click)="copyCommand()">
+        <button
+          type="button"
+          class="footer-btn footer-btn--split-main"
+          [class.footer-btn--on]="commandShown"
+          (click)="copyCommand()"
+        >
           <svg
             width="16"
             height="16"
@@ -743,6 +712,7 @@
         <button
           type="button"
           class="footer-btn footer-btn--split-arrow"
+          [class.footer-btn--on]="commandShown"
           [attr.aria-label]="commandShown ? 'Hide command' : 'Show command'"
           [attr.aria-expanded]="commandShown"
           (click)="commandShown = !commandShown"
@@ -755,7 +725,6 @@
           ></i>
         </button>
       </div>
-      <div class="footer-spacer"></div>
       <button
         type="button"
         class="footer-btn footer-btn--icon"
@@ -770,10 +739,11 @@
           <circle cx="19" cy="12" r="1.6" />
         </svg>
       </button>
+      <div class="footer-spacer"></div>
       <p-button
         label="Cancel"
         severity="secondary"
-        [text]="true"
+        [outlined]="true"
         styleClass="footer-action"
         (click)="close()"
       />
@@ -796,7 +766,7 @@
         />
       }
       <p-button
-        label="Create"
+        label="Create playroom"
         icon="pi pi-plus"
         styleClass="footer-action"
         [disabled]="submitting || checkingEnvironment || !canCreate()"

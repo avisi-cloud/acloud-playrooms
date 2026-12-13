@@ -176,7 +176,7 @@ test('creates a simulated playroom in Easy mode', async ({ page }) => {
   const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
   await expect(drawer.getByRole('button', { name: 'Advanced', exact: true })).toBeVisible();
   await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill('browser-test-room');
-  await drawer.getByRole('button', { name: /\bCreate$/ }).click();
+  await drawer.getByRole('button', { name: /\bCreate playroom$/ }).click();
   await expect(drawer).toBeHidden();
   const room = page.getByRole('link', { name: 'Open playroom browser-test-room', exact: true });
   await expect(room).toBeVisible();
@@ -254,11 +254,12 @@ test('shows what Easy create does with the API key of a Claude Code image', asyn
   const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
   const keyLine = drawer.locator('.key-line');
   await expect(keyLine).toHaveCount(0);
-  await drawer.locator('#create-image').fill('claude-code');
+  await drawer.getByRole('button', { name: /^Coding tool: / }).click();
+  await page.locator('#create-image').fill('claude-code');
   await expect(keyLine).toContainText('ANTHROPIC_API_KEY is not passed');
   await drawer.getByRole('button', { name: 'Pass it from your Mac', exact: true }).click();
   await expect(keyLine).toContainText('ANTHROPIC_API_KEY passed from your Mac');
-  await drawer.locator('#create-image').fill('opencode');
+  await page.locator('#create-image').fill('opencode');
   await expect(keyLine).toHaveCount(0);
 });
 
@@ -410,7 +411,7 @@ test('returns a failed create to Safety with its draft', async ({ page }) => {
   await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
   const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
   await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill('fix-options-demo');
-  await drawer.getByRole('button', { name: /\bCreate$/, exact: false }).click();
+  await drawer.getByRole('button', { name: /\bCreate playroom$/, exact: false }).click();
   await page.getByRole('button', { name: 'Go to Safety', exact: true }).click();
   await expect(drawer).toBeVisible();
   await expect(drawer.locator('#create-privileged')).toBeVisible();
@@ -433,11 +434,11 @@ test('checks taken names and applies a cleaned name while typing', async ({ page
   const name = drawer.getByRole('textbox', { name: 'Name', exact: true });
   await name.fill('api-development');
   await expect(drawer.getByText('Already used in this playhouse', { exact: true })).toBeVisible();
-  await expect(drawer.getByRole('button', { name: /\bCreate$/ })).toBeDisabled();
+  await expect(drawer.getByRole('button', { name: /\bCreate playroom$/ })).toBeDisabled();
   await name.fill('My_API Room!');
   await drawer.getByRole('button', { name: 'Use my-api-room', exact: true }).click();
   await expect(name).toHaveValue('my-api-room');
-  await expect(drawer.getByRole('button', { name: /\bCreate$/ })).toBeEnabled();
+  await expect(drawer.getByRole('button', { name: /\bCreate playroom$/ })).toBeEnabled();
 });
 
 for (const entry of ['card', 'details'] as const) {
@@ -452,8 +453,7 @@ for (const entry of ['card', 'details'] as const) {
       /^[a-z]+-[a-z]+$/,
     );
     await expect(drawer.getByText(/Not copied:/)).toBeVisible();
-    // By id: once the image catalog loads, the select names its input after the chosen image.
-    await expect(drawer.locator('#create-image')).toHaveValue('opencode');
+    await expect(drawer.getByRole('button', { name: 'Coding tool: opencode' })).toBeVisible();
     await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill(`similar-${entry}`);
     await drawer.getByRole('button', { name: /\bNext: / }).click();
     await expect(
@@ -470,7 +470,7 @@ for (const entry of ['card', 'details'] as const) {
     );
     await drawer.getByRole('button', { name: /\bNext: / }).click();
     await drawer.getByRole('button', { name: /\bNext: / }).click();
-    await drawer.getByRole('button', { name: /\bCreate$/ }).click();
+    await drawer.getByRole('button', { name: /\bCreate playroom$/ }).click();
     await expect(drawer).toBeHidden();
     if (entry === 'details') await page.getByRole('button', { name: /\bPlayrooms$/ }).click();
     const room = page.getByRole('link', { name: `Open playroom similar-${entry}`, exact: true });
@@ -570,7 +570,7 @@ test('splits pasted git repositories, offers HTTPS, and lists used repositories'
   await expect(drawer.getByText(/acloud skips SSH remotes/)).toBeHidden();
   await expect(command).toContainText('https://github.com/team/web.git');
   await drawer.getByRole('button', { name: 'Remove team/web' }).click();
-  await drawer.getByRole('button', { name: /\bCreate$/ }).click();
+  await drawer.getByRole('button', { name: /\bCreate playroom$/ }).click();
   await expect(drawer).toBeHidden();
   await expect(
     page.getByRole('link', { name: 'Open playroom git-paste-room', exact: true }),

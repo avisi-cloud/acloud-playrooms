@@ -216,7 +216,7 @@ for (const theme of ['light', 'dark']) {
       await page.getByRole('button', { name: /Create Playroom$/ }).click();
       const dialog = page.getByRole('dialog', { name: 'Create playroom', exact: true });
       await expect(dialog).toBeVisible();
-      await expect(dialog.locator('#create-image')).toHaveAccessibleName('Image');
+      await expect(dialog.getByRole('button', { name: /^Coding tool: / })).toBeVisible();
       await expectNoAxeViolations(page);
     });
 

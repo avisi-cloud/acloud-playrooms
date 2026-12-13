@@ -1296,6 +1296,20 @@ describe('Create playroom drawer: suggested name and API key line', () => {
       expect(document.body.querySelector('.key-line--warn')).not.toBeNull();
     });
 
+    it('goes to the environment list under Inside to add a value for a key not set on the Mac', async () => {
+      vi.spyOn(wailsApi, 'getEnvironmentPresence').mockResolvedValue([
+        { Key: 'ANTHROPIC_API_KEY', Set: false },
+      ]);
+      const fixture = await openWithImage('claude-code', ['ANTHROPIC_API_KEY']);
+      await settle(fixture);
+      const addValue = [...document.body.querySelectorAll<HTMLButtonElement>('.key-line-action')];
+      expect(addValue.map((button) => button.textContent?.trim())).toEqual(['Add a value']);
+      addValue[0].click();
+      refresh(fixture);
+      expect(fixture.componentInstance.mode).toBe('advanced');
+      expect(fixture.componentInstance.stepKey()).toBe('inside');
+    });
+
     it('never shows the ok check when the check fails or does not report the key', async () => {
       const presence = vi
         .spyOn(wailsApi, 'getEnvironmentPresence')
@@ -1579,7 +1593,10 @@ describe('Create playroom drawer: suggested name and API key line', () => {
       component.applyTemplate(webTemplate());
       expect(component.form.image).toBe('base');
       expect(component.form.name).toBe('typed-room');
-      expect(toasted).toHaveBeenCalledWith('Applied “Web”.', expect.any(Function));
+      expect(toasted).toHaveBeenCalledWith(
+        'Applied “Web”. Your previous repositories and size were replaced.',
+        expect.any(Function),
+      );
 
       toasted.mock.calls[0][1]();
       expect(component.form).toEqual(before);

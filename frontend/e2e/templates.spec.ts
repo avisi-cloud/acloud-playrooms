@@ -55,7 +55,7 @@ test('saves, manages, shares and starts from a playroom template', async ({ page
   await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
   await drawer.getByRole('button', { name: 'Shared room', exact: true }).click();
   await drawer.getByLabel('Name', { exact: true }).fill('from-template');
-  await drawer.getByRole('button', { name: /\bCreate$/, exact: false }).click();
+  await drawer.getByRole('button', { name: /\bCreate playroom$/, exact: false }).click();
   await expect(
     page.getByRole('link', { name: 'Open playroom from-template', exact: true }),
   ).toBeVisible();
@@ -92,14 +92,16 @@ test('applies a template from a chip, undoes it from the toast and offers Last u
   await expect(drawer.getByRole('button', { name: 'Last used' })).toHaveCount(0);
 
   await chip.click();
-  await expect(page.getByText('Applied “Web development”.')).toBeVisible();
+  await expect(
+    page.getByText('Applied “Web development”. Your previous repositories and size were replaced.'),
+  ).toBeVisible();
   await expect(chip).toHaveAttribute('aria-pressed', 'true');
   await expect(drawer.getByLabel('Name', { exact: true })).toHaveValue('undo-room');
 
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(chip).toHaveAttribute('aria-pressed', 'false');
 
-  await drawer.getByRole('button', { name: /\bCreate$/ }).click();
+  await drawer.getByRole('button', { name: /\bCreate playroom$/ }).click();
   await expect(drawer).toBeHidden();
   await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
   await expect(drawer.getByRole('button', { name: 'Last used', exact: true })).toBeVisible();
