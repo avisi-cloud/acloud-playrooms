@@ -178,28 +178,25 @@
   <!-- Which size is selected is read from the four values, never stored. -->
   <ng-template #sizeField>
     <div class="field-group">
-      <label class="field-label" for="create-size">Size</label>
-      <p-select
-        inputId="create-size"
-        [options]="selectedSize() === 'custom' ? sizeOptionsWithCustom : sizeOptions"
-        optionLabel="label"
-        optionValue="id"
-        optionDisabled="disabled"
-        scrollHeight="320px"
-        [ngModel]="selectedSize()"
-        (ngModelChange)="chooseSize($event)"
-        [style]="{ width: '100%' }"
-        appendTo="body"
-        appFieldDescription="create-size-hint-1"
+      <span class="field-label" id="create-size-label">Size</span>
+      @let sizeChoice = customSizeOpen ? 'custom' : selectedSize();
+      <div
+        class="size-options"
+        role="group"
+        aria-labelledby="create-size-label"
+        aria-describedby="create-size-hint-1"
       >
-        <ng-template let-option pTemplate="item">
-          <div class="ca-option">
-            <span class="ca-name">{{ option.label }}</span>
-            <span class="ca-meta">{{ describeSize(option.id) }}</span>
-          </div>
-        </ng-template>
-      </p-select>
-      <small class="field-hint" id="create-size-hint-1">{{ describeSize(selectedSize()) }}</small>
+        @for (size of sizeOptions; track size) {
+          <button
+            type="button"
+            [attr.aria-pressed]="size === sizeChoice"
+            (click)="chooseSize(size)"
+          >
+            {{ sizeLabels[size] }}
+          </button>
+        }
+      </div>
+      <small class="field-hint" id="create-size-hint-1">{{ describeSize(sizeChoice) }}</small>
       @if (capacityHint(); as hint) {
         <small
           class="field-hint capacity-hint"
@@ -296,90 +293,27 @@
             <ng-container *ngTemplateOutlet="imageField" />
           }
           @case ('resources') {
-            <div class="step-head">
-              <div>
-                <div class="step-title">Resources</div>
-                <div class="step-sub">
-                  How much CPU, memory and storage the playroom gets. Starts on your defaults.
-                </div>
-              </div>
-            </div>
-            <div class="field-group">
-              <label class="field-label" for="create-storage">{{
-                optionTexts.storage.label
-              }}</label><input
-                id="create-storage"
-                pInputText
-                class="w-full"
-                [(ngModel)]="form.storage"
-                aria-describedby="create-storage-hint-1"
-              />
-              <small class="field-hint" id="create-storage-hint-1">{{
-                optionTexts.storage.hint
-              }}</small>
-            </div>
             <ng-container *ngTemplateOutlet="sizeField" />
-            <div class="field-row field-row--align-inputs">
-              <div class="field-group">
-                <label class="field-label" for="create-cpu-request"
-                  >{{ optionTexts['cpu-request'].label }}<wbr /><small class="flag-ref"
-                    >--cpu-request</small
-                  ></label
-                ><input
-                  id="create-cpu-request"
-                  aria-describedby="create-resources-hint"
-                  pInputText
-                  class="w-full"
-                  [(ngModel)]="form.cpuReq"
-                />
-              </div>
-              <div class="field-group">
-                <label class="field-label" for="create-cpu-limit"
-                  >{{ optionTexts['cpu-limit'].label }}<wbr /><small class="flag-ref"
-                    >--cpu-limit</small
-                  ></label
-                ><input
-                  id="create-cpu-limit"
-                  aria-describedby="create-resources-hint"
-                  pInputText
-                  class="w-full"
-                  [(ngModel)]="form.cpuLim"
-                />
-              </div>
+            <div class="resource-panel">
+              <small id="create-resources-hint" class="field-hint resource-note">{{
+                resourcesHint()
+              }}</small>
+              <app-resource-slider
+                resource="CPU"
+                [maximum]="form.cpuLim"
+                (maximumChange)="form.cpuLim = $event; customSizeOpen = false"
+                [guaranteed]="form.cpuReq"
+                (guaranteedChange)="form.cpuReq = $event; customSizeOpen = false"
+              />
+              <app-resource-slider
+                resource="Memory"
+                [maximum]="form.memLim"
+                (maximumChange)="form.memLim = $event; customSizeOpen = false"
+                [guaranteed]="form.memReq"
+                (guaranteedChange)="form.memReq = $event; customSizeOpen = false"
+              />
+              <app-resource-slider resource="Disk" [(maximum)]="form.storage" />
             </div>
-            <div class="field-row field-row--align-inputs">
-              <div class="field-group">
-                <label class="field-label" for="create-memory-request"
-                  >{{ optionTexts['memory-request'].label }}<wbr /><small class="flag-ref"
-                    >--memory-request</small
-                  ></label
-                ><input
-                  id="create-memory-request"
-                  aria-describedby="create-resources-hint"
-                  pInputText
-                  class="w-full"
-                  [(ngModel)]="form.memReq"
-                />
-              </div>
-              <div class="field-group">
-                <label class="field-label" for="create-memory-limit"
-                  >{{ optionTexts['memory-limit'].label }}<wbr /><small class="flag-ref"
-                    >--memory-limit</small
-                  ></label
-                ><input
-                  id="create-memory-limit"
-                  aria-describedby="create-resources-hint"
-                  pInputText
-                  class="w-full"
-                  [(ngModel)]="form.memLim"
-                />
-              </div>
-            </div>
-            <small id="create-resources-hint" class="field-hint"
-              >Guaranteed is reserved for this playroom; maximum is the most it may use. Type
-              <code>none</code> to leave one unset. Guaranteed <code>none</code> needs maximum
-              <code>none</code> too, or Kubernetes reserves the whole maximum.</small
-            >
           }
           @case ('forwarding') {
             <div class="step-head">
@@ -864,6 +798,22 @@
         }
       </section>
       <ng-container *ngTemplateOutlet="sizeField" />
+      @if (customSizeOpen || selectedSize() === 'custom') {
+        <div class="resource-panel easy-custom-size">
+          <app-resource-slider
+            resource="CPU"
+            [maximum]="form.cpuLim"
+            (maximumChange)="setEasyMaximum('CPU', $event)"
+          />
+          <app-resource-slider
+            resource="Memory"
+            [maximum]="form.memLim"
+            (maximumChange)="setEasyMaximum('Memory', $event)"
+          />
+          <app-resource-slider resource="Disk" [(maximum)]="form.storage" />
+          <small class="field-hint resource-note" role="status">{{ easyGuaranteedHint() }}</small>
+        </div>
+      }
       <ng-container *ngTemplateOutlet="nameField" />
       <!-- The one blocker with no field in Easy, said next to the disabled Create. -->
       @if (privilegedError()) {

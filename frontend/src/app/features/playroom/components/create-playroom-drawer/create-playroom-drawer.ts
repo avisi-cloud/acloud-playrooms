@@ -1,3 +1,5 @@
+import { GUARANTEED_STOPS, ResourceSliderComponent, resourceValueLabel } from './resource-slider';
+import { parseResourceQuantity } from '../../../../shared/utils/requested-resources';
 import { FieldDescriptionDirective } from '../../../../shared/directives/field-description';
 import { PlayroomTemplatesService } from '../../../../core/services/playroom-templates';
 import type { PlayroomTemplate } from '../../../../shared/models/playroom-template';
@@ -109,6 +111,7 @@ const INPUT_FIELDS_SHOWN_IN_EASY_MODE: (keyof PlayroomCreateInput)[] = [
   'CPULimit',
   'MemoryRequest',
   'MemoryLimit',
+  'Storage',
 ];
 
 /** Validation stays here; accepted commands outlive the drawer in the lifecycle service. */
@@ -130,6 +133,7 @@ const INPUT_FIELDS_SHOWN_IN_EASY_MODE: (keyof PlayroomCreateInput)[] = [
     StringListEditorComponent,
     WizardStepper,
     OverlayFocusDirective,
+    ResourceSliderComponent,
   ],
   templateUrl: './create-playroom-drawer.html',
   styleUrl: './create-playroom-drawer.css',
@@ -145,6 +149,7 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
     this.environmentCheckRevision++;
     this.checkingEnvironment = false;
     this.cancelMissingEnvironment();
+    this.customSizeOpen = false;
     this.form = createFormFromTemplate(template, this.form);
     this.suggestNameWhenNotTyped();
     this.templateSaved = false;
@@ -225,6 +230,7 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
       this.cancelMissingEnvironment();
     }
     if (changes['visible'] && this.visible) {
+      this.customSizeOpen = false;
       const draft = this.initialForm
         ? undefined
         : this.session.recall<{
@@ -352,6 +358,7 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
     if (this.submitting) return;
     this.session.forget('create');
     this.notCopiedHint = '';
+    this.customSizeOpen = false;
     this.form = blankCreateForm(this.playhouse, this.defaults);
     this.nameSource = 'typed';
     this.suggestNameWhenEmpty();
@@ -425,22 +432,92 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
     ).length;
   }
 
-  readonly sizeOptions: { id: PlayroomSize; label: string; disabled: boolean }[] = (
-    ['defaults', 'small', 'medium', 'large'] as const
-  ).map((id) => ({ id, label: PLAYROOM_SIZE_LABELS[id], disabled: false }));
-  /** Custom is listed only while the values are custom, and cannot be picked: it is whatever was typed. */
-  readonly sizeOptionsWithCustom = [
-    ...this.sizeOptions,
-    { id: 'custom' as const, label: PLAYROOM_SIZE_LABELS.custom, disabled: true },
-  ];
+  readonly sizeOptions: PlayroomSize[] = ['defaults', 'small', 'medium', 'large', 'custom'];
+  customSizeOpen = false;
 
   selectedSize(): PlayroomSize {
     return sizeMatchingResources(this.form, this.formFilledWithYourDefaults());
   }
 
   chooseSize(size: PlayroomSize): void {
-    if (size === 'custom') return;
+    this.customSizeOpen = size === 'custom';
+    if (size === 'custom') {
+      if (this.mode === 'easy' && this.selectedSize() !== 'custom') {
+        this.setEasyMaximum('CPU', this.form.cpuLim);
+        this.setEasyMaximum('Memory', this.form.memLim);
+      }
+      return;
+    }
     Object.assign(this.form, resourcesOfSize(size, this.formFilledWithYourDefaults()));
+  }
+
+  setEasyMaximum(resource: 'CPU' | 'Memory', maximum: string): void {
+    this.customSizeOpen = true;
+    const defaults = this.formFilledWithYourDefaults();
+    const guaranteed = resource === 'CPU' ? defaults.cpuReq : defaults.memReq;
+    const maximumQuantity = parseResourceQuantity(maximum);
+    const guaranteedQuantity = parseResourceQuantity(guaranteed);
+    const lowered =
+      maximumQuantity !== null &&
+      guaranteedQuantity !== null &&
+      guaranteedQuantity > maximumQuantity;
+    const request = lowered
+      ? [...GUARANTEED_STOPS[resource]]
+          .reverse()
+          .find((stop) => (parseResourceQuantity(stop) ?? -1) <= maximumQuantity)!
+      : guaranteed;
+    if (resource === 'CPU') {
+      this.form.cpuLim = maximum;
+      this.form.cpuReq = request;
+    } else {
+      this.form.memLim = maximum;
+      this.form.memReq = request;
+    }
+  }
+
+  guaranteedLowered(): string {
+    const defaults = this.formFilledWithYourDefaults();
+    const lowered = (value: string, maximum: string, defaultValue: string): boolean => {
+      const current = parseResourceQuantity(value);
+      const limit = parseResourceQuantity(maximum);
+      const configured = parseResourceQuantity(defaultValue);
+      return (
+        current !== null &&
+        limit !== null &&
+        configured !== null &&
+        current <= limit &&
+        limit < configured
+      );
+    };
+    const values: string[] = [];
+    if (lowered(this.form.cpuReq, this.form.cpuLim, defaults.cpuReq)) {
+      values.push(resourceValueLabel('CPU', this.form.cpuReq));
+    }
+    if (lowered(this.form.memReq, this.form.memLim, defaults.memReq)) {
+      values.push(resourceValueLabel('Memory', this.form.memReq) + ' memory');
+    }
+    return values.length ? `Guaranteed lowered to ${values.join(' and ')} to fit` : '';
+  }
+
+  easyGuaranteedHint(): string {
+    const defaults = this.formFilledWithYourDefaults();
+    return (
+      this.guaranteedLowered() ||
+      (this.form.cpuReq === defaults.cpuReq && this.form.memReq === defaults.memReq
+        ? 'Guaranteed stays at your default.'
+        : 'Changing a maximum uses your default guaranteed value.')
+    );
+  }
+
+  resourcesHint(): string {
+    const { cpuReq, cpuLim, memReq, memLim } = this.form;
+    if (
+      (cpuReq === 'none' && parseResourceQuantity(cpuLim) !== null) ||
+      (memReq === 'none' && parseResourceQuantity(memLim) !== null)
+    ) {
+      return 'With a maximum set, choose a guaranteed value.';
+    }
+    return 'Guaranteed is reserved. Maximum caps usage.';
   }
 
   describeSize(size: PlayroomSize): string {

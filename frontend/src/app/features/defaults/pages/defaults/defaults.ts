@@ -1,3 +1,4 @@
+import { PLAYROOM_RESOURCE_SETTINGS } from '../../../../shared/data/playroom-resource-settings';
 import { TooltipModule } from 'primeng/tooltip';
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
@@ -60,31 +61,31 @@ export const DEFAULT_FIELDS: DefaultField[] = [
     key: 'storage',
     group: 'Resources',
     kind: 'slider',
-    options: ['1Gi', '2Gi', '5Gi', '10Gi', '20Gi', '50Gi', '100Gi'],
+    options: PLAYROOM_RESOURCE_SETTINGS['storage'],
   },
   {
     key: 'cpu-request',
     group: 'Resources',
     kind: 'slider',
-    options: ['none', '100m', '250m', '500m', '1', '2', '4', '8'],
+    options: PLAYROOM_RESOURCE_SETTINGS['cpu-request'],
   },
   {
     key: 'cpu-limit',
     group: 'Resources',
     kind: 'slider',
-    options: ['none', '250m', '500m', '1', '2', '4', '8', '16'],
+    options: PLAYROOM_RESOURCE_SETTINGS['cpu-limit'],
   },
   {
     key: 'memory-request',
     group: 'Resources',
     kind: 'slider',
-    options: ['none', '512Mi', '1Gi', '2Gi', '4Gi', '8Gi', '16Gi'],
+    options: PLAYROOM_RESOURCE_SETTINGS['memory-request'],
   },
   {
     key: 'memory-limit',
     group: 'Resources',
     kind: 'slider',
-    options: ['none', '512Mi', '1Gi', '2Gi', '4Gi', '8Gi', '16Gi'],
+    options: PLAYROOM_RESOURCE_SETTINGS['memory-limit'],
   },
   { key: 'user', group: 'Connection', kind: 'text' },
   { key: 'ssh-key', group: 'Connection', kind: 'text' },

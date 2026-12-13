@@ -8,7 +8,7 @@ export const PLAYROOM_SIZE_PRESETS: Record<PlayroomSizePreset, PlayroomResources
 };
 
 export const PLAYROOM_SIZE_LABELS: Record<PlayroomSize, string> = {
-  defaults: 'Your defaults',
+  defaults: 'Your default',
   small: 'Small',
   medium: 'Medium',
   large: 'Large',

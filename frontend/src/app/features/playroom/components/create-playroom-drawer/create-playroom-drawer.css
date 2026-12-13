@@ -211,3 +211,52 @@
   padding: 0;
   flex: none;
 }
+
+.size-options {
+  display: grid;
+  grid-template-columns: minmax(84px, 1.15fr) repeat(4, minmax(0, 1fr));
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--surf-3);
+}
+
+.size-options button {
+  min-height: 34px;
+  padding: 3px 4px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--tx-2);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.size-options button[aria-pressed='true'] {
+  background: var(--surf-2);
+  color: var(--tx);
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+}
+
+.size-options button:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: -2px;
+}
+
+.resource-panel {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surf-3) 50%, var(--surf-2));
+}
+
+.easy-custom-size {
+  gap: 16px;
+  margin: -4px 0 16px;
+}
+
+.resource-note {
+  margin: 0;
+}

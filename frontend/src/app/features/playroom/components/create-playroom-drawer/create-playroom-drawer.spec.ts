@@ -415,7 +415,7 @@ describe('Create playroom drawer', () => {
       expect(component.selectedSize()).toBe('medium');
     });
 
-    it('reads a hand-edited value as Custom, and leaves it alone when Custom is chosen', () => {
+    it('reads a legacy value as Custom, and leaves it alone when Custom is chosen', () => {
       const component = drawer();
       component.chooseSize('small');
       component.form.cpuLim = '3';
@@ -423,6 +423,61 @@ describe('Create playroom drawer', () => {
       expect(component.selectedSize()).toBe('custom');
       component.chooseSize('custom');
       expect(component.form.cpuLim).toBe('3');
+    });
+
+    it('opens Custom without storing a different size when the form matches a preset', () => {
+      const component = drawer();
+      component.chooseSize('defaults');
+      component.chooseSize('custom');
+
+      expect(component.customSizeOpen).toBe(true);
+      expect(component.selectedSize()).toBe('defaults');
+      component.form.storage = '50Gi';
+      expect(component.selectedSize()).toBe('defaults');
+
+      component.chooseSize('medium');
+      expect(component.customSizeOpen).toBe(false);
+      expect(component.selectedSize()).toBe('medium');
+      expect(component.form.storage).toBe('50Gi');
+    });
+
+    it('lowers the Easy guarantees to fit and restores them as the maximum rises', async () => {
+      const defaults = await configureDefaults({
+        'cpu-request': '2',
+        'memory-request': '4Gi',
+        'memory-limit': '8Gi',
+      });
+      const component = drawer();
+      component.form = blankCreateForm('playhouse-demo', defaults);
+      component.chooseSize('custom');
+
+      component.setEasyMaximum('CPU', '1');
+      expect(component.toInput()).toMatchObject({ CPURequest: '1', CPULimit: '1' });
+      expect(component.guaranteedLowered()).toBe('Guaranteed lowered to 1 CPU to fit');
+
+      component.setEasyMaximum('Memory', '2Gi');
+      expect(component.toInput()).toMatchObject({ MemoryRequest: '2Gi', MemoryLimit: '2Gi' });
+      expect(component.guaranteedLowered()).toBe(
+        'Guaranteed lowered to 1 CPU and 2 GiB memory to fit',
+      );
+
+      component.setEasyMaximum('CPU', '4');
+      component.setEasyMaximum('Memory', '8Gi');
+      expect(component.toInput()).toMatchObject({ CPURequest: '2', MemoryRequest: '4Gi' });
+      expect(component.guaranteedLowered()).toBe('');
+    });
+
+    it('starts Easy Custom with the default guarantees and the preset maximums', () => {
+      const component = drawer();
+      component.chooseSize('large');
+      component.chooseSize('custom');
+
+      expect(component.form).toMatchObject({
+        cpuReq: '250m',
+        cpuLim: '8',
+        memReq: '2Gi',
+        memLim: '8Gi',
+      });
     });
 
     it('restores the values the form was seeded with when Your defaults is chosen', async () => {
@@ -448,12 +503,12 @@ describe('Create playroom drawer', () => {
       expect(component.countAdvancedOptionsDifferentFromDefaults()).toBe(0);
     });
 
-    it('counts every advanced option that will be sent differently', () => {
+    it('counts changed advanced options and omits the disk setting shown in Easy', () => {
       const component = drawer();
       component.form.storage = '50Gi';
       component.form.env = ['ANTHROPIC_API_KEY'];
       component.form.noWait = true;
-      expect(component.countAdvancedOptionsDifferentFromDefaults()).toBe(3);
+      expect(component.countAdvancedOptionsDifferentFromDefaults()).toBe(2);
     });
 
     it('does not count a change that sends nothing different', () => {

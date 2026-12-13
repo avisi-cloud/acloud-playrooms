@@ -1,3 +1,4 @@
+import { PLAYROOM_RESOURCE_SETTINGS } from '../../../../shared/data/playroom-resource-settings';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
@@ -14,6 +15,12 @@ import {
 const RESOURCE_KEYS = ['cpu-request', 'cpu-limit', 'memory-request', 'memory-limit'];
 
 describe('Defaults field registry', () => {
+  it('uses the shared playroom resource stops for the five sliders', () => {
+    for (const [key, stops] of Object.entries(PLAYROOM_RESOURCE_SETTINGS)) {
+      expect(DEFAULT_FIELDS.find((field) => field.key === key)?.options, key).toBe(stops);
+    }
+  });
+
   // acloud accepts `none` for these four, and a slider can only offer what is
   // in its options list.
   it('offers none as a stop on every resource slider', () => {

@@ -348,6 +348,21 @@ the right of the heading, and the API key line. The chip is the same editable
 select as Advanced Basics, in its small size, named "Image". The image error
 ("needs privileged mode") and its **Go to Options** button sit under the section.
 
+**Size** offers Your default, Small, Medium, Large and Custom. The presets set
+CPU and memory together; disk keeps its current value. Custom in Easy opens
+CPU maximum, memory maximum and disk sliders with one-stop steppers. When a
+maximum falls below your default guaranteed value, the guaranteed value follows
+it down to a supported stop and the panel shows the adjustment. Raising the
+maximum restores the default guaranteed value when it fits again.
+
+Advanced **Resources** has a two-handle slider for each of CPU and memory and a
+single slider for disk. Each handle uses its own Defaults stops from
+`shared/data/playroom-resource-settings.ts`. Both handles offer **None** as their
+first stop. Existing values outside the lists are shown with their current
+quantity and a thumb at the closest stop (the first stop for unreadable values).
+Editing that handle picks a supported value. Opening the form leaves imported
+values intact.
+
 The **API key line** reads the key the image needs from `apiKeyOfImage` in
 `shared/data/images.ts` (an exact alias match; any other image has no line, see
 [the decision](DECISIONS.md#the-gui-knows-which-api-key-an-image-needs)). It has
