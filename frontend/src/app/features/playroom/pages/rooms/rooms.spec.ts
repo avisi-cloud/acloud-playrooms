@@ -224,7 +224,7 @@ describe('RoomsPageComponent', () => {
     const opened = drawers
       .map((drawer) => drawer.componentInstance as CreatePlayroomDrawerComponent)
       .find((drawer) => drawer.visible);
-    expect(opened?.form.name).toBe('');
+    expect(opened?.form.name).toMatch(/^[a-z]+-[a-z]+$/);
     expect(opened?.form.playhouse).toBe('playhouse-a');
     expect(opened?.mode).toBe('advanced');
     fixture.destroy();

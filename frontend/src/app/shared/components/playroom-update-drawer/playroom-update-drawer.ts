@@ -1,6 +1,13 @@
-import { FieldDescriptionDirective } from '../../../shared/directives/field-description';
 import { describeComparison } from '../setting-changes/setting-changes';
 import { describeChanges, PlayroomUpdateField } from './describe-changes';
+import {
+  UPDATE_STEP_KEYS,
+  UPDATE_STEP_LABELS,
+  UpdateStepKey,
+  UpdateStepWithSettings,
+  stepOfUpdateField,
+  updateStepsWithFields,
+} from './update-steps';
 import {
   Component,
   EventEmitter,
@@ -9,14 +16,14 @@ import {
   OnDestroy,
   Output,
   SimpleChanges,
+  ViewChild,
   inject,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DrawerModule } from 'primeng/drawer';
-import { InputTextModule } from 'primeng/inputtext';
-import { SelectModule } from 'primeng/select';
-import { ToggleSwitchModule } from 'primeng/toggleswitch';
+import { MenuItem } from 'primeng/api';
+import { Menu, MenuModule } from 'primeng/menu';
 import {
   PlayroomLifecycleService,
   updateInputFor,
@@ -24,13 +31,22 @@ import {
 import { ImageCatalogService } from '../../../core/services/image-catalog';
 import { PlayroomStateService } from '../../../core/services/playroom-state';
 import { UiSessionService } from '../../../core/services/ui-session';
+import { ToastService } from '../../../core/services/toast';
 import { PlayroomUpdateInput, wailsApi } from '../../../core/services/wails-api';
 import { CAPABILITIES, PLAYROOM_OPTION_TEXTS } from '../../data';
-import { ImageEntry, Playroom, UpdateForm } from '../../models';
+import { Capabilities, ImageEntry, Playroom, UpdateForm } from '../../models';
 import { blankUpdateForm, findImageEntry, storageDoesNotGrow } from '../../utils';
+import { TokenListEditorComponent } from '../token-list-editor/token-list-editor';
 import { CommandPreviewComponent } from '../command-preview/command-preview';
 import { StringListEditorComponent } from '../string-list-editor/string-list-editor';
+import { CodingToolChipComponent } from '../coding-tool-chip/coding-tool-chip';
+import { InfoTipComponent } from '../info-tip/info-tip';
+import { ResourceSliderComponent } from '../resource-slider/resource-slider';
+import { StepTab, StepTabsComponent } from '../step-tabs/step-tabs';
+import { SwitchRowComponent } from '../switch-row/switch-row';
 import { OverlayFocusDirective } from '../../directives';
+import { portFixOf, portProblemOf } from '../../utils/port-forward';
+import { describeWaitTimeout, steppedWaitTimeout } from '../../utils/wait-timeout';
 
 /** Stands in for [room] until one is given, so the form always has every field. */
 const EMPTY_ROOM: Playroom = {
@@ -66,15 +82,18 @@ const EMPTY_ROOM: Playroom = {
 @Component({
   selector: 'app-playroom-update-drawer',
   imports: [
-    FieldDescriptionDirective,
     FormsModule,
     DrawerModule,
     ButtonModule,
-    SelectModule,
-    InputTextModule,
-    ToggleSwitchModule,
+    MenuModule,
     CommandPreviewComponent,
     StringListEditorComponent,
+    TokenListEditorComponent,
+    CodingToolChipComponent,
+    InfoTipComponent,
+    ResourceSliderComponent,
+    StepTabsComponent,
+    SwitchRowComponent,
     OverlayFocusDirective,
   ],
   templateUrl: './playroom-update-drawer.html',
@@ -85,6 +104,7 @@ export class PlayroomUpdateDrawerComponent implements OnChanges, OnDestroy {
   private readonly imageCatalog = inject(ImageCatalogService);
   private readonly session = inject(UiSessionService);
   private readonly state = inject(PlayroomStateService);
+  private readonly toast = inject(ToastService);
   submitFailure = '';
 
   get submitting(): boolean {
@@ -101,6 +121,12 @@ export class PlayroomUpdateDrawerComponent implements OnChanges, OnDestroy {
   @Output() visibleChange = new EventEmitter<boolean>();
   @Input() room: Playroom | null = null;
 
+  readonly stepKeys = UPDATE_STEP_KEYS;
+  step = 0;
+  readonly portProblemOf = portProblemOf;
+  readonly portFixOf = portFixOf;
+  readonly describeWaitTimeout = describeWaitTimeout;
+
   form: UpdateForm = blankUpdateForm(EMPTY_ROOM);
   /** Set on blur, so a half-typed size such as "3" on the way to "30Gi" is not called too small. */
   storageTouched = false;
@@ -111,6 +137,8 @@ export class PlayroomUpdateDrawerComponent implements OnChanges, OnDestroy {
         this.session.recall<UpdateForm>('update:' + this.room.name) ?? blankUpdateForm(this.room);
       this.storageTouched = false;
       this.submitFailure = '';
+      this.step = 0;
+      this.commandShown = false;
       void this.loadImages();
     }
   }
@@ -127,13 +155,24 @@ export class PlayroomUpdateDrawerComponent implements OnChanges, OnDestroy {
     }
   }
 
-  readonly capabilitiesOptions = [
+  readonly capabilitiesOptions: { id: Capabilities; label: string; hint: string }[] = [
     { id: '', label: 'Keep current', hint: "Leaves the room's profile as it is" },
     ...CAPABILITIES,
   ];
 
   selectedImage(): ImageEntry | undefined {
     return findImageEntry(this.images, this.form.image);
+  }
+
+  /** What the image becomes while it changes, then what the chosen image is. */
+  imageHint(): string {
+    const imageChange = this.changes().find((change) => change.field === 'image');
+    return [
+      imageChange?.changed ? describeComparison(imageChange) : '',
+      this.selectedImage()?.Description,
+    ]
+      .filter(Boolean)
+      .join(' · ');
   }
 
   /** `--workspace-namespace=false` deletes the namespace and everything in it. */
@@ -175,15 +214,118 @@ export class PlayroomUpdateDrawerComponent implements OnChanges, OnDestroy {
     return describeComparison(this.changes().find((change) => change.field === field));
   }
 
-  actionSummary(): string {
-    return this.changes()
-      .filter((change) => change.changed && !change.comparison)
-      .map((change) => change.label)
-      .join(' · ');
+  // ── Steps ──────────────────────────────────────────────────────────────────
+
+  stepKey(): UpdateStepKey {
+    return this.stepKeys[this.step] ?? 'inside';
   }
 
-  cardChanged(...fields: PlayroomUpdateField[]): boolean {
-    return this.changes().some((change) => fields.includes(change.field) && change.changed);
+  /** The tabs, each with a dot while a setting in it differs from the room. */
+  stepTabs(): StepTab[] {
+    const changedSteps = this.stepsWithChanges();
+    return this.stepKeys.map((key) => ({
+      key,
+      label: UPDATE_STEP_LABELS[key],
+      changed: changedSteps.includes(key as UpdateStepWithSettings),
+    }));
+  }
+
+  stepsWithChanges(): UpdateStepWithSettings[] {
+    return updateStepsWithFields(
+      this.changes()
+        .filter((change) => change.changed)
+        .map((change) => change.field),
+    );
+  }
+
+  goStep(index: number): void {
+    this.step = Math.max(0, Math.min(index, this.stepKeys.length - 1));
+  }
+
+  editStep(key: UpdateStepKey): void {
+    this.goStep(this.stepKeys.indexOf(key));
+  }
+
+  next(): void {
+    this.goStep(this.step + 1);
+  }
+
+  previous(): void {
+    this.goStep(this.step - 1);
+  }
+
+  /** The next step's name, so the footer says where Next goes. */
+  nextStepLabel(): string {
+    return UPDATE_STEP_LABELS[this.stepKeys[this.step + 1]] ?? '';
+  }
+
+  /** Review lists one row per changed setting, with what it was and what it becomes. */
+  reviewRows(): {
+    field: PlayroomUpdateField;
+    step: UpdateStepWithSettings;
+    label: string;
+    summary: string;
+  }[] {
+    return this.changes()
+      .filter((change) => change.changed)
+      .map((change) => ({
+        field: change.field,
+        step: stepOfUpdateField(change.field),
+        label: change.label,
+        summary:
+          (change.comparison && change.current !== null
+            ? describeComparison(change)
+            : change.proposed) ?? '',
+      }));
+  }
+
+  /** A value that is not whole minutes stays as typed, so nothing is guessed. */
+  stepWaitTimeout(direction: 1 | -1): void {
+    const stepped = steppedWaitTimeout(this.form.waitTimeout, direction);
+    if (stepped) this.form.waitTimeout = stepped;
+  }
+
+  /** The disk shows the room's size until a new one is picked; picking the same size keeps it. */
+  storageShown(): string {
+    return this.form.storage || (this.room?.disk ?? '');
+  }
+
+  changeStorage(size: string): void {
+    this.form.storage = size === (this.room?.disk ?? '') ? '' : size;
+    this.storageTouched = true;
+  }
+
+  // ── Footer ─────────────────────────────────────────────────────────────────
+
+  @ViewChild(CommandPreviewComponent) private commandPreview?: CommandPreviewComponent;
+  /** The command is built either way, so Copy command works while it is folded away. */
+  commandShown = false;
+  moreActionsOpen = false;
+  moreActions: MenuItem[] = [];
+
+  async copyCommand(): Promise<void> {
+    if (!this.commandPreview?.resolvedCommand()) {
+      this.toast.toast('The command is not ready yet.', 'warn');
+      return;
+    }
+    await this.commandPreview.copyCommandToClipboard();
+  }
+
+  commandCopied(): void {
+    this.toast.toast('Command copied');
+  }
+
+  openMoreActions(event: Event, menu: Menu): void {
+    this.moreActions = [
+      {
+        label: 'Discard draft',
+        icon: 'pi pi-trash',
+        styleClass: 'menu-item-danger',
+        disabled: this.submitting,
+        command: () => this.discardDraft(),
+      },
+    ];
+    menu.toggle(event);
   }
 
   needsNewSpec(): boolean {

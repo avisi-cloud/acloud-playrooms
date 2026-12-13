@@ -2,12 +2,18 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Tooltip } from 'primeng/tooltip';
 import { Playroom } from '../../models';
-import { PLAYROOM_CONNECTIONS } from '../../utils/playroom-connection';
 import { PlayroomCardComponent } from './playroom-card';
 
 /** Angular may reorder classes when a binding changes, so compare them as a set. */
 const iconClasses = (chip: HTMLElement): string[] =>
   [...(chip.querySelector('i')?.classList ?? [])].sort();
+
+/** The tooltip text of the p-button that wraps the given inner button. */
+const tooltipOf = (fixture: ComponentFixture<PlayroomCardComponent>, button: HTMLElement) =>
+  fixture.debugElement
+    .queryAll(By.css('p-button'))
+    .find((host) => host.nativeElement.contains(button))
+    ?.injector.get(Tooltip).content;
 
 const room: Playroom = {
   name: 'demo',
@@ -56,22 +62,129 @@ describe('PlayroomCardComponent', () => {
     expect(root.querySelector('[aria-label="Live usage"]')).toBeNull();
   });
 
-  it('keeps age and disk in fixed slots, with Not reported for an unknown disk', () => {
+  it('shows the owner only for rooms of someone else', () => {
     const fixture = TestBed.createComponent(PlayroomCardComponent);
-    const root = fixture.nativeElement as HTMLElement;
-    const factText = (slot: string) =>
-      root.querySelector(`.${slot}`)?.textContent?.replace(/\s+/g, ' ');
+    const sub = () => fixture.nativeElement.querySelector('.card-sub-text').textContent;
+    fixture.componentRef.setInput('currentUser', 'me');
+    fixture.componentRef.setInput('room', room);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.card-owner')).toBeNull();
+    expect(sub()).not.toContain('you');
 
-    for (const withUsage of [{ diskUsed: '1Gi' }, {}]) {
-      fixture.componentRef.setInput('room', { ...room, ...withUsage });
-      fixture.detectChanges();
-      expect(factText('card-fact-age')).toContain('Age');
-      expect(factText('card-fact-disk')).toContain('10Gi');
-    }
+    fixture.componentRef.setInput('room', { ...room, owner: 'sam@example.com' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.card-owner').textContent).toBe('sam');
+    expect(sub().replace(/\s+/g, ' ').trim()).toBe('sam · default · 1m · 10 GiB disk');
+  });
+
+  it('shows image and age in the sub line, and omits an unreported age', () => {
+    const fixture = TestBed.createComponent(PlayroomCardComponent);
+    fixture.componentRef.setInput('currentUser', 'me');
+    fixture.componentRef.setInput('room', room);
+    fixture.detectChanges();
+    const sub = () =>
+      fixture.nativeElement.querySelector('.card-sub-text').textContent.replace(/\s+/g, ' ').trim();
+    expect(sub()).toBe('default · 1m · 10 GiB disk');
+
+    fixture.componentRef.setInput('room', { ...room, ageMin: null });
+    fixture.detectChanges();
+    expect(sub()).toBe('default · 10 GiB disk');
+  });
+
+  it('shows the disk size in the sub line only for a ready room without usage', () => {
+    const fixture = TestBed.createComponent(PlayroomCardComponent);
+    const disk = () => fixture.nativeElement.querySelector('.card-disk')?.textContent ?? null;
+    fixture.componentRef.setInput('room', room);
+    fixture.detectChanges();
+    expect(disk()).toBe('10 GiB disk');
+
+    fixture.componentRef.setInput('room', { ...room, diskUsed: '1Gi' });
+    fixture.detectChanges();
+    expect(disk()).toBeNull();
 
     fixture.componentRef.setInput('room', { ...room, disk: '' });
     fixture.detectChanges();
-    expect(factText('card-fact-disk')).toContain('Not reported');
+    expect(disk()).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('Age');
+  });
+
+  it('tags a disposable room and shows nothing for a persistent one', () => {
+    const fixture = TestBed.createComponent(PlayroomCardComponent);
+    fixture.componentRef.setInput('room', room);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.card-tag')).toBeNull();
+
+    fixture.componentRef.setInput('room', { ...room, diskType: 'ephemeral' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.card-tag').textContent.trim()).toBe('Disposable');
+    expect(fixture.nativeElement.querySelector('.card-storage-kind')).toBeNull();
+
+    fixture.componentRef.setInput('room', { ...room, diskType: '' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.card-tag')).toBeNull();
+  });
+
+  it('shows the warning tone and Almost full from 80% used, not below', () => {
+    const fixture = TestBed.createComponent(PlayroomCardComponent);
+    const root = fixture.nativeElement as HTMLElement;
+    fixture.componentRef.setInput('room', { ...room, memUsed: '1.5Gi', diskUsed: '8Gi' });
+    fixture.detectChanges();
+
+    const items = root.querySelectorAll('.card-usage-item');
+    expect([...items].map((item) => item.classList.contains('warning'))).toEqual([false, true]);
+    expect(root.querySelectorAll('.card-usage-warning')).toHaveLength(1);
+    expect(items[1].textContent).toContain('Almost full');
+    expect(items[0].textContent).not.toContain('Almost full');
+    const meters = root.querySelectorAll('.usage-meter');
+    expect(meters[0].classList.contains('warning')).toBe(false);
+    expect(meters[1].classList.contains('warning')).toBe(true);
+  });
+
+  it('keeps an unreadable disk size as reported', () => {
+    const fixture = TestBed.createComponent(PlayroomCardComponent);
+    fixture.componentRef.setInput('room', { ...room, status: 'stopped', disk: 'lots' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.card-note').textContent).toBe(
+      'Your files are kept (lots).',
+    );
+  });
+
+  it('says why a failed room failed, from what it reports', () => {
+    const fixture = TestBed.createComponent(PlayroomCardComponent);
+    const note = () => fixture.nativeElement.querySelector('.card-note-bad');
+    fixture.componentRef.setInput('room', {
+      ...room,
+      status: 'failed',
+      rawStatus: 'ImagePullBackOff',
+    });
+    fixture.detectChanges();
+    expect(note().textContent).toContain('Provisioning failed');
+    expect(note().textContent).toContain('Reported status: ImagePullBackOff');
+    expect(note().querySelector('.pi-exclamation-triangle')).not.toBeNull();
+
+    fixture.componentRef.setInput('room', room);
+    fixture.detectChanges();
+    expect(note()).toBeNull();
+  });
+
+  it('notes that a stopped persistent room keeps its files', () => {
+    const fixture = TestBed.createComponent(PlayroomCardComponent);
+    const note = () => fixture.nativeElement.querySelector('.card-note')?.textContent ?? null;
+    fixture.componentRef.setInput('room', { ...room, status: 'stopped' });
+    fixture.detectChanges();
+    expect(note()).toBe('Your files are kept (10 GiB).');
+
+    fixture.componentRef.setInput('room', { ...room, status: 'stopped', disk: '' });
+    fixture.detectChanges();
+    expect(note()).toBe('Your files are kept.');
+
+    fixture.componentRef.setInput('room', { ...room, status: 'stopped', diskType: 'ephemeral' });
+    fixture.detectChanges();
+    expect(note()).toBeNull();
+
+    fixture.componentRef.setInput('room', room);
+    fixture.detectChanges();
+    expect(note()).toBeNull();
   });
 
   it('keeps an empty usage band for the divider when no usage is reported', () => {
@@ -129,7 +242,6 @@ describe('PlayroomCardComponent', () => {
       expect(iconClasses(progress)).toEqual(['pi', 'pi-spin', 'pi-spinner']);
       expect(progress.querySelector('i')?.getAttribute('aria-hidden')).toBe('true');
       expect(progress.hasAttribute('role')).toBe(false);
-      expect(root.querySelector('.card-connection')).toBeNull();
       expect(root.querySelector('article')?.hasAttribute('aria-describedby')).toBe(false);
       expect(root.querySelectorAll('.card-actions button')).toHaveLength(1);
       expect(root.querySelector('.card-actions button')?.getAttribute('aria-label')).toBe(
@@ -155,18 +267,15 @@ describe('PlayroomCardComponent', () => {
       fixture.componentRef.setInput('room', room);
       fixture.detectChanges();
       expect(root.querySelector('.card-progress')).toBeNull();
-      expect(root.querySelector('.card-connection')).not.toBeNull();
     });
 
     it.each(['ready', 'stopped', 'failed', 'deleting', 'no-host', 'unknown'] as const)(
-      'keeps the connection line for %s',
+      'shows no startup progress for %s',
       (status) => {
         const fixture = TestBed.createComponent(PlayroomCardComponent);
         fixture.componentRef.setInput('room', { ...room, status });
         fixture.detectChanges();
-        const root = fixture.nativeElement as HTMLElement;
-        expect(root.querySelector('.card-progress')).toBeNull();
-        expect(root.querySelector('.card-connection')).not.toBeNull();
+        expect(fixture.nativeElement.querySelector('.card-progress')).toBeNull();
       },
     );
   });
@@ -204,7 +313,7 @@ describe('PlayroomCardComponent', () => {
     expect(openRoom).not.toHaveBeenCalled();
   });
 
-  it('labels Open and Stop and emits their actions', () => {
+  it('gives Open in editor and Stop icon buttons with names and tooltips, and emits them', () => {
     const fixture = TestBed.createComponent(PlayroomCardComponent);
     const root = fixture.nativeElement as HTMLElement;
     const component = fixture.componentInstance;
@@ -221,44 +330,18 @@ describe('PlayroomCardComponent', () => {
       root.querySelector<HTMLButtonElement>('[aria-label="Open playroom demo in editor"]')!;
     const stopButton = () =>
       root.querySelector<HTMLButtonElement>('[aria-label="Stop playroom demo"]')!;
-    expect(editorButton().textContent?.trim()).toBe('Open');
-    expect(stopButton().textContent?.trim()).toBe('Stop');
-    expect(root.querySelector('.card-host')?.textContent).toBe('demo.example');
+    expect(editorButton().textContent?.trim()).toBe('');
+    expect(stopButton().textContent?.trim()).toBe('');
+    expect(editorButton().querySelector('.pi-code')).not.toBeNull();
+    expect(stopButton().querySelector('.pi-stop')).not.toBeNull();
+    expect(tooltipOf(fixture, editorButton())).toBe('Open in editor');
+    expect(tooltipOf(fixture, stopButton())).toBe('Stop');
+    expect(root.textContent).not.toContain('demo.example');
     editorButton().click();
     stopButton().click();
     expect(openEditor).toHaveBeenCalledExactlyOnceWith('demo');
     expect(stop).toHaveBeenCalledExactlyOnceWith('demo');
     expect(openDetails).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ['demo.example.ts.net', 'tailscale', 'Tailscale', 'pi pi-shield'],
-    ['tunnel', 'tunnel', 'Port-forward tunnel', 'pi pi-arrow-right-arrow-left'],
-    ['1.2.3.4:30022', 'nodeport', 'NodePort', 'pi pi-server'],
-    ['demo.example', 'loadbalancer', 'Load balancer', 'pi pi-sitemap'],
-  ] as const)('shows host %s as a %s badge', (host, type, label, icon) => {
-    const fixture = TestBed.createComponent(PlayroomCardComponent);
-    const root = fixture.nativeElement as HTMLElement;
-    fixture.componentRef.setInput('room', { ...room, host });
-
-    fixture.detectChanges();
-    const badge = root.querySelector<HTMLElement>('.card-connection-badge');
-    expect(badge?.getAttribute('role')).toBe('img');
-    expect(badge?.getAttribute('aria-label')).toBe(`Connection: ${label}`);
-    expect(badge?.tabIndex).toBe(0);
-    expect(badge?.querySelector('i')?.className).toBe(icon);
-    const tooltip = fixture.debugElement
-      .query(By.css('.card-connection-badge'))
-      .injector.get(Tooltip).content;
-    expect(tooltip).toBe(`${label} — ${PLAYROOM_CONNECTIONS[type].description}`);
-    expect(root.querySelector('.card-host')?.textContent ?? null).toBe(
-      type === 'tunnel' ? null : host,
-    );
-    if (type === 'tunnel') {
-      expect(root.querySelector('.card-connection')?.textContent).toContain(label);
-    } else {
-      expect(root.querySelector('.card-connection')?.textContent).not.toContain(label);
-    }
   });
 
   it('copies the exact SSH host without opening the card', async () => {
@@ -279,11 +362,12 @@ describe('PlayroomCardComponent', () => {
       await vi.advanceTimersByTimeAsync(600);
       fixture.detectChanges();
       expect(writeText).toHaveBeenCalledExactlyOnceWith('1.2.3.4:30022');
-      expect(button.textContent).toContain('Copied');
+      expect(button.textContent?.trim()).toBe('');
+      expect(tooltipOf(fixture, button)).toBe('Copied');
       expect(open).not.toHaveBeenCalled();
       fixture.componentRef.setInput('room', { ...room, host: 'other.example' });
       fixture.detectChanges();
-      expect(button.textContent).not.toContain('Copied');
+      expect(tooltipOf(fixture, button)).toBe('Copy SSH host');
     } finally {
       fixture.destroy();
       vi.unstubAllGlobals();
@@ -291,72 +375,26 @@ describe('PlayroomCardComponent', () => {
     }
   });
 
-  it.each(['tunnel', '', '  '])('does not show or copy a non-address host %s', async (host) => {
-    const writeText = vi.fn();
-    vi.stubGlobal('navigator', { userAgent: navigator.userAgent, clipboard: { writeText } });
-    try {
-      const fixture = TestBed.createComponent(PlayroomCardComponent);
-      fixture.componentRef.setInput('room', { ...room, host });
-      fixture.detectChanges();
-      expect(
-        fixture.nativeElement.querySelector('[aria-label="Copy SSH host for demo"]'),
-      ).toBeNull();
-      expect(fixture.nativeElement.querySelector('.card-host')).toBeNull();
-      await fixture.componentInstance.copyHost();
-      expect(writeText).not.toHaveBeenCalled();
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it('keeps Not reported without a badge when the connection type is unknown', () => {
-    const fixture = TestBed.createComponent(PlayroomCardComponent);
-    const root = fixture.nativeElement as HTMLElement;
-    fixture.componentRef.setInput('room', { ...room, host: '' });
-    fixture.detectChanges();
-
-    expect(root.querySelector('.card-connection-badge')).toBeNull();
-    expect(root.querySelector('.card-connection')?.textContent?.trim()).toBe('Not reported');
-    expect(root.querySelector('.card-host')).toBeNull();
-  });
-
-  it.each([
-    [false, 'Persistent storage', 'pi pi-save', 'Persistent storage — the disk survives a stop'],
-    [
-      true,
-      'Ephemeral storage',
-      'pi pi-stopwatch',
-      'Ephemeral storage — the disk is discarded when the playroom goes',
-    ],
-  ])('shows storage kind (ephemeral %s) as an icon', (ephemeral, name, icon, description) => {
-    const fixture = TestBed.createComponent(PlayroomCardComponent);
-    const root = fixture.nativeElement as HTMLElement;
-    fixture.componentRef.setInput('room', {
-      ...room,
-      diskType: ephemeral ? 'ephemeral' : 'persistent',
-      ephemeral,
-    });
-
-    fixture.detectChanges();
-    const chip = root.querySelector<HTMLElement>('.card-storage-kind');
-    expect(chip?.getAttribute('role')).toBe('img');
-    expect(chip?.getAttribute('aria-label')).toBe(name);
-    expect(chip?.tabIndex).toBe(0);
-    expect(chip?.querySelector('i')?.className).toBe(icon);
-    expect(chip?.textContent?.trim()).toBe('');
-    const tooltip = fixture.debugElement
-      .query(By.css('.card-storage-kind'))
-      .injector.get(Tooltip).content;
-    expect(tooltip).toBe(description);
-  });
-
-  it('hides unreported storage', () => {
-    const fixture = TestBed.createComponent(PlayroomCardComponent);
-    fixture.componentRef.setInput('room', { ...room, diskType: '', ephemeral: false });
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.card-storage-kind')).toBeNull();
-    expect(fixture.nativeElement.textContent).not.toContain('Persistent storage');
-  });
+  it.each(['tunnel', '', '  '])(
+    'hides the copy button and does not copy a non-address host %s',
+    async (host) => {
+      const writeText = vi.fn();
+      vi.stubGlobal('navigator', { userAgent: navigator.userAgent, clipboard: { writeText } });
+      try {
+        const fixture = TestBed.createComponent(PlayroomCardComponent);
+        fixture.componentRef.setInput('room', { ...room, host });
+        fixture.detectChanges();
+        expect(
+          fixture.nativeElement.querySelector('[aria-label="Copy SSH host for demo"]'),
+        ).toBeNull();
+        expect(fixture.nativeElement.textContent).not.toContain(host.trim() || 'tunnel');
+        await fixture.componentInstance.copyHost();
+        expect(writeText).not.toHaveBeenCalled();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    },
+  );
 
   it('opens Update from the outdated badge without opening the card', () => {
     const fixture = TestBed.createComponent(PlayroomCardComponent);

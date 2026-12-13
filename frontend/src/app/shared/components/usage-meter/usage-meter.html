@@ -1,5 +1,6 @@
 <div
   class="usage-meter"
+  [class.warning]="tone() === 'warning'"
   role="meter"
   [attr.aria-label]="label()"
   aria-valuemin="0"

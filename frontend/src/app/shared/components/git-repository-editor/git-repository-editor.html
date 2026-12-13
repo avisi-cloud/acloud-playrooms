@@ -1,0 +1,52 @@
+<app-git-repository-search [repositories]="values()" (picked)="add($event)" />
+@for (card of cards(); track card.index) {
+  <div class="repository-card">
+    <div class="card-main">
+      <span class="source-tag" [class.gitlab]="card.source === 'GitLab'">{{ card.source }}</span>
+      <span class="repository-path" [title]="card.path"
+        ><span class="repository-group">{{ card.group }}</span
+        ><strong>{{ card.name }}</strong></span
+      >
+      @if (card.https) {
+        <span class="ssh-badge" title="SSH remote">SSH</span>
+      }
+      @if (card.tokenPassed) {
+        <span class="token-badge" title="Token passed"
+          ><i class="pi pi-lock" aria-hidden="true"></i
+          ><span class="token-badge-label">Token passed</span></span
+        >
+      }
+      <app-git-branch-picker
+        [entry]="card.entry"
+        [position]="$index + 1"
+        (chosen)="replaceAt(card.index, $event)"
+      />
+      <button
+        #remove
+        type="button"
+        class="remove-repository"
+        [attr.aria-label]="'Remove ' + card.path"
+        (click)="removeAt(card.index)"
+      >
+        <i class="pi pi-times" aria-hidden="true"></i>
+      </button>
+    </div>
+    @if (card.problem) {
+      <div class="card-note problem">
+        <span>{{ card.problem }}</span>
+        @if (card.https; as https) {
+          <button
+            type="button"
+            class="https-fix"
+            (click)="replaceAt(card.index, https); remove.focus({ preventScroll: true })"
+          >
+            Use HTTPS instead
+          </button>
+        }
+      </div>
+    }
+    @if (card.tokenHint) {
+      <div class="card-note token-hint">{{ card.tokenHint }}</div>
+    }
+  </div>
+}

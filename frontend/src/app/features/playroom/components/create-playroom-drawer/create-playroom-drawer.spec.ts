@@ -100,19 +100,19 @@ describe('Create playroom drawer', () => {
     expect(options.every((option) => option.hint.length > 0)).toBe(true);
   });
 
-  it('goes from the image error to the Options step with the advanced section open', () => {
+  it('goes from the image error to the Safety step with the advanced section open', () => {
     const component = drawer();
     component.form.name = 'demo';
-    component.goToPrivilegedModeOnOptionsStep();
-    expect(component.stepKey()).toBe('options');
+    component.goToPrivilegedModeOnSafetyStep();
+    expect(component.stepKey()).toBe('safety');
     expect(component.advancedSecurityOpenedFromImageError).toBe(true);
   });
 
-  it('stays on Basics while the name is invalid, so the name error shows first', () => {
+  it('stays on Inside while the name is invalid, so the name error shows first', () => {
     const component = drawer();
     component.form.name = '';
-    component.goToPrivilegedModeOnOptionsStep();
-    expect(component.stepKey()).toBe('basics');
+    component.goToPrivilegedModeOnSafetyStep();
+    expect(component.stepKey()).toBe('inside');
     expect(component.touched).toBe(true);
   });
 
@@ -121,7 +121,7 @@ describe('Create playroom drawer', () => {
     component.form.name = 'demo';
     component.form.git = ['git@github.com:org/tool.git'];
     expect(component.canCreate()).toBe(false);
-    expect(component.blockingError()).toBe('Fix the git repositories under Forwarding.');
+    expect(component.blockingError()).toBe('Fix the git repositories under Inside.');
     component.form.git = ['https://github.com/org/tool.git', ''];
     expect(component.canCreate()).toBe(true);
     expect(component.blockingError()).toBe('');
@@ -210,7 +210,13 @@ describe('Create playroom drawer', () => {
     const component = fixture.componentInstance;
     expect(component.mode).toBe('advanced');
     expect(component.step).toBe(0);
-    expect(component.form).toMatchObject({ ...blankCreateForm('ph', defaults), ...initialForm });
+    // A copy starts without a name, so the drawer suggests one.
+    expect(component.nameSource).toBe('random');
+    expect(component.form).toMatchObject({
+      ...blankCreateForm('ph', defaults),
+      ...initialForm,
+      name: component.form.name,
+    });
     expect(document.body.textContent).toContain('Not copied: SSH key');
     expect(component.form.acknowledgePrivileged).toBe(false);
     component.form.name = 'new-draft';
@@ -228,7 +234,7 @@ describe('Create playroom drawer', () => {
       expect(drawer().mode).toBe('easy');
     });
 
-    it('renders Easy without steps, and Advanced with them and a way back', async () => {
+    it('renders Easy without steps, and Advanced with them, with the switch in the header', async () => {
       vi.spyOn(wailsApi, 'listPlayroomImages').mockResolvedValue([]);
       vi.spyOn(wailsApi, 'getPlayroomDefaults').mockResolvedValue([]);
       const fixture = TestBed.createComponent(CreatePlayroomDrawerComponent);
@@ -237,20 +243,40 @@ describe('Create playroom drawer', () => {
       fixture.detectChanges();
       await fixture.whenStable();
       const drawerText = () => document.body.textContent ?? '';
+      const modeButton = (name: string) =>
+        [...document.body.querySelectorAll<HTMLButtonElement>('.mode-switch button')].find(
+          (button) => button.textContent?.trim() === name,
+        )!;
 
-      expect(drawerText()).toContain('Show advanced options');
-      expect(drawerText()).toContain('Everything else uses your defaults.');
-      expect(document.body.querySelector('app-wizard-stepper')).toBeNull();
+      expect(drawerText()).toContain('in playhouse-demo');
+      expect(drawerText()).not.toContain('Guided wrapper');
+      expect(drawerText()).not.toContain('Show advanced options');
+      expect(drawerText()).toContain('Network, safety and everything else use your defaults.');
+      expect(modeButton('Easy').getAttribute('aria-pressed')).toBe('true');
+      expect(document.body.querySelector('button[aria-label="About Name"]')).not.toBeNull();
+      expect(document.body.querySelector('app-step-tabs')).toBeNull();
 
-      fixture.componentInstance.switchToAdvancedMode();
+      modeButton('Advanced').click();
       fixture.detectChanges();
 
-      expect(document.body.querySelector('app-wizard-stepper')).not.toBeNull();
-      expect(drawerText()).toContain('Back to easy mode');
+      expect(modeButton('Advanced').getAttribute('aria-pressed')).toBe('true');
+      expect(document.body.querySelector('app-step-tabs')).not.toBeNull();
+      expect(drawerText()).not.toContain('Back to easy mode');
+      modeButton('Easy').click();
+      fixture.detectChanges();
+      expect(fixture.componentInstance.mode).toBe('easy');
       fixture.destroy();
     });
 
-    it('starts with the form and offers Save as template only where the form ends', async () => {
+    it('keeps the step when Advanced is chosen again in the header', () => {
+      const component = drawer();
+      component.switchToAdvancedMode();
+      component.step = 2;
+      component.switchToAdvancedMode();
+      expect(component.step).toBe(2);
+    });
+
+    it('keeps the save-template section out of the form and behind the ⋯ menu', async () => {
       vi.spyOn(wailsApi, 'listPlayroomImages').mockResolvedValue([]);
       vi.spyOn(wailsApi, 'getPlayroomDefaults').mockResolvedValue([]);
       vi.spyOn(wailsApi, 'getPlayroomTemplates').mockResolvedValue([]);
@@ -259,22 +285,75 @@ describe('Create playroom drawer', () => {
       fixture.componentRef.setInput('visible', true);
       fixture.detectChanges();
       await fixture.whenStable();
-      const saveField = () => document.body.querySelector('#save-template-name');
 
       expect(document.body.querySelector('.template-controls')).toBeNull();
-      expect(saveField()).not.toBeNull();
-
+      expect(document.body.querySelector('#save-template-name')).toBeNull();
+      expect(document.body.textContent).not.toContain('Closing keeps this draft');
       const component = fixture.componentInstance;
-      component.switchToAdvancedMode();
+      component.openSaveTemplateDialog();
       fixture.detectChanges();
-      expect(component.stepKey()).toBe('basics');
-      expect(saveField()).toBeNull();
+      expect(document.body.querySelector('#save-template-name')).not.toBeNull();
+      fixture.destroy();
+    });
 
-      component.step = component.steps.length - 1;
-      fixture.debugElement.injector.get(ChangeDetectorRef).markForCheck();
+    it('saves a template from the dialog, closes it and says so', async () => {
+      vi.spyOn(wailsApi, 'getPlayroomTemplates').mockResolvedValue([]);
+      const component = drawer();
+      await component.templates.loadTemplates();
+      const toast = TestBed.inject(ToastService);
+      const toasted = vi.spyOn(toast, 'toast');
+      vi.spyOn(wailsApi, 'savePlayroomTemplates').mockResolvedValue(undefined);
+      component.form.name = 'demo';
+      component.openSaveTemplateDialog();
+      component.templateName = 'Reusable room';
+
+      await component.saveTemplate();
+
+      expect(component.saveTemplateDialogOpen).toBe(false);
+      expect(toasted).toHaveBeenCalledWith('Template saved.');
+      expect(component.templates.templates().map((template) => template.name)).toContain(
+        'Reusable room',
+      );
+    });
+
+    it('has a tooltip for every option and no always-on hint lines or flag names', async () => {
+      vi.spyOn(wailsApi, 'listPlayroomImages').mockResolvedValue([]);
+      vi.spyOn(wailsApi, 'getPlayroomDefaults').mockResolvedValue([]);
+      const fixture = TestBed.createComponent(CreatePlayroomDrawerComponent);
+      fixture.componentRef.setInput('playhouse', 'playhouse-demo');
+      fixture.componentRef.setInput('visible', true);
       fixture.detectChanges();
-      expect(component.stepKey()).toBe('review');
-      expect(saveField()).not.toBeNull();
+      await fixture.whenStable();
+      const component = fixture.componentInstance;
+      const changeDetector = fixture.debugElement.injector.get(ChangeDetectorRef);
+      component.switchToAdvancedMode();
+      for (const step of component.stepKeys.keys()) {
+        component.step = step;
+        changeDetector.markForCheck();
+        fixture.detectChanges();
+        expect(document.body.querySelector('.flag-ref')).toBeNull();
+      }
+      const tipsOf = (step: 'inside' | 'access' | 'safety') => {
+        component.step = component.stepKeys.indexOf(step);
+        changeDetector.markForCheck();
+        fixture.detectChanges();
+        return [...document.body.querySelectorAll('app-info-tip button')].map((button) =>
+          button.getAttribute('aria-label'),
+        );
+      };
+      expect(tipsOf('inside')).toEqual(
+        expect.arrayContaining(['About Environment variables', 'About Copy from your Mac']),
+      );
+      expect(tipsOf('access')).toEqual(
+        expect.arrayContaining([
+          'About how your Mac reaches it',
+          'About Forwarded ports',
+          'About SSH public key',
+        ]),
+      );
+      expect(tipsOf('safety')).toEqual(
+        expect.arrayContaining(['About what sudo may do inside', 'About Read-only system files']),
+      );
       fixture.destroy();
     });
 
@@ -302,7 +381,7 @@ describe('Create playroom drawer', () => {
       fixture.destroy();
     });
 
-    it('lands on Basics with everything filled in when switching to Advanced', () => {
+    it('lands on Inside with everything filled in when switching to Advanced', () => {
       const component = drawer();
       component.form.name = 'demo';
       component.form.storage = '50Gi';
@@ -310,7 +389,7 @@ describe('Create playroom drawer', () => {
 
       component.switchToAdvancedMode();
 
-      expect(component.stepKey()).toBe('basics');
+      expect(component.stepKey()).toBe('inside');
       expect(component.form.name).toBe('demo');
       expect(component.form.storage).toBe('50Gi');
     });
@@ -388,7 +467,7 @@ describe('Create playroom drawer', () => {
     await TestBed.inject(PlayroomDefaultsService).loadConfiguredDefaultsOnce();
     await fixture.whenStable();
     expect(fixture.componentInstance.form).toMatchObject({
-      name: '',
+      name: fixture.componentInstance.form.name,
       image: 'copied-image',
       cpuReq: '2',
       storage: '50Gi',
@@ -409,7 +488,7 @@ describe('Create playroom drawer', () => {
       expect(component.selectedSize()).toBe('medium');
     });
 
-    it('reads a hand-edited value as Custom, and leaves it alone when Custom is chosen', () => {
+    it('reads a legacy value as Custom, and leaves it alone when Custom is chosen', () => {
       const component = drawer();
       component.chooseSize('small');
       component.form.cpuLim = '3';
@@ -419,13 +498,79 @@ describe('Create playroom drawer', () => {
       expect(component.form.cpuLim).toBe('3');
     });
 
+    it('opens Custom without storing a different size when the form matches a preset', () => {
+      const component = drawer();
+      component.chooseSize('defaults');
+      component.chooseSize('custom');
+
+      expect(component.customSizeOpen).toBe(true);
+      expect(component.selectedSize()).toBe('defaults');
+      component.form.storage = '50Gi';
+      expect(component.selectedSize()).toBe('defaults');
+
+      component.chooseSize('medium');
+      expect(component.customSizeOpen).toBe(false);
+      expect(component.selectedSize()).toBe('medium');
+      expect(component.form.storage).toBe('50Gi');
+    });
+
+    it('lowers the Easy guarantees to fit and restores them as the maximum rises', async () => {
+      const defaults = await configureDefaults({
+        'cpu-request': '2',
+        'memory-request': '4Gi',
+        'memory-limit': '8Gi',
+      });
+      const component = drawer();
+      component.form = blankCreateForm('playhouse-demo', defaults);
+      component.chooseSize('custom');
+
+      component.setEasyMaximum('CPU', '1');
+      expect(component.toInput()).toMatchObject({ CPURequest: '1', CPULimit: '1' });
+      expect(component.guaranteedLowered()).toBe('Guaranteed lowered to 1 CPU to fit');
+
+      component.setEasyMaximum('Memory', '2Gi');
+      expect(component.toInput()).toMatchObject({ MemoryRequest: '2Gi', MemoryLimit: '2Gi' });
+      expect(component.guaranteedLowered()).toBe(
+        'Guaranteed lowered to 1 CPU and 2 GiB memory to fit',
+      );
+
+      component.setEasyMaximum('CPU', '4');
+      component.setEasyMaximum('Memory', '8Gi');
+      expect(component.toInput()).toMatchObject({ CPURequest: '2', MemoryRequest: '4Gi' });
+      expect(component.guaranteedLowered()).toBe('');
+    });
+
+    it('starts Easy Custom with the default guarantees and the preset maximums', () => {
+      const component = drawer();
+      component.chooseSize('medium');
+      component.chooseSize('custom');
+
+      expect(component.form).toMatchObject({
+        cpuReq: '250m',
+        cpuLim: '4',
+        memReq: '2Gi',
+        memLim: '4Gi',
+      });
+    });
+
+    it('offers Max as the whole machine: no CPU or memory cap', () => {
+      const component = drawer();
+      component.chooseSize('max');
+
+      expect(component.form).toMatchObject({ cpuLim: 'none', memLim: 'none' });
+      expect(component.selectedSize()).toBe('max');
+      expect(component.describeSize('max')).toBe(
+        'The whole machine, no cap · 1 CPU and 4 GiB memory reserved',
+      );
+    });
+
     it('restores the values the form was seeded with when Your defaults is chosen', async () => {
       const defaults = await configureDefaults({ 'cpu-request': '1', 'memory-limit': '6Gi' });
       const component = drawer();
       component.form = blankCreateForm('playhouse-demo', defaults);
       expect(component.selectedSize()).toBe('defaults');
 
-      component.chooseSize('large');
+      component.chooseSize('max');
       component.chooseSize('defaults');
 
       expect(component.form).toMatchObject({ cpuReq: '1', memLim: '6Gi' });
@@ -438,16 +583,22 @@ describe('Create playroom drawer', () => {
       const component = drawer();
       component.form.name = 'demo';
       component.form.image = 'claude-code';
-      component.chooseSize('large');
+      component.chooseSize('max');
       expect(component.countAdvancedOptionsDifferentFromDefaults()).toBe(0);
     });
 
-    it('counts every advanced option that will be sent differently', () => {
+    it('counts changed advanced options and omits the disk setting shown in Easy', () => {
       const component = drawer();
       component.form.storage = '50Gi';
       component.form.env = ['ANTHROPIC_API_KEY'];
       component.form.noWait = true;
-      expect(component.countAdvancedOptionsDifferentFromDefaults()).toBe(3);
+      expect(component.countAdvancedOptionsDifferentFromDefaults()).toBe(2);
+    });
+
+    it('does not count repositories, which Easy shows', () => {
+      const component = drawer();
+      component.form.git = ['https://gitlab.example.com/team/api-service.git'];
+      expect(component.countAdvancedOptionsDifferentFromDefaults()).toBe(0);
     });
 
     it('does not count a change that sends nothing different', () => {
@@ -505,7 +656,7 @@ describe('Create playroom drawer', () => {
       expect(component.canCreate()).toBe(false);
     });
 
-    it('waits for Next on the Basics step, as before', () => {
+    it('waits for Next on the Inside step, as before', () => {
       const component = drawer();
       component.switchToAdvancedMode();
       component.images = [DIND_IMAGE];
@@ -515,16 +666,16 @@ describe('Create playroom drawer', () => {
       expect(component.imageErrorShown()).toBe('');
     });
 
-    it('switches from Easy to the privileged toggle on the Options step', () => {
+    it('switches from Easy to the privileged toggle on the Safety step', () => {
       const component = drawer();
       component.images = [DIND_IMAGE];
       component.form.name = 'demo';
       component.form.image = 'claude-code-dind';
 
-      component.goToPrivilegedModeOnOptionsStep();
+      component.goToPrivilegedModeOnSafetyStep();
 
       expect(component.mode).toBe('advanced');
-      expect(component.stepKey()).toBe('options');
+      expect(component.stepKey()).toBe('safety');
       expect(component.advancedSecurityOpenedFromImageError).toBe(true);
     });
   });
@@ -883,5 +1034,704 @@ describe('Create playroom capacity hint', () => {
     component.form.name = 'demo';
     expect(component.capacityHint()?.severity).toBe('warn');
     expect(component.canCreate()).toBe(true);
+  });
+});
+
+describe('Create playroom drawer: suggested name and API key line', () => {
+  const gitlabApi = 'https://gitlab.example.com/team/api-service.git';
+  const githubDocs = 'https://github.com/avisi-cloud/acloud-docs.git';
+
+  beforeEach(async () => {
+    let stored: string | null = null;
+    vi.stubGlobal('localStorage', {
+      getItem: vi.fn(() => stored),
+      setItem: vi.fn((_key: string, value: string) => {
+        stored = value;
+      }),
+    });
+    vi.spyOn(wailsApi, 'listPlayroomImages').mockResolvedValue([]);
+    vi.spyOn(wailsApi, 'getPlayroomDefaults').mockResolvedValue([]);
+    await TestBed.configureTestingModule({
+      imports: [CreatePlayroomDrawerComponent],
+      providers: [MessageService, provideRouter([])],
+    }).compileComponents();
+    // The session service clears its drafts on its first tick, so it is made before the tests remember one.
+    TestBed.inject(UiSessionService);
+    TestBed.inject(PlayroomStateService).selectPlayhouse('ph');
+    TestBed.tick();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  async function openDrawer() {
+    const fixture = TestBed.createComponent(CreatePlayroomDrawerComponent);
+    fixture.componentRef.setInput('playhouse', 'ph');
+    fixture.componentRef.setInput('visible', true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    return fixture;
+  }
+
+  function roomsOfThisPlayhouse(...names: string[]) {
+    TestBed.inject(PlayroomStateService).setRooms(
+      names.map((Name) => listingToRoom({ Name }, 'ph')),
+    );
+  }
+
+  describe('suggested name', () => {
+    it('opens on a random name when there is no repository yet', async () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+      const { componentInstance: component } = await openDrawer();
+      expect(component.form.name).toBe('amber-badger');
+      expect(component.nameSource).toBe('random');
+      expect(component.nameTag()).toBe('random');
+      expect(component.canCreate()).toBe(true);
+    });
+
+    it('follows the first repository, and a random name returns when it goes', async () => {
+      const { componentInstance: component } = await openDrawer();
+      component.changeRepositories([gitlabApi]);
+      expect(component.form.name).toBe('api-service');
+      expect(component.nameSource).toBe('first-repository');
+      expect(component.nameTag()).toBe('from first repo');
+      component.changeRepositories([gitlabApi, githubDocs]);
+      expect(component.form.name).toBe('api-service');
+      component.changeRepositories([githubDocs, gitlabApi]);
+      expect(component.form.name).toBe('acloud-docs');
+      component.changeRepositories(['']);
+      expect(component.nameSource).toBe('random');
+      expect(component.form.name).toMatch(/^[a-z]+-[a-z]+$/);
+    });
+
+    it('skips a first row that would not clone and keeps its random name while no repository is valid', async () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0.5);
+      const { componentInstance: component } = await openDrawer();
+      const random = component.form.name;
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+      component.changeRepositories(['git@gitlab.example.com:team/api.git']);
+      expect(component.form.name).toBe(random);
+      component.changeRepositories(['git@gitlab.example.com:team/api.git', gitlabApi]);
+      expect(component.form.name).toBe('api-service');
+    });
+
+    it('stops suggesting once the name is typed', async () => {
+      const { componentInstance: component } = await openDrawer();
+      component.changeRepositories([gitlabApi]);
+      component.typeName('my-own');
+      expect(component.nameSource).toBe('typed');
+      expect(component.nameTag()).toBe('');
+      component.changeRepositories([githubDocs]);
+      expect(component.form.name).toBe('my-own');
+    });
+
+    it('keeps a typed name when the form opens with one', async () => {
+      TestBed.inject(UiSessionService).remember('create', {
+        form: { ...blankCreateForm('ph'), name: 'from-the-form' },
+        step: 0,
+      });
+      const { componentInstance: component } = await openDrawer();
+      expect(component.form.name).toBe('from-the-form');
+      expect(component.nameSource).toBe('typed');
+      component.changeRepositories([gitlabApi]);
+      expect(component.form.name).toBe('from-the-form');
+    });
+
+    it('shuffles to a new random name and marks it random', async () => {
+      const { componentInstance: component } = await openDrawer();
+      component.changeRepositories([gitlabApi]);
+      vi.spyOn(Math, 'random').mockReturnValue(0.999);
+      component.pickRandomName();
+      expect(component.form.name).toBe('witty-zebra');
+      expect(component.nameSource).toBe('random');
+      expect(component.nameTag()).toBe('random');
+      component.changeRepositories([githubDocs]);
+      expect(component.nameSource).toBe('first-repository');
+      expect(component.form.name).toBe('acloud-docs');
+    });
+
+    it('avoids names already taken in this playhouse only', async () => {
+      roomsOfThisPlayhouse('api-service', 'api-service-2');
+      TestBed.inject(PlayroomStateService).setRooms([
+        listingToRoom({ Name: 'api-service' }, 'ph'),
+        listingToRoom({ Name: 'api-service-2' }, 'ph'),
+        listingToRoom({ Name: 'acloud-docs' }, 'elsewhere'),
+      ]);
+      const { componentInstance: component } = await openDrawer();
+      component.changeRepositories([gitlabApi]);
+      expect(component.form.name).toBe('api-service-3');
+      component.changeRepositories([githubDocs]);
+      expect(component.form.name).toBe('acloud-docs');
+      expect(component.canCreate()).toBe(true);
+    });
+
+    it('avoids a taken random name', async () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+      roomsOfThisPlayhouse('amber-badger');
+      const { componentInstance: component } = await openDrawer();
+      expect(component.form.name).toBe('amber-badger-2');
+      expect(component.canCreate()).toBe(true);
+    });
+
+    it('survives a draft: the suggestion keeps following, and a typed name stays typed', async () => {
+      const first = await openDrawer();
+      first.componentInstance.changeRepositories([gitlabApi]);
+      first.componentInstance.close();
+      first.destroy();
+      const reopened = await openDrawer();
+      expect(reopened.componentInstance.form.name).toBe('api-service');
+      expect(reopened.componentInstance.nameSource).toBe('first-repository');
+      reopened.componentInstance.changeRepositories([githubDocs]);
+      expect(reopened.componentInstance.form.name).toBe('acloud-docs');
+      reopened.componentInstance.typeName('typed-name');
+      reopened.componentInstance.close();
+      reopened.destroy();
+      const typedAgain = await openDrawer();
+      expect(typedAgain.componentInstance.form.name).toBe('typed-name');
+      expect(typedAgain.componentInstance.nameSource).toBe('typed');
+      typedAgain.destroy();
+    });
+
+    it('counts a draft from before name sources as typed', async () => {
+      TestBed.inject(UiSessionService).remember('create', {
+        form: { ...blankCreateForm('ph'), name: 'old-draft', git: [gitlabApi] },
+        step: 0,
+      });
+      const { componentInstance: component } = await openDrawer();
+      expect(component.nameSource).toBe('typed');
+      component.changeRepositories([githubDocs]);
+      expect(component.form.name).toBe('old-draft');
+    });
+
+    it('suggests again after the draft is discarded', async () => {
+      const { componentInstance: component } = await openDrawer();
+      component.typeName('mine');
+      component.discardDraft();
+      expect(component.nameSource).toBe('random');
+      expect(component.form.name).toMatch(/^[a-z]+-[a-z]+$/);
+      component.changeRepositories([gitlabApi]);
+      expect(component.form.name).toBe('api-service');
+    });
+
+    it('keeps the suggested name when your defaults arrive after opening', async () => {
+      const defaults = TestBed.inject(PlayroomDefaultsService);
+      vi.spyOn(defaults, 'loadConfiguredDefaultsOnce').mockResolvedValue(undefined);
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+      const { componentInstance: component } = await openDrawer();
+      expect(component.form.name).toBe('amber-badger');
+      expect(component.nameSource).toBe('random');
+    });
+
+    it('keeps the suggestion when a template is applied, and follows its repositories', async () => {
+      const { componentInstance: component } = await openDrawer();
+      component.changeRepositories([gitlabApi]);
+      component.applyTemplate(
+        templateFromCreateForm('Docs', { ...blankCreateForm('ph'), git: [githubDocs] }),
+      );
+      expect(component.form.git).toEqual([githubDocs]);
+      expect(component.form.name).toBe('acloud-docs');
+      expect(component.nameSource).toBe('first-repository');
+    });
+  });
+
+  describe('API key line', () => {
+    const environmentOf = () => TestBed.inject(EnvironmentService);
+
+    async function openWithImage(image: string, env: string[] = ['']) {
+      const fixture = await openDrawer();
+      fixture.componentInstance.form.image = image;
+      fixture.componentInstance.form.env = env;
+      refresh(fixture);
+      return fixture;
+    }
+
+    /** A real edit arrives through an event, which marks the component for checking; a test has to do it. */
+    function refresh(fixture: Awaited<ReturnType<typeof openDrawer>>) {
+      fixture.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+    }
+
+    async function settle(fixture: Awaited<ReturnType<typeof openDrawer>>) {
+      await fixture.whenStable();
+      refresh(fixture);
+    }
+
+    it('has no line for an image with no known key', async () => {
+      const presence = vi.spyOn(wailsApi, 'getEnvironmentPresence');
+      const fixture = await openWithImage('opencode', ['ANTHROPIC_API_KEY']);
+      expect(fixture.componentInstance.apiKeyLine()).toBeUndefined();
+      fixture.componentInstance.form.image = 'registry.example.com/claude-code:latest';
+      expect(fixture.componentInstance.apiKeyLine()).toBeUndefined();
+      expect(presence).not.toHaveBeenCalled();
+      expect(document.body.textContent).not.toContain('ANTHROPIC_API_KEY');
+    });
+
+    it('says the key is not passed, and passes it into the first blank row', async () => {
+      const presence = vi.spyOn(wailsApi, 'getEnvironmentPresence').mockResolvedValue([]);
+      const fixture = await openWithImage('claude-code', ['GITLAB_TOKEN', '', 'OTHER']);
+      const component = fixture.componentInstance;
+      expect(component.apiKeyLine()).toEqual({ key: 'ANTHROPIC_API_KEY', state: 'not-passed' });
+      expect(document.body.textContent).toContain('ANTHROPIC_API_KEY');
+      expect(document.body.textContent).toContain('is not passed');
+      expect(presence).not.toHaveBeenCalled();
+      component.passApiKeyFromYourMac();
+      expect(component.form.env).toEqual(['GITLAB_TOKEN', 'ANTHROPIC_API_KEY', 'OTHER']);
+      expect(component.toInput().EnvVars).toContain('ANTHROPIC_API_KEY');
+    });
+
+    it('adds the key as a new row when no row is blank', async () => {
+      const fixture = await openWithImage('claude-code-dind', ['GITLAB_TOKEN']);
+      vi.spyOn(wailsApi, 'getEnvironmentPresence').mockResolvedValue([]);
+      fixture.componentInstance.passApiKeyFromYourMac();
+      expect(fixture.componentInstance.form.env).toEqual(['GITLAB_TOKEN', 'ANTHROPIC_API_KEY']);
+    });
+
+    it('shows an ok check only after the Mac says the key is set', async () => {
+      let answer: (value: { Key: string; Set: boolean }[]) => void = () => undefined;
+      const presence = vi.spyOn(wailsApi, 'getEnvironmentPresence').mockReturnValue(
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+      );
+      const fixture = await openWithImage('claude-code-rootless', ['ANTHROPIC_API_KEY']);
+      const component = fixture.componentInstance;
+      expect(presence).toHaveBeenCalledWith(['ANTHROPIC_API_KEY'], false);
+      expect(component.apiKeyLine()?.state).toBe('passed-from-your-mac');
+      expect(document.body.querySelector('.key-line-ok')).toBeNull();
+      answer([{ Key: 'ANTHROPIC_API_KEY', Set: true }]);
+      await settle(fixture);
+      expect(component.apiKeyLine()?.state).toBe('passed-and-set-on-your-mac');
+      expect(document.body.querySelector('.key-line-ok')).not.toBeNull();
+    });
+
+    it('warns when the key is not set on the Mac', async () => {
+      vi.spyOn(wailsApi, 'getEnvironmentPresence').mockResolvedValue([
+        { Key: 'ANTHROPIC_API_KEY', Set: false },
+      ]);
+      const fixture = await openWithImage('claude-code', ['ANTHROPIC_API_KEY']);
+      await settle(fixture);
+      expect(fixture.componentInstance.apiKeyLine()?.state).toBe('passed-but-not-set-on-your-mac');
+      expect(document.body.textContent).toContain("isn't set on your Mac");
+      expect(document.body.querySelector('.key-line--warn')).not.toBeNull();
+    });
+
+    it('goes to the environment list under Inside to add a value for a key not set on the Mac', async () => {
+      vi.spyOn(wailsApi, 'getEnvironmentPresence').mockResolvedValue([
+        { Key: 'ANTHROPIC_API_KEY', Set: false },
+      ]);
+      const fixture = await openWithImage('claude-code', ['ANTHROPIC_API_KEY']);
+      await settle(fixture);
+      const addValue = [...document.body.querySelectorAll<HTMLButtonElement>('.key-line-action')];
+      expect(addValue.map((button) => button.textContent?.trim())).toEqual(['Add a value']);
+      addValue[0].click();
+      refresh(fixture);
+      expect(fixture.componentInstance.mode).toBe('advanced');
+      expect(fixture.componentInstance.stepKey()).toBe('inside');
+    });
+
+    it('never shows the ok check when the check fails or does not report the key', async () => {
+      const presence = vi
+        .spyOn(wailsApi, 'getEnvironmentPresence')
+        .mockRejectedValue(new Error('login shell timed out'));
+      const fixture = await openWithImage('claude-code', ['ANTHROPIC_API_KEY']);
+      await settle(fixture);
+      expect(fixture.componentInstance.apiKeyLine()?.state).toBe('passed-from-your-mac');
+      expect(document.body.querySelector('.key-line-ok')).toBeNull();
+      expect(document.body.textContent).toContain('passed from your Mac');
+      presence.mockResolvedValue([{ Key: 'OTHER_KEY', Set: true }]);
+      environmentOf().setReadVariablesFromLoginShell(true);
+      refresh(fixture);
+      await settle(fixture);
+      expect(fixture.componentInstance.apiKeyLine()?.state).toBe('passed-from-your-mac');
+    });
+
+    it('says the value is set in this form without asking the Mac', async () => {
+      const presence = vi.spyOn(wailsApi, 'getEnvironmentPresence').mockResolvedValue([]);
+      const fixture = await openWithImage('claude-code', ['ANTHROPIC_API_KEY=sk-demo']);
+      await settle(fixture);
+      expect(fixture.componentInstance.apiKeyLine()?.state).toBe('set-in-this-form');
+      expect(document.body.textContent).toContain('set in this form');
+      expect(document.body.textContent).not.toContain('sk-demo');
+      expect(presence).not.toHaveBeenCalled();
+    });
+
+    it('ignores a reply that arrives after the form changed', async () => {
+      const replies: ((value: { Key: string; Set: boolean }[]) => void)[] = [];
+      const presence = vi.spyOn(wailsApi, 'getEnvironmentPresence').mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            replies.push(resolve);
+          }),
+      );
+      const fixture = await openWithImage('claude-code', ['ANTHROPIC_API_KEY']);
+      environmentOf().setReadVariablesFromLoginShell(true);
+      refresh(fixture);
+      expect(presence).toHaveBeenCalledTimes(2);
+      expect(presence).toHaveBeenLastCalledWith(['ANTHROPIC_API_KEY'], true);
+      replies[1]([{ Key: 'ANTHROPIC_API_KEY', Set: true }]);
+      await settle(fixture);
+      replies[0]([{ Key: 'ANTHROPIC_API_KEY', Set: false }]);
+      await settle(fixture);
+      expect(fixture.componentInstance.apiKeyLine()?.state).toBe('passed-and-set-on-your-mac');
+    });
+
+    it('forgets an answer when the key leaves the form and asks again when it returns', async () => {
+      const presence = vi
+        .spyOn(wailsApi, 'getEnvironmentPresence')
+        .mockResolvedValue([{ Key: 'ANTHROPIC_API_KEY', Set: true }]);
+      const fixture = await openWithImage('claude-code', ['ANTHROPIC_API_KEY']);
+      await settle(fixture);
+      fixture.componentInstance.form.env = [''];
+      refresh(fixture);
+      expect(fixture.componentInstance.apiKeyLine()?.state).toBe('not-passed');
+      presence.mockReturnValue(new Promise(() => undefined));
+      fixture.componentInstance.form.env = ['ANTHROPIC_API_KEY'];
+      refresh(fixture);
+      expect(fixture.componentInstance.apiKeyLine()?.state).toBe('passed-from-your-mac');
+      expect(presence).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('Footer and draft bar', () => {
+    async function openDrawer(draft?: Partial<ReturnType<typeof blankCreateForm>>) {
+      vi.spyOn(wailsApi, 'listPlayroomImages').mockResolvedValue([]);
+      vi.spyOn(wailsApi, 'getPlayroomDefaults').mockResolvedValue([]);
+      if (draft) {
+        TestBed.inject(UiSessionService).remember('create', {
+          form: { ...blankCreateForm('playhouse-demo'), ...draft },
+          step: 0,
+        });
+      }
+      const fixture = TestBed.createComponent(CreatePlayroomDrawerComponent);
+      fixture.componentRef.setInput('playhouse', 'playhouse-demo');
+      fixture.componentRef.setInput('visible', true);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      return fixture;
+    }
+
+    it('shows the draft bar only for a restored draft with changes, and hides it on Start fresh', async () => {
+      const fresh = await openDrawer();
+      expect(document.body.querySelector('.draft-bar')).toBeNull();
+      fresh.destroy();
+
+      const restored = await openDrawer({ storage: '77Gi' });
+      expect(document.body.querySelector('.draft-bar')?.textContent).toContain(
+        'Picked up where you left off.',
+      );
+      document.body.querySelector<HTMLButtonElement>('.draft-bar-action')!.click();
+      restored.detectChanges();
+      expect(document.body.querySelector('.draft-bar')).toBeNull();
+      expect(restored.componentInstance.form.storage).not.toBe('77Gi');
+      restored.destroy();
+    });
+
+    it('does not announce a draft that only holds a suggested name', async () => {
+      const restored = await openDrawer({ name: 'random-name' });
+      expect(document.body.querySelector('.draft-bar')).toBeNull();
+      restored.destroy();
+    });
+
+    it('shows the command behind the arrow and copies it with a toast', async () => {
+      const fixture = await openDrawer();
+      const toasted = vi.spyOn(TestBed.inject(ToastService), 'toast');
+      const arrow = () =>
+        document.body.querySelector<HTMLButtonElement>('.footer-btn--split-arrow')!;
+      expect(arrow().getAttribute('aria-expanded')).toBe('false');
+      expect(document.body.querySelector('.command-panel-host')?.hasAttribute('hidden')).toBe(true);
+
+      arrow().click();
+      fixture.detectChanges();
+      expect(arrow().getAttribute('aria-expanded')).toBe('true');
+      expect(document.body.querySelector('.command-panel-host')?.hasAttribute('hidden')).toBe(
+        false,
+      );
+
+      fixture.componentInstance.commandCopied();
+      expect(toasted).toHaveBeenCalledWith('Command copied');
+      fixture.destroy();
+    });
+
+    it('offers Save as template and Discard draft in the more actions menu', async () => {
+      const fixture = await openDrawer();
+      const component = fixture.componentInstance;
+      const toggle = vi.fn();
+      component.openMoreActions(new Event('click'), { toggle } as never);
+      expect(component.moreActions.map((item) => item.label)).toEqual([
+        'Save as template…',
+        'Discard draft',
+      ]);
+      expect(toggle).toHaveBeenCalled();
+      fixture.destroy();
+    });
+  });
+
+  describe('Advanced steps', () => {
+    async function openAdvanced() {
+      vi.spyOn(wailsApi, 'listPlayroomImages').mockResolvedValue([]);
+      vi.spyOn(wailsApi, 'getPlayroomDefaults').mockResolvedValue([]);
+      const fixture = TestBed.createComponent(CreatePlayroomDrawerComponent);
+      fixture.componentRef.setInput('playhouse', 'playhouse-demo');
+      fixture.componentRef.setInput('visible', true);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.componentInstance.switchToAdvancedMode();
+      fixture.detectChanges();
+      return fixture;
+    }
+
+    it('has five steps named after what you think about, and Next names where it goes', () => {
+      const component = drawer();
+      expect(component.stepTabs().map((tab) => tab.label)).toEqual([
+        'Inside',
+        'Resources',
+        'Access',
+        'Safety',
+        'Review',
+      ]);
+      expect(component.nextStepLabel()).toBe('Resources');
+      component.step = 3;
+      expect(component.nextStepLabel()).toBe('Review');
+      component.step = 4;
+      expect(component.nextStepLabel()).toBe('');
+    });
+
+    it('puts a dot on every step whose values differ from your defaults', () => {
+      const component = drawer();
+      component.form.name = 'demo';
+      expect(component.stepTabs().some((tab) => tab.changed)).toBe(false);
+
+      component.form.ports = ['3000'];
+      component.form.readOnly = !component.form.readOnly;
+      component.form.storage = '999Gi';
+      expect(
+        component
+          .stepTabs()
+          .filter((tab) => tab.changed)
+          .map((tab) => tab.key),
+      ).toEqual(['resources', 'access', 'safety']);
+    });
+
+    it('lets Create run on every step unless something really blocks it', () => {
+      const component = drawer();
+      component.form.name = 'demo';
+      for (const step of component.stepKeys.keys()) {
+        component.step = step;
+        expect(component.canCreate()).toBe(true);
+      }
+      component.form.privileged = true;
+      expect(component.canCreate()).toBe(false);
+    });
+
+    it('lists on Review only the steps that differ, each with a way back to edit it', () => {
+      const component = drawer();
+      component.form.name = 'demo';
+      expect(component.reviewChangedSteps()).toEqual([]);
+
+      component.form.exposure = 'tailscale';
+      component.form.ports = ['3000'];
+      const [access] = component.reviewChangedSteps();
+      expect(access).toMatchObject({ key: 'access', label: 'Access' });
+      expect(access.summary).toBe('Tailscale · port 3000');
+
+      component.step = 4;
+      component.editStep('access');
+      expect(component.stepKey()).toBe('access');
+    });
+
+    it("reads Review's inside list from the repositories, variables and copy paths", () => {
+      const component = drawer();
+      component.form.git = ['https://gitlab.example.com/team/api.git@feat/x', ''];
+      component.form.env = ['ANTHROPIC_API_KEY', 'MODE=local'];
+      component.form.copy = ['~/.config/gh', ''];
+      expect(component.reviewRepositories()).toEqual([
+        {
+          path: 'team/api',
+          group: 'team/',
+          name: 'api',
+          source: 'GitLab',
+          ref: 'feat/x',
+          tokenPassed: false,
+        },
+      ]);
+      expect(component.reviewEnvironment()).toEqual([
+        { key: 'ANTHROPIC_API_KEY', value: 'from your Mac' },
+        { key: 'MODE', value: 'local' },
+      ]);
+      expect(component.reviewCopyPaths()).toEqual(['~/.config/gh']);
+      expect(component.reviewHasNothingInside()).toBe(false);
+    });
+
+    it('steps the wait timeout and leaves a value it cannot step alone', () => {
+      const component = drawer();
+      component.form.waitTimeout = '10m';
+      component.stepWaitTimeout(1);
+      expect(component.form.waitTimeout).toBe('15m');
+      component.form.waitTimeout = '90s';
+      component.stepWaitTimeout(1);
+      expect(component.form.waitTimeout).toBe('90s');
+    });
+
+    it('opens the extra capabilities row on the Safety step when the image needs privileged mode', async () => {
+      const fixture = await openAdvanced();
+      const component = fixture.componentInstance;
+      component.form.name = 'demo';
+      component.goToPrivilegedModeOnSafetyStep();
+      fixture.detectChanges();
+
+      expect(component.stepKey()).toBe('safety');
+      const fold = document.body.querySelector<HTMLDetailsElement>('details.fold-row:last-of-type');
+      expect(fold?.open || document.body.querySelector('#create-privileged')).toBeTruthy();
+      fixture.destroy();
+    });
+
+    it('shows a dot on the tab of a changed step and Review lists it', async () => {
+      const fixture = await openAdvanced();
+      const component = fixture.componentInstance;
+      component.form.ports = ['3000'];
+      fixture.detectChanges();
+      expect(document.body.querySelectorAll('.step-tab-dot')).toHaveLength(1);
+
+      component.step = 4;
+      fixture.debugElement.injector.get(ChangeDetectorRef).markForCheck();
+      fixture.detectChanges();
+      expect(document.body.textContent).toContain('Changed from your defaults');
+      expect(document.body.textContent).toContain(
+        'Resources, Safety and everything else use your defaults.',
+      );
+      fixture.destroy();
+    });
+  });
+
+  describe('Start from', () => {
+    const webTemplate = () =>
+      templateFromCreateForm('Web', {
+        ...blankCreateForm('other'),
+        image: 'base',
+        git: ['https://gitlab.example.com/team/web.git'],
+        ports: ['3000'],
+      });
+
+    it('replaces the form, shows the Undo bar, and Undo puts the form back exactly', () => {
+      const component = drawer();
+      component.form = { ...blankCreateForm('current'), name: 'typed-room', storage: '77Gi' };
+      component.nameSource = 'typed';
+      component.step = 2;
+      const before = structuredClone(component.form);
+
+      component.applyTemplate(webTemplate());
+      expect(component.form.image).toBe('base');
+      expect(component.form.name).toBe('typed-room');
+      expect(component.undoMessage).toBe(
+        'Applied “Web”. Your previous repositories and size were replaced.',
+      );
+
+      component.undoLastStartFrom();
+      expect(component.form).toEqual(before);
+      expect(component.nameSource).toBe('typed');
+      expect(component.step).toBe(2);
+      expect(component.undoMessage).toBe('');
+    });
+
+    it('puts a suggested name source back too', () => {
+      const component = drawer();
+      component.form = { ...blankCreateForm('current'), name: 'random-room' };
+      component.nameSource = 'random';
+      const before = structuredClone(component.form);
+      component.applyTemplate(webTemplate());
+      expect(component.nameSource).toBe('first-repository');
+
+      component.undoLastStartFrom();
+      expect(component.form).toEqual(before);
+      expect(component.nameSource).toBe('random');
+    });
+
+    it('undoes only the latest choice, and drops the copy and the bar when the drawer closes', () => {
+      const component = drawer();
+      component.form = { ...blankCreateForm('current'), name: 'room' };
+      component.applyTemplate(webTemplate());
+      const afterFirst = structuredClone(component.form);
+      component.applyTemplate({ ...webTemplate(), name: 'Second' });
+      component.undoLastStartFrom();
+      expect(component.form).toEqual(afterFirst);
+
+      component.applyTemplate({ ...webTemplate(), name: 'Third' });
+      const afterThird = structuredClone(component.form);
+      component.onVisibleChange(false);
+      expect(component.undoMessage).toBe('');
+      component.undoLastStartFrom();
+      expect(component.form).toEqual(afterThird);
+    });
+
+    it('hides the Undo bar after a while, and Undo still works until the drawer closes', () => {
+      vi.useFakeTimers();
+      try {
+        const component = drawer();
+        component.form = { ...blankCreateForm('current'), name: 'room' };
+        const before = structuredClone(component.form);
+        component.applyTemplate(webTemplate());
+        vi.advanceTimersByTime(8000);
+        expect(component.undoMessage).toBe('');
+        component.undoLastStartFrom();
+        expect(component.form).toEqual(before);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('keeps the submitted form as Last used, with no name, playhouse, SSH key or env values', () => {
+      const component = drawer();
+      vi.spyOn(TestBed.inject(PlayroomLifecycleService), 'startCreate').mockReturnValue(true);
+      component.form = {
+        ...blankCreateForm('current'),
+        name: 'kept-private',
+        sshKey: '~/.ssh/id.pub',
+        env: ['TOKEN=abc'],
+        ports: ['3000'],
+      };
+
+      component.create();
+
+      const stored = readCache().lastUsedCreate;
+      expect(stored?.ports).toEqual(['3000']);
+      expect(stored?.env).toEqual(['TOKEN']);
+      expect(JSON.stringify(stored)).not.toContain('kept-private');
+      expect(JSON.stringify(stored)).not.toContain('.ssh');
+    });
+
+    it('highlights the applied choice until the form changes', () => {
+      const component = drawer();
+      component.form = { ...blankCreateForm('current'), name: 'room' };
+      component.applyTemplate(webTemplate());
+      expect(component.isStartFromApplied('template:Web')).toBe(true);
+      component.form.storage = '1Ti';
+      expect(component.isStartFromApplied('template:Web')).toBe(false);
+    });
+
+    it('offers Last used first once a create has been submitted, without name, playhouse or keys', () => {
+      const component = drawer();
+      expect(component.startFromChoices()).toEqual([]);
+
+      updateCache({
+        lastUsedCreate: templateFromCreateForm('Last used', {
+          ...blankCreateForm('x'),
+          name: 'secret-name',
+          sshKey: '~/.ssh/id.pub',
+          env: ['API_KEY=abc'],
+        }).options,
+      });
+      vi.spyOn(wailsApi, 'listPlayroomImages').mockResolvedValue([]);
+      vi.spyOn(wailsApi, 'getPlayroomDefaults').mockResolvedValue([]);
+      vi.spyOn(wailsApi, 'getPlayroomTemplates').mockResolvedValue([]);
+      component.visible = true;
+      component.ngOnChanges({ visible: { currentValue: true } as never });
+      const [lastUsed] = component.startFromChoices();
+      expect(lastUsed).toMatchObject({ key: 'last-used', isLastUsed: true });
+      expect(JSON.stringify(lastUsed.template)).not.toContain('secret-name');
+      expect(JSON.stringify(lastUsed.template)).not.toContain('.ssh');
+      expect(lastUsed.template.options.env).toEqual(['API_KEY']);
+    });
   });
 });

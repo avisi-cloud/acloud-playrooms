@@ -367,15 +367,19 @@ const simulatedApi: typeof liveApi = {
           ', or turn off passing Git tokens in Settings'
         : '',
   }),
-  getEnvironmentPresence: (entries, readVariablesFromLoginShell) =>
-    read(
+  getEnvironmentPresence: async (entries, readVariablesFromLoginShell) => {
+    if (new URLSearchParams(window.location.search).get('presence') === 'failed') {
+      throw new Error('Dummy mode: the presence check was made to fail with ?presence=failed.');
+    }
+    return read(
       entries
         .filter((entry) => entry.trim() && !entry.includes('='))
         .map((entry) => ({
           Key: entry.trim(),
           Set: readVariablesFromLoginShell && dummyLoginShellEnvironmentKeys.includes(entry.trim()),
         })),
-    ),
+    );
+  },
   checkUpdates: (checkApp: boolean) => {
     const query = new URLSearchParams(window.location.search);
     const available = query.get('updates') === 'available';

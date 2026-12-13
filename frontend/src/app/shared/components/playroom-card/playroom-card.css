@@ -47,10 +47,10 @@
 /* ── Card header (always dark navy) ── */
 .card-head {
   background: linear-gradient(120deg, #001e2d 0%, #003345 45%, #005472 100%);
-  padding: 12px 18px 13px;
+  padding: 10px 14px 10px 10px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   flex-shrink: 0;
   position: relative;
   overflow: hidden;
@@ -79,92 +79,82 @@
 .card-head-top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.card-storage-kind {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 999px;
-  color: var(--idle-on-dark);
-}
-
-.card-storage-kind > i {
-  font-size: 10px;
+  gap: 6px;
+  min-width: 0;
 }
 
 .card-name {
   flex: 1;
-  font-size: 19px;
+  font-size: 17px;
   font-weight: 700;
   color: #fff;
-  overflow-wrap: anywhere;
-  line-height: 1.25;
+  display: flex;
+  line-height: 22px;
   min-width: 0;
+}
+/* The punt is generated text, so a truncated name ends in the ellipsis alone. */
+.card-name-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card-name-text::after {
+  content: '.';
+  color: var(--busy-on-dark);
 }
 
 .card-sub {
-  font-size: 12px;
-  color: var(--idle-on-dark);
-  overflow-wrap: anywhere;
-}
-.card-sep {
-  opacity: 0.5;
-}
-
-.card-status-row {
   display: flex;
   align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 22px;
+  /* Lines up under the name: pin width plus the row gap. */
+  padding-left: 34px;
+  font-size: 12px;
+  color: var(--idle-on-dark);
+}
+.card-sub-text {
+  display: flex;
+  flex: 1;
   min-width: 0;
+  white-space: nowrap;
+}
+.card-owner,
+.card-image {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.card-sub-text > :not(.card-owner, .card-image) {
+  flex-shrink: 0;
+}
+.card-tag {
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--idle-on-dark);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.card-sep {
+  white-space: pre;
+  opacity: 0.5;
 }
 
 /* ── Card body (theme surface) ── */
 .card-body {
   flex: 1;
   background: var(--surf-2);
-  padding: 8px 18px 10px;
+  padding: 12px 14px 12px;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 12px;
 }
 
-/* Fixed slots: age and disk share one row, the connection (or startup
-   progress) always sits below, so each fact keeps its place on every card. */
-.card-metadata {
-  /* The height of the row with a copy button, so rows without one match it. */
-  --card-connection-height: 26px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.card-info-row {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px 12px;
-}
-.card-fact-disk {
-  grid-column: 2 / span 2;
-}
-.card-info-item {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-}
-.card-info-icon {
-  font-size: 11px;
-  color: var(--tx-3);
-  flex-shrink: 0;
-}
 .card-info-label {
   font-size: 9.5px;
   font-weight: 600;
@@ -173,15 +163,7 @@
   color: var(--tx-3);
   flex-shrink: 0;
 }
-.card-info-val {
-  font-size: 11.5px;
-  color: var(--tx-2);
-  overflow-wrap: anywhere;
-  margin-left: 2px;
-}
-
 .card-progress {
-  min-height: var(--card-connection-height);
   display: flex;
   align-items: flex-start;
   gap: 8px;
@@ -202,61 +184,10 @@
   margin-top: 3px;
 }
 
-.card-connection {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 2px 8px;
-  min-height: var(--card-connection-height);
-  min-width: 0;
-  font-size: 12px;
-  color: var(--tx-2);
-}
-
-.card-connection-unknown {
-  flex-shrink: 0;
-}
-
-.card-connection-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  border: 1px solid var(--border-2);
-  border-radius: 999px;
-  background: var(--surf-3);
-  color: var(--tx-2);
-}
-
-.card-connection-badge > i {
-  font-size: 10px;
-}
-
-.card-connection > p-button {
-  flex-shrink: 0;
-}
-:host ::ng-deep .card-connection .copy-btn.p-button {
-  height: var(--card-connection-height);
-  padding: 0 8px;
-  font-size: 12px;
-}
-
-.card-host {
-  min-width: 0;
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  color: var(--link);
-  overflow-wrap: anywhere;
-}
-
 .card-usage {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
-  border-top: 1px solid var(--border);
-  padding-top: 6px;
 }
 .card-usage-none {
   flex: 1;
@@ -266,7 +197,31 @@
   flex-direction: column;
 }
 .card-usage-item app-usage-meter {
-  margin-top: 3px;
+  margin-top: 5px;
+}
+.card-usage-item.warning .card-usage-value,
+.card-usage-warning {
+  color: var(--warn);
+}
+.card-usage-warning {
+  margin-top: 4px;
+  font-size: 11px;
+}
+.card-note.card-note-bad {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--bad);
+}
+.card-note.card-note-bad > i {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.card-note {
+  margin: 0;
+  color: var(--tx-2);
+  font-size: 12px;
+  line-height: 1.45;
 }
 .card-usage-item .card-info-label {
   letter-spacing: 0.03em;
@@ -283,10 +238,10 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   margin-top: auto;
   border-top: 1px solid var(--border);
-  padding-top: 7px;
+  padding-top: 10px;
 }
 .card-actions-end {
   display: flex;
@@ -295,14 +250,14 @@
   margin-left: auto;
 }
 
-:host ::ng-deep :is(.card-primary-btn, .card-labeled-btn).p-button {
+:host ::ng-deep .card-primary-btn.p-button {
   min-height: 34px;
   font-size: 12.5px;
-  padding: 6px 9px;
+  padding: 6px 12px;
   flex-shrink: 0;
 }
 :host ::ng-deep .card-icon-btn.p-button {
-  width: 32px;
+  width: 34px;
   height: 34px;
   padding: 0;
   justify-content: center;
@@ -330,6 +285,18 @@ button.card-outdated {
 }
 button.card-outdated:focus-visible {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--cyan) 30%, transparent);
+}
+
+.menu-item-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.menu-item-secondary {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--tx-2);
+  overflow-wrap: anywhere;
 }
 
 .ssh-menu-hint {
@@ -372,12 +339,15 @@ button.card-outdated:focus-visible {
 .stopped .card-name {
   color: var(--tx);
 }
-.stopped :is(.card-sub, .card-storage-kind, .card-host, .card-pin, .card-outdated, .punt) {
+.stopped :is(.card-sub, .card-tag, .card-pin, .card-outdated) {
   color: var(--tx-2);
 }
-.stopped :is(.card-storage-kind, .card-outdated, .card-connection-badge) {
+.stopped :is(.card-tag, .card-outdated) {
   background: transparent;
   border-color: var(--border-2);
+}
+.stopped .card-tag {
+  border: 1px solid var(--border-2);
 }
 :host ::ng-deep .stopped .card-primary-btn.p-button {
   background: var(--surf-3);
@@ -400,6 +370,6 @@ button.card-outdated:focus-visible {
   cursor: pointer;
 }
 
-.playroom-card:not(.stopped) .punt {
-  color: var(--busy-on-dark);
+.stopped .card-name-text::after {
+  color: var(--tx-2);
 }

@@ -77,6 +77,14 @@ function rangeInPlainWords(
   return `${requestWords}–${limitWords} ${unit}`;
 }
 
+/** What a size gives, said so the person sees what Max means: the whole machine. */
+export function describeSizeInPlainWords(size: PlayroomSize, resources: PlayroomResources): string {
+  if (size === 'max' && isNone(resources.cpuLim) && isNone(resources.memLim)) {
+    return `The whole machine, no cap · ${cpuInPlainWords(resources.cpuReq)} CPU and ${memoryInPlainWords(resources.memReq)} memory reserved`;
+  }
+  return describeResourcesInPlainWords(resources);
+}
+
 /** The four values as a person would say them, e.g. "0.25–2 CPU · 2 GiB memory". */
 export function describeResourcesInPlainWords(resources: PlayroomResources): string {
   return [

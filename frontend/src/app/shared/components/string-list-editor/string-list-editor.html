@@ -1,7 +1,12 @@
 <div [class.repeat-group]="grouped">
   @if (showHeader) {
     <div class="repeat-group-head">
-      <div class="repeat-label">{{ label }}</div>
+      <div class="repeat-title">
+        <div class="repeat-label">{{ label }}</div>
+        @if (hint && hintInTooltip) {
+          <app-info-tip [label]="label" [text]="hint" />
+        }
+      </div>
       <span class="repeat-count">{{ filledValueCount() }}</span>
     </div>
   }
@@ -16,7 +21,7 @@
         (ngModelChange)="replaceValueAt($index, $event)"
         (paste)="pasteLinesAt($index, $event)"
         [attr.aria-describedby]="
-          (hint ? suggestionListId + '-hint ' : '') +
+          (hint && !hintInTooltip ? suggestionListId + '-hint ' : '') +
             (itemErrors[$index] || itemHints[$index] ? suggestionListId + '-row-' + $index : '') ||
           null
         "
@@ -74,7 +79,7 @@
     size="small"
     (click)="addBlankRow()"
   />
-  @if (hint) {
+  @if (hint && !hintInTooltip) {
     <small class="field-hint" [id]="suggestionListId + '-hint'">{{ hint }}</small>
   }
 </div>

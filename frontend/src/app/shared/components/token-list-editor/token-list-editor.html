@@ -1,0 +1,65 @@
+<div class="flab">
+  <label [for]="inputId()">{{ label() }}</label>
+  @if (hint()) {
+    <app-info-tip [label]="label()" [text]="hint()" />
+  }
+</div>
+<div class="tokens" [class.tokens--invalid]="problems().length">
+  @for (entry of entries(); track $index) {
+    <span class="token" [class.token--invalid]="isProblem(entry)">
+      {{ entry }}
+      <button
+        type="button"
+        [attr.aria-label]="'Remove ' + itemLabel() + ' ' + entry"
+        (click)="removeEntry(entry)"
+      >
+        <svg
+          width="12"
+          height="12"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </span>
+  }
+  <input
+    #entryInput
+    [id]="inputId()"
+    type="text"
+    [placeholder]="placeholder()"
+    [attr.aria-invalid]="problems().length ? true : null"
+    [attr.aria-describedby]="problems().length ? inputId() + '-problems' : null"
+    spellcheck="false"
+    autocomplete="off"
+    (keydown.enter)="$event.preventDefault(); addEntriesFrom(entryInput)"
+    (keydown.backspace)="takeLastEntryBack(entryInput)"
+    (input)="entryInput.value.includes(',') && addEntriesFrom(entryInput)"
+    (blur)="addEntriesFrom(entryInput)"
+  />
+</div>
+@if (problems().length) {
+  <div class="problems" [id]="inputId() + '-problems'" role="alert">
+    @for (problem of problems(); track problem.entry) {
+      <p class="problem">
+        <span>{{ problem.message }}</span>
+        @if (problem.fix; as fix) {
+          <button
+            type="button"
+            class="problem-fix"
+            [attr.aria-label]="fix.label + ' for ' + itemLabel() + ' ' + problem.entry"
+            (click)="replaceEntry(problem.entry, fix.entry)"
+          >
+            {{ fix.label }}
+          </button>
+        }
+      </p>
+    }
+  </div>
+}

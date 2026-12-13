@@ -69,7 +69,9 @@ for (const [width, height, columns] of [
   });
 }
 
-test('shows two full rows at 1280×800 and scrolls to the remaining rooms', async ({ page }) => {
+test('shows at least two full rows at 1280×800 and scrolls to the remaining rooms', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/rooms');
   const cards = roomCards(page);
@@ -78,19 +80,23 @@ test('shows two full rows at 1280×800 and scrolls to the remaining rooms', asyn
   for (const card of (await cards.all()).slice(0, 4)) {
     await expect(card).toBeInViewport({ ratio: 1 });
   }
-  // The next row may peek in, which shows there is more to scroll to.
-  await expect(cards.nth(4)).not.toBeInViewport({ ratio: 0.5 });
+  // The next row peeks in but is cut off, which shows there is more to scroll to.
+  await expect(cards.nth(4)).not.toBeInViewport({ ratio: 1 });
 
   const readyCard = page.getByRole('link', { name: 'Open playroom api-development', exact: true });
-  await expect(readyCard.locator('.card-host')).toHaveText('api-development.example.ts.net');
+  await expect(
+    readyCard.getByRole('button', { name: 'Copy SSH host for api-development' }),
+  ).toBeVisible();
+  await expect(readyCard).not.toContainText('api-development.example.ts.net');
   await expect(readyCard.getByRole('meter')).toHaveCount(3);
   const clippedFact = await readyCard
-    .locator('.card-host, .card-usage-value')
+    .locator('.card-sub-text, .card-usage-value')
     .evaluateAll((values) => values.some((value) => value.scrollWidth > value.clientWidth));
   expect(clippedFact).toBe(false);
 
   await cards.last().scrollIntoViewIfNeeded();
-  await expect(cards.last()).toBeInViewport({ ratio: 1 });
+  // Scroll positions are whole pixels, so a fractional layout above can clip a fraction of one.
+  await expect(cards.last()).toBeInViewport({ ratio: 0.99 });
 });
 
 test('keeps the same card width for owner groups and a single filtered room', async ({ page }) => {
@@ -114,7 +120,9 @@ test('keeps the same card width for owner groups and a single filtered room', as
   expect(filtered.right - filtered.left).toBeCloseTo(fullGridWidth, 0);
 });
 
-test('puts each fact and the status badges at the same place on every card', async ({ page }) => {
+test('puts the header rows and the status badges at the same place on every card', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto('/rooms');
   await expect(roomCards(page)).toHaveCount(roomCount);
@@ -126,26 +134,31 @@ test('puts each fact and the status badges at the same place on every card', asy
         const box = card.querySelector(selector)?.getBoundingClientRect();
         return box ? { x: box.left - cardBox.left, height: box.height } : null;
       };
+      const sub = card.querySelector('.card-sub')!.getBoundingClientRect();
+      const head = card.querySelector('.card-head')!.getBoundingClientRect();
       const chip = card.querySelector('app-playroom-status-chip')!.getBoundingClientRect();
       const update = card.querySelector('.card-outdated')?.getBoundingClientRect();
       return {
-        age: place('.card-fact-age'),
-        disk: place('.card-fact-disk'),
-        connection: place('.card-connection, .card-progress'),
+        headHeight: head.height,
+        name: place('.card-name'),
+        sub: place('.card-sub'),
+        pin: place('.card-pin'),
         chipHeight: chip.height,
         updateHeight: update?.height ?? null,
-        updateTop: update ? update.top - chip.top : null,
+        updateInSub: update ? update.top >= sub.top - 1 && update.bottom <= sub.bottom + 1 : null,
       };
     }),
   );
 
   for (const card of cards) {
-    expect(card.age).toEqual(cards[0].age);
-    expect(card.disk).toEqual(cards[0].disk);
-    expect(card.connection).toEqual(cards[0].connection);
+    expect(card.headHeight).toBeCloseTo(cards[0].headHeight, 0);
+    expect(card.headHeight).toBeLessThanOrEqual(80);
+    expect(card.name!.x).toBeCloseTo(cards[0].name!.x, 0);
+    expect(card.sub!.x).toBeCloseTo(cards[0].sub!.x, 0);
+    expect(card.pin!.x).toBeCloseTo(cards[0].pin!.x, 0);
     if (card.updateHeight !== null) {
       expect(card.updateHeight).toBeCloseTo(card.chipHeight, 0);
-      expect(card.updateTop).toBeCloseTo(0, 0);
+      expect(card.updateInSub).toBe(true);
     }
   }
 });

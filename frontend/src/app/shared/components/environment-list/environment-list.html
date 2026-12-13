@@ -1,0 +1,105 @@
+<div class="flab">
+  <span>{{ optionTexts.env.label }}</span>
+  <app-info-tip [label]="optionTexts.env.label" [text]="optionTexts.env.hint" />
+</div>
+<div class="list">
+  @for (row of rows(); track $index) {
+    <div class="lrow">
+      <span class="row-icon" aria-hidden="true">
+        <svg
+          width="15"
+          height="15"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <circle cx="8" cy="15" r="4" />
+          <path d="m11 12 9-9M17 6l3 3" />
+        </svg>
+      </span>
+      <span class="key">{{ row.parsed.key }}</span>
+      @if (row.parsed.kind === 'with-value') {
+        <span class="key value">= {{ row.parsed.value }}</span>
+      } @else if (presenceOfKey()[row.parsed.key] !== 'not-set') {
+        <span class="meta">from your Mac</span>
+      }
+      <span class="spacer"></span>
+      @if (row.parsed.key === imageApiKey() && imageApiKeyTag()) {
+        <span class="tag">{{ imageApiKeyTag() }}</span>
+      }
+      @if (row.parsed.kind === 'from-your-mac') {
+        @switch (presenceOfKey()[row.parsed.key]) {
+          @case ('set') {
+            <span class="presence presence--set">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m5 12.5 4.5 4.5L19 7" />
+              </svg>
+              <span class="sr-only">set on your Mac</span>
+            </span>
+          }
+          @case ('not-set') {
+            <span class="presence presence--missing">not set on your Mac</span>
+          }
+        }
+      }
+      <button
+        type="button"
+        class="remove"
+        [attr.aria-label]="'Remove ' + row.parsed.key"
+        (click)="remove($index)"
+      >
+        <svg
+          width="15"
+          height="15"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+  }
+  <label class="lrow lrow--add" for="create-env-input">
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+    <input
+      #entryInput
+      id="create-env-input"
+      type="text"
+      placeholder="KEY to pass from your Mac, or KEY=VALUE"
+      spellcheck="false"
+      autocomplete="off"
+      (keydown.enter)="$event.preventDefault(); addFrom(entryInput)"
+      (blur)="addFrom(entryInput)"
+    />
+  </label>
+</div>

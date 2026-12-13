@@ -138,15 +138,15 @@ it('reopens create Options after the exact privileged image failure', async () =
       'image "claude-code-dind" runs a Docker daemon and requires a privileged playroom (--privileged at create); use another image',
     ),
   );
-  const options = vi.fn();
-  service.startCreate({ ...blankCreateForm('ph'), name: 'demo' }, undefined, options);
+  const safety = vi.fn();
+  service.startCreate({ ...blankCreateForm('ph'), name: 'demo' }, undefined, safety);
   await vi.waitFor(() => expect(service.pendingOperation('demo')).toBe(''));
   const action = TestBed.inject(ToastService)
     .history()
     .find((entry) => entry.action)!.action!;
-  expect(action.label).toBe('Go to Options');
+  expect(action.label).toBe('Go to Safety');
   await action.run();
-  expect(options).toHaveBeenCalledOnce();
+  expect(safety).toHaveBeenCalledOnce();
 });
 
 it('sends ForceInstall and preserves all connect settings', async () => {

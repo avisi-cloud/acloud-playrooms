@@ -20,6 +20,7 @@ it, update the entry.
 **Open — revisit these**
 
 - [A settings file replaces, it does not merge](#a-settings-file-replaces-it-does-not-merge)
+- [The GUI knows which API key an image needs](#the-gui-knows-which-api-key-an-image-needs)
 - [Evening stops run inside the app](#evening-stops-run-inside-the-app)
 - [Open at login starts in the menu bar](#open-at-login-starts-in-the-menu-bar)
 
@@ -40,6 +41,8 @@ it, update the entry.
 - [Embedded terminal for interactive commands](#embedded-terminal-for-interactive-commands)
 
 **Settled**
+
+- [Create and Defaults share resource stops](#create-and-defaults-share-resource-stops)
 
 - [`glab` and `gh` are read-only extras](#glab-and-gh-are-read-only-extras--2026-12-12)
 - [Signing in to a playhouse again](#signing-in-to-a-playhouse-again)
@@ -77,6 +80,18 @@ it, update the entry.
 
 ## Open — revisit these
 
+### The GUI knows which API key an image needs
+
+Easy create says whether the image's API key is passed. acloud does not report
+which key an image reads, so `shared/data/images.ts` keeps a typed table: the
+aliases `claude-code`, `claude-code-rootless` and `claude-code-dind` map to
+`ANTHROPIC_API_KEY`, mirroring the aliases in `backend/local/images.go`.
+`apiKeyOfImage` matches an alias exactly. A registry path, a tag or any other
+alias has no known key, and the line stays away rather than guessing from the
+name. The table is a second place to update when an image is added or changes
+its tool. It should move to the image catalog, or to acloud itself, so the GUI
+reads the key instead of keeping a copy. Revisit when acloud reports it.
+
 ### A settings file replaces, it does not merge
 
 **Export settings…** writes the Settings screen's preferences, the evening stop,
@@ -96,6 +111,17 @@ without the key preserve favourites. This additive field needs no version bump
 and keeps existing exports importable. Version 1 refuses other unknown or missing keys, other versions
 and defaults the running acloud does not know. Revisit if teams want to share a
 partial file, such as defaults only.
+
+### The create drawer is quiet and Advanced has five steps
+
+Explanations sit behind ⓘ tooltips instead of hint lines, and the command is behind
+the footer's arrow, because users found the drawer bloated even though every
+function worked. Advanced steps follow what a person thinks about (Inside,
+Resources, Access, Safety, Review), not the CLI's flag groups, so repositories no
+longer sit under "Forwarding". Create works on every step and Review lists only what
+is inside and what differs from your defaults. A step's dot and Review rows come
+from the same comparison with your defaults as the Easy count. The name stays on
+the Inside step because it is required and has no other home.
 
 ### Playroom templates use a strict versioned JSON file
 
@@ -382,6 +408,15 @@ should be confirmed or replaced deliberately.**
 
 ## Settled
 
+### Create and Defaults share resource stops
+
+The create drawer and Defaults use one set of resource lists so the GUI offers
+the same Kubernetes quantities in both places. The create sliders write only
+supported stops when edited. Templates, drafts, copied rooms and CLI
+configuration can carry other values, so opening the controls preserves those
+values until a user changes them. Size presets are matched against the four CPU
+and memory values so both create modes describe the same command.
+
 ### `glab` and `gh` are read-only extras — 2026-12-12
 
 The repo picker in the create drawer is the first read outside `acloud`: it runs
@@ -391,12 +426,12 @@ the GitHub repositories you can reach (#295). The rules for both:
 
 - **Only search, never write.** One read-only call per search; nothing is created, starred or changed on the server.
 - **The tool keeps its own login.** The GUI never asks for or stores a GitLab or GitHub credential, and does not read the token (the one exception is the opt-in token setting of #296). Only the host the tool is logged in to is searched.
-- **It hides itself.** Without the tool, or when logged out, the button is replaced by a hint with the fix (`brew install glab`, `glab auth login`, `brew install gh`, `gh auth login`); the paste field keeps working. With both tools the picker shows a GitLab / GitHub switch (only for sources that work) and remembers the last one on this device.
+- **The inline search shows working sources (#308).** Only signed-in tools get a tab. When neither source can search, the dropdown shows the setup hint and the field still accepts URLs. It remembers the last source on this device and selects the first working source if the remembered source is unavailable.
 - **The tools are found by hand.** The app starts without the shell's PATH, so Homebrew directories are searched too.
 - **`membership=true`.** `glab repo list` alone lists only projects you own, which is none for most people.
 - **`gh` lists, the app filters.** `gh search repos` and the search API need the owner and every organisation named, and a missing one silently hides repositories. The list of reachable repositories is read once, kept for two minutes, and filtered by the typed text in the app.
-- **Branches use the same tools (#298).** A git row gets a branch list only when `glab` or `gh` is logged in to the host of its URL; other rows keep plain typing. One read per repository (`glab api projects/<path>/repository/branches`, `gh api repos/<owner>/<repo>/branches`, plus `gh api repos/<owner>/<repo>` for the default branch), the first 100 branches, filtered in the app. The default branch is listed first and marked; choosing it writes no `@ref`. Tags and commits stay typed by hand.
-- Favourites are HTTPS clone URLs, so one list serves both sources; the picker shows the ones on the host being searched. They are included in exported settings. Existing cache favourites move once to a separate local repository settings store; the picker, git field and Settings share that list.
+- **Branches use the same tools (#298).** A repository card gets a branch list when `glab` or `gh` is logged in to the host of its URL. One read per repository (`glab api projects/<path>/repository/branches`, `gh api repos/<owner>/<repo>/branches`, plus `gh api repos/<owner>/<repo>` for the default branch), the first 100 branches, filtered in the app. The default branch is listed first and marked; choosing it writes no `@ref`. Paste a URL with `@ref` to use a tag, commit or unlisted branch.
+- Favourites are HTTPS clone URLs, so one list serves both sources; the picker shows the ones on the host being searched. They are included in exported settings. Existing cache favourites move once to a separate local repository settings store; the repository search and Settings share that list.
 
 ### Signing in to a playhouse again
 

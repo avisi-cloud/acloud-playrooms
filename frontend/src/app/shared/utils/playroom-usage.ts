@@ -8,6 +8,9 @@ function formatAmount(value: number): string {
   return String(Number(value.toFixed(2)));
 }
 
+/** From this used fraction on, a metric is shown as almost full. */
+export const ALMOST_FULL_FRACTION = 0.8;
+
 export type QuantityUnit = 'cores' | 'GiB';
 
 const QUANTITY_DIVISORS: Record<QuantityUnit, number> = { cores: 1, GiB: GIB };

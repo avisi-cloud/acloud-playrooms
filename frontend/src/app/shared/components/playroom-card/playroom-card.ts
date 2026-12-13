@@ -14,23 +14,39 @@ import { ButtonModule } from 'primeng/button';
 import { MenuModule } from 'primeng/menu';
 import { STATUS } from '../../data';
 import { Playroom } from '../../models';
-import { measurePlayroomUsage } from '../../utils/playroom-usage';
+import {
+  ALMOST_FULL_FRACTION,
+  formatQuantity,
+  measurePlayroomUsage,
+} from '../../utils/playroom-usage';
 import { PlayroomStatusChipComponent } from '../playroom-status-chip/playroom-status-chip';
-import { UsageMeterComponent } from '../usage-meter/usage-meter';
+import { UsageMeterComponent, UsageTone } from '../usage-meter/usage-meter';
 import {
   describeOutdated,
   copyToClipboard,
   sshCommand,
   formatRoomAge,
   shortImageName,
-  ownerLabel as formatOwnerLabel,
   statusLabel as formatStatusLabel,
   statusIconClass as formatStatusIconClass,
   statusTooltip as formatStatusTooltip,
   statusDescription as formatStatusDescription,
   showsStartupProgress,
+  ownerLabel as formatOwnerLabel,
 } from '../../utils';
 import { describeSshHost } from '../../utils/playroom-connection';
+
+/** Disk sizes read like the rest of the page (GiB); an unreadable value stays as reported. */
+function diskText(disk: string): string | null {
+  return disk ? (formatQuantity(disk, 'GiB') ?? disk) : null;
+}
+
+interface UsageItem {
+  label: string;
+  text: string;
+  usedFraction: number | null;
+  tone: UsageTone;
+}
 
 /**
  * A single playroom card for the overview grid. Presentational: it emits an
@@ -127,7 +143,36 @@ export class PlayroomCardComponent {
       { label: 'CPU used', measure: cpu },
       { label: 'Memory used', measure: memory },
       { label: 'Disk used', measure: disk },
-    ].flatMap(({ label, measure }) => (measure ? [{ label, ...measure }] : []));
+    ].flatMap(({ label, measure }) =>
+      measure
+        ? [
+            {
+              label,
+              ...measure,
+              tone: (measure.usedFraction ?? 0) >= ALMOST_FULL_FRACTION ? 'warning' : 'normal',
+            } satisfies UsageItem,
+          ]
+        : [],
+    );
+  });
+
+  /** Disk size moves to the sub line when there is no usage to show it beside. */
+  readonly subDisk = computed(() => {
+    const room = this.roomSignal();
+    return room.status === 'ready' && !this.reportedUsage().length ? diskText(room.disk) : null;
+  });
+
+  readonly keptFilesNote = computed(() => {
+    const room = this.roomSignal();
+    if (room.status !== 'stopped' || room.diskType !== 'persistent') return null;
+    const disk = diskText(room.disk);
+    return disk ? `Your files are kept (${disk}).` : 'Your files are kept.';
+  });
+
+  /** What the room reports about a failure; null when it reports nothing. */
+  readonly failureNote = computed(() => {
+    const room = this.roomSignal();
+    return room.status === 'failed' ? formatStatusTooltip(room) || null : null;
   });
 
   private readonly roomSignal = signal<Playroom>({} as Playroom);
@@ -136,26 +181,23 @@ export class PlayroomCardComponent {
     return (this.room.name?.[0] || 'P').toUpperCase();
   }
 
-  storageKindName(): string {
-    return this.room.ephemeral ? 'Ephemeral storage' : 'Persistent storage';
-  }
-
-  storageKindDescription(): string {
-    return this.room.ephemeral
-      ? 'Ephemeral storage — the disk is discarded when the playroom goes'
-      : 'Persistent storage — the disk survives a stop';
-  }
-
-  storageKindIcon(): string {
-    return this.room.ephemeral ? 'pi pi-stopwatch' : 'pi pi-save';
+  ageText(): string | null {
+    return this.room.ageMin === null ? null : this.ageLabel();
   }
 
   ageLabel(): string {
     return formatRoomAge(this.room.ageMin);
   }
 
+  /** Used by the list row, which spells out the owner even for yourself. */
   ownerLabel(): string {
     return formatOwnerLabel(this.room, this.currentUser);
+  }
+
+  /** The owner is only named when it is someone else. */
+  ownerName(): string | null {
+    const { owner } = this.room;
+    return owner && owner !== this.currentUser ? owner.split('@')[0] : null;
   }
 
   statusLabel(): string {
@@ -194,6 +236,7 @@ export class PlayroomCardComponent {
     items.push({
       label: this.sshCopied() ? 'Copied' : 'Copy SSH command',
       icon: 'pi pi-copy',
+      secondary: sshCommand(room.name),
       title: 'Works after the first Connect or Open.',
       command: () => void this.copySshCommand(),
     });

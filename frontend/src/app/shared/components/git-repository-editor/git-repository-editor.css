@@ -1,0 +1,166 @@
+:host {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.repository-card {
+  container-type: inline-size;
+  min-width: 0;
+  border: 1px solid var(--border-2);
+  border-radius: 10px;
+  background: var(--surf-2);
+}
+
+.card-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 8px 8px 8px 12px;
+}
+
+.source-tag,
+.token-badge,
+.ssh-badge {
+  flex: none;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.source-tag {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--surf-3);
+  color: var(--tx-2);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.source-tag.gitlab {
+  background: color-mix(in srgb, var(--warn) 10%, transparent);
+  color: var(--warn);
+}
+
+.repository-path {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--tx-3);
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+
+.repository-group,
+.repository-path strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.repository-group {
+  min-width: 0;
+}
+
+.repository-path strong {
+  flex: none;
+  max-width: 100%;
+  color: var(--tx);
+  font-weight: 500;
+}
+
+.token-badge,
+.ssh-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  background: color-mix(in srgb, var(--ok) 10%, transparent);
+  color: var(--ok);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.ssh-badge {
+  background: color-mix(in srgb, var(--bad) 10%, transparent);
+  color: var(--bad);
+}
+
+.token-badge i {
+  font-size: 11px;
+}
+
+@container (max-width: 460px) {
+  .token-badge-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+app-git-branch-picker {
+  min-width: 0;
+  max-width: 36%;
+}
+
+app-git-branch-picker:empty {
+  display: none;
+}
+
+.remove-repository,
+.https-fix {
+  flex: none;
+  color: var(--tx-3);
+  font: inherit;
+  cursor: pointer;
+}
+
+.remove-repository {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+}
+
+.remove-repository:hover {
+  background: var(--surf-3);
+  color: var(--bad);
+}
+
+.card-note {
+  padding: 8px 8px 8px 12px;
+  border-top: 1px solid var(--border);
+  color: var(--tx-2);
+  font-size: 12px;
+}
+
+.problem {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  border-radius: 0 0 9px 9px;
+  background: color-mix(in srgb, var(--bad) 6%, transparent);
+  color: var(--bad);
+}
+
+.problem span {
+  flex: 1 1 10rem;
+}
+
+.https-fix {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid var(--border-2);
+  border-radius: 7px;
+  background: var(--surf-2);
+  color: var(--tx);
+}

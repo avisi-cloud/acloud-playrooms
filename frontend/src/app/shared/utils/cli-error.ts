@@ -151,7 +151,7 @@ function truncate(text: string, limit: number): string {
   return text.length > limit ? `${text.slice(0, limit - 1).trimEnd()}…` : text;
 }
 
-export type CommandFix = 'signIn' | 'updatePlayroom' | 'options';
+export type CommandFix = 'signIn' | 'updatePlayroom' | 'safety';
 
 export function failureSaysSignIn(value: unknown): boolean {
   return /(?:ensure local kubeconfig: session not active|the server has asked for the client to provide credentials)(?:$|[\n (])/.test(
@@ -174,6 +174,6 @@ export function failureSaysPrivilegedMode(value: unknown): boolean {
 export function commandFix(value: unknown): CommandFix | null {
   if (failureSaysSignIn(value)) return 'signIn';
   if (failureSaysUpdatePlayroom(value)) return 'updatePlayroom';
-  if (failureSaysPrivilegedMode(value)) return 'options';
+  if (failureSaysPrivilegedMode(value)) return 'safety';
   return null;
 }

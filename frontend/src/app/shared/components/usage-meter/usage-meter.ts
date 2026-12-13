@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
+export type UsageTone = 'normal' | 'warning';
+
 /**
  * A thin bar for "used out of limit". Draw it only for a known fraction (see
  * `measurePlayroomUsage`); the exact value goes in `text`, so the bar never has
@@ -18,6 +20,9 @@ export class UsageMeterComponent {
   readonly text = input.required<string>();
   /** Used / capacity, 0 to 1. Values outside are clamped. */
   readonly fraction = input.required<number>();
+
+  /** `warning` recolours the bar; the value text is coloured by the caller. */
+  readonly tone = input<UsageTone>('normal');
 
   readonly percent = computed(() => Math.round(Math.min(Math.max(this.fraction(), 0), 1) * 100));
 }

@@ -190,7 +190,7 @@ Notifications button opens this session's history, newest first, with full
 messages, remedies, timestamps and links to Activity for command notifications.
 History stays in memory and resets when the app restarts.
 Recognised failures offer **Sign in to the playhouse again** (repeat the original
-command with `--force-install`), **Update playroom**, or **Go to Options** for an
+command with `--force-install`), **Update playroom**, or **Go to Safety** for an
 image requiring privileged mode. The action also stays in notification history;
 list read failures expose it inline. Matchers in `shared/utils/cli-error.ts` read
 the full CLI message, never a truncated toast. Unknown messages keep their current
@@ -207,6 +207,7 @@ unreported exposure; select NodePort explicitly when its path is otherwise unkno
 Dummy mode supports `?failure=session` on the room list, `?failure=outdated`
 then starting a stopped room, and `?failure=privileged` then creating a room.
 Each simulates one failure per page load; fixes and allowlist updates stay simulated.
+`?presence=failed` makes every environment presence check fail, for the Easy API key line.
 
 `describeError()` is the same reading collapsed to one line, for the inline
 error states that have room for one.
@@ -313,10 +314,11 @@ activity for room and playhouse actions without running acloud.
 ### Reviewing updates
 
 Both update drawers use each control’s existing hint for current → proposed
-values or "Unchanged", tint edited cards cyan like unsaved Defaults, and count
-changes above the submit buttons. Blank fields and disabled replacement toggles
-keep the current setting. Each drawer's pure `describeChanges(current, form)`
-feeds the comparisons, tint and count, including drafts restored for a playroom.
+values or "Unchanged". Blank fields and disabled replacement toggles keep the
+current setting. Each drawer's pure `describeChanges(current, form)` feeds the
+comparisons and the count, including drafts restored for a playroom. The playhouse
+drawer tints edited cards cyan like unsaved Defaults and counts changes above its
+submit buttons; the playroom drawer is described under Update playroom below.
 Unreported current values show "Not reported → proposed" only after a setting
 is edited; unchanged unknown settings have no comparison. Playhouse list reports
 no editable settings, so choosing one counts without assuming its current value.
@@ -330,18 +332,143 @@ Ephemeral storage cannot be changed here.
 
 ### Easy and Advanced create
 
-The create-playroom drawer shows one form in two modes. **Easy** is one screen
-with name, image and size; **Advanced** is the five-step wizard with every
-option. Both edit the same `CreateForm` and send the same `toInput()`, so
-switching never adds or drops a flag, and the command preview stays on screen in
-both. The size is read from the four CPU and memory values rather than stored,
-so it cannot disagree with what is sent, and Easy says how many advanced options
-differ from your defaults instead of hiding them. The chosen mode is remembered
-in the local cache. Option names and their one-line explanations live in
-`shared/data/playroom-options.ts`, keyed by CLI flag, so the create, update and
-Defaults screens use the same words.
+The create-playroom drawer shows one form in two modes. **Easy** is one screen;
+**Advanced** is five steps named after what you think about, with every option. Both edit the same
+`CreateForm` and send the same `toInput()`, so switching never adds or drops a
+flag, and the command preview is one click away in both. The size is read from the
+four CPU and memory values rather than stored, so it cannot disagree with what is
+sent, and Easy says how many advanced settings differ from your defaults instead
+of hiding them. The chosen mode is remembered in the local cache. Option names and
+their one-line explanations live in `shared/data/playroom-options.ts`, keyed by
+CLI flag, so the create, update and Defaults screens use the same words.
 
-The Forwarding step reports Set / Not set under each bare environment key and
+The drawer is quiet. The **header** has the title "Create playroom." with "in
+<playhouse>" under it, and the **Easy | Advanced** switch (two buttons with
+`aria-pressed`) beside the close button. Explanations are not printed under the
+fields: an ⓘ button (`app-info-tip`, `aria-label="About <label>"`) beside the label
+shows the text from `PLAYROOM_OPTION_TEXTS` in a dark tooltip on hover and focus,
+and the same text is the button's accessible description. Format examples are
+placeholders and flag names are not shown. Errors stay inline under their field with
+their fix buttons, and hints that are state, not explanation (capacity, Not copied,
+the Size summary), stay. Switch lists use `app-switch-row` (label, ⓘ, switch).
+
+The **footer** holds a split button **Copy command** (copies the preview command and
+toasts "Command copied") whose arrow (`aria-expanded`) shows or hides the command
+panel above the footer, a **⋯** menu (More actions) with **Save as template…** (a small
+dialog with the name field) and **Discard draft**, then Cancel, Back/Next in
+Advanced, and Create. The command is built while the panel is folded away. A slim
+**draft bar** ("Picked up where you left off." with **Start fresh**) shows only when
+the drawer opened from a restored draft that holds more than the suggested name; it
+hides after Start fresh or Discard draft. Easy ends with one line: "Network, safety
+and everything else use your defaults.", or "N advanced settings changed from your
+defaults."
+
+Advanced has five steps, `CreateStepKey` in `create-steps.ts`, as horizontal tabs
+under the header (`app-step-tabs`: number circle, label, cyan underline on the active
+one). Create works on every step; Back shows from step 2 and **Next: <step>** names
+where it goes. A cyan dot follows the label of a step whose inputs differ from the
+inputs built from your defaults, computed per step like the Easy count from
+`INPUT_FIELDS_OF_STEP`.
+
+- **Inside:** the name, the repositories and image chip (as in Easy), environment
+  variables and copy paths.
+- **Resources:** Size and the resource sliders.
+- **Access:** Exposure as a segmented control, forwarded ports, "Also allow SSH over a
+  NodePort", the SSH key and a folded Proxy group.
+- **Safety:** Capabilities as a segmented control, a list of switches (read-only
+  system files, disposable home folder, own Kubernetes namespace), a folded row
+  "Extra capabilities and privileged mode" (added capabilities, the privileged switch,
+  its warning and the acknowledgement; open while any of it is in use) and **When
+  creating** (wait timeout stepper in five-minute steps, Don't wait, sign in again).
+  A wait timeout that is not whole minutes shows as typed and is not stepped.
+- **Review:** the name and image as a title, a "What's inside" list with Edit, and
+  "Changed from your defaults" with one row per differing step (Resources, Access,
+  Safety) and an Edit link each, then "Everything else uses your defaults." The
+  blocking error, if any, shows under the lists.
+
+`goToPrivilegedModeOnSafetyStep()` (the image error and the failed-create return) opens
+Safety with the folded row open.
+
+### Update playroom
+
+The update drawer is Advanced mode for an existing room: the same header, step tabs,
+footer and look, with only the settings `acloud update` can change. Its styles are
+shared with create in `shared/styles/_step-drawer.css`; `resource-slider` and the wait
+timeout steps (`shared/utils/wait-timeout.ts`) are shared too. `update-steps.ts` maps
+each `describeChanges` field to a step, and a cyan dot follows a step's label while a
+setting in it differs from the room.
+
+- **Inside:** the image chip.
+- **Resources:** the CPU and Memory sliders with Guaranteed and Maximum, and a Disk
+  slider that starts at the room's size. Storage can only grow; a smaller size shows
+  "Storage can only grow" and blocks Update.
+- **Access:** "Replace the forwarded ports" (with "Remove every forwarded port" and the
+  port chips), Move to Tailscale, and "Change SSH over a NodePort".
+- **Safety:** the capability profile as a segmented control (Keep current first), then
+  switches that make a change explicit: change the read-only setting, replace the added
+  capabilities, change the namespace setting (turning it off shows the danger note and
+  needs the acknowledgement). **When updating** has the wait timeout stepper and Don't wait.
+- **Review:** one row per changed setting with was → now and an Edit link to its step,
+  then the restart note, "Closing keeps your changes for this room until you quit or
+  switch scope." and the blocking error. Update keeps its label and danger style while
+  the namespace is being removed.
+
+Footer: Copy command with the show-command arrow, a ⋯ menu with **Discard draft**, Back,
+**Next: <step>** and Update. The header's close button cancels and keeps the draft.
+
+Easy leads with what is inside the playroom. Top to bottom: the template row, the
+**What's inside** section, **Size** and **Name**. What's inside holds the
+repository search and cards (`app-git-repository-editor`), an **image chip** at
+the right of the heading, and the API key line. The chip is the same editable
+select as Advanced Inside, in its small size, named "Image". The image error
+("needs privileged mode") and its **Go to Safety** button sit under the section.
+
+**Size** offers Your default, Small, Medium, Max and Custom. Small and Medium are
+parts of the playroom machine; Max sets no CPU or memory cap, so it can use the
+whole machine, and reserves 1 CPU and 4 GiB. The presets set
+CPU and memory together; disk keeps its current value. Custom in Easy opens
+CPU maximum, memory maximum and disk sliders with one-stop steppers. When a
+maximum falls below your default guaranteed value, the guaranteed value follows
+it down to a supported stop and the panel shows the adjustment. Raising the
+maximum restores the default guaranteed value when it fits again.
+
+Advanced **Resources** has a two-handle slider for each of CPU and memory and a
+single slider for disk. Each handle uses its own Defaults stops from
+`shared/data/playroom-resource-settings.ts`. Both handles offer **None** as their
+first stop. Existing values outside the lists are shown with their current
+quantity and a thumb at the closest stop (the first stop for unreadable values).
+Editing that handle picks a supported value. Opening the form leaves imported
+values intact.
+
+The **API key line** reads the key the image needs from `apiKeyOfImage` in
+`shared/data/images.ts` (an exact alias match; any other image has no line, see
+[the decision](DECISIONS.md#the-gui-knows-which-api-key-an-image-needs)). It has
+five states, from `form.env`:
+
+- no entry: "is not passed", with **Pass it from your Mac**, which adds the bare
+  key and fills a blank row first;
+- `KEY=VALUE`: "set in this form";
+- bare `KEY`, checked with `getEnvironmentPresence` (and the login shell setting):
+  set shows "passed from your Mac" with an ok check, not set shows a warning
+  "isn't set on your Mac", and a failed or not yet finished check shows "passed
+  from your Mac" with no check. Unknown never shows the check, and a reply for an
+  earlier form is ignored.
+
+In the dummy preview the bare key is set only while Settings reads the login shell;
+`?presence=failed` makes the check fail.
+
+The name is suggested, so nobody types one first. `PlayroomNameSource` (`typed`,
+`first-repository` or `random`) says where it came from. When the drawer opens with
+an empty name it takes the clone folder of the first repository that would clone,
+cleaned and cut to 50 characters, and otherwise an `adjective-noun` pair from two
+fixed word lists. A suggestion follows `form.git` until the user types in the field;
+a taken name (from the loaded rooms of this playhouse) gets `-2`, `-3` and so on.
+The shuffle button (**Pick a random name**) sets a random name, and a small tag in
+the field says "from first repo" or "random" and is hidden once typed. Drafts store
+the source; a draft from before it counts as typed. The helpers are in
+`shared/utils/playroom-name.ts`.
+
+The Inside step reports Set / Not set under each bare environment key and
 warns that inline `KEY=VALUE` entries enter the command line. Settings can opt into
 reading the login shell; only that boolean is cached. Create asks before omitting
 a missing key, including in Easy mode with a restored draft. A failed presence
@@ -353,7 +480,7 @@ that lowercases, replaces spaces and underscores with dashes, drops invalid
 characters and trims edge dashes. The CLI still validates the submitted name.
 
 **Create similar** in a card's menu or the room details menu starts Advanced on
-Basics with an empty name, replacing the restored draft. Reported image, CPU,
+Inside with a suggested random name (the copy has none), replacing the restored draft. Reported image, CPU,
 memory, storage size, ports, known capability profile, additions and ephemeral
 storage override the configured defaults. Everything else keeps its defaults,
 with a **Not copied** hint naming those settings. Privileged mode starts off and
@@ -362,11 +489,23 @@ still requires acknowledgement. Closing saves this form as the new create draft.
 ### Playroom templates
 
 The create drawer saves named options as local templates and applies them to the
-same `CreateForm` used by Create similar. When templates exist, a compact top row
-offers one-click choices in Easy and Start from template in Advanced. Save as
-template sits where the form ends: on the Review step in Advanced and at the end of
-the Easy card, so the form starts at the top. Applying keeps the current room name,
-playhouse and SSH key, replaces every saved option, and resets privileged acknowledgement. Creation
+same `CreateForm` used by Create similar. In both modes a **Start from** row of pills
+(30px) sits above the form: **Last used** (with a clock icon) first, then one pill per
+saved template. The applied pill is highlighted until the form changes. **Last used**
+is the last submitted create form without name, playhouse, SSH key and inline
+environment values (the same fields a template leaves out). It is kept in the cache as
+`lastUsedCreate` when Create is accepted, and no pill shows until one exists.
+
+Picking a pill replaces the form at once, keeping a copy of the form as it was, and
+shows a dark bar just above the footer, inside the drawer: "Applied “<name>”. Your
+previous repositories and size were replaced." with **Undo**. Undo puts the copy back
+exactly, including the name and where the name came from. The bar hides after eight
+seconds; it is not a toast and is not kept in the notification history. Only the
+latest pill can be undone, and the copy is dropped when the drawer closes.
+Save as template… is in the footer's ⋯ menu and opens a small
+dialog with the name field.
+Applying keeps the current room name, playhouse and SSH key, replaces every saved
+option, and resets privileged acknowledgement. Creation
 still uses the normal validation, environment presence check, preview and CLI path.
 Acloud refuses unsupported playhouse options with its normal failure message;
 node-pool availability is not reported by the playhouse list, so the GUI does not
@@ -405,21 +544,33 @@ limit or home-folder size when available. Cards add a thin bar meter
 text) only when both usage and a limit or size above 0 are reported; without a
 limit they show the text alone, never an empty bar.
 `measurePlayroomUsage()` in `shared/utils/playroom-usage.ts` supplies the text
-and the used fraction. Missing or unreadable usage is
+and the used fraction. At 80% used (`ALMOST_FULL_FRACTION`) a metric turns to the
+warning tone, through the meter's `tone` input, and says **Almost full**. Missing or unreadable usage is
 omitted in the overview and shown as **Not reported** in details, including
 for stopped rooms.
 
 ### Repository picker
 
-Under the git repositories field, `app-gitlab-repo-picker` owns the **Search
-GitLab** button and its modal. On creation it asks the backend once whether `glab`
-can search; if not, the button is replaced by a hint with the fix. Typing
-searches after a 250 ms pause, and a slower, older reply never overwrites a
-newer one. Starred projects (kept in the device cache for now) come first, then
-the hits. ↑/↓ move through the rows, Enter picks, Esc closes only the modal and
-focus returns to the button. A pick adds the HTTPS clone URL once, filling the
-blank row. A second source (GitHub) adds an entry next to `GITLAB_SOURCE`, a
-`{ label, search }` pair, and a `source` input; the modal talks only to that shape.
+In the create drawer's **Git repositories** section, **Add a repository** opens
+an inline dropdown. The GitLab and GitHub tabs show which hosts can search and
+remember the last source used. If that source becomes unavailable, the first
+working source is selected. With neither source available, the field shows the
+setup hint and still accepts pasted URLs. If the source checks fail without a
+message, the field shows **Repository search is unavailable.**
+
+Before typing, the dropdown shows up to five favourites and five recent
+repositories for the selected host. Typing shows matching favourites before
+search results after a 250 ms pause. Only the latest query can update the
+results. A row marked **Added** is already in the form. Use ↑/↓ to move through
+the available rows, Enter to add one, and Tab to reach source tabs and stars.
+Escape closes the dropdown and keeps focus in the field. Enter also accepts a
+typed URL. Pasting a URL or several lines adds them immediately.
+
+Each repository card shows its source, path and branch, with a remove button.
+The card explains invalid URLs and can convert SSH remotes with a known HTTPS
+equivalent. A private-repository hint names the token the host accepts. **Token
+passed** appears when the matching token is forwarded or **Pass Git tokens** is
+enabled for a supported host. The form still stores each entry as `url[@ref]`.
 
 ### Bulk playroom actions
 
@@ -802,8 +953,18 @@ loading branch.
 
 ## Design
 
+Form and flow patterns (Easy and Advanced, quiet text, search-first pickers): see [Design](DESIGN.md).
+
+The grid card has a slim dark header: the pin, the name and the status chip on
+one row, and under the name the owner (only when it is not you), the short image
+and the age, with the outdated badge and a **Disposable** tag for an ephemeral
+disk at the right. The body is usage first; without usage the disk size joins
+the sub line, and a stopped persistent room says its files are kept. Connect is
+followed by icon-only Open in editor, Stop and Copy SSH host buttons, then the
+overflow menu. The host itself is not printed on the card; details show it.
+
 A dense operational console, not a landing page: persistent navigation, compact
-cards exposing status/owner/image/age/host with direct actions, drawers for
+cards exposing status/owner/image/age with direct actions, drawers for
 creation and editing, dialogs for short decisions, typed confirmation for
 deletes.
 
@@ -819,7 +980,7 @@ storage is persistent or ephemeral. `listDeleteConsequences()` builds the list
 from what the room reports only: it omits an unreported size and leaves out the
 storage line unless the type is persistent or ephemeral. A missing `DiskType` stays unreported:
 room details folds the Storage type row and shows **Not reported** when expanded,
-the card hides its storage icon, and Create similar leaves the storage kind at
+the card shows no Disposable tag, and Create similar leaves the storage kind at
 its configured default. `playroom list` reports no workspace namespace, so none is listed.
 
 The shell's styles are four component stylesheets rather than one, listed in
@@ -1138,7 +1299,6 @@ list, and replace it only after confirmation. An explicit empty list clears it;
 older files with no key preserve the current favourites. Older app versions
 that reject unknown keys cannot import new exports containing this field.
 
-The git field offers starred favourites before recent URLs, excluding duplicate
-and already listed URLs. The star is a suggestion label, never part of the
-inserted URL. Settings → Playrooms → Favourite repositories offers Remove even
-when neither repository search tool is available.
+The repository dropdown lists favourites before recent URLs and marks entries
+already in the form as **Added**. Settings → Playrooms → Favourite repositories
+offers Remove even when neither repository search tool is available.

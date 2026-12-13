@@ -4,6 +4,10 @@
  * that shows one of these options reads it here, so one option has one name.
  */
 export const PLAYROOM_OPTION_TEXTS = {
+  name: {
+    label: 'Name',
+    hint: 'Required. Lowercase letters, digits and dashes. It becomes the SSH host and the workspace folder.',
+  },
   image: { label: 'Image', hint: 'Pick a published image, or type a full registry path.' },
   storage: { label: 'Storage', hint: 'Disk space for your home folder.' },
   'cpu-request': { label: 'Guaranteed CPU' },

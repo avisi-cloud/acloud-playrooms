@@ -99,9 +99,6 @@
   gap: 16px;
   align-items: stretch;
 }
-.room-grid > app-playroom-card {
-  min-height: 260px;
-}
 
 /* Discoverability for the keyboard shortcuts this screen binds. Quiet enough
    to ignore, present enough to learn from. */
