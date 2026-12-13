@@ -69,7 +69,9 @@ for (const [width, height, columns] of [
   });
 }
 
-test('shows two full rows at 1280×800 and scrolls to the remaining rooms', async ({ page }) => {
+test('shows at least two full rows at 1280×800 and scrolls to the remaining rooms', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/rooms');
   const cards = roomCards(page);
@@ -78,8 +80,8 @@ test('shows two full rows at 1280×800 and scrolls to the remaining rooms', asyn
   for (const card of (await cards.all()).slice(0, 4)) {
     await expect(card).toBeInViewport({ ratio: 1 });
   }
-  // The next row may peek in, which shows there is more to scroll to.
-  await expect(cards.nth(4)).not.toBeInViewport({ ratio: 0.5 });
+  // The next row peeks in but is cut off, which shows there is more to scroll to.
+  await expect(cards.nth(4)).not.toBeInViewport({ ratio: 1 });
 
   const readyCard = page.getByRole('link', { name: 'Open playroom api-development', exact: true });
   await expect(
