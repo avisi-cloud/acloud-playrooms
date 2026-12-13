@@ -802,6 +802,8 @@ loading branch.
 
 ## Design
 
+Form and flow patterns (Easy and Advanced, quiet text, search-first pickers): see [Design](DESIGN.md).
+
 A dense operational console, not a landing page: persistent navigation, compact
 cards exposing status/owner/image/age/host with direct actions, drawers for
 creation and editing, dialogs for short decisions, typed confirmation for
