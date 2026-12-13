@@ -226,7 +226,10 @@ for (const theme of ['light', 'dark']) {
       await page.goto('/rooms');
       await page.getByRole('button', { name: /Create Playroom$/ }).click();
       const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
-      await drawer.getByRole('button', { name: 'About Image', exact: true }).focus();
+      await drawer.getByRole('button', { name: 'Advanced', exact: true }).click();
+      await drawer
+        .getByRole('button', { name: 'About Environment variables', exact: true })
+        .focus();
       await expect(page.getByRole('tooltip')).toBeVisible();
       await drawer.getByRole('button', { name: 'Show command', exact: true }).click();
       await expectNoAxeViolations(page);
