@@ -137,55 +137,6 @@
     </div>
   </ng-template>
 
-  <ng-template #imageField>
-    <div class="field-group">
-      <div class="label-with-tip">
-        <label class="field-label" for="create-image">{{ optionTexts.image.label }}</label>
-        <app-info-tip
-          [label]="optionTexts.image.label"
-          [text]="selectedImage()?.Description || optionTexts.image.hint"
-        />
-      </div>
-      <p-select
-        ariaLabel="Image"
-        inputId="create-image"
-        [options]="images"
-        [ngModel]="form.image"
-        (ngModelChange)="form.image = $event ?? ''"
-        optionValue="Name"
-        optionLabel="Name"
-        [editable]="true"
-        placeholder="Select or type an image"
-        appendTo="body"
-        [style]="{ width: '100%' }"
-      >
-        <ng-template let-image pTemplate="item">
-          <div class="ca-option">
-            <span class="ca-name"
-              >{{ image.Name }}{{ image.IsDefault ? ' (default)' : ''
-              }}{{ image.RequiresPrivileged ? ' (needs privileged mode)' : '' }}</span
-            >
-            <span class="ca-meta">{{ image.Reference }}</span>
-          </div>
-        </ng-template>
-      </p-select>
-      @if (imageErrorShown()) {
-        <small class="field-hint error" id="create-image-hint-1" role="alert">{{
-          imageErrorShown()
-        }}</small>
-        <p-button
-          label="Go to Options"
-          icon="pi pi-arrow-right"
-          iconPos="right"
-          severity="secondary"
-          [text]="true"
-          size="small"
-          (click)="goToPrivilegedModeOnOptionsStep()"
-        />
-      }
-    </div>
-  </ng-template>
-
   <!-- Which size is selected is read from the four values, never stored. -->
   <ng-template #sizeField>
     <div class="field-group">
@@ -227,6 +178,121 @@
     </div>
   </ng-template>
 
+  <!-- What is inside, the same in Easy and in Advanced step 1. -->
+  <ng-template #insideSection>
+    <section class="easy-section" aria-labelledby="create-inside-heading">
+      <div class="easy-section-head">
+        <h2 class="easy-section-heading" id="create-inside-heading">What's inside</h2>
+        <div class="image-chip">
+          <span class="image-chip-glyph" aria-hidden="true">
+            <svg
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="m6 8 4 4-4 4" />
+              <path d="M13 16h5" />
+            </svg>
+          </span>
+          <p-select
+            ariaLabel="Image"
+            inputId="create-image"
+            size="small"
+            [options]="images"
+            [ngModel]="form.image"
+            (ngModelChange)="form.image = $event ?? ''"
+            optionValue="Name"
+            optionLabel="Name"
+            [editable]="true"
+            placeholder="Select or type an image"
+            appendTo="body"
+            styleClass="image-chip-select"
+            [panelStyle]="{ minWidth: '22rem' }"
+          >
+            <ng-template let-image pTemplate="item">
+              <div class="ca-option">
+                <span class="ca-name"
+                  >{{ image.Name }}{{ image.IsDefault ? ' (default)' : ''
+                  }}{{ image.RequiresPrivileged ? ' (needs privileged mode)' : '' }}</span
+                >
+                <span class="ca-meta">{{ image.Reference }}</span>
+              </div>
+            </ng-template>
+          </p-select>
+        </div>
+      </div>
+      <app-git-repository-editor
+        [values]="form.git"
+        (valuesChange)="changeRepositories($event)"
+        [environmentVariables]="form.env"
+      />
+      @if (apiKeyLine(); as line) {
+        <p
+          class="key-line"
+          [class.key-line--warn]="line.state === 'passed-but-not-set-on-your-mac'"
+          role="status"
+        >
+          <i
+            class="pi"
+            [class.pi-key]="line.state !== 'passed-but-not-set-on-your-mac'"
+            [class.pi-exclamation-triangle]="line.state === 'passed-but-not-set-on-your-mac'"
+            aria-hidden="true"
+          ></i>
+          <span class="key-name">{{ line.key }}</span>&ngsp;
+          @switch (line.state) {
+            @case ('not-passed') {
+              <span>is not passed</span>
+              <p-button
+                label="Pass it from your Mac"
+                severity="secondary"
+                [text]="true"
+                size="small"
+                (click)="passApiKeyFromYourMac()"
+              />
+            }
+            @case ('set-in-this-form') {
+              <span>set in this form</span>
+            }
+            @case ('passed-from-your-mac') {
+              <span>passed from your Mac</span>
+            }
+            @case ('passed-and-set-on-your-mac') {
+              <span>passed from your Mac</span>&ngsp;
+              <i class="pi pi-check key-line-ok" aria-hidden="true"></i>
+              <span class="sr-only">(set on your Mac)</span>
+            }
+            @case ('passed-but-not-set-on-your-mac') {
+              <span>isn't set on your Mac</span>
+            }
+          }
+        </p>
+      }
+      @if (imageErrorShown()) {
+        <small class="field-hint error" id="create-image-error" role="alert">{{
+          imageErrorShown()
+        }}</small>
+        <p-button
+          label="Go to Safety"
+          icon="pi pi-arrow-right"
+          iconPos="right"
+          severity="secondary"
+          [text]="true"
+          size="small"
+          (click)="goToPrivilegedModeOnSafetyStep()"
+        />
+      }
+    </section>
+  </ng-template>
+
+  @if (mode === 'advanced') {
+    <app-step-tabs [steps]="stepTabs()" [activeIndex]="step" (stepSelect)="goStep($event)" />
+  }
+
   @if (draftRestored) {
     <div class="draft-bar" role="status">
       <i class="pi pi-clock" aria-hidden="true"></i>
@@ -240,146 +306,112 @@
   }
 
   @if (mode === 'advanced') {
-    <div class="wizard-shell">
-      <div class="wizard-side">
-        <app-wizard-stepper [steps]="steps" [activeIndex]="step" (stepSelect)="goStep($event)" />
-      </div>
-
-      <section class="wizard-card">
-        @switch (stepKey()) {
-          @case ('basics') {
-            <div class="step-head">
-              <div>
-                <div class="step-title">Name and image</div>
-              </div>
+    <section class="wizard-card step-card">
+      @switch (stepKey()) {
+        @case ('inside') {
+          <ng-container *ngTemplateOutlet="nameField" />
+          <ng-container *ngTemplateOutlet="insideSection" />
+          <app-environment-editor [(values)]="form.env" />
+          <app-string-list-editor
+            [label]="optionTexts.copy.label"
+            [hint]="optionTexts.copy.hint"
+            [hintInTooltip]="true"
+            [(values)]="form.copy"
+            placeholder="~/work/api"
+            addLabel="add copy path"
+            itemLabel="copy path"
+          />
+        }
+        @case ('resources') {
+          <ng-container *ngTemplateOutlet="sizeField" />
+          <div class="resource-panel">
+            <div class="label-with-tip">
+              <span class="field-label">Resources</span>
+              <app-info-tip label="Resources" [text]="resourcesHint()" />
             </div>
-            <ng-container *ngTemplateOutlet="nameField" />
-            <ng-container *ngTemplateOutlet="imageField" />
-          }
-          @case ('resources') {
-            <ng-container *ngTemplateOutlet="sizeField" />
-            <div class="resource-panel">
-              <div class="label-with-tip">
-                <span class="field-label">Resources</span>
-                <app-info-tip label="Resources" [text]="resourcesHint()" />
-              </div>
-              <app-resource-slider
-                resource="CPU"
-                [maximum]="form.cpuLim"
-                (maximumChange)="form.cpuLim = $event; customSizeOpen = false"
-                [guaranteed]="form.cpuReq"
-                (guaranteedChange)="form.cpuReq = $event; customSizeOpen = false"
-              />
-              <app-resource-slider
-                resource="Memory"
-                [maximum]="form.memLim"
-                (maximumChange)="form.memLim = $event; customSizeOpen = false"
-                [guaranteed]="form.memReq"
-                (guaranteedChange)="form.memReq = $event; customSizeOpen = false"
-              />
-              <app-resource-slider resource="Disk" [(maximum)]="form.storage" />
-            </div>
-          }
-          @case ('forwarding') {
-            <div class="step-head">
-              <div>
-                <div class="step-title">Forwarding</div>
-              </div>
-            </div>
-            <div class="field-group">
-              <div class="label-with-tip">
-                <label class="field-label" for="create-ssh-key">{{
-                  optionTexts['ssh-key'].label
-                }}</label>
-                <app-info-tip
-                  [label]="optionTexts['ssh-key'].label"
-                  [text]="optionTexts['ssh-key'].hint"
-                />
-              </div>
-              <input
-                id="create-ssh-key"
-                pInputText
-                class="w-full"
-                [(ngModel)]="form.sshKey"
-                placeholder="~/.ssh/id_ed25519.pub"
-              />
-            </div>
-
-            <app-environment-editor [(values)]="form.env" />
-            <div class="field-group" role="group" aria-labelledby="create-git-label">
-              <div class="label-with-tip">
-                <span class="field-label" id="create-git-label">{{ optionTexts.git.label }}</span>
-                <app-info-tip [label]="optionTexts.git.label" [text]="optionTexts.git.hint" />
-              </div>
-              <app-git-repository-editor
-                [values]="form.git"
-                (valuesChange)="changeRepositories($event)"
-                [environmentVariables]="form.env"
-              />
-            </div>
-            <app-string-list-editor
-              [label]="optionTexts.copy.label"
-              [hint]="optionTexts.copy.hint"
-              [hintInTooltip]="true"
-              [(values)]="form.copy"
-              placeholder="~/work/api"
-              addLabel="add copy path"
-              itemLabel="copy path"
+            <app-resource-slider
+              resource="CPU"
+              [maximum]="form.cpuLim"
+              (maximumChange)="form.cpuLim = $event; customSizeOpen = false"
+              [guaranteed]="form.cpuReq"
+              (guaranteedChange)="form.cpuReq = $event; customSizeOpen = false"
             />
-            <app-string-list-editor
-              [label]="optionTexts.port.label"
-              [hint]="optionTexts.port.hint"
-              [hintInTooltip]="true"
-              [(values)]="form.ports"
-              placeholder="3000 or 80:3000"
-              addLabel="add port"
-              itemLabel="port"
+            <app-resource-slider
+              resource="Memory"
+              [maximum]="form.memLim"
+              (maximumChange)="form.memLim = $event; customSizeOpen = false"
+              [guaranteed]="form.memReq"
+              (guaranteedChange)="form.memReq = $event; customSizeOpen = false"
             />
-          }
-          @case ('options') {
-            <div class="step-head">
-              <div>
-                <div class="step-title">Network & options</div>
-              </div>
-            </div>
-            <div class="section-label options-group-label">Networking</div>
-            <div class="field-group">
-              <div class="label-with-tip">
-                <label class="field-label" for="create-exposure">{{
-                  optionTexts.exposure.label
-                }}</label>
-                <app-info-tip
-                  [label]="optionTexts.exposure.label"
-                  [text]="optionTexts.exposure.hint"
-                />
-              </div>
-              <p-select
-                inputId="create-exposure"
-                [options]="exposureOptions"
-                optionLabel="label"
-                optionValue="id"
-                [(ngModel)]="form.exposure"
-                [style]="{ width: '100%' }"
-                appendTo="body"
-              >
-                <ng-template let-option pTemplate="item">
-                  <div class="ca-option">
-                    <span class="ca-name">{{ option.label }}</span>
-                    <span class="ca-meta">{{ option.hint }}</span>
-                  </div>
-                </ng-template>
-              </p-select>
-            </div>
-            <div class="switch-list mt-2">
-              <app-switch-row
-                inputId="create-nodeport-ssh"
-                [label]="optionTexts['nodeport-ssh'].label"
-                [tip]="nodePortSSHHint()"
-                [disabled]="form.exposure === 'nodeport'"
-                [(checked)]="form.nodePortSSH"
+            <app-resource-slider resource="Disk" [(maximum)]="form.storage" />
+          </div>
+        }
+        @case ('access') {
+          <div class="field-group">
+            <div class="label-with-tip">
+              <span class="field-label" id="create-exposure-label">{{
+                optionTexts.exposure.label
+              }}</span>
+              <app-info-tip
+                [label]="optionTexts.exposure.label"
+                [text]="optionTexts.exposure.hint"
               />
             </div>
-            <div class="field-group mt-2">
+            <div class="segmented" role="group" aria-labelledby="create-exposure-label">
+              @for (option of exposureOptions; track option.id) {
+                <button
+                  type="button"
+                  [attr.aria-pressed]="form.exposure === option.id"
+                  [attr.title]="option.hint"
+                  (click)="form.exposure = option.id"
+                >
+                  {{ option.label }}
+                </button>
+              }
+            </div>
+          </div>
+          <app-string-list-editor
+            [label]="optionTexts.port.label"
+            [hint]="optionTexts.port.hint"
+            [hintInTooltip]="true"
+            [(values)]="form.ports"
+            placeholder="3000 or 80:3000"
+            addLabel="add port"
+            itemLabel="port"
+          />
+          <div class="switch-list">
+            <app-switch-row
+              inputId="create-nodeport-ssh"
+              [label]="optionTexts['nodeport-ssh'].label"
+              [tip]="nodePortSSHHint()"
+              [disabled]="form.exposure === 'nodeport'"
+              [(checked)]="form.nodePortSSH"
+            />
+          </div>
+          <div class="field-group">
+            <div class="label-with-tip">
+              <label class="field-label" for="create-ssh-key">{{
+                optionTexts['ssh-key'].label
+              }}</label>
+              <app-info-tip
+                [label]="optionTexts['ssh-key'].label"
+                [text]="optionTexts['ssh-key'].hint"
+              />
+            </div>
+            <input
+              id="create-ssh-key"
+              pInputText
+              class="w-full"
+              [(ngModel)]="form.sshKey"
+              placeholder="~/.ssh/id_ed25519.pub"
+            />
+          </div>
+          <details class="fold-row" [open]="!!form.proxyGroup">
+            <summary>
+              <span>{{ optionTexts['proxy-group'].label }}</span>
+              <span class="fold-row-state">{{ form.proxyGroup || 'Not set' }}</span>
+            </summary>
+            <div class="field-group fold-row-body">
               <div class="label-with-tip">
                 <label class="field-label" for="create-proxy-group">{{
                   optionTexts['proxy-group'].label
@@ -396,95 +428,67 @@
                 [(ngModel)]="form.proxyGroup"
               />
             </div>
-
-            <div class="section-label options-group-label">Behaviour</div>
-            <div class="field-group">
-              <div class="label-with-tip">
-                <label class="field-label" for="create-wait-timeout">{{
-                  optionTexts['wait-timeout'].label
-                }}</label>
-                <app-info-tip
-                  [label]="optionTexts['wait-timeout'].label"
-                  [text]="optionTexts['wait-timeout'].hint"
-                />
-              </div>
-              <input
-                id="create-wait-timeout"
-                pInputText
-                class="w-full"
-                [(ngModel)]="form.waitTimeout"
+          </details>
+        }
+        @case ('safety') {
+          <div class="field-group">
+            <div class="label-with-tip">
+              <span class="field-label" id="create-capabilities-label">{{
+                optionTexts.capabilities.label
+              }}</span>
+              <app-info-tip
+                [label]="optionTexts.capabilities.label"
+                [text]="optionTexts.capabilities.hint"
               />
             </div>
-            <div class="switch-list mt-2">
-              <app-switch-row
-                inputId="create-no-wait"
-                [label]="optionTexts['no-wait'].label"
-                [(checked)]="form.noWait"
-              />
-              <app-switch-row
-                inputId="create-force-install"
-                [label]="optionTexts['force-install'].label"
-                [(checked)]="form.forceInstall"
-              />
-              <app-switch-row
-                inputId="create-ephemeral"
-                [label]="optionTexts.ephemeral.label"
-                [tip]="optionTexts.ephemeral.hint"
-                [(checked)]="form.ephemeral"
-              />
-              <app-switch-row
-                inputId="create-read-only"
-                [label]="optionTexts['read-only'].label"
-                [tip]="optionTexts['read-only'].hint"
-                [(checked)]="form.readOnly"
-              />
-            </div>
-
-            <div class="section-label options-group-label">Security</div>
-            <div class="switch-list">
-              <app-switch-row
-                inputId="create-workspace-namespace"
-                [label]="optionTexts['workspace-namespace'].label"
-                [tip]="workspaceNamespaceHint()"
-                [(checked)]="form.workspaceNamespace"
-              />
-            </div>
-
-            <!-- [open] while anything inside is in use: collapsing it used to hide
-                 the privileged acknowledgement and its validation message, leaving
-                 Create disabled on the Review step with the reason out of sight. -->
-            <details
-              class="disclosure mt-3"
-              [open]="form.privileged || capAddCount() > 0 || advancedSecurityOpenedFromImageError"
-            >
-              <summary>Capabilities and privileged mode</summary>
-              <div class="field-group mt-3">
-                <div class="label-with-tip">
-                  <label class="field-label" for="create-capabilities">{{
-                    optionTexts.capabilities.label
-                  }}</label>
-                  <app-info-tip
-                    [label]="optionTexts.capabilities.label"
-                    [text]="optionTexts.capabilities.hint"
-                  />
-                </div>
-                <p-select
-                  inputId="create-capabilities"
-                  [options]="capabilitiesOptions"
-                  optionLabel="label"
-                  optionValue="id"
-                  [(ngModel)]="form.capabilities"
-                  [style]="{ width: '100%' }"
-                  appendTo="body"
+            <div class="segmented" role="group" aria-labelledby="create-capabilities-label">
+              @for (option of capabilitiesOptions; track option.id) {
+                <button
+                  type="button"
+                  [attr.aria-pressed]="form.capabilities === option.id"
+                  [attr.title]="option.hint"
+                  (click)="form.capabilities = option.id"
                 >
-                  <ng-template let-option pTemplate="item">
-                    <div class="ca-option">
-                      <span class="ca-name">{{ option.label }}</span>
-                      <span class="ca-meta">{{ option.hint }}</span>
-                    </div>
-                  </ng-template>
-                </p-select>
-              </div>
+                  {{ option.label }}
+                </button>
+              }
+            </div>
+          </div>
+          <div class="switch-list">
+            <app-switch-row
+              inputId="create-read-only"
+              [label]="optionTexts['read-only'].label"
+              [tip]="optionTexts['read-only'].hint"
+              [(checked)]="form.readOnly"
+            />
+            <app-switch-row
+              inputId="create-ephemeral"
+              [label]="optionTexts.ephemeral.label"
+              [tip]="optionTexts.ephemeral.hint"
+              [(checked)]="form.ephemeral"
+            />
+            <app-switch-row
+              inputId="create-workspace-namespace"
+              [label]="optionTexts['workspace-namespace'].label"
+              [tip]="workspaceNamespaceHint()"
+              [(checked)]="form.workspaceNamespace"
+            />
+          </div>
+
+          <!-- [open] while anything inside is in use: collapsing it used to hide the
+               privileged acknowledgement and its validation message, leaving Create
+               disabled with the reason out of sight. -->
+          <details
+            class="fold-row"
+            [open]="form.privileged || capAddCount() > 0 || advancedSecurityOpenedFromImageError"
+          >
+            <summary>
+              <span>Extra capabilities and privileged mode</span>
+              <span class="fold-row-state">{{
+                form.privileged ? 'Privileged' : capAddCount() ? capAddCount() + ' added' : 'Off'
+              }}</span>
+            </summary>
+            <div class="fold-row-body">
               <app-string-list-editor
                 [label]="optionTexts['cap-add'].label"
                 [hint]="optionTexts['cap-add'].hint"
@@ -494,7 +498,6 @@
                 addLabel="add capability"
                 itemLabel="capability"
               />
-
               <div class="switch-list mt-3">
                 <app-switch-row
                   inputId="create-privileged"
@@ -525,194 +528,129 @@
                   }}</small>
                 }
               }
-            </details>
-          }
-          @default {
-            <div class="step-head">
-              <div>
-                <div class="step-title">Review</div>
-              </div>
             </div>
-            <div class="review-grid">
-              <div>
-                <span>Name</span><strong>{{ form.name || 'not set' }}</strong>
-              </div>
-              <div>
-                <span>{{ optionTexts.image.label }}</span><strong>{{ form.image }}</strong>
-              </div>
-              <div>
-                <span>Size</span><strong>{{ sizeLabels[selectedSize()] }}</strong>
-              </div>
-              <div>
-                <span>{{ optionTexts.storage.label }}</span><strong>{{ form.storage }}</strong>
-              </div>
-              <div>
-                <span>CPU guaranteed / maximum</span
-                ><strong>{{ form.cpuReq }} / {{ form.cpuLim }}</strong>
-              </div>
-              <div>
-                <span>Memory guaranteed / maximum</span
-                ><strong>{{ form.memReq }} / {{ form.memLim }}</strong>
-              </div>
-              <div>
-                <span>{{ optionTexts.port.label }}</span><strong>{{ portCount() }}</strong>
-              </div>
-              <div>
-                <span>Wait</span
-                ><strong>{{ form.noWait ? "don't wait" : form.waitTimeout }}</strong>
-              </div>
-              <div>
-                <span>System files</span
-                ><strong
-                  >{{ form.readOnly ? 'read-only' : 'writable'
-                  }}{{ form.ephemeral ? ' · disposable home folder' : '' }}</strong
-                >
-              </div>
-              <div>
-                <span>{{ optionTexts.exposure.label }}</span><strong
-                  >{{ form.exposure || 'playhouse default'
-                  }}{{
-                    form.nodePortSSH && form.exposure !== 'nodeport' ? ' · NodePort SSH' : ''
-                  }}</strong
-                >
-              </div>
-              <div>
-                <span>{{ optionTexts.capabilities.label }}</span><strong
-                  >{{ form.capabilities || 'your default'
-                  }}{{ capAddCount() ? ' + ' + capAddCount() + ' added' : '' }}</strong
-                >
-              </div>
-              <div>
-                <span>Kubernetes namespace</span
-                ><strong>{{ form.workspaceNamespace ? 'yes' : 'no' }}</strong>
-              </div>
-              @if (form.privileged && form.acknowledgePrivileged) {
-                <div>
-                  <span>{{ optionTexts.privileged.label }}</span><strong class="danger-text"
-                    >yes</strong
+          </details>
+
+          <section class="when-creating" aria-labelledby="create-when-creating">
+            <h2 class="easy-section-heading" id="create-when-creating">When creating</h2>
+            <div class="switch-list">
+              <div class="switch-row stepper-row">
+                <span class="switch-row-label" id="create-wait-timeout-label">{{
+                  optionTexts['wait-timeout'].label
+                }}</span>
+                <app-info-tip
+                  [label]="optionTexts['wait-timeout'].label"
+                  [text]="optionTexts['wait-timeout'].hint"
+                />
+                <div class="stepper" role="group" aria-labelledby="create-wait-timeout-label">
+                  <button
+                    type="button"
+                    aria-label="Wait less"
+                    [disabled]="form.noWait"
+                    (click)="stepWaitTimeout(-1)"
                   >
+                    <i class="pi pi-minus" aria-hidden="true"></i>
+                  </button>
+                  <output id="create-wait-timeout">{{
+                    describeWaitTimeout(form.waitTimeout)
+                  }}</output>
+                  <button
+                    type="button"
+                    aria-label="Wait more"
+                    [disabled]="form.noWait"
+                    (click)="stepWaitTimeout(1)"
+                  >
+                    <i class="pi pi-plus" aria-hidden="true"></i>
+                  </button>
                 </div>
-              }
-            </div>
-            <!-- Whatever is blocking Create, said next to the disabled button. -->
-            @if (blockingError()) {
-              <div class="danger-copy danger-copy--strong" role="alert">
-                <i class="pi pi-exclamation-triangle"></i>{{ blockingError() }}
               </div>
+              <app-switch-row
+                inputId="create-no-wait"
+                [label]="optionTexts['no-wait'].label"
+                [(checked)]="form.noWait"
+              />
+              <app-switch-row
+                inputId="create-force-install"
+                [label]="optionTexts['force-install'].label"
+                [(checked)]="form.forceInstall"
+              />
+            </div>
+          </section>
+        }
+        @default {
+          <div class="review-title">
+            <h2>{{ form.name || 'not set' }}</h2>
+            <p>{{ form.image }} · {{ sizeLabels[selectedSize()] }} size · {{ form.playhouse }}</p>
+          </div>
+
+          <section class="review-section" aria-labelledby="review-inside">
+            <div class="review-section-head">
+              <h3 class="easy-section-heading" id="review-inside">What's inside</h3>
+              <button type="button" class="review-edit" (click)="editStep('inside')">Edit</button>
+            </div>
+            <ul class="review-list">
+              @for (repository of reviewRepositories(); track $index) {
+                <li>
+                  <span class="review-row-main">{{ repository.path }}</span>
+                  <span class="review-row-meta">{{ repository.ref }}</span>
+                </li>
+              }
+              @for (variable of reviewEnvironment(); track $index) {
+                <li>
+                  <span class="review-row-main review-row-mono">{{ variable.key }}</span>
+                  <span class="review-row-meta">{{ variable.value }}</span>
+                </li>
+              }
+              @for (path of reviewCopyPaths(); track $index) {
+                <li>
+                  <span class="review-row-main review-row-mono">{{ path }}</span>
+                  <span class="review-row-meta">copied in</span>
+                </li>
+              }
+              @if (reviewHasNothingInside()) {
+                <li>
+                  <span class="review-row-meta">No repositories, variables or copied files.</span>
+                </li>
+              }
+            </ul>
+          </section>
+
+          @if (reviewChangedSteps(); as changedSteps) {
+            @if (changedSteps.length) {
+              <section class="review-section" aria-labelledby="review-changed">
+                <h3 class="easy-section-heading" id="review-changed">Changed from your defaults</h3>
+                <ul class="review-list">
+                  @for (changed of changedSteps; track changed.key) {
+                    <li>
+                      <span class="review-row-main">{{ changed.label }}</span>
+                      <span class="review-row-meta">{{ changed.summary }}</span>
+                      <button
+                        type="button"
+                        class="review-edit"
+                        [attr.aria-label]="'Edit ' + changed.label"
+                        (click)="editStep(changed.key)"
+                      >
+                        Edit
+                      </button>
+                    </li>
+                  }
+                </ul>
+              </section>
             }
           }
+          <p class="review-note">Everything else uses your defaults.</p>
+          <!-- Whatever is blocking Create, said next to the footer. -->
+          @if (blockingError()) {
+            <div class="danger-copy danger-copy--strong" role="alert">
+              <i class="pi pi-exclamation-triangle"></i>{{ blockingError() }}
+            </div>
+          }
         }
-      </section>
-    </div>
+      }
+    </section>
   } @else {
     <section class="wizard-card easy-card">
-      <section class="easy-section" aria-labelledby="create-inside-heading">
-        <div class="easy-section-head">
-          <h2 class="easy-section-heading" id="create-inside-heading">What's inside</h2>
-          <div class="image-chip">
-            <span class="image-chip-glyph" aria-hidden="true">
-              <svg
-                width="13"
-                height="13"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="m6 8 4 4-4 4" />
-                <path d="M13 16h5" />
-              </svg>
-            </span>
-            <p-select
-              ariaLabel="Image"
-              inputId="create-image"
-              size="small"
-              [options]="images"
-              [ngModel]="form.image"
-              (ngModelChange)="form.image = $event ?? ''"
-              optionValue="Name"
-              optionLabel="Name"
-              [editable]="true"
-              placeholder="Select or type an image"
-              appendTo="body"
-              styleClass="image-chip-select"
-              [panelStyle]="{ minWidth: '22rem' }"
-            >
-              <ng-template let-image pTemplate="item">
-                <div class="ca-option">
-                  <span class="ca-name"
-                    >{{ image.Name }}{{ image.IsDefault ? ' (default)' : ''
-                    }}{{ image.RequiresPrivileged ? ' (needs privileged mode)' : '' }}</span
-                  >
-                  <span class="ca-meta">{{ image.Reference }}</span>
-                </div>
-              </ng-template>
-            </p-select>
-          </div>
-        </div>
-        <app-git-repository-editor
-          [values]="form.git"
-          (valuesChange)="changeRepositories($event)"
-          [environmentVariables]="form.env"
-        />
-        @if (apiKeyLine(); as line) {
-          <p
-            class="key-line"
-            [class.key-line--warn]="line.state === 'passed-but-not-set-on-your-mac'"
-            role="status"
-          >
-            <i
-              class="pi"
-              [class.pi-key]="line.state !== 'passed-but-not-set-on-your-mac'"
-              [class.pi-exclamation-triangle]="line.state === 'passed-but-not-set-on-your-mac'"
-              aria-hidden="true"
-            ></i>
-            <span class="key-name">{{ line.key }}</span>&ngsp;
-            @switch (line.state) {
-              @case ('not-passed') {
-                <span>is not passed</span>
-                <p-button
-                  label="Pass it from your Mac"
-                  severity="secondary"
-                  [text]="true"
-                  size="small"
-                  (click)="passApiKeyFromYourMac()"
-                />
-              }
-              @case ('set-in-this-form') {
-                <span>set in this form</span>
-              }
-              @case ('passed-from-your-mac') {
-                <span>passed from your Mac</span>
-              }
-              @case ('passed-and-set-on-your-mac') {
-                <span>passed from your Mac</span>&ngsp;
-                <i class="pi pi-check key-line-ok" aria-hidden="true"></i>
-                <span class="sr-only">(set on your Mac)</span>
-              }
-              @case ('passed-but-not-set-on-your-mac') {
-                <span>isn't set on your Mac</span>
-              }
-            }
-          </p>
-        }
-        @if (imageErrorShown()) {
-          <small class="field-hint error" id="create-image-error" role="alert">{{
-            imageErrorShown()
-          }}</small>
-          <p-button
-            label="Go to Options"
-            icon="pi pi-arrow-right"
-            iconPos="right"
-            severity="secondary"
-            [text]="true"
-            size="small"
-            (click)="goToPrivilegedModeOnOptionsStep()"
-          />
-        }
-      </section>
+      <ng-container *ngTemplateOutlet="insideSection" />
       <ng-container *ngTemplateOutlet="sizeField" />
       @if (customSizeOpen || selectedSize() === 'custom') {
         <div class="resource-panel easy-custom-size">
@@ -737,13 +675,13 @@
           <i class="pi pi-exclamation-triangle"></i>{{ privilegedError() }}
         </div>
         <p-button
-          label="Go to Options"
+          label="Go to Safety"
           icon="pi pi-arrow-right"
           iconPos="right"
           severity="secondary"
           [text]="true"
           size="small"
-          (click)="goToPrivilegedModeOnOptionsStep()"
+          (click)="goToPrivilegedModeOnSafetyStep()"
         />
       }
       <p class="easy-bottom-line">
@@ -843,9 +781,9 @@
           (click)="previous()"
         />
       }
-      @if (mode === 'advanced' && step < steps.length - 1) {
+      @if (mode === 'advanced' && step < stepKeys.length - 1) {
         <p-button
-          label="Next"
+          [label]="'Next: ' + nextStepLabel()"
           icon="pi pi-arrow-right"
           iconPos="right"
           severity="secondary"

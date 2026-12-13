@@ -190,7 +190,7 @@ Notifications button opens this session's history, newest first, with full
 messages, remedies, timestamps and links to Activity for command notifications.
 History stays in memory and resets when the app restarts.
 Recognised failures offer **Sign in to the playhouse again** (repeat the original
-command with `--force-install`), **Update playroom**, or **Go to Options** for an
+command with `--force-install`), **Update playroom**, or **Go to Safety** for an
 image requiring privileged mode. The action also stays in notification history;
 list read failures expose it inline. Matchers in `shared/utils/cli-error.ts` read
 the full CLI message, never a truncated toast. Unknown messages keep their current
@@ -332,7 +332,7 @@ Ephemeral storage cannot be changed here.
 ### Easy and Advanced create
 
 The create-playroom drawer shows one form in two modes. **Easy** is one screen;
-**Advanced** is the five-step wizard with every option. Both edit the same
+**Advanced** is five steps named after what you think about, with every option. Both edit the same
 `CreateForm` and send the same `toInput()`, so switching never adds or drops a
 flag, and the command preview is one click away in both. The size is read from the
 four CPU and memory values rather than stored, so it cannot disagree with what is
@@ -362,12 +362,38 @@ hides after Start fresh or Discard draft. Easy ends with one line: "Network, saf
 and everything else use your defaults.", or "N advanced settings changed from your
 defaults."
 
+Advanced has five steps, `CreateStepKey` in `create-steps.ts`, as horizontal tabs
+under the header (`app-step-tabs`: number circle, label, cyan underline on the active
+one). Create works on every step; Back shows from step 2 and **Next: <step>** names
+where it goes. A cyan dot follows the label of a step whose inputs differ from the
+inputs built from your defaults, computed per step like the Easy count from
+`INPUT_FIELDS_OF_STEP`.
+
+- **Inside:** the name, the repositories and image chip (as in Easy), environment
+  variables and copy paths.
+- **Resources:** Size and the resource sliders.
+- **Access:** Exposure as a segmented control, forwarded ports, "Also allow SSH over a
+  NodePort", the SSH key and a folded Proxy group.
+- **Safety:** Capabilities as a segmented control, a list of switches (read-only
+  system files, disposable home folder, own Kubernetes namespace), a folded row
+  "Extra capabilities and privileged mode" (added capabilities, the privileged switch,
+  its warning and the acknowledgement; open while any of it is in use) and **When
+  creating** (wait timeout stepper in five-minute steps, Don't wait, sign in again).
+  A wait timeout that is not whole minutes shows as typed and is not stepped.
+- **Review:** the name and image as a title, a "What's inside" list with Edit, and
+  "Changed from your defaults" with one row per differing step (Resources, Access,
+  Safety) and an Edit link each, then "Everything else uses your defaults." The
+  blocking error, if any, shows under the lists.
+
+`goToPrivilegedModeOnSafetyStep()` (the image error and the failed-create return) opens
+Safety with the folded row open.
+
 Easy leads with what is inside the playroom. Top to bottom: the template row, the
 **What's inside** section, **Size** and **Name**. What's inside holds the
 repository search and cards (`app-git-repository-editor`), an **image chip** at
 the right of the heading, and the API key line. The chip is the same editable
-select as Advanced Basics, in its small size, named "Image". The image error
-("needs privileged mode") and its **Go to Options** button sit under the section.
+select as Advanced Inside, in its small size, named "Image". The image error
+("needs privileged mode") and its **Go to Safety** button sit under the section.
 
 **Size** offers Your default, Small, Medium, Large and Custom. The presets set
 CPU and memory together; disk keeps its current value. Custom in Easy opens
@@ -412,7 +438,7 @@ the field says "from first repo" or "random" and is hidden once typed. Drafts st
 the source; a draft from before it counts as typed. The helpers are in
 `shared/utils/playroom-name.ts`.
 
-The Forwarding step reports Set / Not set under each bare environment key and
+The Inside step reports Set / Not set under each bare environment key and
 warns that inline `KEY=VALUE` entries enter the command line. Settings can opt into
 reading the login shell; only that boolean is cached. Create asks before omitting
 a missing key, including in Easy mode with a restored draft. A failed presence
@@ -424,7 +450,7 @@ that lowercases, replaces spaces and underscores with dashes, drops invalid
 characters and trims edge dashes. The CLI still validates the submitted name.
 
 **Create similar** in a card's menu or the room details menu starts Advanced on
-Basics with a suggested random name (the copy has none), replacing the restored draft. Reported image, CPU,
+Inside with a suggested random name (the copy has none), replacing the restored draft. Reported image, CPU,
 memory, storage size, ports, known capability profile, additions and ephemeral
 storage override the configured defaults. Everything else keeps its defaults,
 with a **Not copied** hint naming those settings. Privileged mode starts off and

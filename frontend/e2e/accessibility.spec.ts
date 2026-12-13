@@ -244,8 +244,6 @@ for (const theme of ['light', 'dark']) {
       await drawer.getByRole('button', { name: 'Advanced', exact: true }).click();
       await expect(drawer.getByRole('navigation', { name: 'Wizard steps' })).toBeVisible();
       await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill('picker-room');
-      await drawer.getByRole('button', { name: /\bNext$/ }).click();
-      await drawer.getByRole('button', { name: /\bNext$/ }).click();
       const search = drawer.getByRole('combobox', { name: 'Add a repository' });
       await search.fill('console');
       const results = drawer.getByRole('listbox', { name: 'Repositories' });

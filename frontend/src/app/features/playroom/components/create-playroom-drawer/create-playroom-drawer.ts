@@ -46,14 +46,21 @@ import {
   PlayroomCreateInput,
   wailsApi,
 } from '../../../../core/services/wails-api';
+import {
+  CREATE_STEP_LABELS,
+  CreateStepKey,
+  CreateStepWithSettings,
+  describeStepChanges,
+  describeWaitTimeout,
+  inputFieldsDifferentFromDefaults,
+  steppedWaitTimeout,
+  stepsWithFields,
+} from './create-steps';
 import { CommandPreviewComponent } from '../../../../shared/components/command-preview/command-preview';
 import { InfoTipComponent } from '../../../../shared/components/info-tip/info-tip';
 import { SwitchRowComponent } from '../../../../shared/components/switch-row/switch-row';
 import { StringListEditorComponent } from '../../../../shared/components/string-list-editor/string-list-editor';
-import {
-  WizardStep,
-  WizardStepper,
-} from '../../../../shared/components/wizard-stepper/wizard-stepper';
+import { StepTab, StepTabsComponent } from '../../../../shared/components/step-tabs/step-tabs';
 import { OverlayFocusDirective } from '../../../../shared/directives';
 import {
   apiKeyOfImage,
@@ -64,6 +71,7 @@ import {
   PLAYROOM_SIZE_LABELS,
 } from '../../../../shared/data';
 import {
+  Capabilities,
   CreateForm,
   CreatePlayroomMode,
   ImageEntry,
@@ -79,7 +87,9 @@ import {
   describeResourcesInPlainWords,
   findImageEntry,
   firstFreePlayroomName,
+  gitRepositoryHostAndPath,
   gitRepositoryProblem,
+  parseGitRepository,
   pickRandomPlayroomName,
   readCache,
   resourcesOfSize,
@@ -87,8 +97,6 @@ import {
   suggestPlayroomNameFromRepository,
   updateCache,
 } from '../../../../shared/utils';
-
-type CreateStepKey = 'basics' | 'resources' | 'forwarding' | 'options' | 'review';
 
 /** What Easy says about the image's API key; only the last three read the Mac, and only the last two know the answer. */
 export type ApiKeyLineState =
@@ -139,7 +147,7 @@ const INPUT_FIELDS_SHOWN_IN_EASY_MODE: (keyof PlayroomCreateInput)[] = [
     ToggleSwitchModule,
     CommandPreviewComponent,
     StringListEditorComponent,
-    WizardStepper,
+    StepTabsComponent,
     OverlayFocusDirective,
     ResourceSliderComponent,
   ],
@@ -251,13 +259,18 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
 
   images: ImageEntry[] = [];
   private nodePools: NodePoolDetails[] | null = null;
-  readonly steps: (WizardStep & { key: CreateStepKey })[] = [
-    { key: 'basics', label: 'Basics', icon: 'pi pi-box' },
-    { key: 'resources', label: 'Resources', icon: 'pi pi-server' },
-    { key: 'forwarding', label: 'Forwarding', icon: 'pi pi-share-alt' },
-    { key: 'options', label: 'Options', icon: 'pi pi-sliders-h' },
-    { key: 'review', label: 'Review', icon: 'pi pi-check-circle' },
-  ];
+  readonly stepKeys: CreateStepKey[] = ['inside', 'resources', 'access', 'safety', 'review'];
+  readonly stepLabels = CREATE_STEP_LABELS;
+
+  /** The tabs, each with a dot while its values differ from your defaults. */
+  stepTabs(): StepTab[] {
+    const changedSteps = this.stepsDifferentFromDefaults();
+    return this.stepKeys.map((key) => ({
+      key,
+      label: CREATE_STEP_LABELS[key],
+      changed: changedSteps.includes(key as CreateStepWithSettings),
+    }));
+  }
 
   @Input() visible = false;
   @Output() visibleChange = new EventEmitter<boolean>();
@@ -280,7 +293,7 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
   mode: CreatePlayroomMode = readCache().createPlayroomMode;
   readonly optionTexts = PLAYROOM_OPTION_TEXTS;
   readonly sizeLabels = PLAYROOM_SIZE_LABELS;
-  /** Set by "Go to Options" on the image error, so the privileged toggle is in view on arrival. */
+  /** Set by "Go to Safety" on the image error, so the privileged toggle is in view on arrival. */
   advancedSecurityOpenedFromImageError = false;
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -317,7 +330,7 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
       this.submitFailure = '';
       this.step = draft?.step ?? 0;
       this.advancedSecurityOpenedFromImageError = false;
-      if (draft?.options) this.goToPrivilegedModeOnOptionsStep();
+      if (draft?.options) this.goToPrivilegedModeOnSafetyStep();
       void this.templates.loadTemplates();
       this.templateSaved = false;
       void this.loadImages();
@@ -454,7 +467,7 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
 
   // ── Easy and Advanced ──────────────────────────────────────────────────────
 
-  /** Lands on Basics, so the steps are walked from the start with everything filled in. */
+  /** Lands on Inside, so the steps are walked from the start with everything filled in. */
   switchToAdvancedMode(): void {
     if (this.mode === 'advanced') return;
     this.rememberMode('advanced');
@@ -499,14 +512,79 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
 
   /** Easy hides these, so it says how many will be sent differently from your defaults. */
   countAdvancedOptionsDifferentFromDefaults(): number {
-    const input = this.toInput();
-    const inputWithYourDefaults = createInputFor(this.formFilledWithYourDefaults());
-    return (Object.keys(input) as (keyof PlayroomCreateInput)[]).filter(
-      (field) =>
-        !INPUT_FIELDS_SHOWN_IN_EASY_MODE.includes(field) &&
-        JSON.stringify(input[field]) !== JSON.stringify(inputWithYourDefaults[field]),
+    return this.inputFieldsDifferentFromDefaults().filter(
+      (field) => !INPUT_FIELDS_SHOWN_IN_EASY_MODE.includes(field),
     ).length;
   }
+
+  private inputFieldsDifferentFromDefaults(): (keyof PlayroomCreateInput)[] {
+    return inputFieldsDifferentFromDefaults(
+      this.toInput(),
+      createInputFor(this.formFilledWithYourDefaults()),
+    );
+  }
+
+  private stepsDifferentFromDefaults(): CreateStepWithSettings[] {
+    return stepsWithFields(this.inputFieldsDifferentFromDefaults());
+  }
+
+  /** Review lists one row per step that differs, with what differs said in plain words. */
+  reviewChangedSteps(): { key: CreateStepWithSettings; label: string; summary: string }[] {
+    const changedFields = this.inputFieldsDifferentFromDefaults();
+    return stepsWithFields(changedFields)
+      .filter((key) => key !== 'inside')
+      .map((key) => ({
+        key,
+        label: CREATE_STEP_LABELS[key],
+        summary: describeStepChanges(key, this.form, changedFields).join(' · '),
+      }));
+  }
+
+  editStep(key: CreateStepKey): void {
+    this.goStep(this.stepKeys.indexOf(key));
+  }
+
+  /** The next step's name, so the footer says where Next goes. */
+  nextStepLabel(): string {
+    return CREATE_STEP_LABELS[this.stepKeys[this.step + 1]] ?? '';
+  }
+
+  /** What Review lists under What's inside: the repositories with their branch, then keys and copy paths. */
+  reviewRepositories(): { path: string; ref: string }[] {
+    return this.form.git.filter(Boolean).map((entry) => {
+      const { url, ref } = parseGitRepository(entry);
+      return { path: gitRepositoryHostAndPath(url)?.path ?? url, ref: ref || 'default branch' };
+    });
+  }
+
+  reviewCopyPaths(): string[] {
+    return this.form.copy.filter(Boolean);
+  }
+
+  reviewHasNothingInside(): boolean {
+    return (
+      !this.reviewRepositories().length &&
+      !this.reviewEnvironment().length &&
+      !this.reviewCopyPaths().length
+    );
+  }
+
+  reviewEnvironment(): { key: string; value: string }[] {
+    return this.form.env.filter(Boolean).map((entry) => {
+      const separator = entry.indexOf('=');
+      return separator < 0
+        ? { key: entry, value: 'from your Mac' }
+        : { key: entry.slice(0, separator), value: entry.slice(separator + 1) };
+    });
+  }
+
+  /** A value that is not whole minutes stays as typed, so nothing is guessed. */
+  stepWaitTimeout(direction: 1 | -1): void {
+    const stepped = steppedWaitTimeout(this.form.waitTimeout, direction);
+    if (stepped) this.form.waitTimeout = stepped;
+  }
+
+  readonly describeWaitTimeout = describeWaitTimeout;
 
   readonly sizeOptions: PlayroomSize[] = ['defaults', 'small', 'medium', 'large', 'custom'];
   customSizeOpen = false;
@@ -604,12 +682,12 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
   // ── Step navigation ────────────────────────────────────────────────────────
 
   stepKey(): CreateStepKey {
-    return this.steps[this.step]?.key ?? 'basics';
+    return this.stepKeys[this.step] ?? 'inside';
   }
 
   goStep(index: number): void {
     if (index < this.step || this.canLeaveStep()) {
-      this.step = Math.max(0, Math.min(index, this.steps.length - 1));
+      this.step = Math.max(0, Math.min(index, this.stepKeys.length - 1));
     } else {
       this.touched = true;
       this.focusName();
@@ -622,7 +700,7 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
       this.focusName();
       return;
     }
-    this.step = Math.min(this.step + 1, this.steps.length - 1);
+    this.step = Math.min(this.step + 1, this.stepKeys.length - 1);
     this.touched = false;
   }
 
@@ -631,10 +709,10 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
     this.touched = false;
   }
 
-  goToPrivilegedModeOnOptionsStep(): void {
+  goToPrivilegedModeOnSafetyStep(): void {
     if (this.mode !== 'advanced') this.switchToAdvancedMode();
     this.advancedSecurityOpenedFromImageError = true;
-    this.goStep(this.steps.findIndex((step) => step.key === 'options'));
+    this.goStep(this.stepKeys.indexOf('safety'));
     setTimeout(() => {
       const target = document.getElementById('create-privileged');
       target?.scrollIntoView({ block: 'center', behavior: 'instant' });
@@ -643,7 +721,7 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
   }
 
   canLeaveStep(): boolean {
-    if (this.stepKey() === 'basics') return !this.nameInvalid();
+    if (this.stepKey() === 'inside') return !this.nameInvalid();
     return true;
   }
 
@@ -665,9 +743,7 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
 
   /** acloud skips SSH remotes and refuses credentials in the URL, so a wrong entry is fixed before the room runs without it. */
   gitRepositoryError(): string {
-    return this.form.git.some(gitRepositoryProblem)
-      ? 'Fix the git repositories under Forwarding.'
-      : '';
+    return this.form.git.some(gitRepositoryProblem) ? 'Fix the git repositories under Inside.' : '';
   }
 
   selectedImage(): ImageEntry | undefined {
@@ -678,7 +754,7 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
   imageError(): string {
     const privilegedIsOn = this.form.privileged && this.form.acknowledgePrivileged;
     if (this.selectedImage()?.RequiresPrivileged && !privilegedIsOn) {
-      return `${this.form.image} needs privileged mode. Turn it on under Options.`;
+      return `${this.form.image} needs privileged mode. Turn it on under Safety.`;
     }
     return '';
   }
@@ -708,7 +784,7 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
   }
 
   readonly exposureOptions = [...EXPOSURES];
-  readonly capabilitiesOptions = [
+  readonly capabilitiesOptions: { id: Capabilities; label: string; hint: string }[] = [
     {
       id: '',
       label: 'Your default',
@@ -840,7 +916,10 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
 
   /** Checks again whenever the key, or whether the login shell is read, changes while Easy shows the line. */
   ngDoCheck(): void {
-    const line = this.visible && this.mode === 'easy' ? this.apiKeyLine() : undefined;
+    const line =
+      this.visible && (this.mode === 'easy' || this.stepKey() === 'inside')
+        ? this.apiKeyLine()
+        : undefined;
     const readShell = this.environment.readVariablesFromLoginShell();
     const checked =
       line && this.apiKeyEntryInEnvironment(line.key) === 'bare' ? `${line.key}|${readShell}` : '';
@@ -961,7 +1040,7 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
       !this.actions.startCreate(this.form, input, () => {
         this.session.remember('create', {
           form: submittedForm,
-          step: this.steps.findIndex((step) => step.key === 'options'),
+          step: this.stepKeys.indexOf('safety'),
           options: true,
           nameSource: submittedNameSource,
         });
@@ -973,7 +1052,7 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
         this.nameSource = submittedNameSource;
         this.visible = true;
         this.visibleChange.emit(true);
-        this.goToPrivilegedModeOnOptionsStep();
+        this.goToPrivilegedModeOnSafetyStep();
         this.changeDetector.markForCheck();
       })
     ) {

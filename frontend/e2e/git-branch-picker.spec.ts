@@ -9,8 +9,6 @@ test('picks a branch for a listed repository and clears it for the default branc
   await drawer.getByRole('button', { name: 'Advanced', exact: true }).click();
   await expect(drawer.getByRole('navigation', { name: 'Wizard steps' })).toBeVisible();
   await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill('branch-room');
-  await drawer.getByRole('button', { name: /\bNext$/ }).click();
-  await drawer.getByRole('button', { name: /\bNext$/ }).click();
 
   const repository = drawer.getByRole('combobox', { name: 'Add a repository' });
   const url = 'https://gitlab.example.com/platform/state-api.git';

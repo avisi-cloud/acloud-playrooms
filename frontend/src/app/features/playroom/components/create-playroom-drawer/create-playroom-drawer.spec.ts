@@ -100,19 +100,19 @@ describe('Create playroom drawer', () => {
     expect(options.every((option) => option.hint.length > 0)).toBe(true);
   });
 
-  it('goes from the image error to the Options step with the advanced section open', () => {
+  it('goes from the image error to the Safety step with the advanced section open', () => {
     const component = drawer();
     component.form.name = 'demo';
-    component.goToPrivilegedModeOnOptionsStep();
-    expect(component.stepKey()).toBe('options');
+    component.goToPrivilegedModeOnSafetyStep();
+    expect(component.stepKey()).toBe('safety');
     expect(component.advancedSecurityOpenedFromImageError).toBe(true);
   });
 
-  it('stays on Basics while the name is invalid, so the name error shows first', () => {
+  it('stays on Inside while the name is invalid, so the name error shows first', () => {
     const component = drawer();
     component.form.name = '';
-    component.goToPrivilegedModeOnOptionsStep();
-    expect(component.stepKey()).toBe('basics');
+    component.goToPrivilegedModeOnSafetyStep();
+    expect(component.stepKey()).toBe('inside');
     expect(component.touched).toBe(true);
   });
 
@@ -121,7 +121,7 @@ describe('Create playroom drawer', () => {
     component.form.name = 'demo';
     component.form.git = ['git@github.com:org/tool.git'];
     expect(component.canCreate()).toBe(false);
-    expect(component.blockingError()).toBe('Fix the git repositories under Forwarding.');
+    expect(component.blockingError()).toBe('Fix the git repositories under Inside.');
     component.form.git = ['https://github.com/org/tool.git', ''];
     expect(component.canCreate()).toBe(true);
     expect(component.blockingError()).toBe('');
@@ -253,13 +253,13 @@ describe('Create playroom drawer', () => {
       expect(drawerText()).not.toContain('Show advanced options');
       expect(drawerText()).toContain('Network, safety and everything else use your defaults.');
       expect(modeButton('Easy').getAttribute('aria-pressed')).toBe('true');
-      expect(document.body.querySelector('app-wizard-stepper')).toBeNull();
+      expect(document.body.querySelector('app-step-tabs')).toBeNull();
 
       modeButton('Advanced').click();
       fixture.detectChanges();
 
       expect(modeButton('Advanced').getAttribute('aria-pressed')).toBe('true');
-      expect(document.body.querySelector('app-wizard-stepper')).not.toBeNull();
+      expect(document.body.querySelector('app-step-tabs')).not.toBeNull();
       expect(drawerText()).not.toContain('Back to easy mode');
       modeButton('Easy').click();
       fixture.detectChanges();
@@ -326,26 +326,28 @@ describe('Create playroom drawer', () => {
       const component = fixture.componentInstance;
       const changeDetector = fixture.debugElement.injector.get(ChangeDetectorRef);
       component.switchToAdvancedMode();
-      for (const step of component.steps.keys()) {
+      for (const step of component.stepKeys.keys()) {
         component.step = step;
         changeDetector.markForCheck();
         fixture.detectChanges();
         expect(document.body.querySelector('.flag-ref')).toBeNull();
       }
-      component.step = component.steps.findIndex((entry) => entry.key === 'forwarding');
-      changeDetector.markForCheck();
-      fixture.detectChanges();
-      const tipLabels = [...document.body.querySelectorAll('app-info-tip button')].map((button) =>
-        button.getAttribute('aria-label'),
+      const tipsOf = (step: 'inside' | 'access' | 'safety') => {
+        component.step = component.stepKeys.indexOf(step);
+        changeDetector.markForCheck();
+        fixture.detectChanges();
+        return [...document.body.querySelectorAll('app-info-tip button')].map((button) =>
+          button.getAttribute('aria-label'),
+        );
+      };
+      expect(tipsOf('inside')).toEqual(
+        expect.arrayContaining(['About Environment variables', 'About Copy paths']),
       );
-      expect(tipLabels).toEqual(
-        expect.arrayContaining([
-          'About SSH public key',
-          'About Environment variables',
-          'About Git repositories',
-          'About Copy paths',
-          'About Forwarded ports',
-        ]),
+      expect(tipsOf('access')).toEqual(
+        expect.arrayContaining(['About Exposure', 'About Forwarded ports', 'About SSH public key']),
+      );
+      expect(tipsOf('safety')).toEqual(
+        expect.arrayContaining(['About Capabilities', 'About Read-only system files']),
       );
       fixture.destroy();
     });
@@ -374,7 +376,7 @@ describe('Create playroom drawer', () => {
       fixture.destroy();
     });
 
-    it('lands on Basics with everything filled in when switching to Advanced', () => {
+    it('lands on Inside with everything filled in when switching to Advanced', () => {
       const component = drawer();
       component.form.name = 'demo';
       component.form.storage = '50Gi';
@@ -382,7 +384,7 @@ describe('Create playroom drawer', () => {
 
       component.switchToAdvancedMode();
 
-      expect(component.stepKey()).toBe('basics');
+      expect(component.stepKey()).toBe('inside');
       expect(component.form.name).toBe('demo');
       expect(component.form.storage).toBe('50Gi');
     });
@@ -632,7 +634,7 @@ describe('Create playroom drawer', () => {
       expect(component.canCreate()).toBe(false);
     });
 
-    it('waits for Next on the Basics step, as before', () => {
+    it('waits for Next on the Inside step, as before', () => {
       const component = drawer();
       component.switchToAdvancedMode();
       component.images = [DIND_IMAGE];
@@ -642,16 +644,16 @@ describe('Create playroom drawer', () => {
       expect(component.imageErrorShown()).toBe('');
     });
 
-    it('switches from Easy to the privileged toggle on the Options step', () => {
+    it('switches from Easy to the privileged toggle on the Safety step', () => {
       const component = drawer();
       component.images = [DIND_IMAGE];
       component.form.name = 'demo';
       component.form.image = 'claude-code-dind';
 
-      component.goToPrivilegedModeOnOptionsStep();
+      component.goToPrivilegedModeOnSafetyStep();
 
       expect(component.mode).toBe('advanced');
-      expect(component.stepKey()).toBe('options');
+      expect(component.stepKey()).toBe('safety');
       expect(component.advancedSecurityOpenedFromImageError).toBe(true);
     });
   });
@@ -1426,6 +1428,132 @@ describe('Create playroom drawer: suggested name and API key line', () => {
         'Discard draft',
       ]);
       expect(toggle).toHaveBeenCalled();
+      fixture.destroy();
+    });
+  });
+
+  describe('Advanced steps', () => {
+    async function openAdvanced() {
+      vi.spyOn(wailsApi, 'listPlayroomImages').mockResolvedValue([]);
+      vi.spyOn(wailsApi, 'getPlayroomDefaults').mockResolvedValue([]);
+      const fixture = TestBed.createComponent(CreatePlayroomDrawerComponent);
+      fixture.componentRef.setInput('playhouse', 'playhouse-demo');
+      fixture.componentRef.setInput('visible', true);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.componentInstance.switchToAdvancedMode();
+      fixture.detectChanges();
+      return fixture;
+    }
+
+    it('has five steps named after what you think about, and Next names where it goes', () => {
+      const component = drawer();
+      expect(component.stepTabs().map((tab) => tab.label)).toEqual([
+        'Inside',
+        'Resources',
+        'Access',
+        'Safety',
+        'Review',
+      ]);
+      expect(component.nextStepLabel()).toBe('Resources');
+      component.step = 3;
+      expect(component.nextStepLabel()).toBe('Review');
+      component.step = 4;
+      expect(component.nextStepLabel()).toBe('');
+    });
+
+    it('puts a dot on every step whose values differ from your defaults', () => {
+      const component = drawer();
+      component.form.name = 'demo';
+      expect(component.stepTabs().some((tab) => tab.changed)).toBe(false);
+
+      component.form.ports = ['3000'];
+      component.form.readOnly = !component.form.readOnly;
+      component.form.storage = '999Gi';
+      expect(
+        component
+          .stepTabs()
+          .filter((tab) => tab.changed)
+          .map((tab) => tab.key),
+      ).toEqual(['resources', 'access', 'safety']);
+    });
+
+    it('lets Create run on every step unless something really blocks it', () => {
+      const component = drawer();
+      component.form.name = 'demo';
+      for (const step of component.stepKeys.keys()) {
+        component.step = step;
+        expect(component.canCreate()).toBe(true);
+      }
+      component.form.privileged = true;
+      expect(component.canCreate()).toBe(false);
+    });
+
+    it('lists on Review only the steps that differ, each with a way back to edit it', () => {
+      const component = drawer();
+      component.form.name = 'demo';
+      expect(component.reviewChangedSteps()).toEqual([]);
+
+      component.form.exposure = 'tailscale';
+      component.form.ports = ['3000'];
+      const [access] = component.reviewChangedSteps();
+      expect(access).toMatchObject({ key: 'access', label: 'Access' });
+      expect(access.summary).toBe('Tailscale · port 3000');
+
+      component.step = 4;
+      component.editStep('access');
+      expect(component.stepKey()).toBe('access');
+    });
+
+    it("reads Review's inside list from the repositories, variables and copy paths", () => {
+      const component = drawer();
+      component.form.git = ['https://gitlab.example.com/team/api.git@feat/x', ''];
+      component.form.env = ['ANTHROPIC_API_KEY', 'MODE=local'];
+      component.form.copy = ['~/.config/gh', ''];
+      expect(component.reviewRepositories()).toEqual([{ path: 'team/api', ref: 'feat/x' }]);
+      expect(component.reviewEnvironment()).toEqual([
+        { key: 'ANTHROPIC_API_KEY', value: 'from your Mac' },
+        { key: 'MODE', value: 'local' },
+      ]);
+      expect(component.reviewCopyPaths()).toEqual(['~/.config/gh']);
+      expect(component.reviewHasNothingInside()).toBe(false);
+    });
+
+    it('steps the wait timeout and leaves a value it cannot step alone', () => {
+      const component = drawer();
+      component.form.waitTimeout = '10m';
+      component.stepWaitTimeout(1);
+      expect(component.form.waitTimeout).toBe('15m');
+      component.form.waitTimeout = '90s';
+      component.stepWaitTimeout(1);
+      expect(component.form.waitTimeout).toBe('90s');
+    });
+
+    it('opens the extra capabilities row on the Safety step when the image needs privileged mode', async () => {
+      const fixture = await openAdvanced();
+      const component = fixture.componentInstance;
+      component.form.name = 'demo';
+      component.goToPrivilegedModeOnSafetyStep();
+      fixture.detectChanges();
+
+      expect(component.stepKey()).toBe('safety');
+      const fold = document.body.querySelector<HTMLDetailsElement>('details.fold-row:last-of-type');
+      expect(fold?.open || document.body.querySelector('#create-privileged')).toBeTruthy();
+      fixture.destroy();
+    });
+
+    it('shows a dot on the tab of a changed step and Review lists it', async () => {
+      const fixture = await openAdvanced();
+      const component = fixture.componentInstance;
+      component.form.ports = ['3000'];
+      fixture.detectChanges();
+      expect(document.body.querySelectorAll('.step-tab-dot')).toHaveLength(1);
+
+      component.step = 4;
+      fixture.debugElement.injector.get(ChangeDetectorRef).markForCheck();
+      fixture.detectChanges();
+      expect(document.body.textContent).toContain('Changed from your defaults');
+      expect(document.body.textContent).toContain('Everything else uses your defaults.');
       fixture.destroy();
     });
   });

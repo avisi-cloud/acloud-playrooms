@@ -391,3 +391,196 @@
   font-size: 12px;
   color: var(--tx-3);
 }
+
+/* The step tabs sit against the header, so they stay put while a step scrolls. */
+:host ::ng-deep app-step-tabs {
+  position: sticky;
+  top: -20px;
+  z-index: 2;
+  display: block;
+  flex: none;
+  margin: -20px -24px 18px;
+}
+
+.step-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+/* Exposure and capabilities: one choice out of a few, side by side. */
+.segmented {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--surf-3);
+}
+.segmented button {
+  flex: 1;
+  min-height: 34px;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--tx-2);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.segmented button[aria-pressed='true'] {
+  background: var(--surf-2);
+  color: var(--tx);
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+}
+.segmented button:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: -2px;
+}
+
+/* A folded row that opens to more settings. */
+.fold-row {
+  border: 1px solid var(--border-2);
+  border-radius: 10px;
+  background: var(--surf-2);
+}
+.fold-row > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 14px;
+  font-size: 13px;
+  cursor: pointer;
+  list-style-position: inside;
+}
+.fold-row-state {
+  font-size: 12px;
+  color: var(--tx-3);
+}
+.fold-row-body {
+  padding: 4px 14px 14px;
+}
+
+.when-creating {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.stepper-row .stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+.stepper button {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1px solid var(--border-2);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--tx-2);
+  cursor: pointer;
+}
+.stepper button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.stepper output {
+  min-width: 56px;
+  text-align: center;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Review: the name as a title, then short lists with Edit on the right. */
+.review-title h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.review-title p {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--tx-3);
+}
+.review-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.review-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.review-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border-2);
+  border-radius: 10px;
+  background: var(--surf-2);
+  overflow: hidden;
+}
+.review-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+.review-list li + li {
+  border-top: 1px solid var(--border);
+}
+.review-row-main {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.review-row-mono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.review-row-meta {
+  min-width: 0;
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--tx-3);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.review-list li .review-row-main + .review-row-meta + .review-edit,
+.review-edit {
+  flex: none;
+}
+.review-edit {
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--link);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.review-edit:hover {
+  background: color-mix(in srgb, var(--cyan) 14%, transparent);
+}
+.review-note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--tx-3);
+}
