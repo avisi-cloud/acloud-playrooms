@@ -7,6 +7,9 @@
         ><span class="repository-group">{{ card.group }}</span
         ><strong>{{ card.name }}</strong></span
       >
+      @if (card.https) {
+        <span class="ssh-badge" title="SSH remote">SSH</span>
+      }
       @if (card.tokenPassed) {
         <span class="token-badge" title="Token passed"
           ><i class="pi pi-lock" aria-hidden="true"></i

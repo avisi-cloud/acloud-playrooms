@@ -12,7 +12,7 @@
       [attr.aria-activedescendant]="visible() ? activeId() : null"
       autocomplete="off"
       spellcheck="false"
-      placeholder="Add a repository: search GitLab and GitHub, or paste a URL"
+      placeholder=" "
       [value]="query()"
       (focus)="open()"
       (click)="open()"
@@ -20,6 +20,14 @@
       (keydown)="keydown($event)"
       (paste)="paste($event)"
     />
+    <!-- Three lengths of one sentence, so the hint fits any drawer width; the input keeps its aria-label. -->
+    <span class="search-placeholder" aria-hidden="true">
+      <span class="placeholder-long"
+        >Add a repository: search GitLab and GitHub, or paste a URL</span
+      >
+      <span class="placeholder-medium">Search GitLab and GitHub, or paste a URL</span>
+      <span class="placeholder-short">Search or paste a URL</span>
+    </span>
   </div>
   @if (visible()) {
     <div #dropdown class="search-dropdown">
@@ -73,6 +81,9 @@
                       <span class="result-description" [title]="row.description">{{
                         row.description
                       }}</span>
+                    }
+                    @if (row.id === activeId()) {
+                      <kbd class="enter-hint" aria-hidden="true">⏎</kbd>
                     }
                     @if (row.added) {
                       <span class="added-badge"

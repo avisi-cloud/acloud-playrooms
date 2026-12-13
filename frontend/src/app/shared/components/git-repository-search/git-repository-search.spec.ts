@@ -171,6 +171,8 @@ describe('GitRepositorySearchComponent', () => {
     fixture.detectChanges();
     const activeId = field.getAttribute('aria-activedescendant');
     expect(document.getElementById(activeId!)?.textContent).toContain('team/web');
+    expect(root.querySelectorAll('.enter-hint')).toHaveLength(1);
+    expect(document.getElementById(activeId!)?.querySelector('.enter-hint')).not.toBeNull();
     press(field, 'Enter');
     fixture.detectChanges();
     expect(picked).toHaveBeenCalledExactlyOnceWith([web]);

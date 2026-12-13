@@ -71,6 +71,7 @@ describe('GitRepositoryEditorComponent', () => {
     ]);
     expect(root.querySelectorAll('.problem')).toHaveLength(2);
     expect(root.querySelectorAll('.https-fix')).toHaveLength(1);
+    expect(root.querySelectorAll('.ssh-badge')).toHaveLength(1);
     root.querySelector<HTMLButtonElement>('.https-fix')!.click();
     fixture.detectChanges();
     expect(editor.values()).toEqual([gitLab, gitHub + '@feature/x', sshWithoutHttps]);

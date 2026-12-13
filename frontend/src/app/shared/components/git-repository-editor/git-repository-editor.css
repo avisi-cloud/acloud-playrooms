@@ -21,7 +21,8 @@
 }
 
 .source-tag,
-.token-badge {
+.token-badge,
+.ssh-badge {
   flex: none;
   border-radius: 999px;
   white-space: nowrap;
@@ -29,6 +30,7 @@
 
 .source-tag {
   padding: 2px 7px;
+  border-radius: 6px;
   background: var(--surf-3);
   color: var(--tx-2);
   font-size: 10.5px;
@@ -64,10 +66,11 @@
   flex: none;
   max-width: 100%;
   color: var(--tx);
-  font-weight: 600;
+  font-weight: 500;
 }
 
-.token-badge {
+.token-badge,
+.ssh-badge {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -76,6 +79,11 @@
   color: var(--ok);
   font-size: 11px;
   font-weight: 500;
+}
+
+.ssh-badge {
+  background: color-mix(in srgb, var(--bad) 10%, transparent);
+  color: var(--bad);
 }
 
 .token-badge i {
@@ -147,7 +155,10 @@ app-git-branch-picker:empty {
 }
 
 .https-fix {
-  padding: 4px 8px;
+  height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
+  font-weight: 500;
   border: 1px solid var(--border-2);
   border-radius: 7px;
   background: var(--surf-2);
