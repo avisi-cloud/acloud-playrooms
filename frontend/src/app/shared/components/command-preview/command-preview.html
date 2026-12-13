@@ -1,36 +1,59 @@
-<div class="command-preview" [class.tight]="tight">
-  @if (copyable) {
-    <div class="command-preview-header">
-      <span class="section-label">{{ label }}</span>
-      <p-button
-        [label]="copied() ? 'Copied' : 'Copy'"
-        icon="pi pi-copy"
-        severity="secondary"
-        [text]="true"
-        size="small"
-        [disabled]="!resolvedCommand()"
-        (click)="copyCommandToClipboard()"
-      />
-    </div>
-  }
-  <button
-    class="command-block"
-    [class.command-block--readonly]="!copyable"
-    type="button"
-    (click)="copyCommandToClipboard()"
-  >
+@if (panel) {
+  <div class="command-panel">
+    <button
+      type="button"
+      class="command-panel-copy"
+      [disabled]="!resolvedCommand()"
+      (click)="copyCommandToClipboard()"
+    >
+      <i class="pi pi-copy" aria-hidden="true"></i>{{ copied() ? 'Copied' : 'Copy' }}
+    </button>
     <span class="command-prompt">❯</span>
     @if (resolvedCommand(); as resolved) {
-      <span class="command-text">
+      <span class="command-panel-text" [attr.aria-label]="label">
         @for (part of splitCommandPreview(resolved); track $index) {
           <span [class.command-flag]="part.kind === 'flag'">{{ part.text }}</span>
         }
       </span>
     } @else {
-      <!-- Waiting on the backend. Without this the block is a bare black bar
+      <span class="command-panel-text command-text--pending">{{ placeholder }}</span>
+    }
+  </div>
+} @else {
+  <div class="command-preview" [class.tight]="tight">
+    @if (copyable) {
+      <div class="command-preview-header">
+        <span class="section-label">{{ label }}</span>
+        <p-button
+          [label]="copied() ? 'Copied' : 'Copy'"
+          icon="pi pi-copy"
+          severity="secondary"
+          [text]="true"
+          size="small"
+          [disabled]="!resolvedCommand()"
+          (click)="copyCommandToClipboard()"
+        />
+      </div>
+    }
+    <button
+      class="command-block"
+      [class.command-block--readonly]="!copyable"
+      type="button"
+      (click)="copyCommandToClipboard()"
+    >
+      <span class="command-prompt">❯</span>
+      @if (resolvedCommand(); as resolved) {
+        <span class="command-text">
+          @for (part of splitCommandPreview(resolved); track $index) {
+            <span [class.command-flag]="part.kind === 'flag'">{{ part.text }}</span>
+          }
+        </span>
+      } @else {
+        <!-- Waiting on the backend. Without this the block is a bare black bar
            with a prompt glyph, which is what you look at while typing a name on
            the first step of a create wizard. -->
-      <span class="command-text command-text--pending">{{ placeholder }}</span>
-    }
-  </button>
-</div>
+        <span class="command-text command-text--pending">{{ placeholder }}</span>
+      }
+    </button>
+  </div>
+}

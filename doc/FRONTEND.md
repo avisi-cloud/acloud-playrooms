@@ -334,12 +334,33 @@ Ephemeral storage cannot be changed here.
 The create-playroom drawer shows one form in two modes. **Easy** is one screen;
 **Advanced** is the five-step wizard with every option. Both edit the same
 `CreateForm` and send the same `toInput()`, so switching never adds or drops a
-flag, and the command preview stays on screen in both. The size is read from the
+flag, and the command preview is one click away in both. The size is read from the
 four CPU and memory values rather than stored, so it cannot disagree with what is
-sent, and Easy says how many advanced options differ from your defaults instead
+sent, and Easy says how many advanced settings differ from your defaults instead
 of hiding them. The chosen mode is remembered in the local cache. Option names and
 their one-line explanations live in `shared/data/playroom-options.ts`, keyed by
 CLI flag, so the create, update and Defaults screens use the same words.
+
+The drawer is quiet. The **header** has the title "Create playroom." with "in
+<playhouse>" under it, and the **Easy | Advanced** switch (two buttons with
+`aria-pressed`) beside the close button. Explanations are not printed under the
+fields: an ⓘ button (`app-info-tip`, `aria-label="About <label>"`) beside the label
+shows the text from `PLAYROOM_OPTION_TEXTS` in a dark tooltip on hover and focus,
+and the same text is the button's accessible description. Format examples are
+placeholders and flag names are not shown. Errors stay inline under their field with
+their fix buttons, and hints that are state, not explanation (capacity, Not copied,
+the Size summary), stay. Switch lists use `app-switch-row` (label, ⓘ, switch).
+
+The **footer** holds a split button **Copy command** (copies the preview command and
+toasts "Command copied") whose arrow (`aria-expanded`) shows or hides the command
+panel above the footer, a **⋯** menu (More actions) with **Save as template…** (a small
+dialog with the name field) and **Discard draft**, then Cancel, Back/Next in
+Advanced, and Create. The command is built while the panel is folded away. A slim
+**draft bar** ("Picked up where you left off." with **Start fresh**) shows only when
+the drawer opened from a restored draft that holds more than the suggested name; it
+hides after Start fresh or Discard draft. Easy ends with one line: "Network, safety
+and everything else use your defaults.", or "N advanced settings changed from your
+defaults."
 
 Easy leads with what is inside the playroom. Top to bottom: the template row, the
 **What's inside** section, **Size** and **Name**. What's inside holds the
@@ -414,8 +435,8 @@ still requires acknowledgement. Closing saves this form as the new create draft.
 The create drawer saves named options as local templates and applies them to the
 same `CreateForm` used by Create similar. When templates exist, a compact top row
 offers one-click choices in Easy and Start from template in Advanced. Save as
-template sits where the form ends: on the Review step in Advanced and at the end of
-the Easy card, so the form starts at the top. Applying keeps the current room name,
+template… is in the footer's ⋯ menu and opens a small dialog with the name field.
+Applying keeps the current room name,
 playhouse and SSH key, replaces every saved option, and resets privileged acknowledgement. Creation
 still uses the normal validation, environment presence check, preview and CLI path.
 Acloud refuses unsupported playhouse options with its normal failure message;

@@ -4,7 +4,7 @@ test('searches GitLab, stars a project and adds the picked one once', async ({ p
   await page.goto('/rooms');
   await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
   const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
-  await drawer.getByRole('button', { name: 'Show advanced options' }).click();
+  await drawer.getByRole('button', { name: 'Advanced', exact: true }).click();
   await expect(drawer.getByRole('navigation', { name: 'Wizard steps' })).toBeVisible();
   await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill('picker-room');
   await drawer.getByRole('button', { name: /\bNext$/ }).click();

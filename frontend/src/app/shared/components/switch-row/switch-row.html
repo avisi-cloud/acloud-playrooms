@@ -1,0 +1,12 @@
+<div class="switch-row">
+  <label class="switch-row-label" [for]="inputId">{{ label }}</label>
+  @if (tip) {
+    <app-info-tip [label]="label" [text]="tip" />
+  }
+  <p-toggleswitch
+    [inputId]="inputId"
+    [ngModel]="checked()"
+    (ngModelChange)="checked.set($event)"
+    [disabled]="disabled"
+  />
+</div>

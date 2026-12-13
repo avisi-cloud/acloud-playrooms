@@ -1,10 +1,12 @@
 import { GUARANTEED_STOPS, ResourceSliderComponent, resourceValueLabel } from './resource-slider';
 import { parseResourceQuantity } from '../../../../shared/utils/requested-resources';
-import { FieldDescriptionDirective } from '../../../../shared/directives/field-description';
 import { PlayroomTemplatesService } from '../../../../core/services/playroom-templates';
 import type { PlayroomTemplate } from '../../../../shared/models/playroom-template';
 import { createFormFromTemplate } from '../../../../shared/utils/playroom-template';
 import { DialogModule } from 'primeng/dialog';
+import { MenuModule } from 'primeng/menu';
+import type { MenuItem } from 'primeng/api';
+import type { Menu } from 'primeng/menu';
 import { EnvironmentService } from '../../../../core/services/environment';
 import { EnvironmentEditorComponent } from '../../../../shared/components/environment-editor/environment-editor';
 import { GitRepositoryEditorComponent } from '../../../../shared/components/git-repository-editor/git-repository-editor';
@@ -19,6 +21,7 @@ import {
   OnDestroy,
   Output,
   SimpleChanges,
+  ViewChild,
   inject,
 } from '@angular/core';
 import { Router } from '@angular/router';
@@ -36,6 +39,7 @@ import { PlayroomDefaultsService } from '../../../../core/services/playroom-defa
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
 import { ImageCatalogService } from '../../../../core/services/image-catalog';
 import { UiSessionService } from '../../../../core/services/ui-session';
+import { ToastService } from '../../../../core/services/toast';
 import {
   GitTokenPresence,
   NodePoolDetails,
@@ -43,6 +47,8 @@ import {
   wailsApi,
 } from '../../../../core/services/wails-api';
 import { CommandPreviewComponent } from '../../../../shared/components/command-preview/command-preview';
+import { InfoTipComponent } from '../../../../shared/components/info-tip/info-tip';
+import { SwitchRowComponent } from '../../../../shared/components/switch-row/switch-row';
 import { StringListEditorComponent } from '../../../../shared/components/string-list-editor/string-list-editor';
 import {
   WizardStep,
@@ -118,9 +124,11 @@ const INPUT_FIELDS_SHOWN_IN_EASY_MODE: (keyof PlayroomCreateInput)[] = [
 @Component({
   selector: 'app-create-playroom-drawer',
   imports: [
-    FieldDescriptionDirective,
     CommonModule,
     DialogModule,
+    MenuModule,
+    InfoTipComponent,
+    SwitchRowComponent,
     EnvironmentEditorComponent,
     GitRepositoryEditorComponent,
     FormsModule,
@@ -161,10 +169,63 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
   }
 
   async saveTemplate(): Promise<void> {
+    if (!this.templateName.trim() || this.templates.busy() || !this.templates.loaded()) return;
     this.templateSaved = await this.templates.saveTemplate(this.templateName, this.form);
+    if (this.templateSaved) {
+      this.saveTemplateDialogOpen = false;
+      this.toast.toast('Template saved.');
+    }
     this.changeDetector.markForCheck();
   }
 
+  openSaveTemplateDialog(): void {
+    this.templateName = '';
+    this.templateSaved = false;
+    this.saveTemplateDialogOpen = true;
+  }
+
+  // ── Footer ─────────────────────────────────────────────────────────────────
+
+  @ViewChild(CommandPreviewComponent) private commandPreview?: CommandPreviewComponent;
+  /** The command is built either way, so Copy command works while it is folded away. */
+  commandShown = false;
+  moreActionsOpen = false;
+  moreActions: MenuItem[] = [];
+  saveTemplateDialogOpen = false;
+  /** Whether this opening came from a draft with changes, so the bar says so until the user picks. */
+  draftRestored = false;
+
+  async copyCommand(): Promise<void> {
+    if (!this.commandPreview?.resolvedCommand()) {
+      this.toast.toast('The command is not ready yet.', 'warn');
+      return;
+    }
+    await this.commandPreview.copyCommandToClipboard();
+  }
+
+  commandCopied(): void {
+    this.toast.toast('Command copied');
+  }
+
+  openMoreActions(event: Event, menu: Menu): void {
+    this.moreActions = [
+      {
+        label: 'Save as template…',
+        icon: 'pi pi-bookmark',
+        command: () => this.openSaveTemplateDialog(),
+      },
+      {
+        label: 'Discard draft',
+        icon: 'pi pi-trash',
+        styleClass: 'menu-item-danger',
+        disabled: this.submitting,
+        command: () => this.discardDraft(),
+      },
+    ];
+    menu.toggle(event);
+  }
+
+  private readonly toast = inject(ToastService);
   private readonly state = inject(PlayroomStateService);
   private readonly actions = inject(PlayroomLifecycleService);
   private readonly defaults = inject(PlayroomDefaultsService);
@@ -245,6 +306,8 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
         ...structuredClone(this.initialForm ?? {}),
       };
       this.nameSource = draft?.nameSource ?? 'typed';
+      this.draftRestored = !!draft && this.draftHasChanges(draft.form);
+      this.commandShown = false;
       this.suggestNameWhenEmpty();
       this.apiKeyCheckFingerprint = '';
       this.notCopiedHint = this.initialForm ? this.notCopiedHint : (draft?.notCopiedHint ?? '');
@@ -261,6 +324,12 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
       void this.loadNodePools();
       if (!draft) void this.seedFromDefaults();
     }
+  }
+
+  /** The name is suggested on every opening, so it alone never makes a draft worth announcing. */
+  private draftHasChanges(draftForm: CreateForm): boolean {
+    const blank = blankCreateForm(this.playhouse, this.defaults);
+    return JSON.stringify({ ...draftForm, name: '' }) !== JSON.stringify({ ...blank, name: '' });
   }
 
   /**
@@ -357,6 +426,7 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
   discardDraft(): void {
     if (this.submitting) return;
     this.session.forget('create');
+    this.draftRestored = false;
     this.notCopiedHint = '';
     this.customSizeOpen = false;
     this.form = blankCreateForm(this.playhouse, this.defaults);
@@ -386,11 +456,13 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
 
   /** Lands on Basics, so the steps are walked from the start with everything filled in. */
   switchToAdvancedMode(): void {
+    if (this.mode === 'advanced') return;
     this.rememberMode('advanced');
     this.step = 0;
   }
 
   switchToEasyMode(): void {
+    if (this.mode === 'easy') return;
     this.rememberMode('easy');
   }
 
@@ -414,6 +486,10 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
       return `${hint} Your default connection path is NodePort, so acloud adds it anyway.`;
     }
     return `${hint} Left off, acloud still adds it when the playhouse connects via NodePort by default.`;
+  }
+
+  workspaceNamespaceHint(): string {
+    return `Lets the agent deploy to playroom-${this.form.name || 'NAME'}, with its own kubeconfig, up to 20 pods and 4 CPU / 8 GiB. Without it, the playroom has no Kubernetes access.`;
   }
 
   /** What the form was seeded with: the values the Defaults screen shows. */

@@ -18,11 +18,6 @@
   flex: 1;
 }
 
-/* "Show advanced options" sits beside the Easy title and must not wrap onto two lines. */
-.step-head p-button {
-  flex: none;
-}
-
 .wizard-side {
   display: flex;
   flex-direction: column;
@@ -53,22 +48,6 @@
 }
 .template-choices p-button {
   flex: none;
-}
-.save-template {
-  margin-top: 18px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
-}
-.template-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-.template-actions input {
-  min-width: 0;
-  max-width: 100%;
-  flex: 1;
 }
 
 /* Only a hint: it never disables Create, so the warning is a colour and an icon, not an error. */
@@ -259,4 +238,156 @@
 
 .resource-note {
   margin: 0;
+}
+
+/* Header: the title and where it creates, then the Easy | Advanced switch beside the close button. */
+.drawer-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.drawer-title-block {
+  flex: 1;
+  min-width: 0;
+}
+.drawer-subtitle {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--idle-on-dark);
+}
+.mode-switch {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.mode-switch button {
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--idle-on-dark);
+  font-family: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.mode-switch button[aria-pressed='true'] {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font-weight: 500;
+}
+.mode-switch button:focus-visible {
+  outline-color: var(--busy-on-dark);
+}
+
+/* Footer: Copy command with its arrow, ⋯, then the actions. */
+.footer-bar {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  margin: 0 -4px 0 -10px;
+}
+.footer-spacer {
+  flex: 1;
+}
+.footer-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--tx-2);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.footer-btn:hover {
+  background: var(--surf-3);
+}
+.footer-btn--icon {
+  width: 36px;
+  padding: 0;
+}
+.split-button {
+  display: inline-flex;
+  align-items: center;
+}
+.footer-btn--split-main {
+  border-radius: 8px 0 0 8px;
+}
+.footer-btn--split-arrow {
+  width: 30px;
+  padding: 0;
+  border-radius: 0 8px 8px 0;
+  font-size: 12px;
+}
+.footer-btn[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--cyan) 14%, transparent);
+  color: var(--link);
+}
+:host ::ng-deep .footer-action.p-button {
+  height: 36px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+/* The command is built always and shown only on request, against the footer. */
+.command-panel-host {
+  margin-top: auto;
+  padding-top: 16px;
+  flex: none;
+}
+.command-panel-host[hidden] {
+  display: none;
+}
+
+/* A restored draft is said once, at the top of the form. */
+.draft-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  height: 40px;
+  margin-bottom: 16px;
+  padding: 0 8px 0 12px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--cyan) 14%, transparent);
+  color: var(--link);
+  font-size: 12.5px;
+}
+.draft-bar span {
+  flex: 1;
+}
+.draft-bar-action {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--link);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.draft-bar-action:hover {
+  background: color-mix(in srgb, var(--cyan) 18%, transparent);
+}
+
+/* The last line of Easy says what it leaves alone. */
+.easy-bottom-line {
+  margin: auto 0 0;
+  padding-top: 18px;
+  font-size: 12px;
+  color: var(--tx-3);
 }

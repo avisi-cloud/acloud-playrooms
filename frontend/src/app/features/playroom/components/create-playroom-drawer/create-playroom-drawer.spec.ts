@@ -234,7 +234,7 @@ describe('Create playroom drawer', () => {
       expect(drawer().mode).toBe('easy');
     });
 
-    it('renders Easy without steps, and Advanced with them and a way back', async () => {
+    it('renders Easy without steps, and Advanced with them, with the switch in the header', async () => {
       vi.spyOn(wailsApi, 'listPlayroomImages').mockResolvedValue([]);
       vi.spyOn(wailsApi, 'getPlayroomDefaults').mockResolvedValue([]);
       const fixture = TestBed.createComponent(CreatePlayroomDrawerComponent);
@@ -243,20 +243,39 @@ describe('Create playroom drawer', () => {
       fixture.detectChanges();
       await fixture.whenStable();
       const drawerText = () => document.body.textContent ?? '';
+      const modeButton = (name: string) =>
+        [...document.body.querySelectorAll<HTMLButtonElement>('.mode-switch button')].find(
+          (button) => button.textContent?.trim() === name,
+        )!;
 
-      expect(drawerText()).toContain('Show advanced options');
-      expect(drawerText()).toContain('Everything else uses your defaults.');
+      expect(drawerText()).toContain('in playhouse-demo');
+      expect(drawerText()).not.toContain('Guided wrapper');
+      expect(drawerText()).not.toContain('Show advanced options');
+      expect(drawerText()).toContain('Network, safety and everything else use your defaults.');
+      expect(modeButton('Easy').getAttribute('aria-pressed')).toBe('true');
       expect(document.body.querySelector('app-wizard-stepper')).toBeNull();
 
-      fixture.componentInstance.switchToAdvancedMode();
+      modeButton('Advanced').click();
       fixture.detectChanges();
 
+      expect(modeButton('Advanced').getAttribute('aria-pressed')).toBe('true');
       expect(document.body.querySelector('app-wizard-stepper')).not.toBeNull();
-      expect(drawerText()).toContain('Back to easy mode');
+      expect(drawerText()).not.toContain('Back to easy mode');
+      modeButton('Easy').click();
+      fixture.detectChanges();
+      expect(fixture.componentInstance.mode).toBe('easy');
       fixture.destroy();
     });
 
-    it('starts with the form and offers Save as template only where the form ends', async () => {
+    it('keeps the step when Advanced is chosen again in the header', () => {
+      const component = drawer();
+      component.switchToAdvancedMode();
+      component.step = 2;
+      component.switchToAdvancedMode();
+      expect(component.step).toBe(2);
+    });
+
+    it('keeps the save-template section out of the form and behind the ⋯ menu', async () => {
       vi.spyOn(wailsApi, 'listPlayroomImages').mockResolvedValue([]);
       vi.spyOn(wailsApi, 'getPlayroomDefaults').mockResolvedValue([]);
       vi.spyOn(wailsApi, 'getPlayroomTemplates').mockResolvedValue([]);
@@ -265,22 +284,69 @@ describe('Create playroom drawer', () => {
       fixture.componentRef.setInput('visible', true);
       fixture.detectChanges();
       await fixture.whenStable();
-      const saveField = () => document.body.querySelector('#save-template-name');
 
       expect(document.body.querySelector('.template-controls')).toBeNull();
-      expect(saveField()).not.toBeNull();
-
+      expect(document.body.querySelector('#save-template-name')).toBeNull();
+      expect(document.body.textContent).not.toContain('Closing keeps this draft');
       const component = fixture.componentInstance;
-      component.switchToAdvancedMode();
+      component.openSaveTemplateDialog();
       fixture.detectChanges();
-      expect(component.stepKey()).toBe('basics');
-      expect(saveField()).toBeNull();
+      expect(document.body.querySelector('#save-template-name')).not.toBeNull();
+      fixture.destroy();
+    });
 
-      component.step = component.steps.length - 1;
-      fixture.debugElement.injector.get(ChangeDetectorRef).markForCheck();
+    it('saves a template from the dialog, closes it and says so', async () => {
+      vi.spyOn(wailsApi, 'getPlayroomTemplates').mockResolvedValue([]);
+      const component = drawer();
+      await component.templates.loadTemplates();
+      const toast = TestBed.inject(ToastService);
+      const toasted = vi.spyOn(toast, 'toast');
+      vi.spyOn(wailsApi, 'savePlayroomTemplates').mockResolvedValue(undefined);
+      component.form.name = 'demo';
+      component.openSaveTemplateDialog();
+      component.templateName = 'Reusable room';
+
+      await component.saveTemplate();
+
+      expect(component.saveTemplateDialogOpen).toBe(false);
+      expect(toasted).toHaveBeenCalledWith('Template saved.');
+      expect(component.templates.templates().map((template) => template.name)).toContain(
+        'Reusable room',
+      );
+    });
+
+    it('has a tooltip for every option and no always-on hint lines or flag names', async () => {
+      vi.spyOn(wailsApi, 'listPlayroomImages').mockResolvedValue([]);
+      vi.spyOn(wailsApi, 'getPlayroomDefaults').mockResolvedValue([]);
+      const fixture = TestBed.createComponent(CreatePlayroomDrawerComponent);
+      fixture.componentRef.setInput('playhouse', 'playhouse-demo');
+      fixture.componentRef.setInput('visible', true);
       fixture.detectChanges();
-      expect(component.stepKey()).toBe('review');
-      expect(saveField()).not.toBeNull();
+      await fixture.whenStable();
+      const component = fixture.componentInstance;
+      const changeDetector = fixture.debugElement.injector.get(ChangeDetectorRef);
+      component.switchToAdvancedMode();
+      for (const step of component.steps.keys()) {
+        component.step = step;
+        changeDetector.markForCheck();
+        fixture.detectChanges();
+        expect(document.body.querySelector('.flag-ref')).toBeNull();
+      }
+      component.step = component.steps.findIndex((entry) => entry.key === 'forwarding');
+      changeDetector.markForCheck();
+      fixture.detectChanges();
+      const tipLabels = [...document.body.querySelectorAll('app-info-tip button')].map((button) =>
+        button.getAttribute('aria-label'),
+      );
+      expect(tipLabels).toEqual(
+        expect.arrayContaining([
+          'About SSH public key',
+          'About Environment variables',
+          'About Git repositories',
+          'About Copy paths',
+          'About Forwarded ports',
+        ]),
+      );
       fixture.destroy();
     });
 
@@ -1287,6 +1353,80 @@ describe('Create playroom drawer: suggested name and API key line', () => {
       refresh(fixture);
       expect(fixture.componentInstance.apiKeyLine()?.state).toBe('passed-from-your-mac');
       expect(presence).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('Footer and draft bar', () => {
+    async function openDrawer(draft?: Partial<ReturnType<typeof blankCreateForm>>) {
+      vi.spyOn(wailsApi, 'listPlayroomImages').mockResolvedValue([]);
+      vi.spyOn(wailsApi, 'getPlayroomDefaults').mockResolvedValue([]);
+      if (draft) {
+        TestBed.inject(UiSessionService).remember('create', {
+          form: { ...blankCreateForm('playhouse-demo'), ...draft },
+          step: 0,
+        });
+      }
+      const fixture = TestBed.createComponent(CreatePlayroomDrawerComponent);
+      fixture.componentRef.setInput('playhouse', 'playhouse-demo');
+      fixture.componentRef.setInput('visible', true);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      return fixture;
+    }
+
+    it('shows the draft bar only for a restored draft with changes, and hides it on Start fresh', async () => {
+      const fresh = await openDrawer();
+      expect(document.body.querySelector('.draft-bar')).toBeNull();
+      fresh.destroy();
+
+      const restored = await openDrawer({ storage: '77Gi' });
+      expect(document.body.querySelector('.draft-bar')?.textContent).toContain(
+        'Picked up where you left off.',
+      );
+      document.body.querySelector<HTMLButtonElement>('.draft-bar-action')!.click();
+      restored.detectChanges();
+      expect(document.body.querySelector('.draft-bar')).toBeNull();
+      expect(restored.componentInstance.form.storage).not.toBe('77Gi');
+      restored.destroy();
+    });
+
+    it('does not announce a draft that only holds a suggested name', async () => {
+      const restored = await openDrawer({ name: 'random-name' });
+      expect(document.body.querySelector('.draft-bar')).toBeNull();
+      restored.destroy();
+    });
+
+    it('shows the command behind the arrow and copies it with a toast', async () => {
+      const fixture = await openDrawer();
+      const toasted = vi.spyOn(TestBed.inject(ToastService), 'toast');
+      const arrow = () =>
+        document.body.querySelector<HTMLButtonElement>('.footer-btn--split-arrow')!;
+      expect(arrow().getAttribute('aria-expanded')).toBe('false');
+      expect(document.body.querySelector('.command-panel-host')?.hasAttribute('hidden')).toBe(true);
+
+      arrow().click();
+      fixture.detectChanges();
+      expect(arrow().getAttribute('aria-expanded')).toBe('true');
+      expect(document.body.querySelector('.command-panel-host')?.hasAttribute('hidden')).toBe(
+        false,
+      );
+
+      fixture.componentInstance.commandCopied();
+      expect(toasted).toHaveBeenCalledWith('Command copied');
+      fixture.destroy();
+    });
+
+    it('offers Save as template and Discard draft in the more actions menu', async () => {
+      const fixture = await openDrawer();
+      const component = fixture.componentInstance;
+      const toggle = vi.fn();
+      component.openMoreActions(new Event('click'), { toggle } as never);
+      expect(component.moreActions.map((item) => item.label)).toEqual([
+        'Save as template…',
+        'Discard draft',
+      ]);
+      expect(toggle).toHaveBeenCalled();
+      fixture.destroy();
     });
   });
 });

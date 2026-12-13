@@ -7,10 +7,12 @@ test('saves, manages, shares and starts from a playroom template', async ({ page
   const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
   await drawer.getByRole('button', { name: 'Web development', exact: true }).click();
   await drawer.getByLabel('Name', { exact: true }).fill('template-room');
-  const saveTemplate = drawer.getByRole('region', { name: 'Save playroom template', exact: true });
-  await saveTemplate.getByLabel('Save as template', { exact: true }).fill('Reusable room');
+  await drawer.getByRole('button', { name: 'More actions', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Save as template…', exact: true }).click();
+  const saveTemplate = page.getByRole('dialog', { name: 'Save as template', exact: true });
+  await saveTemplate.getByLabel('Template name', { exact: true }).fill('Reusable room');
   await saveTemplate.getByRole('button', { name: 'Save template', exact: true }).click();
-  await expect(saveTemplate.getByRole('status')).toHaveText('Template saved.');
+  await expect(page.getByText('Template saved.', { exact: true })).toBeVisible();
   await drawer.getByRole('button', { name: 'Close create playroom', exact: true }).click();
 
   await page.getByRole('button', { name: 'Settings', exact: true }).click();

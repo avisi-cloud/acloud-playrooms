@@ -220,13 +220,28 @@ for (const theme of ['light', 'dark']) {
       await expectNoAxeViolations(page);
     });
 
+    test('checks the create form with a tooltip, the command and the more actions menu open', async ({
+      page,
+    }) => {
+      await page.goto('/rooms');
+      await page.getByRole('button', { name: /Create Playroom$/ }).click();
+      const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
+      await drawer.getByRole('button', { name: 'About Image', exact: true }).focus();
+      await expect(page.getByRole('tooltip')).toBeVisible();
+      await drawer.getByRole('button', { name: 'Show command', exact: true }).click();
+      await expectNoAxeViolations(page);
+      await drawer.getByRole('button', { name: 'More actions', exact: true }).click();
+      await expect(page.getByRole('menuitem', { name: 'Save as template…' })).toBeVisible();
+      await expectNoAxeViolations(page);
+    });
+
     test('checks the inline repository search and keeps the drawer open after Escape', async ({
       page,
     }) => {
       await page.goto('/rooms');
       await page.getByRole('button', { name: /Create Playroom$/ }).click();
       const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
-      await drawer.getByRole('button', { name: 'Show advanced options' }).click();
+      await drawer.getByRole('button', { name: 'Advanced', exact: true }).click();
       await expect(drawer.getByRole('navigation', { name: 'Wizard steps' })).toBeVisible();
       await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill('picker-room');
       await drawer.getByRole('button', { name: /\bNext$/ }).click();

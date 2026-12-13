@@ -3,6 +3,7 @@ import { Component, Input, model, TemplateRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
+import { InfoTipComponent } from '../info-tip/info-tip';
 
 let nextSuggestionListNumber = 1;
 
@@ -39,7 +40,7 @@ export function valuesWithPastedLinesAt(
 /** Repeating string input used by env, git, copy and port flag lists. */
 @Component({
   selector: 'app-string-list-editor',
-  imports: [FormsModule, ButtonModule, InputTextModule, NgTemplateOutlet],
+  imports: [FormsModule, ButtonModule, InputTextModule, NgTemplateOutlet, InfoTipComponent],
   templateUrl: './string-list-editor.html',
 })
 export class StringListEditorComponent {
@@ -48,6 +49,8 @@ export class StringListEditorComponent {
   @Input() label = '';
   /** One line under the list saying what it does for you; nothing when empty. */
   @Input() hint = '';
+  /** The hint sits behind an ⓘ beside the label instead of under the list. */
+  @Input() hintInTooltip = false;
   @Input() itemHints: string[] = [];
   /** Shown instead of the row's hint, in the error colour. */
   @Input() itemErrors: string[] = [];

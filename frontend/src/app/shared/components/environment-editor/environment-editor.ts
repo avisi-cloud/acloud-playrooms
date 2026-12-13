@@ -10,6 +10,7 @@ import { PLAYROOM_OPTION_TEXTS } from '../../data';
   template: `<app-string-list-editor
     [label]="optionTexts.env.label"
     [hint]="optionTexts.env.hint"
+    [hintInTooltip]="true"
     [values]="values()"
     (valuesChange)="values.set($event)"
     [itemHints]="hints()"

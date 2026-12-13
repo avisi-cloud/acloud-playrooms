@@ -9,3 +9,5 @@ export * from './string-list-editor/string-list-editor';
 export * from './playroom-actions-host/playroom-actions-host';
 export * from './playroom-row/playroom-row';
 export * from './usage-meter/usage-meter';
+export * from './info-tip/info-tip';
+export * from './switch-row/switch-row';
