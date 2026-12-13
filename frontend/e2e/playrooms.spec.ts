@@ -256,9 +256,12 @@ test('shows what Easy create does with the API key of a Claude Code image', asyn
   await expect(keyLine).toHaveCount(0);
   await drawer.getByRole('button', { name: /^Coding tool: / }).click();
   await page.locator('#create-image').fill('claude-code');
+  // Escape closes the tool choices first, so the key line under them can be reached.
+  await page.locator('#create-image').press('Escape');
   await expect(keyLine).toContainText('ANTHROPIC_API_KEY is not passed');
   await drawer.getByRole('button', { name: 'Pass it from your Mac', exact: true }).click();
   await expect(keyLine).toContainText('ANTHROPIC_API_KEY passed from your Mac');
+  await drawer.getByRole('button', { name: /^Coding tool: / }).click();
   await page.locator('#create-image').fill('opencode');
   await expect(keyLine).toHaveCount(0);
 });
@@ -383,7 +386,7 @@ test('offers a session fix on the room error panel', async ({ page }) => {
   const failure = page.locator('.read-failure');
   await expect(failure).toContainText('session not active');
   await failure
-    .getByRole('button', { name: 'Sign in to the playhouse again first', exact: true })
+    .getByRole('button', { name: 'Sign in to the playhouse again', exact: true })
     .click();
   await expect(failure).toBeHidden();
   await expect(
@@ -464,10 +467,13 @@ for (const entry of ['card', 'details'] as const) {
       '20 GiB',
     );
     await drawer.getByRole('button', { name: /\bNext: / }).click();
-    await expect(drawer.getByRole('textbox', { name: 'port 1', exact: true })).toHaveValue('3000');
-    await expect(drawer.getByRole('textbox', { name: 'port 2', exact: true })).toHaveValue(
-      '8080:80',
-    );
+    // Ports are chips; each one has its own Remove button.
+    await expect(
+      drawer.getByRole('button', { name: 'Remove port 3000', exact: true }),
+    ).toBeVisible();
+    await expect(
+      drawer.getByRole('button', { name: 'Remove port 8080:80', exact: true }),
+    ).toBeVisible();
     await drawer.getByRole('button', { name: /\bNext: / }).click();
     await drawer.getByRole('button', { name: /\bNext: / }).click();
     await drawer.getByRole('button', { name: /\bCreate playroom$/ }).click();
