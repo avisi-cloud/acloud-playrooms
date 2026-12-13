@@ -2,8 +2,8 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, input, model, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Slider, SliderChangeEvent, SliderSlideEndEvent } from 'primeng/slider';
-import { PLAYROOM_RESOURCE_SETTINGS } from '../../../../shared/data/playroom-resource-settings';
-import { parseResourceQuantity } from '../../../../shared/utils/requested-resources';
+import { PLAYROOM_RESOURCE_SETTINGS } from '../../data/playroom-resource-settings';
+import { parseResourceQuantity } from '../../utils/requested-resources';
 
 export type Resource = 'CPU' | 'Memory' | 'Disk';
 type Handle = 'guaranteed' | 'maximum';

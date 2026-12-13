@@ -8,8 +8,8 @@
   [visible]="visible"
   (visibleChange)="onVisibleChange($event)"
   position="right"
-  [style]="{ width: 'var(--overlay-md)' }"
-  styleClass="av-drawer update-comparison-drawer"
+  [style]="{ width: 'var(--overlay-lg)' }"
+  styleClass="av-drawer"
   appendTo="body"
 >
   <ng-template pTemplate="header">
@@ -21,400 +21,426 @@
     </div>
   </ng-template>
 
-  <section class="update-card" [class.is-dirty]="cardChanged('image')">
-    <div class="update-card-head">Image</div>
-    <div class="field-group">
-      <label class="field-label" for="update-image">{{ optionTexts.image.label }}</label>
-      <p-select
-        ariaLabel="Image"
-        inputId="update-image"
-        [options]="images"
-        [ngModel]="form.image"
-        (ngModelChange)="form.image = $event ?? ''"
-        optionValue="Name"
-        optionLabel="Name"
-        [editable]="true"
-        placeholder="Select or type an image"
-        appendTo="body"
-        [style]="{ width: '100%' }"
-        appFieldDescription="update-image-hint-1"
-      >
-        <ng-template let-image pTemplate="item">
-          <div class="ca-option">
-            <span class="ca-name"
-              >{{ image.Name }}{{ image.IsDefault ? ' (default)' : ''
-              }}{{ image.RequiresPrivileged ? ' (needs privileged mode)' : '' }}</span
-            >
-            <span class="ca-meta">{{ image.Reference }}</span>
+  <app-step-tabs
+    class="drawer-step-tabs"
+    [steps]="stepTabs()"
+    [activeIndex]="step"
+    (stepSelect)="goStep($event)"
+  />
+
+  <section class="wizard-card step-card">
+    @switch (stepKey()) {
+      @case ('inside') {
+        <section class="easy-section" aria-labelledby="update-image-heading">
+          <div class="easy-section-head">
+            <h2 class="easy-section-heading" id="update-image-heading">Coding tool</h2>
+            <app-coding-tool-chip [images]="images" [(image)]="form.image" />
           </div>
-        </ng-template>
-      </p-select>
-      <small class="field-hint" id="update-image-hint-1"
-        >{{ comparisonFor('image')
-        }}{{ selectedImage()?.Description ? ' · ' + selectedImage()?.Description : '' }}</small
-      >
-    </div>
-  </section>
-
-  <section
-    class="update-card"
-    [class.is-dirty]="cardChanged('storage', 'cpuReq', 'cpuLim', 'memReq', 'memLim', 'ephemeral')"
-  >
-    <div class="update-card-head">Resources</div>
-    <div class="field-group" [class.has-error]="storageError()">
-      <label class="field-label" for="update-storage">{{ optionTexts.storage.label }}</label><input
-        id="update-storage"
-        pInputText
-        class="w-full"
-        [(ngModel)]="form.storage"
-        (blur)="storageTouched = true"
-        aria-describedby="update-storage-hint-1"
-      />
-      <small
-        class="field-hint"
-        [class.error]="storageError()"
-        id="update-storage-hint-1"
-        [attr.role]="storageError() ? 'alert' : null"
-        >{{
-          storageError() ||
-            (comparisonFor('storage') ? comparisonFor('storage') + ' · ' : '') +
-              'Storage can only grow, without a restart.'
-        }}</small
-      >
-    </div>
-    <div class="field-row field-row--align-inputs">
-      <div class="field-group">
-        <label class="field-label" for="update-cpu-request"
-          >{{ optionTexts['cpu-request'].label }}<wbr /><small class="flag-ref"
-            >--cpu-request</small
-          ></label
-        ><input
-          aria-describedby="update-resources-hint update-cpu-request-hint-1"
-          id="update-cpu-request"
-          pInputText
-          class="w-full"
-          [(ngModel)]="form.cpuReq"
-        />
-        @if (comparisonFor('cpuReq'); as comparison) {
-          <small class="field-hint" id="update-cpu-request-hint-1">{{ comparison }}</small>
-        }
-      </div>
-      <div class="field-group">
-        <label class="field-label" for="update-cpu-limit"
-          >{{ optionTexts['cpu-limit'].label }}<wbr /><small class="flag-ref"
-            >--cpu-limit</small
-          ></label
-        ><input
-          aria-describedby="update-resources-hint update-cpu-limit-hint-1"
-          id="update-cpu-limit"
-          pInputText
-          class="w-full"
-          [(ngModel)]="form.cpuLim"
-        />
-        @if (comparisonFor('cpuLim'); as comparison) {
-          <small class="field-hint" id="update-cpu-limit-hint-1">{{ comparison }}</small>
-        }
-      </div>
-    </div>
-    <div class="field-row field-row--align-inputs">
-      <div class="field-group">
-        <label class="field-label" for="update-memory-request"
-          >{{ optionTexts['memory-request'].label }}<wbr /><small class="flag-ref"
-            >--memory-request</small
-          ></label
-        ><input
-          aria-describedby="update-resources-hint update-memory-request-hint-1"
-          id="update-memory-request"
-          pInputText
-          class="w-full"
-          [(ngModel)]="form.memReq"
-        />
-        @if (comparisonFor('memReq'); as comparison) {
-          <small class="field-hint" id="update-memory-request-hint-1">{{ comparison }}</small>
-        }
-      </div>
-      <div class="field-group">
-        <label class="field-label" for="update-memory-limit"
-          >{{ optionTexts['memory-limit'].label }}<wbr /><small class="flag-ref"
-            >--memory-limit</small
-          ></label
-        ><input
-          aria-describedby="update-resources-hint update-memory-limit-hint-1"
-          id="update-memory-limit"
-          pInputText
-          class="w-full"
-          [(ngModel)]="form.memLim"
-        />
-        @if (comparisonFor('memLim'); as comparison) {
-          <small class="field-hint" id="update-memory-limit-hint-1">{{ comparison }}</small>
-        }
-      </div>
-    </div>
-    <small id="update-resources-hint" class="field-hint"
-      >Guaranteed is reserved for this playroom; maximum is the most it may use. Type
-      <code>none</code> to leave one unset — useful for a privileged playroom, which has its node to
-      itself. Guaranteed <code>none</code> needs maximum <code>none</code> too, or Kubernetes
-      reserves the whole maximum.</small
-    >
-  </section>
-
-  <section class="update-card" [class.is-dirty]="cardChanged('readOnly', 'noWait', 'waitTimeout')">
-    <div class="update-card-head">Behaviour</div>
-    <div class="field-row">
-      <div class="field-group">
-        <label class="field-label" for="update-wait-timeout">{{
-          optionTexts['wait-timeout'].label
-        }}</label><input
-          id="update-wait-timeout"
-          pInputText
-          class="w-full"
-          [(ngModel)]="form.waitTimeout"
-          aria-describedby="update-wait-timeout-hint-1"
-        />
-        <small class="field-hint" id="update-wait-timeout-hint-1">{{
-          optionTexts['wait-timeout'].hint
-        }}</small>
-      </div>
-      <div class="toggle-stack">
-        <label class="toggle-line" for="update-no-wait"
-          ><span>{{ optionTexts['no-wait'].label }}<small class="flag-ref">--no-wait</small></span
-          ><p-toggleswitch inputId="update-no-wait" [(ngModel)]="form.noWait"
-        /></label>
-        <label class="toggle-line" for="playroom-update-drawer-changeReadOnly"
-          ><span>Change the read-only setting</span
-          ><p-toggleswitch
-            inputId="playroom-update-drawer-changeReadOnly"
-            [(ngModel)]="form.changeReadOnly"
-            appFieldDescription="playroom-update-drawer-changeReadOnly-hint-1"
-        /></label>
-        @if (comparisonFor('readOnly'); as comparison) {
-          <small class="field-hint" id="playroom-update-drawer-changeReadOnly-hint-1">{{
-            comparison
-          }}</small>
-        }
-        @if (form.changeReadOnly) {
-          <!-- Indented behind a rule: a parent and its revealed child used to sit
-             at the same level and read as unrelated siblings. -->
+          @if (imageHint(); as hint) {
+            <small class="field-hint">{{ hint }}</small>
+          }
+        </section>
+      }
+      @case ('resources') {
+        <section class="resource-sliders" aria-labelledby="update-guaranteed-heading">
+          <div class="label-with-tip resource-sliders-head">
+            <h2 class="easy-section-heading" id="update-guaranteed-heading">
+              Guaranteed and maximum
+            </h2>
+            <app-info-tip
+              label="guaranteed and maximum"
+              text="Guaranteed is reserved for this playroom; maximum is the most it may use. None leaves one unset, useful for a privileged playroom, which has its node to itself. Guaranteed none needs maximum none too, or Kubernetes reserves the whole maximum."
+            />
+          </div>
+          <app-resource-slider
+            resource="CPU"
+            [(maximum)]="form.cpuLim"
+            [(guaranteed)]="form.cpuReq"
+          />
+          <app-resource-slider
+            resource="Memory"
+            [(maximum)]="form.memLim"
+            [(guaranteed)]="form.memReq"
+          />
+          <app-resource-slider
+            resource="Disk"
+            [maximum]="storageShown()"
+            (maximumChange)="changeStorage($event)"
+          />
+          <small
+            class="field-hint"
+            [class.error]="storageError()"
+            id="update-storage-hint"
+            [attr.role]="storageError() ? 'alert' : null"
+            >{{ storageError() || 'Disk can only grow, without a restart.' }}</small
+          >
+        </section>
+      }
+      @case ('access') {
+        <div class="switch-list">
+          <app-switch-row
+            inputId="update-change-ports"
+            label="Replace the forwarded ports"
+            [tip]="optionTexts.port.hint"
+            [(checked)]="form.changePorts"
+          />
+        </div>
+        @if (form.changePorts) {
           <div class="toggle-children">
-            <label class="toggle-line" for="update-read-only"
-              ><span
-                >{{ optionTexts['read-only'].label
-                }}<small class="flag-ref">--read-only</small></span
-              ><p-toggleswitch inputId="update-read-only" [(ngModel)]="form.readOnly"
-            /></label>
+            <div class="switch-list">
+              <app-switch-row
+                inputId="update-clear-ports"
+                label="Remove every forwarded port"
+                [(checked)]="form.clearPorts"
+              />
+            </div>
+            @if (!form.clearPorts) {
+              <app-token-list-editor
+                [label]="optionTexts.port.label"
+                [hint]="optionTexts.port.hint"
+                [inputId]="'update-port-input'"
+                [placeholder]="'e.g. 3000 or 8080:3000'"
+                [itemLabel]="'port'"
+                [problemOf]="portProblemOf"
+                [fixOf]="portFixOf"
+                [(values)]="form.ports"
+              />
+            }
           </div>
         }
-      </div>
-    </div>
-  </section>
-
-  <section class="update-card" [class.is-dirty]="cardChanged('ports')">
-    <div class="update-card-head">{{ optionTexts.port.label }}</div>
-    <label class="toggle-line" for="playroom-update-drawer-changePorts"
-      ><span>Replace the forwarded ports<small class="flag-ref">--port</small></span
-      ><p-toggleswitch inputId="playroom-update-drawer-changePorts" [(ngModel)]="form.changePorts"
-    /></label>
-    @if (form.changePorts) {
-      <div class="toggle-children">
-        <label class="toggle-line" for="playroom-update-drawer-clearPorts"
-          ><span>Remove every forwarded port</span
-          ><p-toggleswitch
-            inputId="playroom-update-drawer-clearPorts"
-            [(ngModel)]="form.clearPorts"
-        /></label>
-        @if (!form.clearPorts) {
-          <app-string-list-editor
-            [(values)]="form.ports"
-            placeholder="3000 or 80:3000"
-            addLabel="add port"
-            itemLabel="port"
-            [showHeader]="false"
-            [grouped]="false"
+        @if (comparisonFor('ports'); as comparison) {
+          <small class="field-hint">{{ comparison }}</small>
+        }
+        <div class="switch-list">
+          <app-switch-row
+            inputId="update-move-to-tailscale"
+            label="Move to Tailscale"
+            tip="Applies without a restart; the playhouse must have Tailscale enabled."
+            [(checked)]="form.moveToTailscale"
           />
-        }
-      </div>
-    }
-    @if (comparisonFor('ports'); as comparison) {
-      <small class="field-hint">{{ comparison }}</small>
-    }
-  </section>
-
-  <section class="update-card" [class.is-dirty]="cardChanged('capabilities', 'capAdd')">
-    <div class="update-card-head">Linux capabilities</div>
-    <div class="field-group">
-      <label class="field-label" for="update-capabilities">{{
-        optionTexts.capabilities.label
-      }}</label>
-      <p-select
-        inputId="update-capabilities"
-        [options]="capabilitiesOptions"
-        optionLabel="label"
-        optionValue="id"
-        [(ngModel)]="form.capabilities"
-        [style]="{ width: '100%' }"
-        appendTo="body"
-        appFieldDescription="update-capabilities-hint-1"
-      >
-        <ng-template let-option pTemplate="item">
-          <div class="ca-option">
-            <span class="ca-name">{{ option.label }}</span>
-            <span class="ca-meta">{{ option.hint }}</span>
-          </div>
-        </ng-template>
-      </p-select>
-      <small class="field-hint" id="update-capabilities-hint-1"
-        >{{ comparisonFor('capabilities') }}{{ comparisonFor('capabilities') ? ' · ' : '' }}Added
-        capabilities are kept when the profile changes.</small
-      >
-    </div>
-    <label class="toggle-line" for="update-change-cap-add"
-      ><span>Replace the added capabilities<small class="flag-ref">--cap-add</small></span
-      ><p-toggleswitch inputId="update-change-cap-add" [(ngModel)]="form.changeCapAdd"
-    /></label>
-    @if (form.changeCapAdd) {
-      <div class="toggle-children">
-        <label class="toggle-line" for="update-clear-cap-add"
-          ><span>Remove every added capability</span
-          ><p-toggleswitch inputId="update-clear-cap-add" [(ngModel)]="form.clearCapAdd"
-        /></label>
-        @if (!form.clearCapAdd) {
-          <app-string-list-editor
-            [(values)]="form.capAdd"
-            placeholder="NET_ADMIN"
-            addLabel="add capability"
-            itemLabel="capability"
-            [showHeader]="false"
-            [grouped]="false"
+          <app-switch-row
+            inputId="update-change-nodeport-ssh"
+            label="Change SSH over a NodePort"
+            tip="Applies without a restart; off removes it."
+            [(checked)]="form.changeNodePortSSH"
           />
-        }
-      </div>
-    }
-    @if (comparisonFor('capAdd'); as comparison) {
-      <small class="field-hint">{{ comparison }}</small>
-    }
-  </section>
-
-  <section class="update-card" [class.is-dirty]="cardChanged('workspaceNamespace')">
-    <div class="update-card-head">Kubernetes namespace</div>
-    <label class="toggle-line" for="update-change-workspace-namespace"
-      ><span>Change the namespace setting<small class="flag-ref">--workspace-namespace</small></span
-      ><p-toggleswitch
-        inputId="update-change-workspace-namespace"
-        [(ngModel)]="form.changeWorkspaceNamespace"
-    /></label>
-    @if (form.changeWorkspaceNamespace) {
-      <div class="toggle-children">
-        <label class="toggle-line" for="update-workspace-namespace"
-          ><span>{{ optionTexts['workspace-namespace'].label }}</span
-          ><p-toggleswitch
-            inputId="update-workspace-namespace"
-            [(ngModel)]="form.workspaceNamespace"
-        /></label>
-        @if (removesWorkspaceNamespace()) {
-          <div class="danger-note">
-            <i class="pi pi-exclamation-triangle"></i>
-            <span
-              >This deletes <code>playroom-{{ form.name }}</code> and everything in it.</span
-            >
+        </div>
+        @if (form.changeNodePortSSH) {
+          <div class="toggle-children">
+            <div class="switch-list">
+              <app-switch-row
+                inputId="update-nodeport-ssh"
+                [label]="optionTexts['nodeport-ssh'].label"
+                [tip]="optionTexts['nodeport-ssh'].hint"
+                [(checked)]="form.nodePortSSH"
+              />
+            </div>
           </div>
-          <label class="toggle-line" for="update-acknowledge-namespace-removal"
-            ><span>I understand the namespace is deleted</span
-            ><p-toggleswitch
-              inputId="update-acknowledge-namespace-removal"
-              [(ngModel)]="form.acknowledgeWorkspaceNamespaceRemoval"
-          /></label>
         }
-      </div>
-    }
-    @if (comparisonFor('workspaceNamespace'); as comparison) {
-      <small class="field-hint">{{ comparison }}</small>
+      }
+      @case ('safety') {
+        <div class="field-group">
+          <div class="label-with-tip">
+            <span class="field-label" id="update-capabilities-label">What sudo may do inside</span>
+            <app-info-tip label="what sudo may do inside" [text]="optionTexts.capabilities.hint" />
+          </div>
+          <div class="segmented" role="group" aria-labelledby="update-capabilities-label">
+            @for (option of capabilitiesOptions; track option.id) {
+              <button
+                type="button"
+                [attr.aria-pressed]="form.capabilities === option.id"
+                [attr.title]="option.hint"
+                (click)="form.capabilities = option.id"
+              >
+                {{ option.label }}
+              </button>
+            }
+          </div>
+          <small class="field-hint">Added capabilities are kept when the profile changes.</small>
+        </div>
+
+        <div class="switch-list">
+          <app-switch-row
+            inputId="update-change-read-only"
+            label="Change the read-only setting"
+            [(checked)]="form.changeReadOnly"
+          />
+        </div>
+        @if (form.changeReadOnly) {
+          <div class="toggle-children">
+            <div class="switch-list">
+              <app-switch-row
+                inputId="update-read-only"
+                [label]="optionTexts['read-only'].label"
+                [tip]="optionTexts['read-only'].hint"
+                [(checked)]="form.readOnly"
+              />
+            </div>
+          </div>
+        }
+
+        <div class="switch-list">
+          <app-switch-row
+            inputId="update-change-cap-add"
+            label="Replace the added capabilities"
+            [tip]="optionTexts['cap-add'].hint"
+            [(checked)]="form.changeCapAdd"
+          />
+        </div>
+        @if (form.changeCapAdd) {
+          <div class="toggle-children">
+            <div class="switch-list">
+              <app-switch-row
+                inputId="update-clear-cap-add"
+                label="Remove every added capability"
+                [(checked)]="form.clearCapAdd"
+              />
+            </div>
+            @if (!form.clearCapAdd) {
+              <app-string-list-editor
+                [(values)]="form.capAdd"
+                placeholder="NET_ADMIN"
+                addLabel="add capability"
+                itemLabel="capability"
+                [showHeader]="false"
+                [grouped]="false"
+              />
+            }
+          </div>
+        }
+
+        <div class="switch-list">
+          <app-switch-row
+            inputId="update-change-workspace-namespace"
+            label="Change the namespace setting"
+            [(checked)]="form.changeWorkspaceNamespace"
+          />
+        </div>
+        @if (form.changeWorkspaceNamespace) {
+          <div class="toggle-children">
+            <div class="switch-list">
+              <app-switch-row
+                inputId="update-workspace-namespace"
+                [label]="optionTexts['workspace-namespace'].label"
+                [(checked)]="form.workspaceNamespace"
+              />
+            </div>
+            @if (removesWorkspaceNamespace()) {
+              <div class="danger-note">
+                <i class="pi pi-exclamation-triangle"></i>
+                <span
+                  >This deletes <code>playroom-{{ form.name }}</code> and everything in it.</span
+                >
+              </div>
+              <div class="switch-list">
+                <app-switch-row
+                  inputId="update-acknowledge-namespace-removal"
+                  label="I understand the namespace is deleted"
+                  [(checked)]="form.acknowledgeWorkspaceNamespaceRemoval"
+                />
+              </div>
+            }
+          </div>
+        }
+
+        <section class="run-options" aria-labelledby="update-when-updating">
+          <h2 class="easy-section-heading" id="update-when-updating">When updating</h2>
+          <div class="switch-list">
+            <div class="switch-row stepper-row">
+              <span class="switch-row-label" id="update-wait-timeout-label"
+                >Wait until it's ready, up to</span
+              >
+              <app-info-tip
+                label="waiting until it's ready"
+                [text]="optionTexts['wait-timeout'].hint"
+              />
+              <div class="stepper" role="group" aria-labelledby="update-wait-timeout-label">
+                <button
+                  type="button"
+                  aria-label="Wait less"
+                  [disabled]="form.noWait"
+                  (click)="stepWaitTimeout(-1)"
+                >
+                  <i class="pi pi-minus" aria-hidden="true"></i>
+                </button>
+                <output id="update-wait-timeout">{{
+                  describeWaitTimeout(form.waitTimeout)
+                }}</output>
+                <button
+                  type="button"
+                  aria-label="Wait longer"
+                  [disabled]="form.noWait"
+                  (click)="stepWaitTimeout(1)"
+                >
+                  <i class="pi pi-plus" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+            <app-switch-row
+              inputId="update-no-wait"
+              [label]="optionTexts['no-wait'].label"
+              [(checked)]="form.noWait"
+            />
+          </div>
+        </section>
+      }
+      @default {
+        <div class="review-title">
+          <h2>{{ form.name }}</h2>
+          <p>{{ room?.image }} · {{ form.playhouse }}</p>
+        </div>
+
+        <section class="review-section" aria-labelledby="review-changing">
+          <h3 class="easy-section-heading" id="review-changing">Changing</h3>
+          @if (reviewRows().length) {
+            <ul class="review-list">
+              @for (row of reviewRows(); track row.field) {
+                <li>
+                  <span class="review-row-main review-row-label">{{ row.label }}</span>
+                  <span class="review-row-meta review-row-summary">{{ row.summary }}</span>
+                  <button
+                    type="button"
+                    class="review-edit"
+                    [attr.aria-label]="'Edit ' + row.label"
+                    (click)="editStep(row.step)"
+                  >
+                    Edit
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="review-note">Nothing is changing yet.</p>
+          }
+        </section>
+
+        @if (needsNewSpec()) {
+          <p class="review-note review-note--warn" role="status">
+            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>The playroom may restart;
+            SSH sessions disconnect.
+          </p>
+        }
+        <p class="review-note">
+          <i class="pi pi-check-circle" aria-hidden="true"></i>Closing keeps your changes for this
+          room until you quit or switch scope.
+        </p>
+        @if (submitFailure) {
+          <p class="read-failure" role="alert">{{ submitFailure }}</p>
+        }
+        @if (blockingError()) {
+          <div class="danger-copy danger-copy--strong" role="alert">
+            <i class="pi pi-exclamation-triangle"></i>{{ blockingError() }}
+          </div>
+        }
+      }
     }
   </section>
 
-  <section class="update-card" [class.is-dirty]="cardChanged('moveToTailscale', 'nodePortSSH')">
-    <div class="update-card-head">Connectivity</div>
-    <label class="toggle-line" for="update-move-to-tailscale"
-      ><span>Move to Tailscale<small class="flag-ref">--exposure tailscale</small></span
-      ><p-toggleswitch
-        inputId="update-move-to-tailscale"
-        [(ngModel)]="form.moveToTailscale"
-        appFieldDescription="update-move-to-tailscale-hint"
-    /></label>
-    <small id="update-move-to-tailscale-hint" class="field-hint"
-      >{{ comparisonFor('moveToTailscale')
-      }}{{
-        form.moveToTailscale
-          ? ' · Applies without a restart; the playhouse must have Tailscale enabled.'
-          : ''
-      }}</small
-    >
-    <label class="toggle-line" for="update-change-nodeport-ssh"
-      ><span>Change NodePort SSH</span
-      ><p-toggleswitch inputId="update-change-nodeport-ssh" [(ngModel)]="form.changeNodePortSSH"
-    /></label>
-    @if (form.changeNodePortSSH) {
-      <div class="toggle-children">
-        <label class="toggle-line" for="update-nodeport-ssh"
-          ><span
-            >{{ optionTexts['nodeport-ssh'].label
-            }}<small class="flag-ref">--nodeport-ssh</small></span
-          ><p-toggleswitch inputId="update-nodeport-ssh" [(ngModel)]="form.nodePortSSH"
-        /></label>
-      </div>
-    }
-    <small class="field-hint"
-      >{{ comparisonFor('nodePortSSH')
-      }}{{ form.changeNodePortSSH ? ' · Applies without a restart; off removes it.' : '' }}</small
-    >
-  </section>
-
-  @if (submitFailure) {
-    <p class="read-failure" role="alert">{{ submitFailure }}</p>
-  }
-  <p class="field-hint">Closing keeps your changes for this room until you quit or switch scope.</p>
-  @if (blockingError()) {
-    <div class="danger-copy danger-copy--strong" role="alert">
-      <i class="pi pi-exclamation-triangle"></i>{{ blockingError() }}
-    </div>
-  }
-
-  <app-command-preview [input]="previewInput()" [previewFn]="previewUpdate" [enabled]="visible" />
+  <div class="command-panel-host" [hidden]="!commandShown">
+    <app-command-preview
+      [input]="previewInput()"
+      [previewFn]="previewUpdate"
+      [enabled]="visible"
+      [panel]="true"
+      label="Equivalent command"
+      (copiedToClipboard)="commandCopied()"
+    />
+  </div>
 
   <ng-template pTemplate="footer">
-    <div class="change-summary" aria-live="polite">
-      <strong>{{ changeCount() }} {{ changeCount() === 1 ? 'change' : 'changes' }}</strong>
-      @if (actionSummary()) {
-        <span>{{ actionSummary() }}</span>
+    <div class="footer-bar">
+      <div class="split-button">
+        <button
+          type="button"
+          class="footer-btn footer-btn--split-main"
+          [class.footer-btn--on]="commandShown"
+          (click)="copyCommand()"
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m8 7-5 5 5 5" />
+            <path d="m16 7 5 5-5 5" />
+          </svg>
+          Copy command
+        </button>
+        <button
+          type="button"
+          class="footer-btn footer-btn--split-arrow"
+          [class.footer-btn--on]="commandShown"
+          [attr.aria-label]="commandShown ? 'Hide command' : 'Show command'"
+          [attr.aria-expanded]="commandShown"
+          (click)="commandShown = !commandShown"
+        >
+          <i
+            class="pi"
+            [class.pi-chevron-down]="commandShown"
+            [class.pi-chevron-up]="!commandShown"
+            aria-hidden="true"
+          ></i>
+        </button>
+      </div>
+      <button
+        type="button"
+        class="footer-btn footer-btn--icon"
+        aria-label="More actions"
+        aria-haspopup="menu"
+        [attr.aria-expanded]="moreActionsOpen"
+        (click)="openMoreActions($event, moreActionsMenu)"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <circle cx="5" cy="12" r="1.6" />
+          <circle cx="12" cy="12" r="1.6" />
+          <circle cx="19" cy="12" r="1.6" />
+        </svg>
+      </button>
+      <div class="footer-spacer"></div>
+      <!-- The header's close button cancels (DESIGN.md §8), so there is no Cancel here. -->
+      @if (step > 0) {
+        <p-button
+          label="Back"
+          severity="secondary"
+          [outlined]="true"
+          styleClass="footer-action"
+          (click)="previous()"
+        />
       }
-      @if (needsNewSpec()) {
-        <span>The playroom may restart; SSH sessions disconnect</span>
+      @if (step < stepKeys.length - 1) {
+        <p-button
+          [label]="'Next: ' + nextStepLabel()"
+          severity="secondary"
+          [outlined]="true"
+          styleClass="footer-action"
+          (click)="next()"
+        />
       }
+      <p-button
+        [label]="updateButtonLabel()"
+        icon="pi pi-sync"
+        styleClass="footer-action"
+        [severity]="updateButtonSeverity()"
+        [disabled]="submitting || !!blockingError()"
+        [loading]="submitting"
+        (click)="save()"
+      />
     </div>
-
-    <p-button
-      label="Discard draft"
-      severity="secondary"
-      [text]="true"
-      size="small"
-      [disabled]="submitting"
-      (click)="discardDraft()"
-    />
-    <p-button
-      label="Cancel"
-      severity="secondary"
-      [text]="true"
-      size="small"
-      styleClass="footer-cancel"
-      (click)="close()"
-    />
-    <p-button
-      [label]="updateButtonLabel()"
-      icon="pi pi-sync"
-      size="small"
-      [severity]="updateButtonSeverity()"
-      [disabled]="submitting || !!blockingError()"
-      [loading]="submitting"
-      (click)="save()"
-    />
   </ng-template>
 </p-drawer>
+
+<p-menu
+  #moreActionsMenu
+  [model]="moreActions"
+  [popup]="true"
+  appendTo="body"
+  ariaLabel="More actions"
+  (onShow)="moreActionsOpen = true"
+  (onHide)="moreActionsOpen = false"
+/>

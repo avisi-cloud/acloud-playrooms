@@ -1,42 +1,12 @@
-/* Drawer chrome (.av-drawer, .drawer-*) and form primitives are global in
-   shared/styles.
+/* Drawer chrome (.av-drawer, .drawer-*), form primitives and the step layout
+   (step tabs, sections, Review, footer) are global in shared/styles, shared with
+   the create drawer's Advanced mode. */
 
-   The sectioned cards match the create wizard's .wizard-card: creating a
-   playroom was a stepped wizard with grouped cards while editing the same
-   entity was one flat scroll, for no reason editing makes the grouping less
-   useful. */
-.update-card {
-  border: 1px solid var(--border);
-  border-radius: var(--r);
-  background: var(--surf-2);
-  padding: 14px 16px 4px;
-  margin-bottom: 12px;
-}
-.update-card:last-of-type {
-  margin-bottom: 0;
+/* Setting names here are longer than in create's Review, so the label column is wider. */
+.review-row-label {
+  width: 170px;
 }
 
-.update-card-head {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--tx-3);
-  margin-bottom: 12px;
-  padding-bottom: 7px;
-  border-bottom: 1px solid var(--border);
-}
-
-.update-card.is-dirty {
-  background: color-mix(in srgb, var(--cyan) 5%, transparent);
-  box-shadow: inset 2px 0 0 var(--cyan);
-}
-.change-summary {
-  flex-basis: 100%;
-  color: var(--tx-2);
-  font-size: 12px;
-  line-height: 1.5;
-}
-.change-summary span {
-  display: block;
+.review-note--warn {
+  color: var(--warn);
 }

@@ -1,4 +1,8 @@
-import { GUARANTEED_STOPS, ResourceSliderComponent, resourceValueLabel } from './resource-slider';
+import {
+  GUARANTEED_STOPS,
+  ResourceSliderComponent,
+  resourceValueLabel,
+} from '../../../../shared/components/resource-slider/resource-slider';
 import { parseResourceQuantity } from '../../../../shared/utils/requested-resources';
 import { PlayroomTemplatesService } from '../../../../core/services/playroom-templates';
 import type { PlayroomTemplate } from '../../../../shared/models/playroom-template';
@@ -59,11 +63,10 @@ import {
   CreateStepWithSettings,
   describeStepChanges,
   describeStepsUsingDefaults,
-  describeWaitTimeout,
   inputFieldsDifferentFromDefaults,
-  steppedWaitTimeout,
   stepsWithFields,
 } from './create-steps';
+import { describeWaitTimeout, steppedWaitTimeout } from '../../../../shared/utils/wait-timeout';
 import { CommandPreviewComponent } from '../../../../shared/components/command-preview/command-preview';
 import { CodingToolChipComponent } from '../../../../shared/components/coding-tool-chip/coding-tool-chip';
 import { InfoTipComponent } from '../../../../shared/components/info-tip/info-tip';

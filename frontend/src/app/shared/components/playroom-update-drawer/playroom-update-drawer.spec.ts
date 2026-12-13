@@ -68,13 +68,11 @@ describe('Update playroom drawer', () => {
     expect(component.blockingError()).toBe(component.storageError());
   });
 
-  it('counts draft changes, tints only edited cards, and clears them when discarded', () => {
+  it('counts draft changes and clears them when discarded', () => {
     const component = drawerFor('20Gi');
     expect(component.changeCount()).toBe(0);
     component.form.storage = '40Gi';
     expect(component.changeCount()).toBe(1);
-    expect(component.cardChanged('storage')).toBe(true);
-    expect(component.cardChanged('image')).toBe(false);
     expect(component.needsNewSpec()).toBe(false);
     component.form.memLim = '8Gi';
     expect(component.changeCount()).toBe(2);
@@ -86,6 +84,68 @@ describe('Update playroom drawer', () => {
     expect(component.needsNewSpec()).toBe(true);
   });
 
+  it('puts a dot on the step of each changed setting', () => {
+    const component = drawerFor('20Gi');
+    const dots = () =>
+      component
+        .stepTabs()
+        .filter((tab) => tab.changed)
+        .map((tab) => tab.key);
+    expect(dots()).toEqual([]);
+    component.form.storage = '40Gi';
+    component.form.image = 'another-image';
+    expect(dots()).toEqual(['inside', 'resources']);
+    component.form.moveToTailscale = true;
+    component.form.noWait = true;
+    expect(dots()).toEqual(['inside', 'resources', 'access', 'safety']);
+    component.discardDraft();
+    expect(dots()).toEqual([]);
+  });
+
+  it('lists one Review row per changed setting with its step', () => {
+    const component = drawerFor('20Gi');
+    expect(component.reviewRows()).toEqual([]);
+    component.form.memLim = '8Gi';
+    component.form.changePorts = true;
+    component.form.ports = ['8080'];
+    component.form.moveToTailscale = true;
+    component.form.noWait = true;
+    expect(component.reviewRows()).toEqual([
+      { field: 'memLim', step: 'resources', label: 'Maximum memory', summary: '2Gi → 8Gi' },
+      { field: 'noWait', step: 'safety', label: 'Return immediately', summary: 'On' },
+      { field: 'ports', step: 'access', label: 'Forwarded ports', summary: '8080' },
+      { field: 'moveToTailscale', step: 'access', label: 'Exposure', summary: 'Tailscale' },
+    ]);
+  });
+
+  it('walks the steps and jumps to the step of a Review row', () => {
+    const component = drawerFor('20Gi');
+    expect(component.stepKey()).toBe('inside');
+    expect(component.nextStepLabel()).toBe('Resources');
+    component.next();
+    component.next();
+    expect(component.stepKey()).toBe('access');
+    component.previous();
+    component.editStep('review');
+    expect(component.stepKey()).toBe('review');
+    component.next();
+    expect(component.stepKey()).toBe('review');
+    component.editStep('safety');
+    expect(component.stepKey()).toBe('safety');
+  });
+
+  it('shows the room size on the disk slider and keeps the size when the same is picked', () => {
+    const component = drawerFor('20Gi');
+    expect(component.storageShown()).toBe('20Gi');
+    component.changeStorage('40Gi');
+    expect(component.form.storage).toBe('40Gi');
+    expect(component.storageShown()).toBe('40Gi');
+    expect(component.storageTouched).toBe(true);
+    component.changeStorage('20Gi');
+    expect(component.form.storage).toBe('');
+    expect(component.changeCount()).toBe(0);
+  });
+
   it('counts run options by name without comparing them', () => {
     const component = drawerFor('20Gi');
     component.form.noWait = true;
@@ -93,7 +153,6 @@ describe('Update playroom drawer', () => {
     expect(component.changeCount()).toBe(2);
     expect(component.comparisonFor('noWait')).toBe('');
     expect(component.comparisonFor('waitTimeout')).toBe('');
-    expect(component.actionSummary()).toBe('Return immediately · Wait timeout');
   });
 
   it('allows a size that grows the volume', () => {
