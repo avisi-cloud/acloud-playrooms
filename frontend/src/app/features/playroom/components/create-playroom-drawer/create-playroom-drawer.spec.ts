@@ -253,6 +253,7 @@ describe('Create playroom drawer', () => {
       expect(drawerText()).not.toContain('Show advanced options');
       expect(drawerText()).toContain('Network, safety and everything else use your defaults.');
       expect(modeButton('Easy').getAttribute('aria-pressed')).toBe('true');
+      expect(document.body.querySelector('button[aria-label="About Name"]')).not.toBeNull();
       expect(document.body.querySelector('app-step-tabs')).toBeNull();
 
       modeButton('Advanced').click();

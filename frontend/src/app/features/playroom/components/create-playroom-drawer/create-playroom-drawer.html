@@ -60,7 +60,10 @@
   <!-- Easy and Advanced edit one form, so the fields both show are written once. -->
   <ng-template #nameField>
     <div class="field-group" [class.has-error]="nameError()">
-      <label class="field-label" for="create-name">Name</label>
+      <div class="label-with-tip">
+        <label class="field-label" for="create-name">{{ optionTexts.name.label }}</label>
+        <app-info-tip [label]="optionTexts.name.label" [text]="optionTexts.name.hint" />
+      </div>
       <div class="name-row">
         <div class="name-input">
           <input
@@ -284,7 +287,12 @@
   </ng-template>
 
   @if (mode === 'advanced') {
-    <app-step-tabs [steps]="stepTabs()" [activeIndex]="step" (stepSelect)="goStep($event)" />
+    <app-step-tabs
+      class="drawer-step-tabs"
+      [steps]="stepTabs()"
+      [activeIndex]="step"
+      (stepSelect)="goStep($event)"
+    />
   }
 
   @if (draftRestored) {
@@ -300,7 +308,9 @@
   }
 
   @if (mode === 'advanced') {
-    <ng-container *ngTemplateOutlet="startFromRow" />
+    @if (stepKey() === 'inside') {
+      <ng-container *ngTemplateOutlet="startFromRow" />
+    }
     <section class="wizard-card step-card">
       @switch (stepKey()) {
         @case ('inside') {
@@ -763,14 +773,13 @@
       <p-button
         label="Cancel"
         severity="secondary"
-        [outlined]="true"
+        [text]="true"
         styleClass="footer-action"
         (click)="close()"
       />
       @if (mode === 'advanced' && step > 0) {
         <p-button
           label="Back"
-          icon="pi pi-arrow-left"
           severity="secondary"
           [outlined]="true"
           styleClass="footer-action"
@@ -780,8 +789,6 @@
       @if (mode === 'advanced' && step < stepKeys.length - 1) {
         <p-button
           [label]="'Next: ' + nextStepLabel()"
-          icon="pi pi-arrow-right"
-          iconPos="right"
           severity="secondary"
           [outlined]="true"
           styleClass="footer-action"
