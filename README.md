@@ -15,7 +15,8 @@
 > change or break between versions. Found a problem or have an idea?
 > [Open an issue on GitHub](https://github.com/avisi-cloud/acloud-playrooms/issues).
 
-![Acloud Playrooms showing development environments and their status](assets/images/playrooms.png)
+![Acloud Playrooms showing development environments and their status](assets/images/playroom-02.png)
+![Creating a playroom: pick repositories, a coding tool and a size](assets/images/playroom-03.png)
 
 ## What is this?
 
