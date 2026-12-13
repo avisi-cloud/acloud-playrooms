@@ -4,8 +4,8 @@ import { Browser, Events, Window } from '@wailsio/runtime';
 import type { ListingDto, OpenAtLoginState } from '../../shared/models';
 
 // Generated models keep frontend inputs aligned with the Go service.
-import * as app from '../../../../bindings/github.com/avisi-cloud/acloud-playrooms/app.js';
-import * as appModels from '../../../../bindings/github.com/avisi-cloud/acloud-playrooms/models.js';
+import * as app from '../../../../bindings/github.com/avisi-cloud/acloud-playrooms/internal/gui/app.js';
+import * as appModels from '../../../../bindings/github.com/avisi-cloud/acloud-playrooms/internal/gui/models.js';
 import * as playhouseModels from '../../../../bindings/github.com/avisi-cloud/acloud-playrooms/backend/playhouse/models.js';
 import * as playroomModels from '../../../../bindings/github.com/avisi-cloud/acloud-playrooms/backend/playroom/models.js';
 import * as localModels from '../../../../bindings/github.com/avisi-cloud/acloud-playrooms/backend/local/models.js';

@@ -13,22 +13,22 @@ import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Cr
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import * as cli$0 from "./backend/cli/models.js";
+import * as cli$0 from "../../backend/cli/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import * as config$0 from "./backend/config/models.js";
+import * as config$0 from "../../backend/config/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import * as local$0 from "./backend/local/models.js";
+import * as local$0 from "../../backend/local/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import * as playhouse$0 from "./backend/playhouse/models.js";
+import * as playhouse$0 from "../../backend/playhouse/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import * as playroom$0 from "./backend/playroom/models.js";
+import * as playroom$0 from "../../backend/playroom/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import * as tools$0 from "./backend/tools/models.js";
+import * as tools$0 from "../../backend/tools/models.js";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -42,21 +42,21 @@ import * as $models from "./models.js";
  * @returns {$CancellablePromise<string>}
  */
 export function BrowseForAcloudBinary() {
-    return $Call.ByID(3766231709);
+    return $Call.ByID(2900047153);
 }
 
 /**
  * @returns {$CancellablePromise<string>}
  */
 export function BrowseForT3CodePath() {
-    return $Call.ByID(2525501883);
+    return $Call.ByID(4184869631);
 }
 
 /**
  * @returns {$CancellablePromise<string>}
  */
 export function BrowseForTailscaleBinary() {
-    return $Call.ByID(2239287549);
+    return $Call.ByID(3501077753);
 }
 
 /**
@@ -65,7 +65,7 @@ export function BrowseForTailscaleBinary() {
  * @returns {$CancellablePromise<boolean>}
  */
 export function CancelOperation(operationID) {
-    return $Call.ByID(975567466, operationID);
+    return $Call.ByID(3063207342, operationID);
 }
 
 /**
@@ -74,7 +74,7 @@ export function CancelOperation(operationID) {
  * @returns {$CancellablePromise<local$0.GitTokenCheck>}
  */
 export function CheckGitTokens(repositories, entries) {
-    return $Call.ByID(1913588709, repositories, entries).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(1886512825, repositories, entries).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType0($result);
     }));
 }
@@ -85,7 +85,7 @@ export function CheckGitTokens(repositories, entries) {
  * @returns {$CancellablePromise<local$0.HealthCheck[]>}
  */
 export function CheckHealth(input) {
-    return $Call.ByID(3534077411, input).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(3957923847, input).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType2($result);
     }));
 }
@@ -95,7 +95,7 @@ export function CheckHealth(input) {
  * @returns {$CancellablePromise<local$0.UpdateStatus>}
  */
 export function CheckUpdates(checkApp) {
-    return $Call.ByID(1792167033, checkApp).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(1563231325, checkApp).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType3($result);
     }));
 }
@@ -106,7 +106,7 @@ export function CheckUpdates(checkApp) {
  * @returns {$CancellablePromise<cli$0.BinaryStatus>}
  */
 export function ClearAcloudBinary() {
-    return $Call.ByID(1638829581).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(2668820857).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType4($result);
     }));
 }
@@ -115,14 +115,14 @@ export function ClearAcloudBinary() {
  * @returns {$CancellablePromise<void>}
  */
 export function ClearT3CodePath() {
-    return $Call.ByID(1042674251);
+    return $Call.ByID(20509527);
 }
 
 /**
  * @returns {$CancellablePromise<void>}
  */
 export function ClearTailscaleBinary() {
-    return $Call.ByID(2385393389);
+    return $Call.ByID(1143337985);
 }
 
 /**
@@ -131,7 +131,7 @@ export function ClearTailscaleBinary() {
  * @returns {$CancellablePromise<void>}
  */
 export function ConnectPlayroom(input) {
-    return $Call.ByID(686553126, input);
+    return $Call.ByID(1563245954, input);
 }
 
 /**
@@ -140,7 +140,7 @@ export function ConnectPlayroom(input) {
  * @returns {$CancellablePromise<void>}
  */
 export function CreatePlayhouse(operationID, input) {
-    return $Call.ByID(2866553675, operationID, input);
+    return $Call.ByID(524874439, operationID, input);
 }
 
 /**
@@ -149,7 +149,7 @@ export function CreatePlayhouse(operationID, input) {
  * @returns {$CancellablePromise<void>}
  */
 export function CreatePlayroom(operationID, input) {
-    return $Call.ByID(4062171818, operationID, input);
+    return $Call.ByID(3892814078, operationID, input);
 }
 
 /**
@@ -158,7 +158,7 @@ export function CreatePlayroom(operationID, input) {
  * @returns {$CancellablePromise<void>}
  */
 export function DeletePlayhouse(operationID, input) {
-    return $Call.ByID(3899842358, operationID, input);
+    return $Call.ByID(3541460394, operationID, input);
 }
 
 /**
@@ -167,7 +167,7 @@ export function DeletePlayhouse(operationID, input) {
  * @returns {$CancellablePromise<void>}
  */
 export function DeletePlayroom(operationID, input) {
-    return $Call.ByID(1560842733, operationID, input);
+    return $Call.ByID(126605513, operationID, input);
 }
 
 /**
@@ -176,7 +176,7 @@ export function DeletePlayroom(operationID, input) {
  * @returns {$CancellablePromise<void>}
  */
 export function ExportActivityLog(content) {
-    return $Call.ByID(3187682934, content);
+    return $Call.ByID(2564542642, content);
 }
 
 /**
@@ -184,7 +184,7 @@ export function ExportActivityLog(content) {
  * @returns {$CancellablePromise<void>}
  */
 export function ExportPlayroomTemplate(template) {
-    return $Call.ByID(1860114134, template);
+    return $Call.ByID(2537145082, template);
 }
 
 /**
@@ -193,7 +193,7 @@ export function ExportPlayroomTemplate(template) {
  * @returns {$CancellablePromise<void>}
  */
 export function ExportSettings(content) {
-    return $Call.ByID(3183060272, content);
+    return $Call.ByID(3544595100, content);
 }
 
 /**
@@ -202,7 +202,7 @@ export function ExportSettings(content) {
  * @returns {$CancellablePromise<cli$0.BinaryStatus>}
  */
 export function GetAcloudBinaryStatus() {
-    return $Call.ByID(298481226).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(2443383830).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType4($result);
     }));
 }
@@ -213,7 +213,7 @@ export function GetAcloudBinaryStatus() {
  * @returns {$CancellablePromise<local$0.AcloudCompatibility>}
  */
 export function GetAcloudCompatibility() {
-    return $Call.ByID(137755711).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(3752386619).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType5($result);
     }));
 }
@@ -222,42 +222,42 @@ export function GetAcloudCompatibility() {
  * @returns {$CancellablePromise<string>}
  */
 export function GetAcloudVersion() {
-    return $Call.ByID(1911126099);
+    return $Call.ByID(3461998279);
 }
 
 /**
  * @returns {$CancellablePromise<string>}
  */
 export function GetAppVersion() {
-    return $Call.ByID(1725904756);
+    return $Call.ByID(945280240);
 }
 
 /**
  * @returns {$CancellablePromise<string>}
  */
 export function GetCachedPlayhouse() {
-    return $Call.ByID(2861882043);
+    return $Call.ByID(2468273871);
 }
 
 /**
  * @returns {$CancellablePromise<string>}
  */
 export function GetCurrentContext() {
-    return $Call.ByID(62355233);
+    return $Call.ByID(1035030741);
 }
 
 /**
  * @returns {$CancellablePromise<string>}
  */
 export function GetCurrentOrganisation() {
-    return $Call.ByID(3788646844);
+    return $Call.ByID(2599174208);
 }
 
 /**
  * @returns {$CancellablePromise<string>}
  */
 export function GetCurrentUserEmail() {
-    return $Call.ByID(1722528603);
+    return $Call.ByID(1956617775);
 }
 
 /**
@@ -266,7 +266,7 @@ export function GetCurrentUserEmail() {
  * @returns {$CancellablePromise<local$0.EnvironmentPresence[]>}
  */
 export function GetEnvironmentPresence(entries, readVariablesFromLoginShell) {
-    return $Call.ByID(1205601075, entries, readVariablesFromLoginShell).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(2877742351, entries, readVariablesFromLoginShell).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType7($result);
     }));
 }
@@ -277,7 +277,7 @@ export function GetEnvironmentPresence(entries, readVariablesFromLoginShell) {
  * @returns {$CancellablePromise<$models.OpenAtLoginState>}
  */
 export function GetOpenAtLogin() {
-    return $Call.ByID(1582335109);
+    return $Call.ByID(2173363337);
 }
 
 /**
@@ -285,7 +285,7 @@ export function GetOpenAtLogin() {
  * @returns {$CancellablePromise<string>}
  */
 export function GetOperatingSystem() {
-    return $Call.ByID(3538473173);
+    return $Call.ByID(830450841);
 }
 
 /**
@@ -293,7 +293,7 @@ export function GetOperatingSystem() {
  * @returns {$CancellablePromise<playhouse$0.ClusterDetails>}
  */
 export function GetPlayhouseCluster(input) {
-    return $Call.ByID(251091705, input).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(1110755637, input).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType8($result);
     }));
 }
@@ -302,7 +302,7 @@ export function GetPlayhouseCluster(input) {
  * @returns {$CancellablePromise<playroom$0.DefaultEntry[]>}
  */
 export function GetPlayroomDefaults() {
-    return $Call.ByID(2266523266).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(123400830).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType10($result);
     }));
 }
@@ -311,7 +311,7 @@ export function GetPlayroomDefaults() {
  * @returns {$CancellablePromise<local$0.PlayroomTemplate[]>}
  */
 export function GetPlayroomTemplates() {
-    return $Call.ByID(2526802003).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(92318951).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType12($result);
     }));
 }
@@ -322,14 +322,14 @@ export function GetPlayroomTemplates() {
  * @returns {$CancellablePromise<boolean>}
  */
 export function GetRoomKeepRunning(playhouse, name) {
-    return $Call.ByID(380196378, playhouse, name);
+    return $Call.ByID(1128138574, playhouse, name);
 }
 
 /**
  * @returns {$CancellablePromise<local$0.ScheduleEvent[]>}
  */
 export function GetScheduleNotices() {
-    return $Call.ByID(2998748069).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(2565785073).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType14($result);
     }));
 }
@@ -338,7 +338,7 @@ export function GetScheduleNotices() {
  * @returns {$CancellablePromise<local$0.ScheduleSettings>}
  */
 export function GetScheduleSettings() {
-    return $Call.ByID(3960486805).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(2946933121).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType15($result);
     }));
 }
@@ -347,7 +347,7 @@ export function GetScheduleSettings() {
  * @returns {$CancellablePromise<tools$0.T3CodePathStatus>}
  */
 export function GetT3CodePathStatus() {
-    return $Call.ByID(1150754780).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(1137037480).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType16($result);
     }));
 }
@@ -356,7 +356,7 @@ export function GetT3CodePathStatus() {
  * @returns {$CancellablePromise<tools$0.TailscaleBinaryStatus>}
  */
 export function GetTailscaleBinaryStatus() {
-    return $Call.ByID(1196906388).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(1832826872).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType17($result);
     }));
 }
@@ -365,7 +365,7 @@ export function GetTailscaleBinaryStatus() {
  * @returns {$CancellablePromise<local$0.ToolStatus[]>}
  */
 export function GetToolStatuses() {
-    return $Call.ByID(1175740481).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(3787639725).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType19($result);
     }));
 }
@@ -374,7 +374,7 @@ export function GetToolStatuses() {
  * @returns {$CancellablePromise<local$0.PlayroomTemplate[]>}
  */
 export function ImportPlayroomTemplates() {
-    return $Call.ByID(1776777542).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(745586258).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType12($result);
     }));
 }
@@ -384,14 +384,14 @@ export function ImportPlayroomTemplates() {
  * @returns {$CancellablePromise<boolean>}
  */
 export function IsLoggedIn() {
-    return $Call.ByID(1072220022);
+    return $Call.ByID(514263738);
 }
 
 /**
  * @returns {$CancellablePromise<playhouse$0.CloudAccountEntry[]>}
  */
 export function ListCloudAccounts() {
-    return $Call.ByID(1866846424).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(3286223068).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType21($result);
     }));
 }
@@ -400,7 +400,7 @@ export function ListCloudAccounts() {
  * @returns {$CancellablePromise<playhouse$0.ClusterVersionEntry[]>}
  */
 export function ListClusterVersions() {
-    return $Call.ByID(3898999614).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(613990354).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType23($result);
     }));
 }
@@ -409,7 +409,7 @@ export function ListClusterVersions() {
  * @returns {$CancellablePromise<config$0.ContextEntry[]>}
  */
 export function ListContexts() {
-    return $Call.ByID(1996591047).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(3407219387).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType25($result);
     }));
 }
@@ -418,7 +418,7 @@ export function ListContexts() {
  * @returns {$CancellablePromise<playhouse$0.EnvironmentEntry[]>}
  */
 export function ListEnvironments() {
-    return $Call.ByID(394294985).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(3905998013).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType27($result);
     }));
 }
@@ -429,7 +429,7 @@ export function ListEnvironments() {
  * @returns {$CancellablePromise<tools$0.GitBranches>}
  */
 export function ListGitBranches(cloneURL) {
-    return $Call.ByID(3126840689, cloneURL).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(465325317, cloneURL).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType28($result);
     }));
 }
@@ -438,7 +438,7 @@ export function ListGitBranches(cloneURL) {
  * @returns {$CancellablePromise<config$0.OrganisationEntry[]>}
  */
 export function ListOrganisations() {
-    return $Call.ByID(90350162).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(2030375414).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType30($result);
     }));
 }
@@ -448,7 +448,7 @@ export function ListOrganisations() {
  * @returns {$CancellablePromise<playhouse$0.NodePoolDetails[]>}
  */
 export function ListPlayhouseNodePools(input) {
-    return $Call.ByID(477796606, input).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(633983298, input).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType32($result);
     }));
 }
@@ -457,7 +457,7 @@ export function ListPlayhouseNodePools(input) {
  * @returns {$CancellablePromise<playhouse$0.PlayhouseEntry[]>}
  */
 export function ListPlayhouses() {
-    return $Call.ByID(2233888008).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(368939732).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType34($result);
     }));
 }
@@ -466,7 +466,7 @@ export function ListPlayhouses() {
  * @returns {$CancellablePromise<local$0.ImageEntry[]>}
  */
 export function ListPlayroomImages() {
-    return $Call.ByID(3564697124).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(1847843176).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType36($result);
     }));
 }
@@ -476,7 +476,7 @@ export function ListPlayroomImages() {
  * @returns {$CancellablePromise<playroom$0.Listing[]>}
  */
 export function ListPlayrooms(input) {
-    return $Call.ByID(1813849851, input).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(3596496687, input).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType38($result);
     }));
 }
@@ -487,7 +487,7 @@ export function ListPlayrooms(input) {
  * @returns {$CancellablePromise<void>}
  */
 export function LoginWithTerminal(terminalName) {
-    return $Call.ByID(456906764, terminalName);
+    return $Call.ByID(966079800, terminalName);
 }
 
 /**
@@ -495,7 +495,7 @@ export function LoginWithTerminal(terminalName) {
  * @returns {$CancellablePromise<void>}
  */
 export function Logout(operationID) {
-    return $Call.ByID(3315130241, operationID);
+    return $Call.ByID(2038826141, operationID);
 }
 
 /**
@@ -504,7 +504,7 @@ export function Logout(operationID) {
  * @returns {$CancellablePromise<void>}
  */
 export function OpenPlayroomInEditor(operationID, input) {
-    return $Call.ByID(3756097372, operationID, input);
+    return $Call.ByID(2664392168, operationID, input);
 }
 
 /**
@@ -512,7 +512,7 @@ export function OpenPlayroomInEditor(operationID, input) {
  * @returns {$CancellablePromise<string[]>}
  */
 export function PreviewConnectPlayroom(input) {
-    return $Call.ByID(2452866108, input).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(656019008, input).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType39($result);
     }));
 }
@@ -522,7 +522,7 @@ export function PreviewConnectPlayroom(input) {
  * @returns {$CancellablePromise<string[]>}
  */
 export function PreviewCreatePlayhouse(input) {
-    return $Call.ByID(3520130009, input).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(1513766685, input).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType39($result);
     }));
 }
@@ -532,7 +532,7 @@ export function PreviewCreatePlayhouse(input) {
  * @returns {$CancellablePromise<string[]>}
  */
 export function PreviewCreatePlayroom(input) {
-    return $Call.ByID(1511217160, input).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(991045620, input).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType39($result);
     }));
 }
@@ -542,7 +542,7 @@ export function PreviewCreatePlayroom(input) {
  * @returns {$CancellablePromise<string[]>}
  */
 export function PreviewDeletePlayhouse(input) {
-    return $Call.ByID(4046241956, input).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(2927049872, input).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType39($result);
     }));
 }
@@ -552,7 +552,7 @@ export function PreviewDeletePlayhouse(input) {
  * @returns {$CancellablePromise<string[]>}
  */
 export function PreviewDeletePlayroom(input) {
-    return $Call.ByID(3324577475, input).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(3431633399, input).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType39($result);
     }));
 }
@@ -562,7 +562,7 @@ export function PreviewDeletePlayroom(input) {
  * @returns {$CancellablePromise<string[]>}
  */
 export function PreviewOpenPlayroomInEditor(input) {
-    return $Call.ByID(2022753278, input).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(2016003810, input).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType39($result);
     }));
 }
@@ -572,7 +572,7 @@ export function PreviewOpenPlayroomInEditor(input) {
  * @returns {$CancellablePromise<string[]>}
  */
 export function PreviewUpdatePlayhouse(input) {
-    return $Call.ByID(1817471210, input).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(1563732086, input).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType39($result);
     }));
 }
@@ -582,7 +582,7 @@ export function PreviewUpdatePlayhouse(input) {
  * @returns {$CancellablePromise<string[]>}
  */
 export function PreviewUpdatePlayroom(input) {
-    return $Call.ByID(2213859593, input).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(1792071725, input).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType39($result);
     }));
 }
@@ -592,7 +592,7 @@ export function PreviewUpdatePlayroom(input) {
  * @returns {$CancellablePromise<string>}
  */
 export function ReadSettingsToImport() {
-    return $Call.ByID(2272561802);
+    return $Call.ByID(521271446);
 }
 
 /**
@@ -601,7 +601,7 @@ export function ReadSettingsToImport() {
  * @returns {$CancellablePromise<void>}
  */
 export function RunScheduleAction(id, action) {
-    return $Call.ByID(231951455, id, action);
+    return $Call.ByID(51549235, id, action);
 }
 
 /**
@@ -609,7 +609,7 @@ export function RunScheduleAction(id, action) {
  * @returns {$CancellablePromise<void>}
  */
 export function SavePlayroomTemplates(templates) {
-    return $Call.ByID(85475418, templates);
+    return $Call.ByID(3751982894, templates);
 }
 
 /**
@@ -618,7 +618,7 @@ export function SavePlayroomTemplates(templates) {
  * @returns {$CancellablePromise<tools$0.GitHubSearch>}
  */
 export function SearchGitHubRepositories(text) {
-    return $Call.ByID(1081256628, text).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(2554796280, text).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType40($result);
     }));
 }
@@ -629,7 +629,7 @@ export function SearchGitHubRepositories(text) {
  * @returns {$CancellablePromise<tools$0.GitLabSearch>}
  */
 export function SearchGitLabRepositories(text) {
-    return $Call.ByID(2887571900, text).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(2332059120, text).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType41($result);
     }));
 }
@@ -641,7 +641,7 @@ export function SearchGitLabRepositories(text) {
  * @returns {$CancellablePromise<void>}
  */
 export function SendDesktopNotification(title, target) {
-    return $Call.ByID(3899132272, title, target);
+    return $Call.ByID(2058943908, title, target);
 }
 
 /**
@@ -652,7 +652,7 @@ export function SendDesktopNotification(title, target) {
  * @returns {$CancellablePromise<cli$0.BinaryStatus>}
  */
 export function SetAcloudBinary(path) {
-    return $Call.ByID(1998400028, path).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(322290872, path).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType4($result);
     }));
 }
@@ -663,7 +663,7 @@ export function SetAcloudBinary(path) {
  * @returns {$CancellablePromise<void>}
  */
 export function SetDockBadge(count) {
-    return $Call.ByID(2098280497, count);
+    return $Call.ByID(1767823125, count);
 }
 
 /**
@@ -673,7 +673,7 @@ export function SetDockBadge(count) {
  * @returns {$CancellablePromise<void>}
  */
 export function SetKeepRunningInMenuBar(keepRunning, choiceMade) {
-    return $Call.ByID(1611150140, keepRunning, choiceMade);
+    return $Call.ByID(1210871600, keepRunning, choiceMade);
 }
 
 /**
@@ -682,7 +682,7 @@ export function SetKeepRunningInMenuBar(keepRunning, choiceMade) {
  * @returns {$CancellablePromise<void>}
  */
 export function SetMenuBarRooms(rooms) {
-    return $Call.ByID(2050825181, rooms);
+    return $Call.ByID(3918105305, rooms);
 }
 
 /**
@@ -691,7 +691,7 @@ export function SetMenuBarRooms(rooms) {
  * @returns {$CancellablePromise<void>}
  */
 export function SetOpenAtLogin(open) {
-    return $Call.ByID(3304019641, open);
+    return $Call.ByID(1762905461, open);
 }
 
 /**
@@ -701,7 +701,7 @@ export function SetOpenAtLogin(open) {
  * @returns {$CancellablePromise<void>}
  */
 export function SetPlayroomDefault(operationID, key, value) {
-    return $Call.ByID(4041755465, operationID, key, value);
+    return $Call.ByID(2455688405, operationID, key, value);
 }
 
 /**
@@ -711,7 +711,7 @@ export function SetPlayroomDefault(operationID, key, value) {
  * @returns {$CancellablePromise<void>}
  */
 export function SetRoomKeepRunning(playhouse, name, keepRunning) {
-    return $Call.ByID(960238014, playhouse, name, keepRunning);
+    return $Call.ByID(1456506378, playhouse, name, keepRunning);
 }
 
 /**
@@ -720,7 +720,7 @@ export function SetRoomKeepRunning(playhouse, name, keepRunning) {
  * @returns {$CancellablePromise<void>}
  */
 export function SetSchedulePlayhouse(playhouse) {
-    return $Call.ByID(3878395078, playhouse);
+    return $Call.ByID(1177898106, playhouse);
 }
 
 /**
@@ -728,7 +728,7 @@ export function SetSchedulePlayhouse(playhouse) {
  * @returns {$CancellablePromise<void>}
  */
 export function SetScheduleSettings(settings) {
-    return $Call.ByID(4109749265, settings);
+    return $Call.ByID(1955563237, settings);
 }
 
 /**
@@ -736,7 +736,7 @@ export function SetScheduleSettings(settings) {
  * @returns {$CancellablePromise<void>}
  */
 export function SetT3CodePath(path) {
-    return $Call.ByID(503923158, path);
+    return $Call.ByID(3361201666, path);
 }
 
 /**
@@ -744,7 +744,7 @@ export function SetT3CodePath(path) {
  * @returns {$CancellablePromise<void>}
  */
 export function SetTailscaleBinary(path) {
-    return $Call.ByID(1059819494, path);
+    return $Call.ByID(3612177306, path);
 }
 
 /**
@@ -753,7 +753,7 @@ export function SetTailscaleBinary(path) {
  * @returns {$CancellablePromise<void>}
  */
 export function SetWindowTheme(theme) {
-    return $Call.ByID(1314355354, theme);
+    return $Call.ByID(315623326, theme);
 }
 
 /**
@@ -761,7 +761,7 @@ export function SetWindowTheme(theme) {
  * @returns {$CancellablePromise<void>}
  */
 export function ShowMainWindow() {
-    return $Call.ByID(3881468931);
+    return $Call.ByID(1609480663);
 }
 
 /**
@@ -770,7 +770,7 @@ export function ShowMainWindow() {
  * @returns {$CancellablePromise<void>}
  */
 export function StartPlayroom(operationID, input) {
-    return $Call.ByID(3968073316, operationID, input);
+    return $Call.ByID(2673504808, operationID, input);
 }
 
 /**
@@ -779,7 +779,7 @@ export function StartPlayroom(operationID, input) {
  * @returns {$CancellablePromise<void>}
  */
 export function StopPlayroom(operationID, input) {
-    return $Call.ByID(108029706, operationID, input);
+    return $Call.ByID(2860050038, operationID, input);
 }
 
 /**
@@ -788,7 +788,7 @@ export function StopPlayroom(operationID, input) {
  * @returns {$CancellablePromise<void>}
  */
 export function SwitchContext(operationID, name) {
-    return $Call.ByID(1292338854, operationID, name);
+    return $Call.ByID(70975794, operationID, name);
 }
 
 /**
@@ -797,7 +797,7 @@ export function SwitchContext(operationID, name) {
  * @returns {$CancellablePromise<void>}
  */
 export function SwitchOrganisation(operationID, slug) {
-    return $Call.ByID(4084700909, operationID, slug);
+    return $Call.ByID(3358794633, operationID, slug);
 }
 
 /**
@@ -805,7 +805,7 @@ export function SwitchOrganisation(operationID, slug) {
  * @returns {$CancellablePromise<void>}
  */
 export function UnsetAllPlayroomDefaults(operationID) {
-    return $Call.ByID(488423928, operationID);
+    return $Call.ByID(3535535812, operationID);
 }
 
 /**
@@ -814,7 +814,7 @@ export function UnsetAllPlayroomDefaults(operationID) {
  * @returns {$CancellablePromise<void>}
  */
 export function UnsetPlayroomDefault(operationID, key) {
-    return $Call.ByID(1427111362, operationID, key);
+    return $Call.ByID(3159280286, operationID, key);
 }
 
 /**
@@ -824,7 +824,7 @@ export function UnsetPlayroomDefault(operationID, key) {
  * @returns {$CancellablePromise<string>}
  */
 export function UpdateEphemeralShell(operationID, value, contextName) {
-    return $Call.ByID(3526528697, operationID, value, contextName);
+    return $Call.ByID(560045317, operationID, value, contextName);
 }
 
 /**
@@ -834,7 +834,7 @@ export function UpdateEphemeralShell(operationID, value, contextName) {
  * @returns {$CancellablePromise<void>}
  */
 export function UpdatePlayhouse(operationID, input) {
-    return $Call.ByID(3915076420, operationID, input);
+    return $Call.ByID(3308045912, operationID, input);
 }
 
 /**
@@ -843,7 +843,7 @@ export function UpdatePlayhouse(operationID, input) {
  * @returns {$CancellablePromise<void>}
  */
 export function UpdatePlayroom(operationID, input) {
-    return $Call.ByID(3846851043, operationID, input);
+    return $Call.ByID(3307774879, operationID, input);
 }
 
 // Private type creation functions

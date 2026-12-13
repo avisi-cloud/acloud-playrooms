@@ -3,18 +3,14 @@
 package gui
 
 import (
-	_ "embed"
 	"strings"
 
 	"gopkg.in/yaml.v3"
 )
 
-//go:embed build/config.yml
-var embeddedBuildConfiguration []byte
-
 // DevelopmentVersion adds development metadata to the configured application version.
-func DevelopmentVersion() string {
-	return developmentVersionFromConfiguration(embeddedBuildConfiguration)
+func DevelopmentVersion(buildConfiguration []byte) string {
+	return developmentVersionFromConfiguration(buildConfiguration)
 }
 
 func developmentVersionFromConfiguration(configuration []byte) string {
