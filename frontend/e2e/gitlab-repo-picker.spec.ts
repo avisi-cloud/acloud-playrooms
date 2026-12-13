@@ -10,29 +10,30 @@ test('searches GitLab, stars a project and adds the picked one once', async ({ p
   await drawer.getByRole('button', { name: /\bNext$/ }).click();
   await drawer.getByRole('button', { name: /\bNext$/ }).click();
 
-  await drawer.getByRole('button', { name: /Search repositories$/ }).click();
-  const picker = page.getByRole('dialog', { name: 'Search GitLab', exact: true });
-  const search = picker.getByRole('textbox', { name: 'Search GitLab projects' });
+  const search = drawer.getByRole('combobox', { name: 'Add a repository' });
+  await search.focus();
+  const results = drawer.getByRole('listbox', { name: 'Repositories' });
+  await expect(results.getByRole('group', { name: 'Favourites' })).toBeVisible();
+  await expect(results.getByRole('group', { name: 'Recent' })).toBeVisible();
   await search.fill('api');
-  const rows = picker.getByRole('list', { name: 'GitLab projects' }).getByRole('listitem');
-  await expect(rows.first()).toBeVisible();
 
-  const target = picker.getByRole('button', { name: 'Add favourite platform/state-api' });
+  const target = drawer.getByRole('button', { name: 'Add favourite platform/state-api' });
   await target.click();
   await expect(
-    picker.getByRole('button', { name: 'Remove favourite platform/state-api' }),
+    drawer.getByRole('button', { name: 'Remove favourite platform/state-api' }),
   ).toBeVisible();
-  await expect(rows.first()).toContainText('platform/state-api');
+  const row = results.getByRole('option', { name: /platform\/state-api/ });
+  await row.click();
+  await expect(results).toBeHidden();
+  await expect(drawer.getByRole('button', { name: 'Remove platform/state-api' })).toBeVisible();
 
+  await search.click();
+  await search.fill('state-api');
+  await expect(row).toContainText('Added');
+  await expect(row).toBeDisabled();
   await search.press('ArrowDown');
   await search.press('Enter');
-  await expect(picker).toBeHidden();
-  await expect(drawer.getByRole('combobox', { name: 'git repository 1', exact: true })).toHaveValue(
-    'https://gitlab.example.com/platform/state-api.git',
-  );
-
-  await drawer.getByRole('button', { name: /Search repositories$/ }).click();
-  await picker.getByRole('textbox', { name: 'Search GitLab projects' }).fill('state-api');
-  await picker.getByRole('button', { name: /^platform\/state-api/ }).click({ force: true });
-  await expect(drawer.getByRole('combobox', { name: /^git repository/ })).toHaveCount(1);
+  await expect(drawer.getByRole('button', { name: 'Remove platform/state-api' })).toHaveCount(1);
+  await drawer.getByText('Git repositories', { exact: true }).click();
+  await expect(results).toBeHidden();
 });

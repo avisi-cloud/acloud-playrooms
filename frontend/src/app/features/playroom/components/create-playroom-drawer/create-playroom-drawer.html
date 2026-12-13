@@ -363,7 +363,16 @@
             </div>
 
             <app-environment-editor [(values)]="form.env" />
-            <app-git-repository-editor [(values)]="form.git" [environmentVariables]="form.env" />
+            <div
+              class="field-group"
+              role="group"
+              aria-labelledby="create-git-label"
+              aria-describedby="create-git-hint"
+            >
+              <span class="field-label" id="create-git-label">{{ optionTexts.git.label }}</span>
+              <small class="field-hint" id="create-git-hint">{{ optionTexts.git.hint }}</small>
+              <app-git-repository-editor [(values)]="form.git" [environmentVariables]="form.env" />
+            </div>
             <app-string-list-editor
               [label]="optionTexts.copy.label"
               [hint]="optionTexts.copy.hint"

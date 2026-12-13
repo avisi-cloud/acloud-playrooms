@@ -411,15 +411,25 @@ for stopped rooms.
 
 ### Repository picker
 
-Under the git repositories field, `app-gitlab-repo-picker` owns the **Search
-GitLab** button and its modal. On creation it asks the backend once whether `glab`
-can search; if not, the button is replaced by a hint with the fix. Typing
-searches after a 250 ms pause, and a slower, older reply never overwrites a
-newer one. Starred projects (kept in the device cache for now) come first, then
-the hits. ↑/↓ move through the rows, Enter picks, Esc closes only the modal and
-focus returns to the button. A pick adds the HTTPS clone URL once, filling the
-blank row. A second source (GitHub) adds an entry next to `GITLAB_SOURCE`, a
-`{ label, search }` pair, and a `source` input; the modal talks only to that shape.
+In the create drawer's **Git repositories** section, **Add a repository** opens
+an inline dropdown. The GitLab and GitHub tabs show which hosts can search and
+remember the last source used. If that source becomes unavailable, the first
+working source is selected. With neither source available, the field shows the
+setup hint and still accepts pasted URLs.
+
+Before typing, the dropdown shows up to five favourites and five recent
+repositories for the selected host. Typing shows matching favourites before
+search results after a 250 ms pause. Only the latest query can update the
+results. A row marked **Added** is already in the form. Use ↑/↓ to move through
+the available rows, Enter to add one, and Tab to reach source tabs and stars.
+Escape closes the dropdown and keeps focus in the field. Enter also accepts a
+typed URL. Pasting a URL or several lines adds them immediately.
+
+Each repository card shows its source, path and branch, with a remove button.
+The card explains invalid URLs and can convert SSH remotes with a known HTTPS
+equivalent. A private-repository hint names the token the host accepts. **Token
+passed** appears when the matching token is forwarded or **Pass Git tokens** is
+enabled for a supported host. The form still stores each entry as `url[@ref]`.
 
 ### Bulk playroom actions
 
@@ -1138,7 +1148,6 @@ list, and replace it only after confirmation. An explicit empty list clears it;
 older files with no key preserve the current favourites. Older app versions
 that reject unknown keys cannot import new exports containing this field.
 
-The git field offers starred favourites before recent URLs, excluding duplicate
-and already listed URLs. The star is a suggestion label, never part of the
-inserted URL. Settings → Playrooms → Favourite repositories offers Remove even
-when neither repository search tool is available.
+The repository dropdown lists favourites before recent URLs and marks entries
+already in the form as **Added**. Settings → Playrooms → Favourite repositories
+offers Remove even when neither repository search tool is available.

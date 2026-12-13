@@ -220,7 +220,9 @@ for (const theme of ['light', 'dark']) {
       await expectNoAxeViolations(page);
     });
 
-    test('checks the GitLab picker and returns focus to its button', async ({ page }) => {
+    test('checks the inline repository search and keeps the drawer open after Escape', async ({
+      page,
+    }) => {
       await page.goto('/rooms');
       await page.getByRole('button', { name: /Create Playroom$/ }).click();
       const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
@@ -229,16 +231,21 @@ for (const theme of ['light', 'dark']) {
       await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill('picker-room');
       await drawer.getByRole('button', { name: /\bNext$/ }).click();
       await drawer.getByRole('button', { name: /\bNext$/ }).click();
-      const opener = drawer.getByRole('button', { name: /Search repositories$/ });
-      await opener.click();
-      const dialog = page.getByRole('dialog', { name: 'Search GitLab', exact: true });
-      await expect(dialog).toBeVisible();
-      await dialog.getByRole('textbox', { name: 'Search GitLab projects' }).fill('console');
-      await expect(dialog.getByText('platform/console', { exact: true })).toBeVisible();
+      const search = drawer.getByRole('combobox', { name: 'Add a repository' });
+      await search.fill('console');
+      const results = drawer.getByRole('listbox', { name: 'Repositories' });
+      await expect(results.getByRole('option', { name: /platform\/console/ })).toBeVisible();
+      await search.press('ArrowDown');
+      await expect(search).toHaveAttribute('aria-activedescendant', /option/);
       await expectNoAxeViolations(page);
-      await page.keyboard.press('Escape');
-      await expect(dialog).toBeHidden();
-      await expect(opener).toBeFocused();
+      await search.press('Escape');
+      await expect(results).toBeHidden();
+      await expect(search).toBeFocused();
+      await expect(drawer).toBeVisible();
+      await search.press('ArrowDown');
+      await expect(results).toBeVisible();
+      await search.press('Enter');
+      await expect(drawer.getByRole('button', { name: 'Remove platform/console' })).toBeVisible();
     });
 
     test('names card actions and announces a reported status change', async ({ page }) => {

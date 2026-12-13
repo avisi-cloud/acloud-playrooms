@@ -102,6 +102,18 @@ export function gitRepositoryUrlWithoutCredentials(entry: string): string {
   ).url;
 }
 
+/** Search results use clone URLs, while pasted browser URLs can omit the .git suffix. */
+export function gitRepositorySelectionKey(entry: string): string {
+  const url = gitRepositoryUrlWithoutCredentials(entry);
+  try {
+    const address = new URL(url);
+    address.pathname = address.pathname.replace(/\/+$/, '').replace(/\.git$/, '');
+    return address.href;
+  } catch {
+    return url;
+  }
+}
+
 /** Newest first, without duplicates, at most ten; entries acloud would not clone are left out. */
 export function rememberRecentGitRepositories(recent: string[], used: string[]): string[] {
   const usedUrls = used
@@ -110,7 +122,7 @@ export function rememberRecentGitRepositories(recent: string[], used: string[]):
   return [...new Set([...usedUrls, ...recent])].slice(0, RECENT_GIT_REPOSITORY_LIMIT);
 }
 
-function tokensAcceptedByHost(host: string): GitCloneToken[] {
+export function tokensAcceptedByHost(host: string): GitCloneToken[] {
   const lowerHost = host.toLowerCase();
   if (lowerHost === 'github.com') return ['GITHUB_TOKEN', 'GH_TOKEN'];
   if (lowerHost.includes('gitlab')) return ['GITLAB_TOKEN'];

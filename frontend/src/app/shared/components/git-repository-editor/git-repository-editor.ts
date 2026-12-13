@@ -1,88 +1,103 @@
 import { Component, computed, inject, input, model } from '@angular/core';
-import { GitBranchPickerComponent } from '../git-branch-picker/git-branch-picker';
-import { GitLabRepoPickerComponent } from '../gitlab-repo-picker/gitlab-repo-picker';
-import { FavouriteGitRepositoriesService } from '../../../core/services/favourite-git-repositories';
-import { StringListEditorComponent } from '../string-list-editor/string-list-editor';
-import { PLAYROOM_OPTION_TEXTS } from '../../data';
+import { EnvironmentService } from '../../../core/services/environment';
 import {
   gitRepositoryProblem,
+  gitRepositorySelectionKey,
   gitRepositoryUrlWithoutCredentials,
   gitTokenHint,
   httpsFromSshRemote,
-  readCache,
+  tokenAcloudClonesWith,
+  tokensAcceptedByHost,
 } from '../../utils';
+import { GitBranchPickerComponent } from '../git-branch-picker/git-branch-picker';
+import { GitRepositorySearchComponent } from '../git-repository-search/git-repository-search';
+
+type RepositorySourceTag = 'GitLab' | 'GitHub' | 'Git';
+
+function repositorySourceTag(host: string): RepositorySourceTag {
+  if (host === 'github.com') return 'GitHub';
+  if (host.includes('gitlab')) return 'GitLab';
+  return 'Git';
+}
+
+function repositoryAddress(entry: string): { host: string; path: string } {
+  const url = gitRepositoryUrlWithoutCredentials(httpsFromSshRemote(entry) ?? entry);
+  try {
+    const address = new URL(url);
+    const path = address.pathname
+      .replace(/^\//, '')
+      .replace(/\/+$/, '')
+      .replace(/\.git$/, '');
+    return { host: address.hostname.toLowerCase(), path: path || address.host };
+  } catch {
+    const remote = /^git@([^:]+):(.+)$/.exec(url);
+    if (remote) return { host: remote[1].toLowerCase(), path: remote[2].replace(/\.git$/, '') };
+    return { host: '', path: url };
+  }
+}
 
 @Component({
   selector: 'app-git-repository-editor',
-  imports: [StringListEditorComponent, GitLabRepoPickerComponent, GitBranchPickerComponent],
-  template: `<app-string-list-editor
-      [label]="optionTexts.git.label"
-      [hint]="optionTexts.git.hint"
-      [values]="values()"
-      (valuesChange)="values.set($event)"
-      [itemErrors]="problems()"
-      [itemActions]="httpsActions()"
-      [itemHints]="tokenHints()"
-      [itemControl]="branchControl"
-      [suggestions]="suggestions()"
-      [suggestionLabels]="suggestionLabels()"
-      placeholder="https://gitlab.avisi.cloud/team/repo.git"
-      addLabel="add git repo"
-      itemLabel="git repository"
-    />
-    <ng-template #branchControl let-entry let-index="index">
-      <app-git-branch-picker
-        [entry]="entry"
-        [position]="index + 1"
-        (chosen)="replaceAt(index, $event)"
-      />
-    </ng-template>
-    <app-gitlab-repo-picker (picked)="add($event)" />`,
+  imports: [GitRepositorySearchComponent, GitBranchPickerComponent],
+  templateUrl: './git-repository-editor.html',
+  styleUrl: './git-repository-editor.css',
 })
 export class GitRepositoryEditorComponent {
   readonly values = model.required<string[]>();
-  /** The create form's environment variables, which say which clone token is forwarded. */
   readonly environmentVariables = input<string[]>([]);
-  readonly optionTexts = PLAYROOM_OPTION_TEXTS;
-  private readonly favourites = inject(FavouriteGitRepositoriesService);
-  readonly suggestionLabels = computed(() =>
-    Object.fromEntries(this.favourites.favouriteGitRepositories().map((url) => [url, '★ ' + url])),
-  );
-  private readonly recentGitRepositories = readCache().recentGitRepositories;
+  private readonly environment = inject(EnvironmentService);
 
-  readonly problems = computed(() => this.values().map(gitRepositoryProblem));
-  readonly httpsActions = computed(() =>
-    this.values().map((entry) => {
-      const value = httpsFromSshRemote(entry);
-      return value ? { label: 'Use HTTPS instead', value } : undefined;
-    }),
-  );
-  readonly tokenHints = computed(() =>
-    this.values().map((entry) => gitTokenHint(entry, this.environmentVariables())),
-  );
+  protected readonly cards = computed(() => {
+    const environmentVariables = this.environmentVariables();
+    const cloneToken = tokenAcloudClonesWith(environmentVariables);
+    const passGitTokens = this.environment.passGitTokens();
+    return this.values().flatMap((entry, index) => {
+      if (!entry.trim()) return [];
+      const { host, path } = repositoryAddress(entry);
+      const separator = path.lastIndexOf('/') + 1;
+      const problem = gitRepositoryProblem(entry);
+      const acceptedTokens = tokensAcceptedByHost(host);
+      const tokenPassed =
+        !problem &&
+        acceptedTokens.length > 0 &&
+        (passGitTokens || (cloneToken !== undefined && acceptedTokens.includes(cloneToken)));
+      return [
+        {
+          index,
+          entry,
+          source: repositorySourceTag(host),
+          path,
+          group: path.slice(0, separator),
+          name: path.slice(separator),
+          problem,
+          https: httpsFromSshRemote(entry),
+          tokenPassed,
+          tokenHint: tokenPassed ? '' : gitTokenHint(entry, environmentVariables),
+        },
+      ];
+    });
+  });
 
   replaceAt(index: number, entry: string): void {
-    this.values.set(this.values().map((value, current) => (current === index ? entry : value)));
-  }
-
-  /** Adds a repository chosen in the GitLab picker, once. */
-  add(url: string): void {
-    const listed = new Set(this.values().map(gitRepositoryUrlWithoutCredentials));
-    if (listed.has(url)) return;
-    // The list always keeps one blank row; the pick fills it instead of leaving it above.
-    const blank = this.values().findIndex((value) => !value.trim());
-    this.values.set(
-      blank < 0
-        ? [...this.values(), url]
-        : this.values().map((value, index) => (index === blank ? url : value)),
+    this.values.update((values) =>
+      values.map((value, current) => (current === index ? entry : value)),
     );
   }
 
-  /** Favourites first, then recent repositories, excluding URLs already listed. */
-  readonly suggestions = computed(() => {
-    const listed = new Set(this.values().map(gitRepositoryUrlWithoutCredentials));
-    return [
-      ...new Set([...this.favourites.favouriteGitRepositories(), ...this.recentGitRepositories]),
-    ].filter((url) => !listed.has(url));
-  });
+  removeAt(index: number): void {
+    this.values.update((values) => values.filter((_, current) => current !== index));
+  }
+
+  add(entries: string[]): void {
+    const values = this.values().filter((entry) => entry.trim());
+    const listed = new Set(values.map(gitRepositorySelectionKey));
+    for (const entry of entries) {
+      if (!entry.trim()) continue;
+      const key = gitRepositorySelectionKey(entry);
+      if (listed.has(key)) continue;
+      listed.add(key);
+      values.push(entry);
+    }
+    this.values.set(values);
+  }
 }

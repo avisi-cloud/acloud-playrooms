@@ -457,7 +457,9 @@ test('offers the health check after a failed open in the editor', async ({ page 
   );
 });
 
-test('splits pasted git repositories, explains them, and suggests used ones', async ({ page }) => {
+test('splits pasted git repositories, offers HTTPS, and lists used repositories', async ({
+  page,
+}) => {
   await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
   const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
   await drawer.getByRole('button', { name: 'Show advanced options' }).click();
@@ -466,25 +468,24 @@ test('splits pasted git repositories, explains them, and suggests used ones', as
   await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill('git-paste-room');
   await drawer.getByRole('button', { name: /\bNext$/ }).click();
   await drawer.getByRole('button', { name: /\bNext$/ }).click();
-  await drawer
-    .getByRole('combobox', { name: 'git repository 1', exact: true })
-    .evaluate((input) => {
-      const clipboardData = new DataTransfer();
-      clipboardData.setData(
-        'text/plain',
-        'https://gitlab.example.com/team/api.git@main\ngit@github.com:team/web.git\n',
-      );
-      input.dispatchEvent(
-        new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }),
-      );
-    });
-  await expect(drawer.getByRole('combobox', { name: 'git repository 1', exact: true })).toHaveValue(
-    'https://gitlab.example.com/team/api.git@main',
-  );
+  await drawer.getByRole('combobox', { name: 'Add a repository' }).evaluate((input) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData(
+      'text/plain',
+      'https://gitlab.example.com/team/api.git@main\ngit@github.com:team/web.git\n',
+    );
+    input.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }),
+    );
+  });
+  const command = drawer.locator('app-command-preview');
+  await expect(command).toContainText('https://gitlab.example.com/team/api.git@main');
   await expect(drawer.getByText(/acloud skips SSH remotes/)).toBeVisible();
   await expect(drawer.getByText(/forward GITLAB_TOKEN under Environment variables/)).toBeVisible();
-  await drawer.getByLabel('Remove git repository 2', { exact: true }).click();
+  await drawer.getByRole('button', { name: 'Use HTTPS instead' }).click();
   await expect(drawer.getByText(/acloud skips SSH remotes/)).toBeHidden();
+  await expect(command).toContainText('https://github.com/team/web.git');
+  await drawer.getByRole('button', { name: 'Remove team/web' }).click();
   await drawer.getByRole('button', { name: /\bNext$/ }).click();
   await drawer.getByRole('button', { name: /\bNext$/ }).click();
   await drawer.getByRole('button', { name: /\bCreate$/ }).click();
@@ -497,16 +498,9 @@ test('splits pasted git repositories, explains them, and suggests used ones', as
   await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill('git-suggest-room');
   await drawer.getByRole('button', { name: /\bNext$/ }).click();
   await drawer.getByRole('button', { name: /\bNext$/ }).click();
-  // A row with suggestions is a combobox: the list attribute links it to its datalist.
-  const repository = drawer.getByRole('combobox', { name: 'git repository 1', exact: true });
-  const suggestions = drawer.locator(`datalist#${await repository.getAttribute('list')} option`);
-  // Dummy favourites come first, starred; the repository just used follows them.
-  await expect(suggestions).toHaveCount(3);
-  await expect(suggestions.first()).toHaveAttribute('label', /^★ /);
-  await expect(suggestions.last()).toHaveAttribute(
-    'value',
-    'https://gitlab.example.com/team/api.git',
-  );
+  await drawer.getByRole('combobox', { name: 'Add a repository' }).click();
+  const recent = drawer.getByRole('group', { name: 'Recent', exact: true });
+  await expect(recent.getByRole('option').first()).toHaveText('team/api');
 });
 
 test('reads the list again by itself and says when it was last read', async ({ page }) => {
@@ -645,18 +639,31 @@ test('searches GitHub next to GitLab in the repo picker and remembers the last s
   await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill('github-picker-room');
   await drawer.getByRole('button', { name: /\bNext$/ }).click();
   await drawer.getByRole('button', { name: /\bNext$/ }).click();
-  await drawer.getByRole('button', { name: /Search repositories$/ }).click();
-  const picker = page.getByRole('dialog', { name: /^Search (GitLab|GitHub)$/ });
-  await picker.getByRole('button', { name: 'GitHub', exact: true }).click();
-  const search = picker.getByRole('textbox', { name: 'Search GitHub projects' });
+  const search = drawer.getByRole('combobox', { name: 'Add a repository' });
+  const gitHub = drawer.getByRole('tab', { name: 'GitHub' });
+  await search.focus();
+  const gitLab = drawer.getByRole('tab', { name: 'GitLab' });
+  await expect(gitLab).toBeVisible();
+  await search.press('Tab');
+  await expect(gitLab).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(gitHub).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(gitHub).toHaveAttribute('aria-selected', 'true');
   await search.fill('terraform');
-  await expect(picker.getByText('avisi-cloud/terraform-provider-acloud')).toBeVisible();
+  const results = drawer.getByRole('listbox', { name: 'Repositories' });
+  await expect(
+    results.getByRole('option', { name: /avisi-cloud\/terraform-provider-acloud/ }),
+  ).toBeVisible();
   await search.press('ArrowDown');
   await search.press('Enter');
-  await expect(picker).toBeHidden();
-  await expect(drawer.getByRole('combobox', { name: 'git repository 1', exact: true })).toHaveValue(
-    'https://github.com/avisi-cloud/terraform-provider-acloud.git',
-  );
-  await drawer.getByRole('button', { name: /Search repositories$/ }).click();
-  await expect(page.getByRole('dialog', { name: 'Search GitHub', exact: true })).toBeVisible();
+  await expect(results).toBeHidden();
+  await expect(
+    drawer.getByRole('button', { name: 'Remove avisi-cloud/terraform-provider-acloud' }),
+  ).toBeVisible();
+
+  await drawer.getByRole('button', { name: /\bBack$/ }).click();
+  await drawer.getByRole('button', { name: /\bNext$/ }).click();
+  await search.click();
+  await expect(gitHub).toHaveAttribute('aria-selected', 'true');
 });
