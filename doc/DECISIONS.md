@@ -112,6 +112,17 @@ and keeps existing exports importable. Version 1 refuses other unknown or missin
 and defaults the running acloud does not know. Revisit if teams want to share a
 partial file, such as defaults only.
 
+### The create drawer is quiet and Advanced has five steps
+
+Explanations sit behind ⓘ tooltips instead of hint lines, and the command is behind
+the footer's arrow, because users found the drawer bloated even though every
+function worked. Advanced steps follow what a person thinks about (Inside,
+Resources, Access, Safety, Review), not the CLI's flag groups, so repositories no
+longer sit under "Forwarding". Create works on every step and Review lists only what
+is inside and what differs from your defaults. A step's dot and Review rows come
+from the same comparison with your defaults as the Easy count. The name stays on
+the Inside step because it is required and has no other home.
+
 ### Playroom templates use a strict versioned JSON file
 
 Templates are local GUI data in `gui-templates.json`, with the shareable shape

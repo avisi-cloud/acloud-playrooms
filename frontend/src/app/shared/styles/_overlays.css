@@ -240,3 +240,47 @@ body:has(.p-dialog-mask) .app-shell {
 .update-comparison-drawer .p-drawer-footer {
   flex-wrap: wrap;
 }
+
+/* The ⓘ tooltip is dark in both themes, like the toast. */
+.info-tip-bubble.p-tooltip {
+  max-width: 300px;
+}
+.info-tip-bubble .p-tooltip-text {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #0d2a36;
+  color: #ebeeef;
+  font-size: 12px;
+  line-height: 1.45;
+  box-shadow: 0 12px 28px rgba(0, 27, 37, 0.3);
+}
+.info-tip-bubble.p-tooltip-top .p-tooltip-arrow {
+  border-top-color: #0d2a36;
+}
+.info-tip-bubble.p-tooltip-bottom .p-tooltip-arrow {
+  border-bottom-color: #0d2a36;
+}
+.info-tip-bubble.p-tooltip-left .p-tooltip-arrow {
+  border-left-color: #0d2a36;
+}
+.info-tip-bubble.p-tooltip-right .p-tooltip-arrow {
+  border-right-color: #0d2a36;
+}
+
+/* A label with its ⓘ beside it. */
+.label-with-tip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.label-with-tip .field-label {
+  margin-bottom: 0;
+}
+
+/* Destructive entries of a popup menu, such as Discard draft. */
+.p-menu .menu-item-danger .p-menu-item-link,
+.p-menu .menu-item-danger .p-menu-item-label,
+.p-menu .menu-item-danger .p-menu-item-icon {
+  color: var(--bad);
+}

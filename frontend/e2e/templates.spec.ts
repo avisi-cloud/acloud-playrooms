@@ -7,10 +7,12 @@ test('saves, manages, shares and starts from a playroom template', async ({ page
   const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
   await drawer.getByRole('button', { name: 'Web development', exact: true }).click();
   await drawer.getByLabel('Name', { exact: true }).fill('template-room');
-  const saveTemplate = drawer.getByRole('region', { name: 'Save playroom template', exact: true });
-  await saveTemplate.getByLabel('Save as template', { exact: true }).fill('Reusable room');
+  await drawer.getByRole('button', { name: 'More actions', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Save as template…', exact: true }).click();
+  const saveTemplate = page.getByRole('dialog', { name: 'Save as template', exact: true });
+  await saveTemplate.getByLabel('Template name', { exact: true }).fill('Reusable room');
   await saveTemplate.getByRole('button', { name: 'Save template', exact: true }).click();
-  await expect(saveTemplate.getByRole('status')).toHaveText('Template saved.');
+  await expect(page.getByText('Template saved.', { exact: true })).toBeVisible();
   await drawer.getByRole('button', { name: 'Close create playroom', exact: true }).click();
 
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
@@ -76,4 +78,29 @@ test('refuses unknown fields on import without changing saved templates', async 
   });
   await expect(settings.getByRole('alert')).toContainText('Unknown');
   await expect(settings.getByText('Web development', { exact: true })).toBeVisible();
+});
+
+test('applies a template from a chip, undoes it from the toast and offers Last used', async ({
+  page,
+}) => {
+  await page.goto('/rooms');
+  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
+  await drawer.getByLabel('Name', { exact: true }).fill('undo-room');
+  const chip = drawer.getByRole('button', { name: 'Web development', exact: true });
+  await expect(chip).toHaveAttribute('aria-pressed', 'false');
+  await expect(drawer.getByRole('button', { name: 'Last used' })).toHaveCount(0);
+
+  await chip.click();
+  await expect(page.getByText('Applied “Web development”.')).toBeVisible();
+  await expect(chip).toHaveAttribute('aria-pressed', 'true');
+  await expect(drawer.getByLabel('Name', { exact: true })).toHaveValue('undo-room');
+
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(chip).toHaveAttribute('aria-pressed', 'false');
+
+  await drawer.getByRole('button', { name: /\bCreate$/ }).click();
+  await expect(drawer).toBeHidden();
+  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  await expect(drawer.getByRole('button', { name: 'Last used', exact: true })).toBeVisible();
 });

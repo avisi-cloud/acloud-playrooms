@@ -190,7 +190,7 @@ Notifications button opens this session's history, newest first, with full
 messages, remedies, timestamps and links to Activity for command notifications.
 History stays in memory and resets when the app restarts.
 Recognised failures offer **Sign in to the playhouse again** (repeat the original
-command with `--force-install`), **Update playroom**, or **Go to Options** for an
+command with `--force-install`), **Update playroom**, or **Go to Safety** for an
 image requiring privileged mode. The action also stays in notification history;
 list read failures expose it inline. Matchers in `shared/utils/cli-error.ts` read
 the full CLI message, never a truncated toast. Unknown messages keep their current
@@ -332,21 +332,68 @@ Ephemeral storage cannot be changed here.
 ### Easy and Advanced create
 
 The create-playroom drawer shows one form in two modes. **Easy** is one screen;
-**Advanced** is the five-step wizard with every option. Both edit the same
+**Advanced** is five steps named after what you think about, with every option. Both edit the same
 `CreateForm` and send the same `toInput()`, so switching never adds or drops a
-flag, and the command preview stays on screen in both. The size is read from the
+flag, and the command preview is one click away in both. The size is read from the
 four CPU and memory values rather than stored, so it cannot disagree with what is
-sent, and Easy says how many advanced options differ from your defaults instead
+sent, and Easy says how many advanced settings differ from your defaults instead
 of hiding them. The chosen mode is remembered in the local cache. Option names and
 their one-line explanations live in `shared/data/playroom-options.ts`, keyed by
 CLI flag, so the create, update and Defaults screens use the same words.
+
+The drawer is quiet. The **header** has the title "Create playroom." with "in
+<playhouse>" under it, and the **Easy | Advanced** switch (two buttons with
+`aria-pressed`) beside the close button. Explanations are not printed under the
+fields: an ⓘ button (`app-info-tip`, `aria-label="About <label>"`) beside the label
+shows the text from `PLAYROOM_OPTION_TEXTS` in a dark tooltip on hover and focus,
+and the same text is the button's accessible description. Format examples are
+placeholders and flag names are not shown. Errors stay inline under their field with
+their fix buttons, and hints that are state, not explanation (capacity, Not copied,
+the Size summary), stay. Switch lists use `app-switch-row` (label, ⓘ, switch).
+
+The **footer** holds a split button **Copy command** (copies the preview command and
+toasts "Command copied") whose arrow (`aria-expanded`) shows or hides the command
+panel above the footer, a **⋯** menu (More actions) with **Save as template…** (a small
+dialog with the name field) and **Discard draft**, then Cancel, Back/Next in
+Advanced, and Create. The command is built while the panel is folded away. A slim
+**draft bar** ("Picked up where you left off." with **Start fresh**) shows only when
+the drawer opened from a restored draft that holds more than the suggested name; it
+hides after Start fresh or Discard draft. Easy ends with one line: "Network, safety
+and everything else use your defaults.", or "N advanced settings changed from your
+defaults."
+
+Advanced has five steps, `CreateStepKey` in `create-steps.ts`, as horizontal tabs
+under the header (`app-step-tabs`: number circle, label, cyan underline on the active
+one). Create works on every step; Back shows from step 2 and **Next: <step>** names
+where it goes. A cyan dot follows the label of a step whose inputs differ from the
+inputs built from your defaults, computed per step like the Easy count from
+`INPUT_FIELDS_OF_STEP`.
+
+- **Inside:** the name, the repositories and image chip (as in Easy), environment
+  variables and copy paths.
+- **Resources:** Size and the resource sliders.
+- **Access:** Exposure as a segmented control, forwarded ports, "Also allow SSH over a
+  NodePort", the SSH key and a folded Proxy group.
+- **Safety:** Capabilities as a segmented control, a list of switches (read-only
+  system files, disposable home folder, own Kubernetes namespace), a folded row
+  "Extra capabilities and privileged mode" (added capabilities, the privileged switch,
+  its warning and the acknowledgement; open while any of it is in use) and **When
+  creating** (wait timeout stepper in five-minute steps, Don't wait, sign in again).
+  A wait timeout that is not whole minutes shows as typed and is not stepped.
+- **Review:** the name and image as a title, a "What's inside" list with Edit, and
+  "Changed from your defaults" with one row per differing step (Resources, Access,
+  Safety) and an Edit link each, then "Everything else uses your defaults." The
+  blocking error, if any, shows under the lists.
+
+`goToPrivilegedModeOnSafetyStep()` (the image error and the failed-create return) opens
+Safety with the folded row open.
 
 Easy leads with what is inside the playroom. Top to bottom: the template row, the
 **What's inside** section, **Size** and **Name**. What's inside holds the
 repository search and cards (`app-git-repository-editor`), an **image chip** at
 the right of the heading, and the API key line. The chip is the same editable
-select as Advanced Basics, in its small size, named "Image". The image error
-("needs privileged mode") and its **Go to Options** button sit under the section.
+select as Advanced Inside, in its small size, named "Image". The image error
+("needs privileged mode") and its **Go to Safety** button sit under the section.
 
 **Size** offers Your default, Small, Medium, Large and Custom. The presets set
 CPU and memory together; disk keeps its current value. Custom in Easy opens
@@ -391,7 +438,7 @@ the field says "from first repo" or "random" and is hidden once typed. Drafts st
 the source; a draft from before it counts as typed. The helpers are in
 `shared/utils/playroom-name.ts`.
 
-The Forwarding step reports Set / Not set under each bare environment key and
+The Inside step reports Set / Not set under each bare environment key and
 warns that inline `KEY=VALUE` entries enter the command line. Settings can opt into
 reading the login shell; only that boolean is cached. Create asks before omitting
 a missing key, including in Easy mode with a restored draft. A failed presence
@@ -403,7 +450,7 @@ that lowercases, replaces spaces and underscores with dashes, drops invalid
 characters and trims edge dashes. The CLI still validates the submitted name.
 
 **Create similar** in a card's menu or the room details menu starts Advanced on
-Basics with a suggested random name (the copy has none), replacing the restored draft. Reported image, CPU,
+Inside with a suggested random name (the copy has none), replacing the restored draft. Reported image, CPU,
 memory, storage size, ports, known capability profile, additions and ephemeral
 storage override the configured defaults. Everything else keeps its defaults,
 with a **Not copied** hint naming those settings. Privileged mode starts off and
@@ -412,11 +459,23 @@ still requires acknowledgement. Closing saves this form as the new create draft.
 ### Playroom templates
 
 The create drawer saves named options as local templates and applies them to the
-same `CreateForm` used by Create similar. When templates exist, a compact top row
-offers one-click choices in Easy and Start from template in Advanced. Save as
-template sits where the form ends: on the Review step in Advanced and at the end of
-the Easy card, so the form starts at the top. Applying keeps the current room name,
-playhouse and SSH key, replaces every saved option, and resets privileged acknowledgement. Creation
+same `CreateForm` used by Create similar. In both modes a **Start from** row of pills
+(30px) sits above the form: **Last used** (with a clock icon) first, then one pill per
+saved template. The applied pill is highlighted until the form changes. **Last used**
+is the last submitted create form without name, playhouse, SSH key and inline
+environment values (the same fields a template leaves out). It is kept in the cache as
+`lastUsedCreate` when Create is accepted, and no pill shows until one exists.
+
+Picking a pill replaces the form at once, keeping a copy of the form as it was, and
+shows the toast "Applied “<name>”." with **Undo**. Undo puts the copy back exactly,
+including the name and where the name came from. The copy is dropped when the drawer
+closes or another pill is applied (an older toast then does nothing). The toast keeps
+its normal five-second timer. `ToastService.toastWithUndo()` carries a typed
+`UndoAction` (label `Undo`); it is shown on the toast only and is not kept in the
+notification history. Save as template… is in the footer's ⋯ menu and opens a small
+dialog with the name field.
+Applying keeps the current room name, playhouse and SSH key, replaces every saved
+option, and resets privileged acknowledgement. Creation
 still uses the normal validation, environment presence check, preview and CLI path.
 Acloud refuses unsupported playhouse options with its normal failure message;
 node-pool availability is not reported by the playhouse list, so the GUI does not

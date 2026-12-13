@@ -1,7 +1,9 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  EventEmitter,
   Input,
+  Output,
   OnChanges,
   OnDestroy,
   SimpleChanges,
@@ -37,11 +39,15 @@ export class CommandPreviewComponent implements OnChanges, OnDestroy {
   @Input() enabled = true;
   @Input() label = 'Equivalent command';
   @Input() copyable = true;
+  /** A dark wrapped panel with Copy in its corner, for where the command is shown on demand. */
+  @Input() panel = false;
   /** Tight top spacing — used where the preview sits directly under content. */
   @Input() tight = false;
   /** Shown dimmed until the backend returns the real arguments. */
   @Input() placeholder = 'building command…';
 
+  /** Fires after a copy, so the owner can say "Command copied" its own way. */
+  @Output() copiedToClipboard = new EventEmitter<void>();
   readonly copied = signal(false);
   private timer: ReturnType<typeof setTimeout> | null = null;
   private preview: CommandPreview<unknown> | null = null;
@@ -76,6 +82,7 @@ export class CommandPreviewComponent implements OnChanges, OnDestroy {
     if (!this.copyable || !command) return;
     await copyToClipboard(command);
     this.copied.set(true);
+    this.copiedToClipboard.emit();
     if (this.timer) clearTimeout(this.timer);
     this.timer = setTimeout(() => this.copied.set(false), 1400);
   }

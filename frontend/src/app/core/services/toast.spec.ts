@@ -22,6 +22,21 @@ describe('notification delivery and history', () => {
     }
   });
 
+  it('shows an Undo action on its toast with the normal timer, and keeps it out of the history', () => {
+    const add = vi.spyOn(TestBed.inject(MessageService), 'add');
+    const notify = TestBed.inject(ToastService);
+    const undo = vi.fn();
+    notify.toastWithUndo('Applied “Web”.', undo);
+
+    const [message] = add.mock.calls[0];
+    expect(message.detail).toBe('Applied “Web”.');
+    expect(message.life).toBe(5000);
+    expect(message.data.undo.label).toBe('Undo');
+    message.data.undo.run();
+    expect(undo).toHaveBeenCalledOnce();
+    expect(notify.history()[0].action).toBeUndefined();
+  });
+
   it('keeps newest-first history with full failure details and Activity links', () => {
     const notify = TestBed.inject(ToastService);
     notify.toast('Copied');

@@ -13,7 +13,7 @@ export interface FailureAction {
 const LABELS: Record<CommandFix, string> = {
   signIn: 'Sign in to the playhouse again',
   updatePlayroom: 'Update playroom',
-  options: 'Go to Options',
+  safety: 'Go to Safety',
 };
 
 @Injectable({ providedIn: 'root' })

@@ -18,57 +18,10 @@
   flex: 1;
 }
 
-/* "Show advanced options" sits beside the Easy title and must not wrap onto two lines. */
-.step-head p-button {
-  flex: none;
-}
-
 .wizard-side {
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-
-.template-controls {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 16px;
-  flex: none;
-  min-width: 0;
-}
-.template-controls > .field-label {
-  margin: 0;
-  flex: none;
-}
-.template-controls > p-select {
-  flex: 1;
-  min-width: 0;
-}
-.template-choices {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  min-width: 0;
-}
-.template-choices p-button {
-  flex: none;
-}
-.save-template {
-  margin-top: 18px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
-}
-.template-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-.template-actions input {
-  min-width: 0;
-  max-width: 100%;
-  flex: 1;
 }
 
 /* Only a hint: it never disables Create, so the warning is a colour and an icon, not an error. */
@@ -259,4 +212,406 @@
 
 .resource-note {
   margin: 0;
+}
+
+/* Header: the title and where it creates, then the Easy | Advanced switch beside the close button. */
+.drawer-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.drawer-title-block {
+  flex: 1;
+  min-width: 0;
+}
+.drawer-subtitle {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--idle-on-dark);
+}
+.mode-switch {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.mode-switch button {
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--idle-on-dark);
+  font-family: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.mode-switch button[aria-pressed='true'] {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font-weight: 500;
+}
+.mode-switch button:focus-visible {
+  outline-color: var(--busy-on-dark);
+}
+
+/* Footer: Copy command with its arrow, ⋯, then the actions. */
+.footer-bar {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  margin: 0 -4px 0 -10px;
+}
+.footer-spacer {
+  flex: 1;
+}
+.footer-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--tx-2);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.footer-btn:hover {
+  background: var(--surf-3);
+}
+.footer-btn--icon {
+  width: 36px;
+  padding: 0;
+}
+.split-button {
+  display: inline-flex;
+  align-items: center;
+}
+.footer-btn--split-main {
+  border-radius: 8px 0 0 8px;
+}
+.footer-btn--split-arrow {
+  width: 30px;
+  padding: 0;
+  border-radius: 0 8px 8px 0;
+  font-size: 12px;
+}
+.footer-btn[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--cyan) 14%, transparent);
+  color: var(--link);
+}
+.footer-bar ::ng-deep .footer-action.p-button {
+  white-space: nowrap;
+  height: 36px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+/* The command is built always and shown only on request, against the footer. */
+.command-panel-host {
+  margin-top: auto;
+  padding-top: 16px;
+  flex: none;
+}
+.command-panel-host[hidden] {
+  display: none;
+}
+
+/* A restored draft is said once, at the top of the form. */
+.draft-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  height: 40px;
+  margin-bottom: 16px;
+  padding: 0 8px 0 12px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--cyan) 14%, transparent);
+  color: var(--link);
+  font-size: 12.5px;
+}
+.draft-bar span {
+  flex: 1;
+}
+.draft-bar-action {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--link);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.draft-bar-action:hover {
+  background: color-mix(in srgb, var(--cyan) 18%, transparent);
+}
+
+/* The last line of Easy says what it leaves alone. */
+.easy-bottom-line {
+  margin: auto 0 0;
+  padding-top: 18px;
+  font-size: 12px;
+  color: var(--tx-3);
+}
+
+/* The step tabs sit against the header, so they stay put while a step scrolls. */
+.drawer-step-tabs {
+  position: sticky;
+  top: -20px;
+  z-index: 2;
+  display: block;
+  flex: none;
+  margin: -20px -24px 18px;
+}
+
+.step-card > * {
+  flex-shrink: 0;
+}
+/* The step never shrinks below its content, so a shown command sits under the form instead of over it. */
+.step-card {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+/* Exposure and capabilities: one choice out of a few, side by side. */
+.segmented {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--surf-3);
+}
+.segmented button {
+  flex: 1;
+  min-height: 34px;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--tx-2);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.segmented button[aria-pressed='true'] {
+  background: var(--surf-2);
+  color: var(--tx);
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+}
+.segmented button:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: -2px;
+}
+
+/* A folded row that opens to more settings. */
+.fold-row {
+  border: 1px solid var(--border-2);
+  border-radius: 10px;
+  background: var(--surf-2);
+}
+.fold-row > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 14px;
+  font-size: 13px;
+  cursor: pointer;
+  list-style-position: inside;
+}
+.fold-row-state {
+  font-size: 12px;
+  color: var(--tx-3);
+}
+.fold-row-body {
+  padding: 4px 14px 14px;
+}
+
+.when-creating {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.stepper-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0 14px;
+}
+.stepper-row .switch-row-label {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+}
+.stepper-row .stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+.stepper button {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1px solid var(--border-2);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--tx-2);
+  cursor: pointer;
+}
+.stepper button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.stepper output {
+  min-width: 56px;
+  text-align: center;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Review: the name as a title, then short lists with Edit on the right. */
+.review-title h2 {
+  margin: 0;
+  color: var(--tx);
+  font-size: 20px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.review-title p {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--tx-3);
+}
+.review-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.review-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.review-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border-2);
+  border-radius: 10px;
+  background: var(--surf-2);
+  overflow: hidden;
+}
+.review-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+.review-list li + li {
+  border-top: 1px solid var(--border);
+}
+.review-row-main {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.review-row-mono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.review-row-meta {
+  min-width: 0;
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--tx-3);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.review-list li .review-row-main + .review-row-meta + .review-edit,
+.review-edit {
+  flex: none;
+}
+.review-edit {
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--link);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.review-edit:hover {
+  background: color-mix(in srgb, var(--cyan) 14%, transparent);
+}
+.review-note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--tx-3);
+}
+
+/* The Start from row: Last used, then the saved templates, as pills. */
+.start-from {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.start-from .easy-section-heading {
+  margin-right: 4px;
+}
+.start-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--border-2);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--tx-2);
+  font-family: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.start-chip:hover {
+  background: var(--surf-3);
+}
+.start-chip--active {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--cyan) 14%, transparent);
+  color: var(--link);
+  font-weight: 500;
+}
+.start-chip .pi {
+  font-size: 12px;
 }

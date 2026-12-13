@@ -107,6 +107,22 @@ describe('GitRepositorySearchComponent', () => {
     expect(root.querySelector('[aria-disabled="true"]')?.textContent).toContain('Added');
   });
 
+  it('reads recent repositories again each time the dropdown opens', async () => {
+    updateCache({ recentGitRepositories: [web] });
+    const { fixture, picker, field } = await setup();
+    expect(picker.sections().at(-1)?.rows[0].cloneUrl).toBe(web);
+    press(field, 'Escape');
+    updateCache({ recentGitRepositories: [api, web] });
+    field.click();
+    fixture.detectChanges();
+    expect(
+      picker
+        .sections()
+        .at(-1)
+        ?.rows.map((row) => row.cloneUrl),
+    ).toEqual([api, web]);
+  });
+
   it('debounces typing and ignores an older reply even before the next request starts', async () => {
     const replies = new Map<string, (value: GitLabSearch) => void>();
     const { picker, search } = await setup(

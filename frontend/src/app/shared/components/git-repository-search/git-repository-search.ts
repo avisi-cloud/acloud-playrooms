@@ -95,7 +95,8 @@ export class GitRepositorySearchComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly favouriteSettings = inject(FavouriteGitRepositoriesService);
   private readonly favourites = this.favouriteSettings.favouriteGitRepositories;
-  private readonly recent = readCache().recentGitRepositories;
+  // Read again on every open: the drawer stays alive while a create adds recent repositories.
+  private readonly recent = signal(readCache().recentGitRepositories);
   private readonly listedUrls = computed(
     () => new Set(this.repositories().map(gitRepositorySelectionKey)),
   );
@@ -142,7 +143,7 @@ export class GitRepositorySearchComponent {
     } else {
       sections.push({
         label: 'Recent',
-        rows: repositoriesOnHost([...new Set(this.recent)], host)
+        rows: repositoriesOnHost([...new Set(this.recent())], host)
           .filter((row) => !favouriteUrls.has(row.cloneUrl))
           .slice(0, SUGGESTION_LIMIT)
           .map(({ cloneUrl, path }) => this.row(cloneUrl, path, '', false)),
@@ -232,6 +233,7 @@ export class GitRepositorySearchComponent {
   }
 
   protected open(): void {
+    if (!this.visible()) this.recent.set(readCache().recentGitRepositories);
     this.visible.set(true);
   }
 
