@@ -66,10 +66,10 @@ build: tools
 	fi
 
 test:
-	go test -race -tags gui . ./backend/... ./main
+	go test -race -tags gui . ./internal/... ./backend/... ./main
 
 vet:
-	go vet -tags gui . ./backend/... ./main
+	go vet -tags gui . ./internal/... ./backend/... ./main
 
 fmt:
 	git ls-files -z '*.go' | xargs -0 gofmt -w

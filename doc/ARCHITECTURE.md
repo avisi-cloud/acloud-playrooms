@@ -152,7 +152,8 @@ selected value directly, so the GUI supplies it instead of opening an fzf picker
 | ----------------------------------------- | ---------------------------------------------------------------- |
 | `frontend/src/app/`                       | Screens, forms, UI state and activity log                        |
 | `frontend/bindings/`                      | Generated Wails bridge; never hand-edited                        |
-| `app*.go`, `events.go`, `run.go`          | Thin native application facade                                   |
+| `internal/gui/`                           | Thin native application facade: `App` methods, window, menu bar  |
+| `embed.go`                                | Embeds the built frontend and `build/config.yml` (root only)     |
 | `backend/cli/`                            | Subprocess execution, output, errors, redaction and cancellation |
 | `backend/playroom/`, `backend/playhouse/` | Inputs, argument builders and JSON decoding                      |
 | `backend/config/`, `backend/auth/`        | Configuration commands and authentication hand-off               |

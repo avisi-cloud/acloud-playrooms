@@ -21,6 +21,13 @@ what the important types do, and how to add to it.
 
 ## Shape of the package
 
+The Wails side, the `App` type and its methods, the window, menu bar, Dock and
+login item, lives in `internal/gui/`; the file names in this guide that are not
+under `backend/` are there. The repository root keeps only `embed.go`, because a
+Go embed cannot reach above its own folder: it embeds `frontend/dist` and
+`build/config.yml` and starts `internal/gui`. Keep new GUI files in
+`internal/gui/`, not at the root.
+
 ```
 backend/
   cli/          runs commands, streams output, cancels; knows no specific command
@@ -541,7 +548,7 @@ and does not clear when the menu opens. `menuBar` retains the tray and calls
 `SetTemplateIcon` only when the state changes. No label is added; the ineffective
 macOS tray tooltip is removed.
 
-`menu_bar.go` adds one system tray icon (`assets/menu-bar-icon.png`, a template
+`menu_bar.go` adds one system tray icon (`internal/gui/assets/menu-bar-icon.png`, a template
 image) with a menu built from `MenuBarRooms`, which the frontend sends through
 `App.SetMenuBarRooms`. An unknown status or a room without a name is refused.
 A port link that is not `http://` or `https://`, or forwarded ports on a room
@@ -554,7 +561,7 @@ playhouse, so a refused switch cannot tick another item before validation.
 the window. A coloured status dot
 precedes each room's `name — status` label. `menuBarStatusToneOf` mirrors the room
 card's `STATUS[status].tone` (`status.ts`) and shows a running task as busy. The
-dots are `assets/menu-bar-status-<tone>.png` (32×32 px at 144 dpi, so 16 pt), set
+dots are `internal/gui/assets/menu-bar-status-<tone>.png` (32×32 px at 144 dpi, so 16 pt), set
 with `MenuItem.SetBitmap` on a `NewSubMenuItem` row. They are not template images,
 so they keep their colour in light and dark menus. The submenu starts with the
 room's facts: status (or the running task), connection, SSH host, one row per

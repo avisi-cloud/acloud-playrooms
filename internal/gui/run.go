@@ -3,7 +3,7 @@
 package gui
 
 import (
-	"embed"
+	"io/fs"
 	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -14,11 +14,8 @@ import (
 	"github.com/avisi-cloud/acloud-playrooms/backend/local"
 )
 
-//go:embed all:frontend/dist
-var assets embed.FS
-
 // RunDesktopApplication blocks until the app exits and must run on the main goroutine.
-func RunDesktopApplication(appVersion string) error {
+func RunDesktopApplication(appVersion string, frontend fs.FS) error {
 	notificationService := notifications.New()
 	dockService := dock.New()
 	appService := &App{appVersion: appVersion, notifications: notificationService, dock: dockService}
@@ -32,7 +29,7 @@ func RunDesktopApplication(appVersion string) error {
 			application.NewService(appService),
 		},
 		Assets: application.AssetOptions{
-			Handler: serveAppIndexForAngularRoutes(application.BundledAssetFileServer(assets)),
+			Handler: serveAppIndexForAngularRoutes(application.BundledAssetFileServer(frontend)),
 		},
 		Mac: application.MacOptions{
 			ApplicationShouldTerminateAfterLastWindowClosed: true,

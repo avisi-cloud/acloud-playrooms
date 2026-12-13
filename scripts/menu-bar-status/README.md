@@ -17,8 +17,8 @@ ok, systemBlue (`#007aff`) for busy, systemOrange (`#ff9500`) for warn,
 systemGray (`#8e8e93`) for idle and systemRed (`#ff3b30`) for bad. They are
 coloured bitmaps, so they keep these colours in both menu appearances.
 
-Compare the generated files with `assets/menu-bar-status-*.png` before considering
+Compare the generated files with `internal/gui/assets/menu-bar-status-*.png` before considering
 any replacement. PNG encoding or edge sampling may differ from the original
 generator; byte-identical output is not assumed. This addition leaves the shipped
 PNGs untouched. The generator refuses to overwrite an existing file with different
-bytes, including when its output directory is `assets`.
+bytes, including when its output directory is `internal/gui/assets`.

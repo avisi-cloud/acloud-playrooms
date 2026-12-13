@@ -99,7 +99,7 @@ func TestMenuBarRoomToneMatchesTheRoomCardStatusTone(t *testing.T) {
 // frontendStatusTones reads STATUS[status].tone from the real status.ts, so the menu bar cannot drift from the cards.
 func frontendStatusTones(t *testing.T) map[string]string {
 	t.Helper()
-	source, err := os.ReadFile("frontend/src/app/shared/data/status.ts")
+	source, err := os.ReadFile("../../frontend/src/app/shared/data/status.ts")
 	if err != nil {
 		t.Fatalf("read status.ts: %v", err)
 	}
