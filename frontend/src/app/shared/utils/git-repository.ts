@@ -68,9 +68,7 @@ export function gitRepositoryProblem(entry: string): string {
   if (hasCredentialsInUrl(raw)) {
     return 'Remove the user name from the URL and forward a token under Environment variables.';
   }
-  const repository = parseGitRepository(raw);
-  const { host, path } = hostAndPathOfUrl(repository.url);
-  if (!host || !path || !repository.directory) {
+  if (!gitRepositoryHostAndPath(raw)) {
     return 'Add the repository path, such as https://host/group/repo.git.';
   }
   return '';
@@ -78,8 +76,10 @@ export function gitRepositoryProblem(entry: string): string {
 
 /** A hint, never a block: a public repository clones without a token, and only the host says which token a private one needs. */
 export function gitTokenHint(entry: string, environmentVariables: string[]): string {
-  if (!entry.trim() || gitRepositoryProblem(entry)) return '';
-  const neededTokens = tokensAcceptedByHost(hostAndPathOfUrl(parseGitRepository(entry).url).host);
+  if (gitRepositoryProblem(entry)) return '';
+  const address = gitRepositoryHostAndPath(entry);
+  if (!address) return '';
+  const neededTokens = tokensAcceptedByHost(address.host);
   if (!neededTokens.length) return '';
   const cloneToken = tokenAcloudClonesWith(environmentVariables);
   if (cloneToken && neededTokens.includes(cloneToken)) return '';
@@ -102,6 +102,32 @@ export function gitRepositoryUrlWithoutCredentials(entry: string): string {
   ).url;
 }
 
+/** Reads the repository's display path without credentials, a clone suffix or a ref. */
+export function gitRepositoryHostAndPath(
+  entry: string,
+): { host: string; path: string } | undefined {
+  const remote = entry.trim().replace(/^git@([a-z0-9.-]+):/i, 'ssh://git@$1/');
+  try {
+    const { host, pathname } = new URL(gitRepositoryUrlWithoutCredentials(remote));
+    const path = pathname.replace(/^\/+|\/+$/g, '').replace(/\.git$/, '');
+    return host && path && !path.endsWith('/') ? { host, path } : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Search results use clone URLs, while pasted browser URLs can omit the .git suffix. */
+export function gitRepositorySelectionKey(entry: string): string {
+  const url = gitRepositoryUrlWithoutCredentials(entry);
+  try {
+    const address = new URL(url);
+    address.pathname = address.pathname.replace(/\/+$/, '').replace(/\.git$/, '');
+    return address.href;
+  } catch {
+    return url;
+  }
+}
+
 /** Newest first, without duplicates, at most ten; entries acloud would not clone are left out. */
 export function rememberRecentGitRepositories(recent: string[], used: string[]): string[] {
   const usedUrls = used
@@ -110,7 +136,7 @@ export function rememberRecentGitRepositories(recent: string[], used: string[]):
   return [...new Set([...usedUrls, ...recent])].slice(0, RECENT_GIT_REPOSITORY_LIMIT);
 }
 
-function tokensAcceptedByHost(host: string): GitCloneToken[] {
+export function tokensAcceptedByHost(host: string): GitCloneToken[] {
   const lowerHost = host.toLowerCase();
   if (lowerHost === 'github.com') return ['GITHUB_TOKEN', 'GH_TOKEN'];
   if (lowerHost.includes('gitlab')) return ['GITLAB_TOKEN'];
@@ -121,16 +147,6 @@ function hasCredentialsInUrl(raw: string): boolean {
   const afterScheme = raw.slice(raw.indexOf('://') + 3);
   const pathStart = afterScheme.indexOf('/');
   return pathStart >= 0 && afterScheme.slice(0, pathStart).includes('@');
-}
-
-function hostAndPathOfUrl(url: string): { host: string; path: string } {
-  const afterScheme = url.slice(url.indexOf('://') + 3);
-  const pathStart = afterScheme.indexOf('/');
-  if (pathStart < 0) return { host: afterScheme, path: '' };
-  return {
-    host: afterScheme.slice(0, pathStart),
-    path: afterScheme.slice(pathStart + 1).replace(/\/+$/, ''),
-  };
 }
 
 // acloud's clone folder: the last path segment, without trailing slashes or ".git".

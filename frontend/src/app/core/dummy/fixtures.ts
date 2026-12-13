@@ -413,6 +413,12 @@ export const dummyNodePools: Record<string, NodePoolDetails[]> = {
 // Enter this host in Create to preview the unavailable Git token remedy.
 export const dummyGitTokenUnavailableHost = 'gitlab-unavailable.example';
 export const dummyFavouriteGitRepositories = [
-  'https://gitlab.avisi.cloud/platform/api.git',
+  'https://gitlab.example.com/platform/identity-api.git',
   'https://github.com/avisi-cloud/acloud-playrooms.git',
+];
+
+export const dummyRecentGitRepositories = [
+  'https://gitlab.example.com/platform/console.git',
+  'https://gitlab.example.com/docs/handbook.git',
+  'https://github.com/sample-user/dotfiles.git',
 ];

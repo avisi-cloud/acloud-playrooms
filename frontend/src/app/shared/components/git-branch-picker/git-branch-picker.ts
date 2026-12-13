@@ -11,6 +11,16 @@ const LOOKUP_DELAY_MS = 400;
 @Component({
   selector: 'app-git-branch-picker',
   imports: [FormsModule, SelectModule],
+  styles: `
+    p-select {
+      max-width: 100%;
+      min-width: 0;
+      --p-select-sm-font-size: 12px;
+      --p-select-sm-padding-x: 8px;
+      --p-select-sm-padding-y: 4px;
+      --p-select-dropdown-width: 26px;
+    }
+  `,
   template: `
     @if (branches(); as list) {
       <div class="git-branch-picker">
@@ -24,16 +34,19 @@ const LOOKUP_DELAY_MS = 400;
           [resetFilterOnHide]="true"
           filterBy="label"
           size="small"
+          scrollHeight="9rem"
+          [motionOptions]="branchMenuMotion"
           appendTo="body"
           [ariaLabel]="'Branch of git repository ' + position()"
-        />
+        >
+          <ng-template #selectedItem let-branch>{{ branch.value }}</ng-template>
+        </p-select>
         @if (list.Truncated) {
-          <small class="field-hint"
-            >Only the first branches are listed. Type the name after @ in the field for
-            another.</small
-          >
+          <small class="field-hint">Only the first branches are listed.</small>
         }
       </div>
+    } @else if (ref()) {
+      <small class="field-hint">{{ ref() }}</small>
     }
     @if (message()) {
       <small class="field-hint">{{ message() }}</small>
@@ -50,20 +63,23 @@ export class GitBranchPickerComponent {
 
   readonly branches = signal<GitBranches | null>(null);
   readonly message = signal('');
+  // Finish removing the previous menu before the select can reopen it.
+  protected readonly branchMenuMotion = { leave: false };
   private readonly url = computed(() =>
     gitRepositoryProblem(this.entry()) ? '' : parseGitRepository(this.entry()).url,
   );
   private latestRequest = 0;
 
-  readonly selected = computed(
-    () => parseGitRepository(this.entry()).ref || this.branches()?.DefaultBranch || '',
+  readonly ref = computed(() =>
+    gitRepositoryProblem(this.entry()) ? '' : parseGitRepository(this.entry()).ref,
   );
+  readonly selected = computed(() => this.ref() || this.branches()?.DefaultBranch || '');
 
   readonly options = computed(() => {
     const list = this.branches();
     if (!list) return [];
     const names = [...list.Branches];
-    const ref = parseGitRepository(this.entry()).ref;
+    const ref = this.ref();
     // A tag, commit or unlisted branch typed by hand stays visible instead of vanishing.
     if (ref && !names.includes(ref)) names.unshift(ref);
     return names.map((name) => ({

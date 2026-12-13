@@ -1,4 +1,5 @@
 import {
+  gitRepositoryHostAndPath,
   gitRepositoryProblem,
   gitRepositoryUrlWithoutCredentials,
   gitTokenHint,
@@ -77,6 +78,25 @@ describe('parseGitRepository', () => {
   ])('splits %s the way acloud does', (entry, url, ref, directory) => {
     expect(parseGitRepository(entry)).toEqual({ url, ref, directory });
   });
+});
+
+describe('gitRepositoryHostAndPath', () => {
+  it.each([
+    ['https://gitlab.example.com/team/repo.git', 'gitlab.example.com', 'team/repo'],
+    ['https://gitlab.example.com/team/repo', 'gitlab.example.com', 'team/repo'],
+    ['https://gitlab.example.com/team/repo.git@feature/x', 'gitlab.example.com', 'team/repo'],
+    ['https://user:example@github.com/team/repo.git@main', 'github.com', 'team/repo'],
+    ['git@github.com:team/repo.git@feature/x', 'github.com', 'team/repo'],
+    ['ssh://git@gitlab.example.com:2222/team/repo.git', 'gitlab.example.com:2222', 'team/repo'],
+    ['https://gitlab.example.com:8443/team/repo.git/', 'gitlab.example.com:8443', 'team/repo'],
+  ])('reads the host and path of %s', (entry, host, path) => {
+    expect(gitRepositoryHostAndPath(entry)).toEqual({ host, path });
+  });
+
+  it.each(['', 'garbage', 'https://github.com', 'https://github.com/team/.git'])(
+    'reports unknown host and path for %j',
+    (entry) => expect(gitRepositoryHostAndPath(entry)).toBeUndefined(),
+  );
 });
 
 describe('gitRepositoryProblem', () => {

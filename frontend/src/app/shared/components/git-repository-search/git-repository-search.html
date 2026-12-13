@@ -1,0 +1,139 @@
+<div class="repository-search">
+  <div class="search-field">
+    <i class="pi pi-search" aria-hidden="true"></i>
+    <input
+      #field
+      type="text"
+      role="combobox"
+      aria-label="Add a repository"
+      aria-autocomplete="list"
+      [attr.aria-expanded]="visible()"
+      [attr.aria-controls]="visible() ? id + '-results' : null"
+      [attr.aria-activedescendant]="visible() ? activeId() : null"
+      autocomplete="off"
+      spellcheck="false"
+      placeholder="Add a repository: search GitLab and GitHub, or paste a URL"
+      [value]="query()"
+      (focus)="open()"
+      (click)="open()"
+      (input)="open(); search(field.value)"
+      (keydown)="keydown($event)"
+      (paste)="paste($event)"
+    />
+  </div>
+  @if (visible()) {
+    <div #dropdown class="search-dropdown">
+      @if (source(); as current) {
+        <div class="search-sources">
+          <div class="source-tabs" role="tablist" aria-label="Repository source">
+            @for (entry of availableSources(); track entry.id) {
+              <button
+                type="button"
+                role="tab"
+                [id]="id + '-' + entry.id"
+                [attr.aria-selected]="entry.id === current.id"
+                [attr.aria-controls]="id + '-source'"
+                (click)="switchSource(entry)"
+              >
+                {{ entry.label }}
+              </button>
+            }
+          </div>
+          <span class="source-host">{{ current.host }}</span>
+        </div>
+      }
+      <div
+        [id]="id + '-source'"
+        [attr.role]="source() ? 'tabpanel' : null"
+        [attr.aria-labelledby]="source() ? id + '-' + source()?.id : null"
+      >
+        <div class="search-results">
+          <div role="listbox" aria-label="Repositories" [id]="id + '-results'" class="result-list">
+            @for (section of sections(); track section.label) {
+              <div role="group" [attr.aria-label]="section.label">
+                @if (section.label !== 'Results') {
+                  <div class="section-label" aria-hidden="true">{{ section.label }}</div>
+                }
+                @for (row of section.rows; track row.cloneUrl) {
+                  <button
+                    class="result-row"
+                    type="button"
+                    role="option"
+                    tabindex="-1"
+                    [id]="row.id"
+                    [attr.aria-selected]="row.id === activeId()"
+                    [attr.aria-disabled]="row.added ? true : null"
+                    (mousedown)="$event.preventDefault()"
+                    (click)="pick(row)"
+                  >
+                    <span class="result-path" [title]="row.path"
+                      >{{ row.group }}<strong>{{ row.name }}</strong></span
+                    >
+                    @if (row.description) {
+                      <span class="result-description" [title]="row.description">{{
+                        row.description
+                      }}</span>
+                    }
+                    @if (row.added) {
+                      <span class="added-badge"
+                        ><i class="pi pi-check" aria-hidden="true"></i>Added</span
+                      >
+                    }
+                  </button>
+                }
+              </div>
+            } @empty {
+              <div role="option" aria-selected="false" aria-disabled="true" class="search-status">
+                @if (!source()) {
+                  {{ unavailableHint() || 'Checking repository sources…' }}
+                } @else if (loading()) {
+                  Searching…
+                } @else if (message()) {
+                  {{ message() }}
+                } @else if (query().trim()) {
+                  No repositories match this search.
+                } @else {
+                  No favourites or recent repositories for this source.
+                }
+              </div>
+            }
+          </div>
+          @if (sections().length) {
+            <!-- The star controls share the rows visually and stay outside the listbox. -->
+            <div class="result-stars" role="group" aria-label="Favourite repositories">
+              @for (section of sections(); track section.label) {
+                @if (section.label !== 'Results') {
+                  <div class="section-label" aria-hidden="true"></div>
+                }
+                @for (row of section.rows; track row.cloneUrl) {
+                  <div class="star-row">
+                    <button
+                      type="button"
+                      class="star-button"
+                      [attr.aria-pressed]="row.favourite"
+                      [attr.aria-label]="
+                        (row.favourite ? 'Remove favourite ' : 'Add favourite ') + row.path
+                      "
+                      (click)="toggleFavourite(row)"
+                    >
+                      <i
+                        [class]="row.favourite ? 'pi pi-star-fill' : 'pi pi-star'"
+                        aria-hidden="true"
+                      ></i>
+                    </button>
+                  </div>
+                }
+              }
+            </div>
+          }
+        </div>
+        @if (sections().length && (message() || loading())) {
+          <div class="search-status" role="status">{{ message() || 'Searching…' }}</div>
+        }
+        @if (source()) {
+          <p class="search-footer">Only repos you're a member of. Paste a URL to add any other.</p>
+        }
+      </div>
+    </div>
+  }
+</div>
