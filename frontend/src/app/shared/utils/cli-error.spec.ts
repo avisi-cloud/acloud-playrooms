@@ -18,6 +18,24 @@ describe('explainFailure', () => {
     });
   });
 
+  it('explains an HTTP proxy that was not ready in time as a proxy problem, with its way out', () => {
+    const message =
+      'timed out after 6m0s waiting for the HTTP proxy of playroom "agent-1", so the playroom may have no internet access: check that its image can be pulled, runs without Linux capabilities and listens on port 3128, and that the playroom node pool has space (raise its max nodes)';
+
+    expect(explainFailure(message)).toEqual({
+      problem:
+        'The HTTP proxy of playroom "agent-1" was not ready after 6m0s, so the playroom may have no internet access',
+      remedy:
+        'Check that its image can be pulled, runs without Linux capabilities and listens on port 3128, and that the playroom node pool has space (raise its max nodes)',
+    });
+  });
+
+  it('does not mistake another wait timeout for the proxy one', () => {
+    expect(explainFailure('timed out after 10m0s waiting for playroom "x"').problem).toBe(
+      'Timed out after 10m0s waiting for playroom "x"',
+    );
+  });
+
   it('reads the message out of a rejected binding call', () => {
     const thrown = new Error(
       JSON.stringify({

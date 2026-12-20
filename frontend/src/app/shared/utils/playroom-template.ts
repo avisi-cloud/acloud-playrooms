@@ -8,24 +8,53 @@ export function templateFromCreateForm(name: string, form: CreateForm): Playroom
     playhouse,
     sshKey,
     acknowledgePrivileged,
+    httpProxyEnabled,
+    httpProxyCAMode,
     ...options
   } = structuredClone(form);
   void roomName;
   void playhouse;
   void sshKey;
   void acknowledgePrivileged;
-  options.env = [
-    ...new Set(options.env.map((entry) => entry.split('=')[0].trim()).filter(Boolean)),
-  ];
-  for (const key of ['git', 'copy', 'ports', 'capAdd'] as const)
+  void httpProxyEnabled;
+  void httpProxyCAMode;
+  options.httpProxyImage = options.httpProxyImage.trim();
+  options.httpProxyCAFile = options.httpProxyCAFile.trim();
+  options.httpProxyGenerateCADir = options.httpProxyGenerateCADir.trim();
+  // Values of variables are never stored in a template, only their names.
+  for (const key of ['env', 'httpProxyEnv'] as const)
+    options[key] = [
+      ...new Set(options[key].map((entry) => entry.split('=')[0].trim()).filter(Boolean)),
+    ];
+  for (const key of ['git', 'copy', 'ports', 'capAdd', 'httpProxyFiles'] as const)
     options[key] = options[key].map((entry) => entry.trim()).filter(Boolean);
   return { name: name.trim(), options };
 }
 
 export function createFormFromTemplate(template: PlayroomTemplate, form: CreateForm): CreateForm {
-  const applied = { ...form, ...structuredClone(template.options), acknowledgePrivileged: false };
-  for (const key of ['env', 'git', 'copy', 'ports', 'capAdd'] as const)
-    if (!applied[key].length) applied[key] = [''];
+  const options = structuredClone(template.options);
+  const applied = {
+    ...form,
+    ...options,
+    httpProxyImage: options.httpProxyImage ?? '',
+    httpProxyEnv: options.httpProxyEnv ?? [''],
+    httpProxyFiles: options.httpProxyFiles ?? [''],
+    httpProxyCAFile: options.httpProxyCAFile ?? '',
+    httpProxyGenerateCADir: options.httpProxyGenerateCADir ?? '',
+    acknowledgePrivileged: false,
+    httpProxyEnabled: undefined,
+    httpProxyCAMode: undefined,
+  };
+  for (const key of [
+    'env',
+    'git',
+    'copy',
+    'ports',
+    'capAdd',
+    'httpProxyEnv',
+    'httpProxyFiles',
+  ] as const)
+    if (!applied[key]?.length) applied[key] = [''];
   return applied;
 }
 
@@ -37,7 +66,11 @@ export function validatePlayroomTemplates(templates: PlayroomTemplate[]): void {
     if (names.has(template.name))
       throw new Error(`Template "${template.name}" already exists; rename it before importing.`);
     names.add(template.name);
-    if (template.options.env.some((key) => !/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)))
+    if (
+      [...template.options.env, ...template.options.httpProxyEnv].some(
+        (key) => !/^[A-Za-z_][A-Za-z0-9_]*$/.test(key),
+      )
+    )
       throw new Error('Environment entries must be keys, never values.');
     if (!['', 'tailscale', 'nodeport', 'portforward'].includes(template.options.exposure))
       throw new Error('Unknown template exposure.');
@@ -51,6 +84,14 @@ export function validatePlayroomTemplates(templates: PlayroomTemplate[]): void {
 export function decodePlayroomTemplates(content: string): PlayroomTemplate[] {
   const file: unknown = JSON.parse(content);
   const options = templateFromCreateForm('Validation', blankCreateForm('')).options;
+  /** Options an older file does not have yet; they import as blank. */
+  const addedLater = new Set([
+    'httpProxyImage',
+    'httpProxyEnv',
+    'httpProxyFiles',
+    'httpProxyCAFile',
+    'httpProxyGenerateCADir',
+  ]);
   function validateObject(value: unknown, expected: object, location: string): void {
     if (!value || typeof value !== 'object' || Array.isArray(value))
       throw new Error(`Invalid ${location}.`);
@@ -59,6 +100,10 @@ export function decodePlayroomTemplates(content: string): PlayroomTemplate[] {
       if (!Object.hasOwn(expected, key)) throw new Error(`Unknown field ${location}.${key}.`);
     for (const [key, sample] of Object.entries(expected)) {
       const entry = object[key];
+      if (location === 'options' && addedLater.has(key) && entry === undefined) {
+        object[key] = structuredClone(sample);
+        continue;
+      }
       if (Array.isArray(sample)) {
         if (!Array.isArray(entry) || entry.some((item) => typeof item !== 'string'))
           throw new Error(`Invalid ${location}.${key}.`);

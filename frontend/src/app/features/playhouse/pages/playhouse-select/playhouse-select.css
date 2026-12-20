@@ -265,6 +265,16 @@
   white-space: nowrap;
   max-width: 260px;
 }
+.slug-scope {
+  display: block;
+  margin-top: 3px;
+  max-width: 260px;
+  overflow: hidden;
+  color: var(--tx-3);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .selected-pill {
   border: 1px solid rgba(17, 153, 187, 0.25);
   background: rgba(17, 153, 187, 0.12);
@@ -386,6 +396,10 @@
   color: var(--tx);
   font-weight: 600;
   white-space: nowrap;
+}
+.layout-benefit {
+  color: var(--tx-3);
+  font-size: 11.5px;
 }
 .kubernetes-version {
   color: var(--tx-2);

@@ -17,6 +17,13 @@
     </div>
   </ng-template>
 
+  @if (layoutBenefit; as benefit) {
+    <section class="ph-update-card ph-update-note" aria-label="What bringing it up to date adds">
+      <i class="pi pi-info-circle" aria-hidden="true"></i>
+      <div>Bring up to date to move this playhouse to the new layout. {{ benefit }}.</div>
+    </section>
+  }
+
   <section
     class="ph-update-card"
     [class.is-dirty]="
@@ -225,6 +232,117 @@
     </div>
     <small class="field-hint">Zero keeps the current maximum of that node pool.</small>
   </section>
+
+  @if (missingPools().length) {
+    <section
+      class="ph-update-card"
+      [class.is-dirty]="
+        cardChanged('nodeType', 'systemNodeType', 'playroomNodeType', 'privilegedNodeType')
+      "
+    >
+      <div class="ph-update-card-head">Node pools to add</div>
+      <small class="field-hint ph-update-card-intro">
+        This update adds the {{ missingPoolNames() }} node
+        {{ missingPools().length === 1 ? 'pool' : 'pools' }}. Blank uses the provider default.
+      </small>
+      @if (addsSeveralPools()) {
+        <div class="field-group">
+          <label class="field-label" for="update-playhouse-drawer-nodeType"
+            >Node type<small class="flag-ref">--node-type</small></label
+          >
+          <input
+            id="update-playhouse-drawer-nodeType"
+            pInputText
+            class="w-full"
+            [(ngModel)]="form.nodeType"
+            placeholder="provider default"
+            spellcheck="false"
+            autocomplete="off"
+            aria-describedby="update-playhouse-drawer-nodeType-hint-1"
+          />
+          <small class="field-hint" id="update-playhouse-drawer-nodeType-hint-1"
+            >For every added pool that has no node type of its own.</small
+          >
+        </div>
+      }
+      @if (addsPool('system')) {
+        <div class="field-row">
+          <div class="field-group">
+            <label class="field-label" for="update-playhouse-drawer-systemNodeType"
+              >System node type<small class="flag-ref">--system-node-type</small></label
+            >
+            <input
+              id="update-playhouse-drawer-systemNodeType"
+              pInputText
+              class="w-full"
+              [(ngModel)]="form.systemNodeType"
+              placeholder="provider default"
+              spellcheck="false"
+              autocomplete="off"
+            />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="update-playhouse-drawer-nodeCount"
+              >System nodes<small class="flag-ref">--node-count</small></label
+            >
+            <input
+              id="update-playhouse-drawer-nodeCount"
+              pInputText
+              class="w-full"
+              type="number"
+              min="0"
+              [(ngModel)]="form.nodeCount"
+              aria-describedby="update-playhouse-drawer-nodeCount-hint-1"
+            />
+            <small class="field-hint" id="update-playhouse-drawer-nodeCount-hint-1"
+              >Zero uses the default of one node.</small
+            >
+          </div>
+        </div>
+      }
+      @if (addsPool('playrooms')) {
+        <div class="field-group">
+          <label class="field-label" for="update-playhouse-drawer-playroomNodeType"
+            >Playroom node type<small class="flag-ref">--playroom-node-type</small></label
+          >
+          <input
+            id="update-playhouse-drawer-playroomNodeType"
+            pInputText
+            class="w-full"
+            [(ngModel)]="form.playroomNodeType"
+            placeholder="provider default"
+            spellcheck="false"
+            autocomplete="off"
+          />
+        </div>
+      }
+      @if (addsPool('privileged')) {
+        <div class="field-group">
+          <label class="field-label" for="update-playhouse-drawer-privilegedNodeType"
+            >Privileged node type<small class="flag-ref">--privileged-node-type</small></label
+          >
+          <input
+            id="update-playhouse-drawer-privilegedNodeType"
+            pInputText
+            class="w-full"
+            [(ngModel)]="form.privilegedNodeType"
+            placeholder="provider default"
+            spellcheck="false"
+            autocomplete="off"
+            aria-describedby="update-playhouse-drawer-privilegedNodeType-hint-1"
+          />
+          <small class="field-hint" id="update-playhouse-drawer-privilegedNodeType-hint-1"
+            >Blank uses the playroom node type.</small
+          >
+        </div>
+      }
+    </section>
+  } @else if (nodePoolsError) {
+    <small class="field-hint error" role="alert"
+      >Could not read the node pools, so node types for an added pool cannot be chosen here:
+      {{ nodePoolsError }}</small
+    >
+  }
 
   <section class="ph-update-card" [class.is-dirty]="cardChanged('waitTimeout')">
     <div class="ph-update-card-head">Behaviour</div>

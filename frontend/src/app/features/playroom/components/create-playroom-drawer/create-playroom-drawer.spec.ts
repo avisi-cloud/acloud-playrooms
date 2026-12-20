@@ -92,6 +92,47 @@ describe('Create playroom drawer', () => {
     vi.restoreAllMocks();
   });
 
+  it('switches the workspace namespace off and sends only the selected CA mode', () => {
+    const component = drawer();
+    component.form.workspaceNamespace = true;
+    expect(component.toInput()).not.toHaveProperty('HTTPProxyImage');
+    component.setHttpProxyEnabled(true);
+    expect(component.form.workspaceNamespace).toBe(false);
+    expect(component.httpProxyFieldsProblem()).toBe('Enter a proxy image.');
+    component.form.httpProxyImage = ' registry.example.test/proxy:latest ';
+    component.form.httpProxyEnv = ['TOKEN=sample', ''];
+    component.form.httpProxyFiles = ['/demo/proxy.conf:/etc/proxy/proxy.conf'];
+    component.setHttpProxyCAMode('generate');
+    component.form.httpProxyGenerateCADir = '/etc/proxy/ca';
+    expect(component.toInput()).toMatchObject({
+      WorkspaceNamespace: false,
+      HTTPProxyImage: 'registry.example.test/proxy:latest',
+      HTTPProxyEnv: ['TOKEN=sample'],
+      HTTPProxyFiles: ['/demo/proxy.conf:/etc/proxy/proxy.conf'],
+      HTTPProxyGenerateCADir: '/etc/proxy/ca',
+    });
+    expect(component.toInput()).not.toHaveProperty('HTTPProxyCAFile');
+    component.setHttpProxyCAMode('certificate');
+    component.form.httpProxyCAFile = '/demo/ca.pem';
+    expect(component.toInput().HTTPProxyCAFile).toBe('/demo/ca.pem');
+    expect(component.toInput()).not.toHaveProperty('HTTPProxyGenerateCADir');
+    component.setHttpProxyCAMode('none');
+    expect(component.toInput()).not.toHaveProperty('HTTPProxyCAFile');
+    component.setHttpProxyEnabled(false);
+    expect(component.toInput()).not.toHaveProperty('HTTPProxyImage');
+  });
+
+  it('validates the proxy path and missing certificate before creating', () => {
+    const component = drawer();
+    component.setHttpProxyEnabled(true);
+    component.form.httpProxyImage = 'test/proxy:1';
+    component.form.httpProxyFiles = ['/demo/proxy.conf:etc/proxy.conf'];
+    expect(component.httpProxyFieldsProblem()).toContain('absolute path');
+    component.form.httpProxyFiles = [];
+    component.setHttpProxyCAMode('certificate');
+    expect(component.httpProxyFieldsProblem()).toContain('Choose a PEM file');
+  });
+
   // A blank profile leaves --capabilities off. Without an option for it, the
   // select rendered empty and a picked profile could not be undone.
   it('offers your default first, and has a hint for every profile', () => {
@@ -964,6 +1005,11 @@ describe('Create playroom capacity hint', () => {
     Version: '',
     LayoutVersion: 12,
     LayoutStatus: 'current',
+    Organisation: '',
+    Environment: '',
+    Context: '',
+    CloudAccount: '',
+    HTTPProxySupport: 'supported',
   };
   const emptyPool = {
     identity: 'pool-1',

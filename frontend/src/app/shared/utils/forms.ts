@@ -49,6 +49,11 @@ export function blankCreateForm(playhouse: string, defaults?: DefaultsLookup): C
     noWait: false,
     waitTimeout: value('wait-timeout', DEFAULTS.waitTimeout),
     forceInstall: false,
+    httpProxyImage: '',
+    httpProxyEnv: [''],
+    httpProxyFiles: [''],
+    httpProxyCAFile: '',
+    httpProxyGenerateCADir: '',
   };
 }
 

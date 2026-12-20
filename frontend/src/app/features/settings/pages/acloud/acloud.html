@@ -10,6 +10,44 @@
   />
 </section>
 
+<section class="config-settings" aria-labelledby="acloud-config-title">
+  <h2 class="settings-section-title" id="acloud-config-title">Acloud config</h2>
+  @if (supportsConfigView()) {
+    <div class="config-actions">
+      <p-button
+        label="View acloud config"
+        size="small"
+        [loading]="loadingConfig()"
+        (onClick)="viewConfig()"
+      />
+      @if (configOutput() !== null) {
+        <p-button
+          label="Copy"
+          ariaLabel="Copy acloud config"
+          size="small"
+          severity="secondary"
+          [outlined]="true"
+          (onClick)="copyConfig()"
+        />
+        <p-button
+          label="Open in editor"
+          size="small"
+          severity="secondary"
+          [outlined]="true"
+          (onClick)="openConfigInEditor()"
+        />
+      }
+    </div>
+    @if (configOutput() !== null) {
+      <pre class="config-output" role="region" aria-label="Acloud config output" tabindex="0">{{
+        configOutput()
+      }}</pre>
+    }
+  } @else {
+    <app-needs-acloud-hint feature="CredentialStore" />
+  }
+</section>
+
 <section aria-labelledby="ephemeral-shell-title">
   <h2 class="settings-section-title" id="ephemeral-shell-title">Ephemeral shell</h2>
   <p class="settings-section-description">

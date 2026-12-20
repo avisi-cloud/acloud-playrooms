@@ -16,6 +16,11 @@ const playhouse: PlayhouseEntry = {
   Version: '',
   LayoutVersion: null,
   LayoutStatus: 'unknown',
+  Organisation: '',
+  Environment: '',
+  Context: '',
+  CloudAccount: '',
+  HTTPProxySupport: 'unknown',
 };
 
 describe('CommandPaletteComponent', () => {

@@ -15,6 +15,11 @@ const WIRED: Record<string, string[]> = {
   'auth.ContextOptions': ['Name', 'Organisation', 'APIURL', 'IssuerURL', 'ClientID', 'HTTPProxy'],
   'local.PlayroomTemplate': ['name', 'options'],
   'local.PlayroomTemplateOptions': [
+    'httpProxyImage',
+    'httpProxyEnv',
+    'httpProxyFiles',
+    'httpProxyCAFile',
+    'httpProxyGenerateCADir',
     'image',
     'storage',
     'cpuReq',
@@ -40,6 +45,11 @@ const WIRED: Record<string, string[]> = {
   ],
   'local.ScheduleSettings': ['Enabled', 'Time', 'Days', 'IdleHours'],
   'playroom.CreateInput': [
+    'HTTPProxyImage',
+    'HTTPProxyEnv',
+    'HTTPProxyFiles',
+    'HTTPProxyCAFile',
+    'HTTPProxyGenerateCADir',
     'Name',
     'Playhouse',
     'Image',
@@ -147,6 +157,11 @@ const WIRED: Record<string, string[]> = {
     'TailscaleOAuthClientSecret',
     'MaxPlayroomNodes',
     'MaxPrivilegedNodes',
+    'NodeType',
+    'SystemNodeType',
+    'PlayroomNodeType',
+    'PrivilegedNodeType',
+    'NodeCount',
     'WaitTimeout',
   ],
   'local.HealthCheckInput': ['Terminal', 'Editor', 'CheckTailscale'],
@@ -156,9 +171,21 @@ const WIRED: Record<string, string[]> = {
  * Fields with no control, and why. A reason is required; "not done yet" is a
  * reason, and an honest one.
  */
+const PROXY_EDIT_REASON = 'Wired in #336, the HTTP proxy part of the edit drawer.';
+
 const UNWIRED: Record<string, Record<string, string>> = {
-  'playroom.CreateInput': {},
   'playroom.UpdateInput': {
+    HTTPProxyImage: PROXY_EDIT_REASON,
+    RemoveHTTPProxy: PROXY_EDIT_REASON,
+    ChangeHTTPProxyEnv: PROXY_EDIT_REASON,
+    HTTPProxyEnv: PROXY_EDIT_REASON,
+    ReadVariablesFromLoginShell: PROXY_EDIT_REASON,
+    MissingEnvironmentConfirmed: PROXY_EDIT_REASON,
+    ChangeHTTPProxyFiles: PROXY_EDIT_REASON,
+    HTTPProxyFiles: PROXY_EDIT_REASON,
+    HTTPProxyCAFile: PROXY_EDIT_REASON,
+    HTTPProxyGenerateCADir: PROXY_EDIT_REASON,
+    RemoveHTTPProxyCA: PROXY_EDIT_REASON,
     Force: 'Update targets a room the user is looking at; the owner guard is wanted here.',
   },
   'playroom.DeleteInput': {},

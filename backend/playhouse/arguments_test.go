@@ -110,6 +110,7 @@ func TestBuildUpdateArguments(t *testing.T) {
 			AllowIPs: []string{"198.51.100.0/24", "192.0.2.1"}, AllowCurrentIP: true,
 			TailscaleOAuthClientID: "id", TailscaleOAuthClientSecret: "secret",
 			MaxPlayroomNodes: 5, MaxPrivilegedNodes: 2, WaitTimeout: "20m",
+			NodeType: "n1", SystemNodeType: "n2", PlayroomNodeType: "n3", PrivilegedNodeType: "n4", NodeCount: 2,
 		}), []string{
 			"playhouse", "update", "e2e-default",
 			"--update-channel", "rapid",
@@ -120,8 +121,20 @@ func TestBuildUpdateArguments(t *testing.T) {
 			"--tailscale-oauth-client-id", "id",
 			"--tailscale-oauth-client-secret", "secret",
 			"--max-playroom-nodes", "5", "--max-privileged-nodes", "2",
+			"--node-type", "n1", "--system-node-type", "n2",
+			"--playroom-node-type", "n3", "--privileged-node-type", "n4", "--node-count", "2",
 			"--wait-timeout", "20m",
 		})
+	})
+
+	t.Run("the node type of one added pool is sent alone", func(t *testing.T) {
+		assertArguments(t, buildUpdateArguments(UpdateInput{Name: "e2e-default", PrivilegedNodeType: "n4"}),
+			[]string{"playhouse", "update", "e2e-default", "--privileged-node-type", "n4"})
+	})
+
+	t.Run("a blank node type and a zero count are left out", func(t *testing.T) {
+		assertArguments(t, buildUpdateArguments(UpdateInput{Name: "e2e-default", NodeType: " ", NodeCount: 0}),
+			[]string{"playhouse", "update", "e2e-default"})
 	})
 }
 

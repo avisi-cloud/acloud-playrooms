@@ -8,8 +8,33 @@
   max-width: 24rem;
 }
 
+.config-settings {
+  margin-bottom: 28px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.config-actions,
 .ephemeral-shell-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.config-actions {
+  margin-top: 12px;
+}
+
+.config-output {
+  max-height: 22rem;
+  margin: 12px 0 0;
+  padding: 12px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surf-3);
+  color: var(--tx);
+  font: 12px/1.5 var(--font-mono);
 }

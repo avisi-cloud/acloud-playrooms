@@ -305,6 +305,46 @@ export class CreateInput {
              */
             this["ForceInstall"] = false;
         }
+        if (!("HTTPProxyImage" in $$source)) {
+            /**
+             * HTTPProxyImage runs as the room's proxy; the room then reaches the internet only through it.
+             * @member
+             * @type {string}
+             */
+            this["HTTPProxyImage"] = "";
+        }
+        if (!("HTTPProxyEnv" in $$source)) {
+            /**
+             * HTTPProxyEnv holds KEY=VAL or bare KEY (read from the host) entries that only the proxy sees.
+             * @member
+             * @type {string[]}
+             */
+            this["HTTPProxyEnv"] = [];
+        }
+        if (!("HTTPProxyFiles" in $$source)) {
+            /**
+             * HTTPProxyFiles holds LOCAL:PATH entries, mounted read-only in the proxy.
+             * @member
+             * @type {string[]}
+             */
+            this["HTTPProxyFiles"] = [];
+        }
+        if (!("HTTPProxyCAFile" in $$source)) {
+            /**
+             * HTTPProxyCAFile is the certificate of a proxy that inspects HTTPS and already has a CA.
+             * @member
+             * @type {string}
+             */
+            this["HTTPProxyCAFile"] = "";
+        }
+        if (!("HTTPProxyGenerateCADir" in $$source)) {
+            /**
+             * HTTPProxyGenerateCADir makes acloud generate that CA and put it in this directory of the proxy.
+             * @member
+             * @type {string}
+             */
+            this["HTTPProxyGenerateCADir"] = "";
+        }
 
         Object.assign(this, $$source);
     }
@@ -321,6 +361,8 @@ export class CreateInput {
         const $$createField14_0 = $$createType0;
         const $$createField15_0 = $$createType0;
         const $$createField20_0 = $$createType0;
+        const $$createField29_0 = $$createType0;
+        const $$createField30_0 = $$createType0;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("EnvVars" in $$parsedSource) {
             $$parsedSource["EnvVars"] = $$createField9_0($$parsedSource["EnvVars"]);
@@ -339,6 +381,12 @@ export class CreateInput {
         }
         if ("CapAdd" in $$parsedSource) {
             $$parsedSource["CapAdd"] = $$createField20_0($$parsedSource["CapAdd"]);
+        }
+        if ("HTTPProxyEnv" in $$parsedSource) {
+            $$parsedSource["HTTPProxyEnv"] = $$createField29_0($$parsedSource["HTTPProxyEnv"]);
+        }
+        if ("HTTPProxyFiles" in $$parsedSource) {
+            $$parsedSource["HTTPProxyFiles"] = $$createField30_0($$parsedSource["HTTPProxyFiles"]);
         }
         return new CreateInput(/** @type {Partial<CreateInput>} */($$parsedSource));
     }
@@ -1099,6 +1147,87 @@ export class UpdateInput {
              */
             this["ForceInstall"] = false;
         }
+        if (!("HTTPProxyImage" in $$source)) {
+            /**
+             * HTTPProxyImage adds a proxy to the room or switches its image; RemoveHTTPProxy removes the proxy.
+             * @member
+             * @type {string}
+             */
+            this["HTTPProxyImage"] = "";
+        }
+        if (!("RemoveHTTPProxy" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["RemoveHTTPProxy"] = false;
+        }
+        if (!("ChangeHTTPProxyEnv" in $$source)) {
+            /**
+             * The proxy's variables and files replace the whole set, like Ports, and restart only the proxy.
+             * A bare KEY is read from the host, so those need the same missing-variable confirmation as create.
+             * @member
+             * @type {boolean}
+             */
+            this["ChangeHTTPProxyEnv"] = false;
+        }
+        if (!("HTTPProxyEnv" in $$source)) {
+            /**
+             * @member
+             * @type {string[]}
+             */
+            this["HTTPProxyEnv"] = [];
+        }
+        if (!("ReadVariablesFromLoginShell" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["ReadVariablesFromLoginShell"] = false;
+        }
+        if (!("MissingEnvironmentConfirmed" in $$source)) {
+            /**
+             * @member
+             * @type {string[]}
+             */
+            this["MissingEnvironmentConfirmed"] = [];
+        }
+        if (!("ChangeHTTPProxyFiles" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["ChangeHTTPProxyFiles"] = false;
+        }
+        if (!("HTTPProxyFiles" in $$source)) {
+            /**
+             * @member
+             * @type {string[]}
+             */
+            this["HTTPProxyFiles"] = [];
+        }
+        if (!("HTTPProxyCAFile" in $$source)) {
+            /**
+             * A new CA restarts the room as well as the proxy; the two ways to get one exclude each other.
+             * @member
+             * @type {string}
+             */
+            this["HTTPProxyCAFile"] = "";
+        }
+        if (!("HTTPProxyGenerateCADir" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["HTTPProxyGenerateCADir"] = "";
+        }
+        if (!("RemoveHTTPProxyCA" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["RemoveHTTPProxyCA"] = false;
+        }
 
         Object.assign(this, $$source);
     }
@@ -1111,12 +1240,24 @@ export class UpdateInput {
     static createFrom($$source = {}) {
         const $$createField13_0 = $$createType0;
         const $$createField15_0 = $$createType0;
+        const $$createField27_0 = $$createType0;
+        const $$createField29_0 = $$createType0;
+        const $$createField31_0 = $$createType0;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("Ports" in $$parsedSource) {
             $$parsedSource["Ports"] = $$createField13_0($$parsedSource["Ports"]);
         }
         if ("CapAdd" in $$parsedSource) {
             $$parsedSource["CapAdd"] = $$createField15_0($$parsedSource["CapAdd"]);
+        }
+        if ("HTTPProxyEnv" in $$parsedSource) {
+            $$parsedSource["HTTPProxyEnv"] = $$createField27_0($$parsedSource["HTTPProxyEnv"]);
+        }
+        if ("MissingEnvironmentConfirmed" in $$parsedSource) {
+            $$parsedSource["MissingEnvironmentConfirmed"] = $$createField29_0($$parsedSource["MissingEnvironmentConfirmed"]);
+        }
+        if ("HTTPProxyFiles" in $$parsedSource) {
+            $$parsedSource["HTTPProxyFiles"] = $$createField31_0($$parsedSource["HTTPProxyFiles"]);
         }
         return new UpdateInput(/** @type {Partial<UpdateInput>} */($$parsedSource));
     }

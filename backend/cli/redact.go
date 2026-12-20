@@ -15,13 +15,13 @@ func redactArguments(arguments []string) []string {
 	redacted := make([]string, 0, len(arguments))
 	for i := 0; i < len(arguments); i++ {
 		argument := arguments[i]
-		if argument == "--env" && i+1 < len(arguments) {
-			redacted = append(redacted, argument, redactEnvironmentAssignment(arguments[i+1]))
+		if isEnvironmentFlag(argument) && i+1 < len(arguments) {
+			redacted = append(redacted, argument, redactEnvironmentAssignment(argument, arguments[i+1]))
 			i++
 			continue
 		}
-		if assignment, found := strings.CutPrefix(argument, "--env="); found {
-			redacted = append(redacted, "--env="+redactEnvironmentAssignment(assignment))
+		if flag, assignment, found := strings.Cut(argument, "="); found && isEnvironmentFlag(flag) {
+			redacted = append(redacted, flag+"="+redactEnvironmentAssignment(flag, assignment))
 			continue
 		}
 
@@ -46,6 +46,11 @@ func redactArguments(arguments []string) []string {
 	}
 	return redacted
 }
+
+const (
+	environmentFlag          = "--env"
+	httpProxyEnvironmentFlag = "--http-proxy-env"
+)
 
 const redactedValue = "<redacted>"
 const minRedactableValue = 8
@@ -73,15 +78,15 @@ func sensitiveValues(arguments []string) []string {
 	var values []string
 	for i := 0; i < len(arguments); i++ {
 		argument := arguments[i]
-		if argument == "--env" && i+1 < len(arguments) {
-			if name, value, found := strings.Cut(arguments[i+1], "="); found && isSensitiveEnvironmentName(name) && len(value) >= minRedactableValue {
+		if isEnvironmentFlag(argument) && i+1 < len(arguments) {
+			if value, found := sensitiveEnvironmentValue(argument, arguments[i+1]); found {
 				values = append(values, value)
 			}
 			i++
 			continue
 		}
-		if assignment, found := strings.CutPrefix(argument, "--env="); found {
-			if name, value, found := strings.Cut(assignment, "="); found && isSensitiveEnvironmentName(name) && len(value) >= minRedactableValue {
+		if flag, assignment, found := strings.Cut(argument, "="); found && isEnvironmentFlag(flag) {
+			if value, found := sensitiveEnvironmentValue(flag, assignment); found {
 				values = append(values, value)
 			}
 			continue
@@ -123,12 +128,28 @@ func appendSensitiveFlagValue(values []string, flag, value string) []string {
 	return values
 }
 
-func redactEnvironmentAssignment(assignment string) string {
+func redactEnvironmentAssignment(flag, assignment string) string {
 	name, value, found := strings.Cut(assignment, "=")
-	if found && isSensitiveEnvironmentName(name) && value != "" {
+	if found && value != "" && isSensitiveEnvironmentValue(flag, name) {
 		return name + "=" + redactedValue
 	}
 	return assignment
+}
+
+// sensitiveEnvironmentValue is the value of a KEY=VAL entry that RedactText must blank, when it is long enough to blank safely.
+func sensitiveEnvironmentValue(flag, assignment string) (string, bool) {
+	name, value, found := strings.Cut(assignment, "=")
+	return value, found && isSensitiveEnvironmentValue(flag, name) && len(value) >= minRedactableValue
+}
+
+func isEnvironmentFlag(argument string) bool {
+	return argument == environmentFlag || argument == httpProxyEnvironmentFlag
+}
+
+// isSensitiveEnvironmentValue: the proxy's variables are kept from the agent, so all of them are secret;
+// the room's own --env values only when the name says so.
+func isSensitiveEnvironmentValue(flag, name string) bool {
+	return flag == httpProxyEnvironmentFlag || isSensitiveEnvironmentName(name)
 }
 
 func isSensitiveFlag(argument string) bool {

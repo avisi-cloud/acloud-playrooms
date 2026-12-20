@@ -476,3 +476,16 @@ details[open] > summary .fold-chevron {
 .start-chip .pi {
   font-size: 12px;
 }
+
+.proxy-fields {
+  display: grid;
+  gap: 10px;
+}
+
+.proxy-fields > .field-group {
+  margin-bottom: 0;
+}
+
+.step-card > .proxy-namespace-hint {
+  margin-top: -14px;
+}
