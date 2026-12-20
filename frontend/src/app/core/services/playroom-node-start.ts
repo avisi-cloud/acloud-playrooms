@@ -6,6 +6,7 @@ import {
 } from '../../shared/utils/playroom-capacity';
 import { PlayroomStateService } from './playroom-state';
 import { wailsApi } from './wails-api';
+import { findPlayhouse } from '../../shared/utils/playhouse-reference';
 
 @Injectable({ providedIn: 'root' })
 export class PlayroomNodeStartService {
@@ -28,7 +29,7 @@ export class PlayroomNodeStartService {
     loader: async ({ params, abortSignal }) => {
       try {
         const playhouses = await wailsApi.listPlayhouses();
-        const identity = playhouses.find((entry) => entry.Slug === params.playhouse)?.Identity;
+        const identity = findPlayhouse(params.playhouse, playhouses)?.Identity;
         if (!identity || abortSignal.aborted) return null;
         return await wailsApi.listPlayhouseNodePools(identity);
       } catch {

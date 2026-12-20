@@ -26,3 +26,14 @@ export function isChosenPlayhouse(
 export function describePlayhouseScope(playhouse: PlayhouseEntry): string {
   return [playhouse.Environment, playhouse.CloudAccount].filter(Boolean).join(' · ');
 }
+
+/** The listed playhouse a stored reference names: `<environment>/<slug>` or a bare slug. */
+export function findPlayhouse<T extends PlayhouseNames>(
+  reference: string,
+  listed: readonly T[],
+): T | undefined {
+  return (
+    listed.find((entry) => isChosenPlayhouse(entry, reference, listed)) ??
+    listed.find((entry) => entry.Slug === reference)
+  );
+}

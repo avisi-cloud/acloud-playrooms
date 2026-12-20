@@ -1,6 +1,7 @@
 import type { PlayhouseEntry } from '../models/playhouse';
 import {
   describePlayhouseScope,
+  findPlayhouse,
   isChosenPlayhouse,
   playhouseReference,
 } from './playhouse-reference';
@@ -54,5 +55,26 @@ describe('describePlayhouseScope', () => {
   it('shows only what is known', () => {
     expect(describePlayhouseScope({ ...base, Environment: 'staging' })).toBe('staging');
     expect(describePlayhouseScope(base)).toBe('');
+  });
+});
+
+describe('findPlayhouse', () => {
+  const listed = [
+    { Slug: 'playhouse-demo', Environment: 'staging' },
+    { Slug: 'playhouse-demo', Environment: 'production' },
+    { Slug: 'playhouse-solo', Environment: 'staging' },
+  ];
+
+  it('finds a same-named playhouse by its environment reference', () => {
+    expect(findPlayhouse('production/playhouse-demo', listed)).toBe(listed[1]);
+  });
+
+  it('finds a playhouse by its bare slug', () => {
+    expect(findPlayhouse('playhouse-solo', listed)).toBe(listed[2]);
+    expect(findPlayhouse('playhouse-demo', listed)).toBe(listed[0]);
+  });
+
+  it('finds nothing for an unknown reference', () => {
+    expect(findPlayhouse('playhouse-gone', listed)).toBeUndefined();
   });
 });
