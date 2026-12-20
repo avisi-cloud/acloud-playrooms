@@ -281,6 +281,12 @@ export const dummyActivityOutput = Array.from(
   (_, index) => `Simulated output line ${index + 1} of 24. No external action was taken.`,
 );
 
+export const dummyProxyRepairFixture = {
+  playhouse: 'playhouse-platform-dev',
+  name: 'api-development',
+  image: 'registry.example.test/playrooms/proxy:1',
+};
+
 const dummyProxyFilePath = '/demo/proxy.conf';
 export const dummyProxyFileSizes = {
   [dummyProxyFilePath]: 2048,

@@ -5,7 +5,12 @@ async function openSafety(page: Page, query = '') {
   await page.getByRole('button', { name: /Create Playroom$/ }).click();
   const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
   await drawer.getByRole('button', { name: 'Advanced', exact: true }).click();
-  await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill('test-http-proxy');
+  // Advanced re-renders the name field, so type again until the form keeps the name.
+  const name = drawer.getByRole('textbox', { name: 'Name', exact: true });
+  await expect(async () => {
+    await name.fill('test-http-proxy');
+    await expect(name).toHaveValue('test-http-proxy', { timeout: 300 });
+  }).toPass();
   await drawer.getByRole('button', { name: /^Safety/ }).click();
   await drawer.getByText('HTTP proxy', { exact: true }).click();
   return drawer;

@@ -1,4 +1,9 @@
-import type { CreateForm, HttpProxyCAMode } from '../models/playroom';
+import type {
+  CreateForm,
+  HttpProxyCAAction,
+  HttpProxyCAMode,
+  UpdateForm,
+} from '../models/playroom';
 import type { PlayhouseEntry } from '../models/playhouse';
 import {
   HTTP_PROXY_NEEDS_LAYOUT_UPDATE_HINT,
@@ -66,10 +71,37 @@ export function httpProxyEnvironmentProblem(entries: string[], updating = false)
   return '';
 }
 
-export function httpProxyCAProblem(mode: HttpProxyCAMode, directory: string, file: string): string {
+export function httpProxyCAProblem(
+  mode: HttpProxyCAAction,
+  directory: string,
+  file: string,
+): string {
   if (mode === 'generate' && !isAbsoluteProxyPath(directory.trim()))
     return 'Enter an absolute directory for the generated CA.';
   if (mode === 'certificate' && !file.trim())
     return 'Choose a PEM file for the proxy CA certificate.';
   return '';
+}
+
+export function changesHttpProxyCA(form: UpdateForm): boolean {
+  return form.httpProxyCAMode !== 'keep' && form.httpProxyCAMode !== 'none';
+}
+
+export function changesHttpProxy(form: UpdateForm): boolean {
+  return (
+    form.httpProxyImageAction !== 'keep' ||
+    form.httpProxyEnvAction !== 'keep' ||
+    form.httpProxyFilesAction !== 'keep' ||
+    changesHttpProxyCA(form)
+  );
+}
+
+export function httpProxyRequiresNamespaceOff(form: UpdateForm): boolean {
+  return form.httpProxyImageAction !== 'remove' && changesHttpProxy(form);
+}
+
+export function workspaceNamespaceUpdate(form: UpdateForm): boolean | undefined {
+  if (form.httpProxyImageAction === 'set') return false;
+  if (!form.changeWorkspaceNamespace) return undefined;
+  return !httpProxyRequiresNamespaceOff(form) && form.workspaceNamespace;
 }

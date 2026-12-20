@@ -60,6 +60,9 @@ export interface Playroom {
 export type PlayroomNameSource = 'typed' | 'first-repository' | 'random';
 
 export type HttpProxyCAMode = 'none' | 'generate' | 'certificate';
+export type HttpProxyCAAction = HttpProxyCAMode | 'keep' | 'remove';
+export type HttpProxyImageAction = 'keep' | 'set' | 'remove';
+export type HttpProxyReplacementAction = 'keep' | 'replace' | 'clear';
 
 export interface CreateForm {
   name: string;
@@ -147,6 +150,15 @@ export interface UpdateForm {
   nodePortSSH: boolean;
   noWait: boolean;
   waitTimeout: string;
+  httpProxyImageAction: HttpProxyImageAction;
+  httpProxyImage: string;
+  httpProxyEnvAction: HttpProxyReplacementAction;
+  httpProxyEnv: string[];
+  httpProxyFilesAction: HttpProxyReplacementAction;
+  httpProxyFiles: string[];
+  httpProxyCAMode: HttpProxyCAAction;
+  httpProxyCAFile: string;
+  httpProxyGenerateCADir: string;
 }
 
 export interface ListingDto {
