@@ -504,6 +504,16 @@ export function LoginWithTerminal(terminalName, options) {
 
 /**
  * @param {string} operationID
+ * @param {auth$0.LoginOptions} options
+ * @param {string} token
+ * @returns {$CancellablePromise<void>}
+ */
+export function LoginWithToken(operationID, options, token) {
+    return $Call.ByID(254682021, operationID, options, token);
+}
+
+/**
+ * @param {string} operationID
  * @returns {$CancellablePromise<void>}
  */
 export function Logout(operationID) {

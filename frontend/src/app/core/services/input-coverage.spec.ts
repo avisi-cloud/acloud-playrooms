@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as playhouseModels from '../../../../bindings/github.com/avisi-cloud/acloud-playrooms/backend/playhouse/models';
 import * as playroomModels from '../../../../bindings/github.com/avisi-cloud/acloud-playrooms/backend/playroom/models';
+import * as authModels from '../../../../bindings/github.com/avisi-cloud/acloud-playrooms/backend/auth/models';
 import * as localModels from '../../../../bindings/github.com/avisi-cloud/acloud-playrooms/backend/local/models';
 
 /**
@@ -10,6 +11,8 @@ import * as localModels from '../../../../bindings/github.com/avisi-cloud/acloud
 
 /** Fields the UI sets, per input model. */
 const WIRED: Record<string, string[]> = {
+  'auth.LoginOptions': ['Force', 'InsecureStorage', 'ExistingContext', 'NewContext'],
+  'auth.ContextOptions': ['Name', 'Organisation', 'APIURL', 'IssuerURL', 'ClientID', 'HTTPProxy'],
   'local.PlayroomTemplate': ['name', 'options'],
   'local.PlayroomTemplateOptions': [
     'image',
@@ -179,6 +182,8 @@ const UNWIRED: Record<string, Record<string, string>> = {
 
 /** A zero-valued instance of each model, which is where the field names live. */
 const MODELS: Record<string, object> = {
+  'auth.LoginOptions': new authModels.LoginOptions({}),
+  'auth.ContextOptions': new authModels.ContextOptions({}),
   'local.PlayroomTemplate': new localModels.PlayroomTemplate({}),
   'local.PlayroomTemplateOptions': new localModels.PlayroomTemplateOptions({}),
   'local.ScheduleSettings': new localModels.ScheduleSettings({}),

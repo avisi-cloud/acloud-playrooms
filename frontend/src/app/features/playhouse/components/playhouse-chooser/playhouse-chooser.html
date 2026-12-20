@@ -65,6 +65,16 @@
           </ng-template>
         </p-select>
         <small class="field-hint">The Acloud connection and account you sign in with.</small>
+        <p-button
+          label="Add context"
+          ariaLabel="Add context"
+          icon="pi pi-plus"
+          size="small"
+          severity="secondary"
+          [text]="true"
+          [disabled]="changingScope() || scope.switching() || session.signingInOrOut()"
+          (onClick)="addContext()"
+        />
         @if (!loadingScopes() && !scopeFailure() && contexts().length === 0) {
           <p-message severity="secondary" variant="simple" size="small">
             No contexts available. Set up your Acloud connection in Settings.

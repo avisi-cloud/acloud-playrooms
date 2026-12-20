@@ -1,0 +1,60 @@
+.context-fields,
+.context-advanced-fields {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.context-fields {
+  padding: 0;
+  border: 0;
+  margin: 0;
+}
+
+.context-fields .field-group {
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.context-fields .p-inputtext {
+  width: 100%;
+  min-width: 0;
+}
+
+.context-fields p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.context-advanced summary {
+  cursor: pointer;
+}
+
+.context-advanced-fields {
+  margin-top: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+
+.context-methods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.context-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.context-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}

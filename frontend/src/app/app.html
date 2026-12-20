@@ -113,6 +113,7 @@
   }
 </p-drawer>
 <app-cli-console />
+<app-context-login />
 <!-- Loaded on first open, to keep it out of the startup bundle. -->
 @defer (when showPlayhouseChooser) {
   <app-playhouse-chooser [(visible)]="showPlayhouseChooser" />

@@ -23,6 +23,7 @@ import { TagModule } from 'primeng/tag';
 import { MessageModule } from 'primeng/message';
 import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
+import { ContextLoginDialogService } from '../../../../core/services/context-login-dialog';
 import { ScopeService, ScopeSwitchResult } from '../../../../core/services/scope';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
 import { AcloudSessionService } from '../../../../core/services/acloud-session';
@@ -60,7 +61,8 @@ export class PlayhouseChooserComponent implements OnChanges, OnDestroy {
   readonly state = inject(PlayroomStateService);
   readonly facts = inject(PlayhouseFactsService);
   private readonly injector = inject(Injector);
-  private readonly session = inject(AcloudSessionService);
+  private readonly contextLogin = inject(ContextLoginDialogService);
+  readonly session = inject(AcloudSessionService);
   private readonly router = inject(Router);
 
   @Input() visible = false;
@@ -247,6 +249,12 @@ export class PlayhouseChooserComponent implements OnChanges, OnDestroy {
     this.scopeSequence++;
     this.visible = false;
     this.visibleChange.emit(false);
+  }
+
+  addContext(): void {
+    if (this.changingScope() || this.scope.switching() || this.session.signingInOrOut()) return;
+    this.close();
+    this.contextLogin.request.set({ kind: 'add' });
   }
 
   openPlayhouse(): void {

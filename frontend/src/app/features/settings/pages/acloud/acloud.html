@@ -1,5 +1,17 @@
+<section class="acloud-contexts" aria-labelledby="acloud-contexts-title">
+  <h2 appPageHeading class="settings-section-title" id="acloud-contexts-title">Contexts</h2>
+  <p-button
+    label="Add context"
+    ariaLabel="Add context"
+    icon="pi pi-plus"
+    size="small"
+    [disabled]="session.signingInOrOut() || session.acloudIsMissing()"
+    (onClick)="contextLogin.request.set({ kind: 'add' })"
+  />
+</section>
+
 <section aria-labelledby="ephemeral-shell-title">
-  <h2 appPageHeading class="settings-section-title" id="ephemeral-shell-title">Ephemeral shell</h2>
+  <h2 class="settings-section-title" id="ephemeral-shell-title">Ephemeral shell</h2>
   <p class="settings-section-description">
     By default, <code>acloud shell</code> keeps credentials in memory. You can choose to write a
     kubeconfig to <code>~/.kube</code> instead.

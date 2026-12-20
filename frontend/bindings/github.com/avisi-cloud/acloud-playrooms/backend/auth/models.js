@@ -6,22 +6,102 @@
 // @ts-ignore: Unused imports
 import { Create as $Create } from "@wailsio/runtime";
 
-/**
- * LoginOptions are the choices the user can make for a login; the zero value is a plain `acloud auth login`.
- */
+export class ContextOptions {
+    /**
+     * Creates a new ContextOptions instance.
+     * @param {Partial<ContextOptions>} [$$source = {}] - The source object to create the ContextOptions.
+     */
+    constructor($$source = {}) {
+        if (!("Name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["Name"] = "";
+        }
+        if (!("Organisation" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["Organisation"] = "";
+        }
+        if (!("APIURL" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["APIURL"] = "";
+        }
+        if (!("IssuerURL" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["IssuerURL"] = "";
+        }
+        if (!("ClientID" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["ClientID"] = "";
+        }
+        if (!("HTTPProxy" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["HTTPProxy"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ContextOptions instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {ContextOptions}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ContextOptions(/** @type {Partial<ContextOptions>} */($$parsedSource));
+    }
+}
+
 export class LoginOptions {
     /**
      * Creates a new LoginOptions instance.
      * @param {Partial<LoginOptions>} [$$source = {}] - The source object to create the LoginOptions.
      */
     constructor($$source = {}) {
+        if (!("Force" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["Force"] = false;
+        }
         if (!("InsecureStorage" in $$source)) {
             /**
-             * InsecureStorage keeps the credentials in plain text in the acloud config file, for a system without a credential store.
              * @member
              * @type {boolean}
              */
             this["InsecureStorage"] = false;
+        }
+        if (!("ExistingContext" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["ExistingContext"] = "";
+        }
+        if (!("NewContext" in $$source)) {
+            /**
+             * @member
+             * @type {ContextOptions | null}
+             */
+            this["NewContext"] = null;
         }
 
         Object.assign(this, $$source);
@@ -33,7 +113,15 @@ export class LoginOptions {
      * @returns {LoginOptions}
      */
     static createFrom($$source = {}) {
+        const $$createField3_0 = $$createType1;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("NewContext" in $$parsedSource) {
+            $$parsedSource["NewContext"] = $$createField3_0($$parsedSource["NewContext"]);
+        }
         return new LoginOptions(/** @type {Partial<LoginOptions>} */($$parsedSource));
     }
 }
+
+// Private type creation functions
+const $$createType0 = ContextOptions.createFrom;
+const $$createType1 = $Create.Nullable($$createType0);

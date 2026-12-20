@@ -2,6 +2,7 @@ package cli
 
 import (
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -87,21 +88,38 @@ func sensitiveValues(arguments []string) []string {
 		}
 
 		if name, value, found := strings.Cut(argument, "="); found && strings.HasPrefix(argument, "--") {
-			if isSensitiveFlag(name) && len(value) >= minRedactableValue {
-				values = append(values, value)
-			}
+			values = appendSensitiveFlagValue(values, name, value)
 			continue
 		}
 
 		if isSensitiveFlag(argument) && i+1 < len(arguments) {
-			if value := arguments[i+1]; len(value) >= minRedactableValue {
-				values = append(values, value)
-			}
+			values = appendSensitiveFlagValue(values, argument, arguments[i+1])
 			i++
 		}
 	}
 	// Redact longer values first so overlapping credentials cannot leave a suffix behind.
 	sort.Slice(values, func(i, j int) bool { return len(values[i]) > len(values[j]) })
+	return values
+}
+
+func appendSensitiveFlagValue(values []string, flag, value string) []string {
+	if value == "" || !isSensitiveFlag(flag) {
+		return values
+	}
+	if flag == "--personal-access-token" || flag == "--client-secret" {
+		values = append(values, value)
+		quoted := strconv.Quote(value)
+		if escaped := quoted[1 : len(quoted)-1]; escaped != value {
+			values = append(values, escaped)
+		}
+		for _, line := range strings.Split(value, "\n") {
+			if line = strings.TrimSuffix(line, "\r"); line != "" && line != value {
+				values = append(values, line)
+			}
+		}
+	} else if len(value) >= minRedactableValue {
+		values = append(values, value)
+	}
 	return values
 }
 

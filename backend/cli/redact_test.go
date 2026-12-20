@@ -1,7 +1,10 @@
 package cli
 
 import (
+	"encoding/json"
+	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -164,5 +167,36 @@ func TestExitErrorRedactsTheCLIsOwnMessage(t *testing.T) {
 	}
 	if !strings.Contains(got, redactedValue) {
 		t.Errorf("ExitError.Error() = %q, want it to contain %q", got, redactedValue)
+	}
+}
+
+func TestLoginCredentialsAreRedactedInPreviewsOutputAndErrors(t *testing.T) {
+	for _, test := range []struct {
+		flag   string
+		secret string
+	}{
+		{"--personal-access-token", "abc"},
+		{"--client-secret", `x"\y`},
+	} {
+		t.Run(test.flag, func(t *testing.T) {
+			for _, flagArguments := range [][]string{{test.flag, test.secret}, {test.flag + "=" + test.secret}} {
+				arguments := append([]string{"auth", "login"}, flagArguments...)
+				message := fmt.Sprintf("Error: credential %q was rejected\n", test.secret)
+				failure := &ExitError{Arguments: arguments, ExitCode: 1, Stderr: message}
+				encoded, err := json.Marshal(failure)
+				if err != nil {
+					t.Fatal(err)
+				}
+				output := []string{PreviewString(arguments), RedactText(message, arguments), failure.Error(), string(encoded)}
+				for _, text := range output {
+					if !strings.Contains(text, "<redacted>") && !strings.Contains(text, `\u003credacted\u003e`) {
+						t.Errorf("missing redaction in %q", text)
+					}
+					if strings.Contains(text, test.secret) || strings.Contains(text, strconv.Quote(test.secret)) {
+						t.Errorf("login credential leaked in %q", text)
+					}
+				}
+			}
+		})
 	}
 }
