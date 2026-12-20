@@ -59,6 +59,8 @@ export interface Playroom {
 /** Where the name in the create form came from: typed names are never replaced; the other two follow the repositories. */
 export type PlayroomNameSource = 'typed' | 'first-repository' | 'random';
 
+export type HttpProxyCAMode = 'none' | 'generate' | 'certificate';
+
 export interface CreateForm {
   name: string;
   playhouse: string;
@@ -94,6 +96,8 @@ export interface CreateForm {
   noWait: boolean;
   waitTimeout: string;
   forceInstall: boolean;
+  httpProxyEnabled?: boolean;
+  httpProxyCAMode?: HttpProxyCAMode;
   /** `--http-proxy-image`: the room reaches the internet only through this proxy. */
   httpProxyImage: string;
   /** `--http-proxy-env`: KEY=VAL or a bare KEY read from the host; a template keeps keys only. */

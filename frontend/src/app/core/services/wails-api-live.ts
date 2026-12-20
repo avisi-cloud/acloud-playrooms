@@ -10,9 +10,11 @@ import * as playhouseModels from '../../../../bindings/github.com/avisi-cloud/ac
 import * as playroomModels from '../../../../bindings/github.com/avisi-cloud/acloud-playrooms/backend/playroom/models.js';
 import * as localModels from '../../../../bindings/github.com/avisi-cloud/acloud-playrooms/backend/local/models.js';
 import * as configModels from '../../../../bindings/github.com/avisi-cloud/acloud-playrooms/backend/config/models.js';
+import * as authModels from '../../../../bindings/github.com/avisi-cloud/acloud-playrooms/backend/auth/models.js';
 import * as cliModels from '../../../../bindings/github.com/avisi-cloud/acloud-playrooms/backend/cli/models.js';
 import * as toolsModels from '../../../../bindings/github.com/avisi-cloud/acloud-playrooms/backend/tools/models.js';
 
+export type LoginOptions = authModels.LoginOptions;
 export type GitTokenPresence = localModels.GitTokenPresence;
 export type PlayroomCreateInput = playroomModels.CreateInput;
 export type PlayroomUpdateInput = playroomModels.UpdateInput;
@@ -68,6 +70,9 @@ const playroomInput = playroomModels;
 const playhouseInput = playhouseModels;
 
 export const wailsApi = {
+  pickHttpProxyFile: (certificate: boolean): Promise<string> => app.PickHTTPProxyFile(certificate),
+  httpProxyFileSizes: (paths: string[]): Promise<Record<string, number | undefined>> =>
+    app.HTTPProxyFileSizes(paths),
   getPlayroomTemplates: async (): Promise<PlayroomTemplate[]> =>
     decodePlayroomTemplates(
       JSON.stringify({ version: 1, templates: await app.GetPlayroomTemplates() }),
@@ -125,6 +130,7 @@ export const wailsApi = {
   // Session
   getAcloudVersion: (): Promise<string> => app.GetAcloudVersion(),
   isLoggedIn: (): Promise<boolean> => app.IsLoggedIn(),
+  getCurrentUserName: (): Promise<string> => app.GetCurrentUserName(),
   getCachedPlayhouse: (): Promise<string> => app.GetCachedPlayhouse(),
   /** Quiet: sets acloud's default playhouse for the terminal, without an operation. */
   usePlayhouse: (slug: string): Promise<void> => app.UsePlayhouse(slug),
@@ -188,7 +194,8 @@ export const wailsApi = {
 
   // Auth
   /** Opens a terminal running the interactive login; poll isLoggedIn after. */
-  loginWithTerminal: (terminal: string): Promise<void> => app.LoginWithTerminal(terminal),
+  loginWithTerminal: (terminal: string, options: Partial<LoginOptions>): Promise<void> =>
+    app.LoginWithTerminal(terminal, new authModels.LoginOptions(options)),
   logout: (operationID: string): Promise<void> => app.Logout(operationID),
 
   exportActivityLog: (content: string): Promise<void> => app.ExportActivityLog(content),

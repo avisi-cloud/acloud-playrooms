@@ -21,6 +21,7 @@ import {
   featuresNeedingAcloud042,
   dummyGitTokenUnavailableHost,
   dummyTemplates,
+  dummyProxyFileSizes,
   dummyContexts,
   dummyLoginShellEnvironmentKeys,
   dummyDefaults,
@@ -35,10 +36,14 @@ import {
 } from './fixtures';
 
 const templates = structuredClone(dummyTemplates);
+const proxyFileSizes = new Map(Object.entries(dummyProxyFileSizes));
 
 let context = 'development';
 let organisation = 'platform';
-let signedIn = true;
+const initialQuery = new URLSearchParams(location.search);
+const dummyEmailUnknown = initialQuery.get('account') === 'unknown-email';
+let signedIn = initialQuery.get('failure') !== 'credential-store-login';
+let plainTextCredentials = false;
 // The desktop app asks macOS; the preview keeps it in memory.
 let openAtLogin: OpenAtLoginState = 'off';
 const playhouses = structuredClone(dummyPlayhouses);
@@ -72,19 +77,19 @@ function downloadFile(content: string, filename: string, type: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-// The browser stands in for the native open dialog; cancelling resolves to ''.
-function chooseFileText(accept: string): Promise<string> {
-  return new Promise((resolve, reject) => {
+// The browser stands in for the native open dialog.
+function chooseFile(accept: string): Promise<File | undefined> {
+  return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = accept;
     input.hidden = true;
-    const finish = (text: Promise<string>) => {
+    const finish = (file?: File) => {
       input.remove();
-      text.then(resolve, reject);
+      resolve(file);
     };
-    input.addEventListener('change', () => finish(input.files?.[0]?.text() ?? Promise.resolve('')));
-    input.addEventListener('cancel', () => finish(Promise.resolve('')));
+    input.addEventListener('change', () => finish(input.files?.[0]));
+    input.addEventListener('cancel', () => finish());
     document.body.append(input);
     input.click();
   });
@@ -138,6 +143,36 @@ async function preview(action: string, input: object): Promise<string[]> {
       key === 'MissingEnvironmentConfirmed'
     )
       continue;
+    if (
+      action === 'playroom create' &&
+      key === 'WorkspaceNamespace' &&
+      !value &&
+      'HTTPProxyImage' in input &&
+      input.HTTPProxyImage
+    ) {
+      args.push('--workspace-namespace=false');
+      continue;
+    }
+    if (key === 'HTTPProxyEnv' || key === 'HTTPProxyFiles') {
+      const flag = key === 'HTTPProxyEnv' ? '--http-proxy-env' : '--http-proxy-file';
+      for (const entry of value as string[]) {
+        const equals = entry.indexOf('=');
+        const shown =
+          key === 'HTTPProxyEnv' && equals >= 0 && equals < entry.length - 1
+            ? entry.slice(0, equals + 1) + '<redacted>'
+            : entry;
+        args.push(flag, shown);
+      }
+      continue;
+    }
+    if (key === 'HTTPProxyCAFile' || key === 'HTTPProxyGenerateCADir') {
+      if (value)
+        args.push(
+          key === 'HTTPProxyCAFile' ? '--http-proxy-ca' : '--http-proxy-generate-ca',
+          value,
+        );
+      continue;
+    }
     if (value === '' || value === undefined || value === false || value === null) continue;
     args.push(
       `--${key
@@ -183,6 +218,24 @@ function simulateFailure(
     "image \"claude-code-dind\" runs a Docker daemon and requires a privileged playroom (--privileged at create); use 'claude-code' (or 'claude-code-rootless') for an unprivileged playroom",
   );
 }
+
+// What the backend attaches to a failed command, as the frontend receives it.
+function credentialStoreFailure(): Error {
+  return Object.assign(
+    new Error(
+      'store the access token of context "development": no secret service is running\nTo store it in plain text in the config file instead, log in with: acloud --context development auth login --insecure-storage',
+    ),
+    {
+      cause: {
+        CredentialStore: {
+          Kind: 'cannot-store',
+          SuggestedCommand: 'acloud --context development auth login --insecure-storage',
+        },
+      },
+    },
+  );
+}
+let credentialStoreAvoided = false;
 
 const binaryStatus = {
   Path: '/dummy/bin/acloud',
@@ -243,7 +296,12 @@ function simulateHealthChecks(input: Partial<HealthCheckInput>): HealthCheck[] {
       ? check({
           Key: 'sign-in',
           Name: 'Signed in to Acloud',
-          Explanation: `Signed in as ${dummyUser}.`,
+          Explanation: [
+            dummyEmailUnknown ? 'Signed in (demo-user).' : `Signed in as ${dummyUser}.`,
+            plainTextCredentials ? 'Credentials are stored in plain text.' : '',
+          ]
+            .filter(Boolean)
+            .join(' '),
         })
       : check({
           Key: 'sign-in',
@@ -318,6 +376,21 @@ const scheduleKey = (playhouse: string, name: string) => `${roomKey(playhouse)}/
 
 // An exhaustive adapter: dummy mode never imports a live backend implementation at runtime.
 const simulatedApi: typeof liveApi = {
+  pickHttpProxyFile: async (certificate) => {
+    const file = await chooseFile(certificate ? '.pem,.crt,.cer' : '');
+    if (!file) return '';
+    const path = '/demo/' + file.name;
+    proxyFileSizes.set(path, file.size);
+    return path;
+  },
+  httpProxyFileSizes: (paths) =>
+    read(
+      Object.fromEntries(
+        paths.flatMap((path) =>
+          proxyFileSizes.has(path) ? [[path, proxyFileSizes.get(path)!]] : [],
+        ),
+      ),
+    ),
   getPlayroomTemplates: () => read(templates),
   savePlayroomTemplates: async (updated) => {
     validatePlayroomTemplates(updated);
@@ -430,14 +503,16 @@ const simulatedApi: typeof liveApi = {
     downloadFile(content, 'activity-log.txt', 'text/plain;charset=utf-8'),
   exportSettings: async (content: string): Promise<void> =>
     downloadFile(content, 'acloud-playrooms-settings.json', 'application/json'),
-  readSettingsToImport: () => chooseFileText('application/json,.json'),
+  readSettingsToImport: () =>
+    chooseFile('application/json,.json').then((file) => file?.text() ?? ''),
   getAcloudVersion: () => read(dummyAcloudVersion()),
   isLoggedIn: () => read(signedIn),
   getCachedPlayhouse: () => read(terminalPlayhouse()),
   usePlayhouse: async (slug: string) => {
     localStorage.setItem(terminalPlayhouseKey, slug);
   },
-  getCurrentUserEmail: () => read(signedIn ? dummyUser : ''),
+  getCurrentUserEmail: () => read(signedIn && !dummyEmailUnknown ? dummyUser : ''),
+  getCurrentUserName: () => read(signedIn ? 'demo-user' : ''),
   getToolStatuses: () =>
     read([
       {
@@ -551,7 +626,13 @@ const simulatedApi: typeof liveApi = {
   openUrlInDefaultBrowser: async (url) => {
     window.open(url, '_blank', 'noopener,noreferrer');
   },
-  loginWithTerminal: async () => {
+  loginWithTerminal: async (_terminal, options) => {
+    await read(null);
+    if (simulatedFailureScenario?.startsWith('credential-store') && !options.InsecureStorage) {
+      throw credentialStoreFailure();
+    }
+    credentialStoreAvoided = true;
+    plainTextCredentials = options.InsecureStorage ?? false;
     signedIn = true;
   },
   logout: async () => {
@@ -691,6 +772,8 @@ const simulatedApi: typeof liveApi = {
   },
   listPlayrooms: async (input) => {
     simulateFailure(input, 'session');
+    if (simulatedFailureScenario === 'credential-store' && !credentialStoreAvoided)
+      throw credentialStoreFailure();
     return read(rooms[roomKey(input.Playhouse ?? '')] ?? []);
   },
   createPlayroom: async (_operationId, input) => {

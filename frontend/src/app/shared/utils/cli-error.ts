@@ -18,8 +18,52 @@ export interface FailureExplanation {
   remedy: string;
 }
 
+/** What acloud could not do with its credential store; the backend works it out, so nothing here reads messages. */
+export type CredentialStoreProblemKind =
+  'cannot-store' | 'cannot-read' | 'item-missing' | 'not-supported' | 'config-not-writable';
+
+export interface CredentialStoreProblem {
+  Kind: CredentialStoreProblemKind;
+  /** acloud's own suggested command, empty when it named none. */
+  SuggestedCommand: string;
+}
+
+const CREDENTIAL_STORE_PROBLEMS: Record<CredentialStoreProblemKind, string> = {
+  'cannot-store': 'Your system has no credential store, or it is locked.',
+  'cannot-read': 'Your system has no credential store, or it is locked.',
+  'item-missing': 'Your credentials are missing from the credential store.',
+  'not-supported': 'These credentials are in a credential store this system does not have.',
+  'config-not-writable': 'acloud could not write the config file to move your credentials.',
+};
+
+const CREDENTIAL_STORE_REMEDY =
+  'acloud can keep your credentials in plain text in ~/.acloud.yaml instead.';
+
+/** The problem the backend attached to a failed command, or null for any other failure. */
+export function credentialStoreProblemOf(value: unknown): CredentialStoreProblem | null {
+  const cause = (value as { cause?: unknown } | null)?.cause;
+  const problem = (cause as { CredentialStore?: Partial<CredentialStoreProblem> } | null)
+    ?.CredentialStore;
+  if (!problem?.Kind || !Object.hasOwn(CREDENTIAL_STORE_PROBLEMS, problem.Kind)) return null;
+  return { Kind: problem.Kind, SuggestedCommand: problem.SuggestedCommand ?? '' };
+}
+
+export function describeCredentialStoreProblem(
+  problem: CredentialStoreProblem,
+): FailureExplanation {
+  return {
+    problem: CREDENTIAL_STORE_PROBLEMS[problem.Kind],
+    remedy:
+      problem.Kind === 'config-not-writable'
+        ? 'To keep them in plain text, set insecure-storage: true on the acloud user in the config file.'
+        : CREDENTIAL_STORE_REMEDY,
+  };
+}
+
 /** What a command failed on, split into the problem and the way out of it. */
 export function explainFailure(value: unknown): FailureExplanation {
+  const credentialStoreProblem = credentialStoreProblemOf(value);
+  if (credentialStoreProblem) return describeCredentialStoreProblem(credentialStoreProblem);
   const lines = meaningfulLines(cliErrorText(value));
   if (lines.length === 0) return { problem: FAILED_WITHOUT_SAYING_WHY, remedy: '' };
 

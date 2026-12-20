@@ -1,3 +1,21 @@
+import { AcloudSessionService } from '../../../../core/services/acloud-session';
+import { ScopeService } from '../../../../core/services/scope';
+import { EnvironmentEditorComponent } from '../../../../shared/components/environment-editor/environment-editor';
+import {
+  HttpProxyCAComponent,
+  HttpProxyCAAction,
+} from '../../../../shared/components/http-proxy/http-proxy-ca';
+import { HttpProxyFilesComponent } from '../../../../shared/components/http-proxy/http-proxy-files';
+import { NeedsAcloudHintComponent } from '../../../../shared/components/needs-acloud-hint/needs-acloud-hint';
+import {
+  createHttpProxyCAMode,
+  createHttpProxyEnabled,
+  httpProxyCAProblem,
+  httpProxyEnvironmentProblem,
+  httpProxyFilesProblem,
+  httpProxyLayoutProblem,
+  HTTP_PROXY_PRIVILEGED_WARNING,
+} from '../../../../shared/utils/http-proxy';
 import {
   GUARANTEED_STOPS,
   ResourceSliderComponent,
@@ -180,6 +198,10 @@ const INPUT_FIELDS_SHOWN_IN_EASY_MODE: (keyof PlayroomCreateInput)[] = [
     CodingToolChipComponent,
     SwitchRowComponent,
     EnvironmentListComponent,
+    EnvironmentEditorComponent,
+    HttpProxyCAComponent,
+    HttpProxyFilesComponent,
+    NeedsAcloudHintComponent,
     TokenListEditorComponent,
     GitRepositoryEditorComponent,
     FormsModule,
@@ -306,7 +328,13 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
   }
 
   async saveTemplate(): Promise<void> {
-    if (!this.templateName.trim() || this.templates.busy() || !this.templates.loaded()) return;
+    if (
+      !this.templateName.trim() ||
+      this.templates.busy() ||
+      !this.templates.loaded() ||
+      this.httpProxyFieldsProblem()
+    )
+      return;
     this.templateSaved = await this.templates.saveTemplate(this.templateName, this.form);
     if (this.templateSaved) {
       this.saveTemplateDialogOpen = false;
@@ -369,6 +397,9 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
   private readonly imageCatalog = inject(ImageCatalogService);
   private readonly session = inject(UiSessionService);
   private readonly environment = inject(EnvironmentService);
+  private readonly acloud = inject(AcloudSessionService);
+  private readonly scope = inject(ScopeService);
+  readonly httpProxyPrivilegedWarning = HTTP_PROXY_PRIVILEGED_WARNING;
   missingEnvironment: string[] = [];
   private pendingEnvironmentInput: Partial<PlayroomCreateInput> | null = null;
   checkingEnvironment = false;
@@ -638,6 +669,66 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
     return `Lets the agent deploy to playroom-${this.form.name || 'NAME'}, with its own kubeconfig, up to 20 pods and 4 CPU / 8 GiB. Without it, the playroom has no Kubernetes access.`;
   }
 
+  httpProxyEnabled(): boolean {
+    return createHttpProxyEnabled(this.form);
+  }
+
+  httpProxyCAMode() {
+    return createHttpProxyCAMode(this.form);
+  }
+
+  httpProxyFeatureSupport() {
+    return this.acloud.featureSupport('HTTPProxy');
+  }
+
+  httpProxyLayoutProblem(): string {
+    return httpProxyLayoutProblem(findPlayhouse(this.form.playhouse, this.scope.playhouses()));
+  }
+
+  setHttpProxyEnabled(enabled: boolean): void {
+    this.form.httpProxyEnabled = enabled || undefined;
+    if (enabled) {
+      this.form.workspaceNamespace = false;
+    } else {
+      this.form.httpProxyImage = '';
+      this.form.httpProxyEnv = [''];
+      this.form.httpProxyFiles = [''];
+      this.form.httpProxyCAFile = '';
+      this.form.httpProxyGenerateCADir = '';
+      this.form.httpProxyCAMode = undefined;
+    }
+  }
+
+  setHttpProxyCAMode(mode: HttpProxyCAAction): void {
+    if (mode === 'keep' || mode === 'remove') return;
+    this.form.httpProxyCAMode = mode;
+    if (mode !== 'certificate') this.form.httpProxyCAFile = '';
+    if (mode !== 'generate') this.form.httpProxyGenerateCADir = '';
+  }
+
+  httpProxyFieldsProblem(): string {
+    if (!this.httpProxyEnabled()) return '';
+    if (!this.form.httpProxyImage.trim()) return 'Enter a proxy image.';
+    return (
+      httpProxyFilesProblem(this.form.httpProxyFiles) ||
+      httpProxyEnvironmentProblem(this.form.httpProxyEnv) ||
+      httpProxyCAProblem(
+        this.httpProxyCAMode(),
+        this.form.httpProxyGenerateCADir,
+        this.form.httpProxyCAFile,
+      )
+    );
+  }
+
+  httpProxyProblem(): string {
+    if (!this.httpProxyEnabled()) return '';
+    if (!this.httpProxyFeatureSupport()?.Available)
+      return (
+        this.httpProxyFeatureSupport()?.Hint || 'HTTP proxy support is not reported by acloud.'
+      );
+    return this.httpProxyLayoutProblem() || this.httpProxyFieldsProblem();
+  }
+
   /** What the form was seeded with: the values the Defaults screen shows. */
   formFilledWithYourDefaults(): CreateForm {
     return blankCreateForm(this.form.playhouse, this.defaults);
@@ -889,7 +980,12 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
    *  instead of leaving a disabled button with its reason on another step. */
   blockingError(): string {
     if (this.nameInvalid()) return this.nameError() || 'A name is required.';
-    return this.privilegedError() || this.imageError() || this.gitRepositoryError();
+    return (
+      this.privilegedError() ||
+      this.imageError() ||
+      this.gitRepositoryError() ||
+      this.httpProxyProblem()
+    );
   }
 
   canCreate(): boolean {
@@ -897,7 +993,8 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
       !this.nameInvalid() &&
       !this.privilegedError() &&
       !this.imageError() &&
-      !this.gitRepositoryError()
+      !this.gitRepositoryError() &&
+      !this.httpProxyProblem()
     );
   }
 
@@ -1143,7 +1240,9 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
     const input = this.toInput();
     if (
       (input.PassGitTokens && input.GitRepos?.some((entry) => entry.trim())) ||
-      this.form.env.some((entry) => entry.trim() && !entry.includes('='))
+      [...(input.EnvVars ?? []), ...(input.HTTPProxyEnv ?? [])].some(
+        (entry) => entry.trim() && !entry.includes('='),
+      )
     ) {
       void this.checkEnvironment(input);
       return;
@@ -1171,7 +1270,7 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
         }
       }
       const presence = await wailsApi.getEnvironmentPresence(
-        input.EnvVars ?? [],
+        [...(input.EnvVars ?? []), ...(input.HTTPProxyEnv ?? [])],
         !!input.ReadVariablesFromLoginShell,
       );
       if (

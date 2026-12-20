@@ -64,6 +64,7 @@ export class StringListEditorComponent {
   @Input() addLabel = 'add value';
   @Input() itemLabel = 'value';
   @Input() showHeader = true;
+  @Input() maskAssignments = false;
   @Input() grouped = true;
   readonly suggestionListId = `string-list-suggestions-${nextSuggestionListNumber++}`;
 
