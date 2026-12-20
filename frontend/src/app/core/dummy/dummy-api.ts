@@ -95,6 +95,19 @@ function findRoom(input: { Name?: string; Playhouse?: string }): ListingDto {
   return room;
 }
 
+/** The two rules of the real command that need no files, so the screens can show their errors. */
+function refuseInvalidHttpProxy(
+  input: Partial<PlayroomCreateInput | PlayroomUpdateInput>,
+  workspaceNamespaceOn: boolean,
+): void {
+  if (input.HTTPProxyCAFile && input.HTTPProxyGenerateCADir)
+    throw new Error('An HTTP proxy CA file and a generated CA cannot be combined; choose one.');
+  if (input.HTTPProxyImage && workspaceNamespaceOn)
+    throw new Error(
+      'An HTTP proxy requires a playroom without a workspace namespace: pods deployed there would bypass the proxy.',
+    );
+}
+
 function applyRoomSettings(
   room: ListingDto,
   input: Partial<PlayroomCreateInput | PlayroomUpdateInput>,
@@ -669,6 +682,7 @@ const simulatedApi: typeof liveApi = {
   createPlayroom: async (_operationId, input) => {
     simulateFailure(input, 'privileged');
     if (!input.Name || !input.Playhouse) throw new Error('Choose a name and a playhouse.');
+    refuseInvalidHttpProxy(input, Boolean(input.WorkspaceNamespace));
     const entries = (rooms[roomKey(input.Playhouse)] ??= []);
     if (entries.some((entry) => entry.Name === input.Name))
       throw new Error('A dummy playroom with this name already exists.');
@@ -696,6 +710,10 @@ const simulatedApi: typeof liveApi = {
   },
   updatePlayroom: async (_operationId, input) => {
     const room = findRoom(input);
+    refuseInvalidHttpProxy(
+      input,
+      Boolean(input.ChangeWorkspaceNamespace && input.WorkspaceNamespace),
+    );
     applyRoomSettings(room, input);
     if (input.ChangeCapAdd) room.CapabilityAdditions = input.CapAdd ?? [];
     room.Outdated = false;
