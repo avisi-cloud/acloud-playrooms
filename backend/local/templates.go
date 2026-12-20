@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path"
 	"path/filepath"
 	"reflect"
 	"regexp"
@@ -52,6 +53,17 @@ type PlayroomTemplateOptions struct {
 	NoWait             bool                 `json:"noWait"`
 	WaitTimeout        string               `json:"waitTimeout"`
 	ForceInstall       bool                 `json:"forceInstall"`
+	// The proxy's variables are keys only, like Env: values are typed again or read from the host on create.
+	HTTPProxyImage         string   `json:"httpProxyImage"`
+	HTTPProxyEnv           []string `json:"httpProxyEnv"`
+	HTTPProxyFiles         []string `json:"httpProxyFiles"`
+	HTTPProxyCAFile        string   `json:"httpProxyCAFile"`
+	HTTPProxyGenerateCADir string   `json:"httpProxyGenerateCADir"`
+}
+
+// optionsAddedAfterVersionOne may be missing from an older file; they import as empty.
+var optionsAddedAfterVersionOne = map[string]bool{
+	"httpProxyImage": true, "httpProxyEnv": true, "httpProxyFiles": true, "httpProxyCAFile": true, "httpProxyGenerateCADir": true,
 }
 
 type PlayroomTemplate struct {
@@ -81,6 +93,9 @@ func ValidatePlayroomTemplates(templates []PlayroomTemplate) error {
 				return fmt.Errorf("template %q: environment entries must be keys, never values", template.Name)
 			}
 		}
+		if err := validateTemplateHTTPProxy(template); err != nil {
+			return err
+		}
 		switch template.Options.Exposure {
 		case TemplateExposureDefault, TemplateExposureTailscale, TemplateExposureNodeport, TemplateExposurePortforward:
 		default:
@@ -94,6 +109,31 @@ func ValidatePlayroomTemplates(templates []PlayroomTemplate) error {
 		if template.Options.NodePortSSH && template.Options.Exposure == TemplateExposureNodeport {
 			return fmt.Errorf("template %q: NodePort SSH cannot be combined with NodePort exposure", template.Name)
 		}
+	}
+	return nil
+}
+
+func validateTemplateHTTPProxy(template PlayroomTemplate) error {
+	options := template.Options
+	for _, key := range options.HTTPProxyEnv {
+		if !templateEnvironmentKey.MatchString(key) {
+			return fmt.Errorf("template %q: HTTP proxy environment entries must be keys, never values", template.Name)
+		}
+	}
+	for _, file := range options.HTTPProxyFiles {
+		colon := strings.LastIndex(file, ":")
+		if colon <= 0 || !path.IsAbs(file[colon+1:]) {
+			return fmt.Errorf("template %q: HTTP proxy files must be LOCAL:PATH with an absolute PATH", template.Name)
+		}
+	}
+	if options.HTTPProxyCAFile != "" && options.HTTPProxyGenerateCADir != "" {
+		return fmt.Errorf("template %q: an HTTP proxy CA file cannot be combined with a generated CA", template.Name)
+	}
+	if options.HTTPProxyImage == "" && (len(options.HTTPProxyEnv) > 0 || len(options.HTTPProxyFiles) > 0 || options.HTTPProxyCAFile != "" || options.HTTPProxyGenerateCADir != "") {
+		return fmt.Errorf("template %q: the HTTP proxy settings need an HTTP proxy image", template.Name)
+	}
+	if options.HTTPProxyImage != "" && options.WorkspaceNamespace {
+		return fmt.Errorf("template %q: an HTTP proxy cannot be combined with a workspace namespace", template.Name)
 	}
 	return nil
 }
@@ -121,6 +161,9 @@ func DecodePlayroomTemplates(content []byte) ([]PlayroomTemplate, error) {
 		for i := 0; i < optionFields.NumField(); i++ {
 			key := optionFields.Field(i).Tag.Get("json")
 			value, present := template.Options[key]
+			if !present && optionsAddedAfterVersionOne[key] {
+				continue
+			}
 			if !present || bytes.Equal(bytes.TrimSpace(value), []byte("null")) {
 				return nil, fmt.Errorf("template option %q is required and cannot be null", key)
 			}
@@ -161,6 +204,12 @@ func EncodePlayroomTemplates(templates []PlayroomTemplate) ([]byte, error) {
 		}
 		if templates[i].Options.CapAdd == nil {
 			templates[i].Options.CapAdd = []string{}
+		}
+		if templates[i].Options.HTTPProxyEnv == nil {
+			templates[i].Options.HTTPProxyEnv = []string{}
+		}
+		if templates[i].Options.HTTPProxyFiles == nil {
+			templates[i].Options.HTTPProxyFiles = []string{}
 		}
 	}
 	return json.MarshalIndent(PlayroomTemplateFile{Version: 1, Templates: templates}, "", "  ")

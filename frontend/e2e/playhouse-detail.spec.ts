@@ -80,7 +80,7 @@ test('names the HTTP proxy benefit where an outdated layout is shown, and in the
     name: 'View details for playhouse-platform-shared',
   });
   const row = page.getByRole('row').filter({ has: detailsLink });
-  await expect(row.getByText('Layout v4', { exact: true })).toBeVisible();
+  await expect(row.getByText('Layout v4', { exact: true }).filter({ visible: true })).toBeVisible();
   await expect(
     row
       .getByText('Needed for HTTP proxies on playrooms', { exact: true })

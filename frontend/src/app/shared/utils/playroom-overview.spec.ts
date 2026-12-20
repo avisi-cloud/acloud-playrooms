@@ -79,6 +79,14 @@ describe('groupPlayroomsByOwner', () => {
     ]);
   });
 
+  it('marks no group as Mine while the current user is unknown', () => {
+    const groups = groupPlayroomsByOwner(
+      [room('a', 'me@example.test'), room('b', 'other@example.test')],
+      '',
+    );
+    expect(groups.map((group) => group.label)).toEqual(['me@example.test', 'other@example.test']);
+  });
+
   it('does not call unknown ownership Mine when the current user is missing, and omits empty groups', () => {
     expect(groupPlayroomsByOwner([room('unknown')], '')[0].label).toBe('Not reported');
     expect(groupPlayroomsByOwner([], 'me@example.test')).toEqual([]);
