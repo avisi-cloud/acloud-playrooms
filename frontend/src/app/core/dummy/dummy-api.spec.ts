@@ -229,3 +229,31 @@ it('refuses the HTTP proxy combinations the real command refuses', async () => {
   ).rejects.toThrow('without a workspace namespace');
   await expect(api.createPlayroom('create', input)).resolves.toBeUndefined();
 });
+
+it('previews the HTTP proxy arguments and masks inline values', async () => {
+  const input = {
+    HTTPProxyImage: 'proxy:1',
+    WorkspaceNamespace: false,
+    HTTPProxyEnv: ['PROXY_TOKEN=demo-value', 'HOST_TOKEN'],
+    HTTPProxyFiles: ['/demo/proxy.conf:/etc/proxy.conf'],
+  };
+  expect(await api.previewCreatePlayroom({ ...input, HTTPProxyGenerateCADir: '/etc/ca' })).toEqual([
+    'dummy-preview',
+    'playroom',
+    'create',
+    '--http-proxy-image',
+    'proxy:1',
+    '--workspace-namespace=false',
+    '--http-proxy-env',
+    'PROXY_TOKEN=<redacted>',
+    '--http-proxy-env',
+    'HOST_TOKEN',
+    '--http-proxy-file',
+    '/demo/proxy.conf:/etc/proxy.conf',
+    '--http-proxy-generate-ca',
+    '/etc/ca',
+  ]);
+  expect(await api.previewCreatePlayroom({ ...input, HTTPProxyCAFile: '/demo/ca.pem' })).toContain(
+    '--http-proxy-ca',
+  );
+});

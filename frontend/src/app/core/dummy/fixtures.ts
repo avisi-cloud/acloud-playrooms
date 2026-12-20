@@ -258,6 +258,11 @@ export const dummyActivityOutput = Array.from(
   (_, index) => `Simulated output line ${index + 1} of 24. No external action was taken.`,
 );
 
+const dummyProxyFilePath = '/demo/proxy.conf';
+export const dummyProxyFileSizes = {
+  [dummyProxyFilePath]: 2048,
+};
+
 export const dummyTemplates = [
   templateFromCreateForm('Web development', {
     ...blankCreateForm(''),
@@ -268,6 +273,12 @@ export const dummyTemplates = [
     ...blankCreateForm(''),
     image: 'opencode',
     git: ['git@github.com:example/demo.git@main'],
+  }),
+  templateFromCreateForm('HTTP proxy example', {
+    ...blankCreateForm(''),
+    httpProxyImage: 'registry.example.test/playrooms/proxy:1',
+    httpProxyFiles: [dummyProxyFilePath + ':/etc/proxy/proxy.conf'],
+    httpProxyGenerateCADir: '/etc/proxy/ca',
   }),
 ];
 

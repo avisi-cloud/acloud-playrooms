@@ -1,0 +1,44 @@
+<div class="field-group">
+  <div class="label-with-tip">
+    <span class="field-label">{{ fileOptions.label }}</span>
+    <app-info-tip [label]="fileOptions.label" [text]="fileOptions.hint" />
+  </div>
+  @for (row of rows(); track $index) {
+    <div class="proxy-file-row">
+      <span class="proxy-path" [title]="row.local">{{ row.local }}</span>
+      <p-button
+        icon="pi pi-times"
+        [ariaLabel]="'Remove proxy file ' + ($index + 1)"
+        severity="secondary"
+        [text]="true"
+        size="small"
+        (click)="removeFile($index)"
+      />
+      <input
+        #destination
+        pInputText
+        [attr.aria-label]="'Path in the proxy for file ' + ($index + 1)"
+        placeholder="/etc/proxy/proxy.conf"
+        [ngModel]="row.destination"
+        (ngModelChange)="setDestination($index, row.local, $event, destination)"
+      />
+    </div>
+  }
+  <div class="proxy-file-actions">
+    <p-button
+      label="Add proxy file"
+      icon="pi pi-plus"
+      severity="secondary"
+      [text]="true"
+      size="small"
+      [disabled]="choosing()"
+      (click)="addFile()"
+    />
+    <small class="field-hint" [class.error]="limitExceeded()" aria-live="polite">{{
+      sizeLabel()
+    }}</small>
+  </div>
+  @if (pickerError() || problem(); as error) {
+    <small class="field-hint error" role="alert">{{ error }}</small>
+  }
+</div>

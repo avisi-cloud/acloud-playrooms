@@ -8,12 +8,19 @@ export function templateFromCreateForm(name: string, form: CreateForm): Playroom
     playhouse,
     sshKey,
     acknowledgePrivileged,
+    httpProxyEnabled,
+    httpProxyCAMode,
     ...options
   } = structuredClone(form);
   void roomName;
   void playhouse;
   void sshKey;
   void acknowledgePrivileged;
+  void httpProxyEnabled;
+  void httpProxyCAMode;
+  options.httpProxyImage = options.httpProxyImage.trim();
+  options.httpProxyCAFile = options.httpProxyCAFile.trim();
+  options.httpProxyGenerateCADir = options.httpProxyGenerateCADir.trim();
   // Values of variables are never stored in a template, only their names.
   for (const key of ['env', 'httpProxyEnv'] as const)
     options[key] = [
@@ -25,7 +32,19 @@ export function templateFromCreateForm(name: string, form: CreateForm): Playroom
 }
 
 export function createFormFromTemplate(template: PlayroomTemplate, form: CreateForm): CreateForm {
-  const applied = { ...form, ...structuredClone(template.options), acknowledgePrivileged: false };
+  const options = structuredClone(template.options);
+  const applied = {
+    ...form,
+    ...options,
+    httpProxyImage: options.httpProxyImage ?? '',
+    httpProxyEnv: options.httpProxyEnv ?? [''],
+    httpProxyFiles: options.httpProxyFiles ?? [''],
+    httpProxyCAFile: options.httpProxyCAFile ?? '',
+    httpProxyGenerateCADir: options.httpProxyGenerateCADir ?? '',
+    acknowledgePrivileged: false,
+    httpProxyEnabled: undefined,
+    httpProxyCAMode: undefined,
+  };
   for (const key of [
     'env',
     'git',
@@ -35,7 +54,7 @@ export function createFormFromTemplate(template: PlayroomTemplate, form: CreateF
     'httpProxyEnv',
     'httpProxyFiles',
   ] as const)
-    if (!applied[key].length) applied[key] = [''];
+    if (!applied[key]?.length) applied[key] = [''];
   return applied;
 }
 

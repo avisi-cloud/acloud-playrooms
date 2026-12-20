@@ -12,6 +12,11 @@ import * as localModels from '../../../../bindings/github.com/avisi-cloud/acloud
 const WIRED: Record<string, string[]> = {
   'local.PlayroomTemplate': ['name', 'options'],
   'local.PlayroomTemplateOptions': [
+    'httpProxyImage',
+    'httpProxyEnv',
+    'httpProxyFiles',
+    'httpProxyCAFile',
+    'httpProxyGenerateCADir',
     'image',
     'storage',
     'cpuReq',
@@ -37,6 +42,11 @@ const WIRED: Record<string, string[]> = {
   ],
   'local.ScheduleSettings': ['Enabled', 'Time', 'Days', 'IdleHours'],
   'playroom.CreateInput': [
+    'HTTPProxyImage',
+    'HTTPProxyEnv',
+    'HTTPProxyFiles',
+    'HTTPProxyCAFile',
+    'HTTPProxyGenerateCADir',
     'Name',
     'Playhouse',
     'Image',
@@ -153,24 +163,9 @@ const WIRED: Record<string, string[]> = {
  * Fields with no control, and why. A reason is required; "not done yet" is a
  * reason, and an honest one.
  */
-const PROXY_CREATE_REASON = 'Wired in #335, the HTTP proxy part of the create drawer.';
 const PROXY_EDIT_REASON = 'Wired in #336, the HTTP proxy part of the edit drawer.';
 
 const UNWIRED: Record<string, Record<string, string>> = {
-  'local.PlayroomTemplateOptions': {
-    httpProxyImage: PROXY_CREATE_REASON,
-    httpProxyEnv: PROXY_CREATE_REASON,
-    httpProxyFiles: PROXY_CREATE_REASON,
-    httpProxyCAFile: PROXY_CREATE_REASON,
-    httpProxyGenerateCADir: PROXY_CREATE_REASON,
-  },
-  'playroom.CreateInput': {
-    HTTPProxyImage: PROXY_CREATE_REASON,
-    HTTPProxyEnv: PROXY_CREATE_REASON,
-    HTTPProxyFiles: PROXY_CREATE_REASON,
-    HTTPProxyCAFile: PROXY_CREATE_REASON,
-    HTTPProxyGenerateCADir: PROXY_CREATE_REASON,
-  },
   'playroom.UpdateInput': {
     HTTPProxyImage: PROXY_EDIT_REASON,
     RemoveHTTPProxy: PROXY_EDIT_REASON,

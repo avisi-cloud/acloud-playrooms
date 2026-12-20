@@ -48,6 +48,15 @@ export const PLAYROOM_OPTION_TEXTS = {
     label: 'Connect via',
     hint: 'Which way connect and open reach the playroom when you choose none. A path a room cannot use falls back to how it is exposed.',
   },
+  'http-proxy-image': { label: 'Proxy image' },
+  'http-proxy-env': {
+    label: 'Proxy environment variables',
+    hint: 'Use a name to read a variable from your Mac, or enter NAME=value.',
+  },
+  'http-proxy-file': {
+    label: 'Proxy files',
+    hint: 'Files are read-only in the proxy. The 1 MiB limit includes files and environment variables.',
+  },
   'proxy-group': {
     label: 'Proxy group',
     hint: 'Only needed when the playhouse runs Tailscale in high-availability mode.',
