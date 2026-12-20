@@ -30,7 +30,16 @@ export const dummyUser = 'alex@example.test';
 export const dummyContexts: ContextEntry[] = [
   { Name: 'development', Organisation: 'platform' },
   { Name: 'staging', Organisation: 'sandbox' },
+  { Name: 'archive', Organisation: 'sandbox' },
+  { Name: 'sandbox', Organisation: 'sandbox' },
 ];
+
+export const dummyCredentialStorage = {
+  development: 'credential-store',
+  staging: 'plain-text-by-choice',
+  archive: 'plain-text',
+  sandbox: 'signed-out',
+} as const;
 
 export const dummyOrganisations: Record<string, OrganisationEntry[]> = {
   development: [
@@ -39,6 +48,8 @@ export const dummyOrganisations: Record<string, OrganisationEntry[]> = {
     { Slug: 'new-team', Name: 'New team (empty)' },
   ],
   staging: [{ Slug: 'sandbox', Name: 'Integration sandbox' }],
+  archive: [{ Slug: 'sandbox', Name: 'Archive sandbox' }],
+  sandbox: [{ Slug: 'sandbox', Name: 'Sandbox' }],
 };
 
 /** Real acloud 0.42 numbers: layout 5 is the first one that can confine a room to an HTTP proxy. */

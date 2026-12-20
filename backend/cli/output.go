@@ -58,14 +58,15 @@ func (result Result) ValidateOutput() error {
 }
 
 // consume keeps captures byte-exact and redacts streamed lines.
-func (runner *Runner) consume(reader io.Reader, stream Stream, operationID string, secrets []string, sink *boundedBuffer) {
+func (runner *Runner) consume(reader io.Reader, stream Stream, operationID string, secrets []string, redactOutput func(string) string, sink *boundedBuffer) {
 	if operationID == "" {
 		_, _ = io.Copy(sink, reader)
 		return
 	}
 
 	output := lineOutput{
-		secrets: secrets,
+		secrets:      secrets,
+		redactOutput: redactOutput,
 		emit: func(line string, partial bool) {
 			runner.emit(Event{Type: EventOutput, OperationID: operationID, Stream: stream, Line: line, Partial: partial})
 		},
@@ -81,6 +82,7 @@ type lineOutput struct {
 	mutex          sync.Mutex
 	line           []byte
 	secrets        []string
+	redactOutput   func(string) string
 	emit           func(line string, partial bool)
 	lastWrite      time.Time
 	partialTimer   *time.Timer
@@ -103,7 +105,7 @@ func (output *lineOutput) Write(data []byte) (int, error) {
 		output.bufferFragment(data[:newline+1])
 		if !output.skippingLine {
 			line := string(bytes.TrimSuffix(output.line[:len(output.line)-1], []byte{'\r'}))
-			output.emit(redactWith(line, output.secrets), false)
+			output.emit(output.redact(line), false)
 		}
 		output.line = output.line[:0]
 		output.skippingLine = false
@@ -168,7 +170,7 @@ func (output *lineOutput) finish() {
 
 // An unfinished line may end inside a credential that ordinary redaction cannot match yet.
 func (output *lineOutput) redactedUnterminatedLine() string {
-	line := redactWith(string(bytes.TrimSuffix(output.line, []byte{'\r'})), output.secrets)
+	line := output.redact(string(bytes.TrimSuffix(output.line, []byte{'\r'})))
 	maskedFrom := len(line)
 	for _, secret := range output.secrets {
 		for start := max(0, len(line)-len(secret)+1); start < maskedFrom; start++ {
@@ -180,6 +182,15 @@ func (output *lineOutput) redactedUnterminatedLine() string {
 	}
 	if maskedFrom < len(line) {
 		return line[:maskedFrom] + redactedValue
+	}
+	return line
+}
+
+// redact blanks the command's secrets, then anything the command asked to hide.
+func (output *lineOutput) redact(line string) string {
+	line = redactWith(line, output.secrets)
+	if output.redactOutput != nil {
+		line = output.redactOutput(line)
 	}
 	return line
 }

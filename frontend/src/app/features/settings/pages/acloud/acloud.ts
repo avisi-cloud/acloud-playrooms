@@ -10,6 +10,7 @@ import { ScopeService } from '../../../../core/services/scope';
 import { TerminalPlayhouseService } from '../../../../core/services/terminal-playhouse';
 import { ToastService } from '../../../../core/services/toast';
 import { wailsApi, type EphemeralShellValue } from '../../../../core/services/wails-api';
+import { CredentialStorageComponent } from '../../components/credential-storage/credential-storage';
 import { FieldDescriptionDirective } from '../../../../shared/directives/field-description';
 import { NeedsAcloudHintComponent } from '../../../../shared/components/needs-acloud-hint/needs-acloud-hint';
 import { PageHeadingDirective } from '../../../../shared/directives/page-heading';
@@ -25,6 +26,7 @@ type EphemeralShellChoice = Exclude<EphemeralShellValue, 'unset'>;
     FormsModule,
     ButtonModule,
     SelectModule,
+    CredentialStorageComponent,
     ToggleSwitchModule,
     FieldDescriptionDirective,
     NeedsAcloudHintComponent,

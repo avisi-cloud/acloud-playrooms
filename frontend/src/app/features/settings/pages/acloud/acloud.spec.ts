@@ -118,7 +118,11 @@ describe('Acloud config settings', () => {
         },
         {
           provide: ScopeService,
-          useValue: { currentContext: signal('development'), switching: signal(false) },
+          useValue: {
+            currentContext: signal('development'),
+            switching: signal(false),
+            contexts: signal([]),
+          },
         },
         { provide: CliConsoleService, useValue: {} },
         { provide: ToastService, useValue: notify },
@@ -132,6 +136,7 @@ describe('Acloud config settings', () => {
   });
 
   it('shows the view action only when the installed acloud supports it', async () => {
+    vi.spyOn(wailsApi, 'getCredentialStorage').mockResolvedValue({ StoreName: '', Contexts: [] });
     const read = vi.spyOn(wailsApi, 'viewAcloudConfig').mockResolvedValue(output);
     const fixture = TestBed.createComponent(AcloudSettingsComponent);
     fixture.detectChanges();
@@ -155,6 +160,7 @@ describe('Acloud config settings', () => {
   });
 
   it('shows the returned text and supports copying and opening in the editor', async () => {
+    vi.spyOn(wailsApi, 'getCredentialStorage').mockResolvedValue({ StoreName: '', Contexts: [] });
     support.set({ Available: true, FirstVersion: '0.42.0', Hint: '' });
     vi.spyOn(wailsApi, 'viewAcloudConfig').mockResolvedValue(output);
     const open = vi.spyOn(wailsApi, 'openAcloudConfigInEditor').mockResolvedValue();

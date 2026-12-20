@@ -70,7 +70,7 @@ func consumeTestPipe(t *testing.T, secrets []string) (*io.PipeWriter, <-chan Eve
 	runner := New(WithEmitter(func(event Event) { events <- event }))
 	go func() {
 		var output boundedBuffer
-		runner.consume(reader, StreamStderr, "test", secrets, &output)
+		runner.consume(reader, StreamStderr, "test", secrets, nil, &output)
 		close(events)
 		captured <- output.String()
 	}()

@@ -10,6 +10,10 @@
   />
 </section>
 
+@if (session.featureSupport('CredentialStore')?.Available) {
+  <app-credential-storage />
+}
+
 <section class="config-settings" aria-labelledby="acloud-config-title">
   <h2 class="settings-section-title" id="acloud-config-title">Acloud config</h2>
   @if (supportsConfigView()) {

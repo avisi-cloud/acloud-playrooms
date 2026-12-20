@@ -216,6 +216,97 @@ export class AcloudFeatures {
     }
 }
 
+export class ContextCredentialStorage {
+    /**
+     * Creates a new ContextCredentialStorage instance.
+     * @param {Partial<ContextCredentialStorage>} [$$source = {}] - The source object to create the ContextCredentialStorage.
+     */
+    constructor($$source = {}) {
+        if (!("Context" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["Context"] = "";
+        }
+        if (!("Storage" in $$source)) {
+            /**
+             * @member
+             * @type {CredentialStorageKind}
+             */
+            this["Storage"] = CredentialStorageKind.$zero;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ContextCredentialStorage instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {ContextCredentialStorage}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ContextCredentialStorage(/** @type {Partial<ContextCredentialStorage>} */($$parsedSource));
+    }
+}
+
+/**
+ * @readonly
+ * @enum {string}
+ */
+export const CredentialStorageKind = {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero: "",
+
+    CredentialStorageSystem: "credential-store",
+    CredentialStoragePlainText: "plain-text",
+    CredentialStoragePlainTextChoice: "plain-text-by-choice",
+    CredentialStorageSignedOut: "signed-out",
+    CredentialStorageUnknown: "unknown",
+};
+
+export class CredentialStorageOverview {
+    /**
+     * Creates a new CredentialStorageOverview instance.
+     * @param {Partial<CredentialStorageOverview>} [$$source = {}] - The source object to create the CredentialStorageOverview.
+     */
+    constructor($$source = {}) {
+        if (!("StoreName" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["StoreName"] = "";
+        }
+        if (!("Contexts" in $$source)) {
+            /**
+             * @member
+             * @type {ContextCredentialStorage[]}
+             */
+            this["Contexts"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new CredentialStorageOverview instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {CredentialStorageOverview}
+     */
+    static createFrom($$source = {}) {
+        const $$createField1_0 = $$createType3;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("Contexts" in $$parsedSource) {
+            $$parsedSource["Contexts"] = $$createField1_0($$parsedSource["Contexts"]);
+        }
+        return new CredentialStorageOverview(/** @type {Partial<CredentialStorageOverview>} */($$parsedSource));
+    }
+}
+
 /**
  * Editor is an `acloud playroom open --editor` value.
  * @readonly
@@ -297,7 +388,7 @@ export class GitTokenCheck {
      * @returns {GitTokenCheck}
      */
     static createFrom($$source = {}) {
-        const $$createField0_0 = $$createType3;
+        const $$createField0_0 = $$createType5;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("Presence" in $$parsedSource) {
             $$parsedSource["Presence"] = $$createField0_0($$parsedSource["Presence"]);
@@ -643,7 +734,7 @@ export class PlayroomTemplate {
      * @returns {PlayroomTemplate}
      */
     static createFrom($$source = {}) {
-        const $$createField1_0 = $$createType4;
+        const $$createField1_0 = $$createType6;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("options" in $$parsedSource) {
             $$parsedSource["options"] = $$createField1_0($$parsedSource["options"]);
@@ -858,13 +949,13 @@ export class PlayroomTemplateOptions {
      * @returns {PlayroomTemplateOptions}
      */
     static createFrom($$source = {}) {
-        const $$createField6_0 = $$createType5;
-        const $$createField7_0 = $$createType5;
-        const $$createField8_0 = $$createType5;
-        const $$createField9_0 = $$createType5;
-        const $$createField14_0 = $$createType5;
-        const $$createField23_0 = $$createType5;
-        const $$createField24_0 = $$createType5;
+        const $$createField6_0 = $$createType7;
+        const $$createField7_0 = $$createType7;
+        const $$createField8_0 = $$createType7;
+        const $$createField9_0 = $$createType7;
+        const $$createField14_0 = $$createType7;
+        const $$createField23_0 = $$createType7;
+        const $$createField24_0 = $$createType7;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("env" in $$parsedSource) {
             $$parsedSource["env"] = $$createField6_0($$parsedSource["env"]);
@@ -964,7 +1055,7 @@ export class ScheduleEvent {
      * @returns {ScheduleEvent}
      */
     static createFrom($$source = {}) {
-        const $$createField3_0 = $$createType7;
+        const $$createField3_0 = $$createType9;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("Rooms" in $$parsedSource) {
             $$parsedSource["Rooms"] = $$createField3_0($$parsedSource["Rooms"]);
@@ -1219,9 +1310,11 @@ export class UpdateStatus {
 // Private type creation functions
 const $$createType0 = AcloudFeatures.createFrom;
 const $$createType1 = AcloudFeatureSupport.createFrom;
-const $$createType2 = GitTokenPresence.createFrom;
+const $$createType2 = ContextCredentialStorage.createFrom;
 const $$createType3 = $Create.Array($$createType2);
-const $$createType4 = PlayroomTemplateOptions.createFrom;
-const $$createType5 = $Create.Array($Create.Any);
-const $$createType6 = ScheduleRoom.createFrom;
-const $$createType7 = $Create.Array($$createType6);
+const $$createType4 = GitTokenPresence.createFrom;
+const $$createType5 = $Create.Array($$createType4);
+const $$createType6 = PlayroomTemplateOptions.createFrom;
+const $$createType7 = $Create.Array($Create.Any);
+const $$createType8 = ScheduleRoom.createFrom;
+const $$createType9 = $Create.Array($$createType8);
