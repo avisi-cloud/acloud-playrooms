@@ -3,6 +3,7 @@
 package gui
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -19,16 +20,20 @@ func scheduleTestApp(t *testing.T) *App {
 	t.Setenv("HOME", directory)
 	t.Setenv("XDG_CONFIG_HOME", directory)
 	config := filepath.Join(directory, "config.yaml")
-	if err := os.WriteFile(config, []byte("current-context: development\ncontexts:\n - name: development\n   context: {user: demo-user}\nusers:\n - name: demo-user\n   user: {}\n"), 0600); err != nil {
+	if err := os.WriteFile(config, []byte("current-context: development\ncontexts:\n - name: development\n   context: {user: demo-user}\nusers:\n - name: demo-user\n   user:\n     oidc:\n       cache: {credential-store-access-token: acloud-demo.access-token, credential-store-refresh-token: acloud-demo.refresh-token}\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("ACLOUDCONFIG", config)
-	command := filepath.Join(directory, "acloud")
+	// Not directory/acloud: on Linux that is the app's own config folder (XDG_CONFIG_HOME/acloud).
+	if err := os.MkdirAll(filepath.Join(directory, "bin"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	command := filepath.Join(directory, "bin", "acloud")
 	script := `#!/bin/sh
 case "$1 $2" in
  'config current-context') echo development ;;
  'config current-organisation') echo platform ;;
- 'playroom list') echo '[{"Name":"demo","Owner":"demo-user","Status":"Ready"},{"Name":"other","Owner":"other-user","Status":"Ready"},{"Name":"stopped","Owner":"demo-user","Status":"Stopped"},{"Name":"unknown","Owner":"demo-user","Status":"Hibernating"}]' ;;
+ 'playroom list') echo '[{"Name":"demo","Owner":"demo@example.com","Status":"Ready"},{"Name":"other","Owner":"other@example.com","Status":"Ready"},{"Name":"stopped","Owner":"demo@example.com","Status":"Stopped"},{"Name":"unknown","Owner":"demo@example.com","Status":"Hibernating"}]' ;;
  'playroom stop') echo "$*" >> "$SCHEDULE_STOP_LOG" ;;
  'version ') echo 'Version: 0.40.0' ;;
  *) exit 2 ;;
@@ -79,6 +84,33 @@ func TestSchedulePreferencesAndOptOutPersistLocally(t *testing.T) {
 		t.Fatal("opt-out not removed")
 	}
 }
+
+// A GUI that could not read the email used to save keys under the acloud user name.
+func TestKeepRunningChoicesSavedUnderTheUserNameStillApply(t *testing.T) {
+	app := scheduleTestApp(t)
+	oldScope, _ := json.Marshal([]string{"development", "platform", "demo-user"})
+	oldKey, _ := json.Marshal([]string{string(oldScope), "playhouse-platform-dev", "demo"})
+	saved, _ := json.Marshal(schedulePreferences{Settings: local.DefaultScheduleSettings(), KeepRunning: []string{string(oldKey)}})
+	directory, err := os.UserConfigDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = os.MkdirAll(filepath.Join(directory, "acloud"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(filepath.Join(directory, "acloud", "gui-schedule.json"), saved, 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	kept, err := app.GetRoomKeepRunning("playhouse-platform-dev", "demo")
+	if err != nil || !kept {
+		t.Fatalf("keep=%v error=%v", kept, err)
+	}
+	if kept, _ = app.GetRoomKeepRunning("playhouse-platform-dev", "other"); kept {
+		t.Fatal("migration kept a room that was never chosen")
+	}
+}
+
 func TestScheduledStopRechecksOwnershipAndUsesExistingCommandPath(t *testing.T) {
 	app := scheduleTestApp(t)
 	if err := app.SetSchedulePlayhouse("playhouse-platform-dev"); err != nil {

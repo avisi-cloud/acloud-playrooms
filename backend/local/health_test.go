@@ -58,13 +58,14 @@ func TestCheckAcloudReportsMissingOldNewerAndSupportedVersions(t *testing.T) {
 }
 
 func TestCheckSignInReadsTheStoredCredentials(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	t.Setenv("ACLOUDCONFIG", writeTestConfigFile(t, ""))
 	if check := checkSignIn(); check.Status != HealthFailed || check.Command != "acloud auth login" || check.Action != HealthActionSignIn {
 		t.Fatalf("signed out check = %+v", check)
 	}
 	t.Setenv("ACLOUDCONFIG", writeTestConfigFile(t, "secret-token"))
 	check := checkSignIn()
-	if check.Status != HealthPassed || check.Explanation != "Signed in as demo-user." {
+	if check.Status != HealthPassed || check.Explanation != "Signed in (demo-user)." {
 		t.Fatalf("signed in check = %+v", check)
 	}
 	if strings.Contains(check.Explanation, "secret-token") {

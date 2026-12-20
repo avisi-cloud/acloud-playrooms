@@ -4,6 +4,7 @@ package gui
 
 import (
 	"context"
+	"log"
 	"runtime"
 	"sync"
 	"time"
@@ -13,6 +14,7 @@ import (
 	"github.com/avisi-cloud/acloud-playrooms/backend/auth"
 	"github.com/avisi-cloud/acloud-playrooms/backend/cli"
 	"github.com/avisi-cloud/acloud-playrooms/backend/local"
+	"github.com/avisi-cloud/acloud-playrooms/backend/playroom"
 	"github.com/avisi-cloud/acloud-playrooms/backend/terminal"
 )
 
@@ -30,6 +32,8 @@ type App struct {
 	windowClose                 windowCloseState
 	showMainWindow              func()
 	loginItem                   desktopLoginItem
+	ownRoomOwnersLookup         func() ([]string, error)
+	ownRoomOwnersLookupOnce     sync.Once
 }
 
 // ServiceStartup connects command events. The standalone app reads acloud state
@@ -77,15 +81,40 @@ func (app *App) GetAcloudCompatibility() local.AcloudCompatibility {
 
 // IsLoggedIn checks the credentials stored in the CLI configuration.
 func (app *App) IsLoggedIn() bool {
-	return local.IsLoggedIn()
+	signedIn := local.IsLoggedIn()
+	if !signedIn {
+		local.ForgetRememberedUserEmailIfSignedOut(app.userEmailSources())
+	}
+	return signedIn
 }
 
 func (app *App) GetCachedPlayhouse() string {
 	return local.CachedPlayhouse()
 }
 
+// GetCurrentUserEmail errors when the email is unknown; the acloud user name is no stand-in for it.
 func (app *App) GetCurrentUserEmail() (string, error) {
-	return local.CurrentUser()
+	return local.ResolveUserEmail(app.userEmailSources())
+}
+
+func (app *App) userEmailSources() local.UserEmailSources {
+	app.ownRoomOwnersLookupOnce.Do(func() {
+		app.ownRoomOwnersLookup = local.ThrottleRoomOwnerLookups(app.ownRoomOwners, time.Minute)
+	})
+	return local.DefaultUserEmailSources(app.ownRoomOwnersLookup)
+}
+
+// ownRoomOwners asks for your own rooms, as acloud filters them by your email itself.
+func (app *App) ownRoomOwners() ([]string, error) {
+	rooms, err := app.ListPlayrooms(playroom.ListInput{Playhouse: local.CachedPlayhouse(), Mine: true})
+	if err != nil {
+		return nil, err
+	}
+	owners := make([]string, 0, len(rooms))
+	for _, room := range rooms {
+		owners = append(owners, room.Owner)
+	}
+	return owners, nil
 }
 
 func (app *App) GetToolStatuses() []local.ToolStatus {
@@ -125,7 +154,13 @@ func (app *App) LoginWithTerminal(terminalName string) error {
 }
 
 func (app *App) Logout(operationID string) error {
-	return auth.Logout(app.commandContext(), operationID)
+	if err := auth.Logout(app.commandContext(), operationID); err != nil {
+		return err
+	}
+	if err := local.ForgetRememberedUserEmail(app.userEmailSources()); err != nil {
+		log.Printf("Could not forget the remembered email: %v", err)
+	}
+	return nil
 }
 
 func (app *App) ListPlayroomImages() []local.ImageEntry {

@@ -2,6 +2,7 @@ import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { AcloudSessionService } from './acloud-session';
 import { AcloudCompatibility, wailsApi } from './wails-api';
+import { PlayroomStateService } from './playroom-state';
 
 describe('AcloudSessionService', () => {
   let session: AcloudSessionService;
@@ -33,6 +34,18 @@ describe('AcloudSessionService', () => {
 
     expect(await login).toBe(true);
     expect(session.signingInOrOut()).toBe(false);
+  });
+
+  it('stays signed in with no user when acloud has moved the token and the email is unknown', async () => {
+    vi.spyOn(wailsApi, 'isLoggedIn').mockResolvedValue(true);
+    vi.spyOn(wailsApi, 'getCurrentUserEmail').mockRejectedValue(new Error('email unknown'));
+    const state = TestBed.inject(PlayroomStateService);
+    state.setUser('old@example.test');
+
+    await session.refreshSignedInUser();
+
+    expect(state.loggedIn()).toBe(true);
+    expect(state.user()).toBe('');
   });
 
   it('is no longer busy when the terminal could not open', async () => {

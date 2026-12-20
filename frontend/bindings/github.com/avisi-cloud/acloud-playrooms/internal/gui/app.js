@@ -254,6 +254,7 @@ export function GetCurrentOrganisation() {
 }
 
 /**
+ * GetCurrentUserEmail errors when the email is unknown; the acloud user name is no stand-in for it.
  * @returns {$CancellablePromise<string>}
  */
 export function GetCurrentUserEmail() {
