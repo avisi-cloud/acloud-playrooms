@@ -107,6 +107,27 @@ describe('Activity entries', () => {
     expect(stepAfterwards).toBe('');
   });
 
+  it('replaces only the unfinished line for the matching operation and stream', () => {
+    const activity = TestBed.inject(CliConsoleService);
+    start('first');
+    start('second');
+    emit('cli:output', { operationId: 'first', stream: 'stdout', line: 'wait', partial: true });
+    emit('cli:output', { operationId: 'first', stream: 'stderr', line: 'warn', partial: true });
+    emit('cli:output', { operationId: 'second', stream: 'stdout', line: 'second', partial: true });
+    emit('cli:output', { operationId: 'first', stream: 'stdout', line: 'wait.', partial: true });
+    expect(activity.entries()[0].output.map((line) => line.text)).toEqual(['wait.', 'warn']);
+    emit('cli:output', { operationId: 'first', stream: 'stdout', line: 'wait..' });
+    emit('cli:output', { operationId: 'first', stream: 'stdout', line: 'ready' });
+    emit('cli:output', { operationId: 'first', stream: 'stderr', line: 'warning' });
+    emit('cli:output', { operationId: 'second', stream: 'stdout', line: 'second done' });
+    expect(activity.entries()[0].output.map((line) => line.text)).toEqual([
+      'wait..',
+      'warning',
+      'ready',
+    ]);
+    expect(activity.entries()[1].output.map((line) => line.text)).toEqual(['second done']);
+  });
+
   it('combines failures only with case-insensitive output search and resets filters for a linked command', () => {
     const activity = TestBed.inject(CliConsoleService);
     start('success');
