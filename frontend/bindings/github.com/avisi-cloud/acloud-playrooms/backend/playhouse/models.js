@@ -706,6 +706,22 @@ export class EnvironmentEntry {
 }
 
 /**
+ * HTTPProxySupport says whether a playhouse's layout lets a playroom have an HTTP proxy.
+ * @readonly
+ * @enum {string}
+ */
+export const HTTPProxySupport = {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero: "",
+
+    HTTPProxySupported: "supported",
+    HTTPProxyNeedsLayoutUpdate: "needs-layout-update",
+    HTTPProxySupportUnknown: "unknown",
+};
+
+/**
  * LayoutStatus compares a playhouse's layout with the one the installed acloud ships.
  * @readonly
  * @enum {string}
@@ -940,6 +956,15 @@ export class PlayhouseEntry {
              */
             this["LayoutStatus"] = LayoutStatus.$zero;
         }
+        if (!("HTTPProxySupport" in $$source)) {
+            /**
+             * HTTPProxySupport is worked out here, not read from acloud, so create and edit
+             * screens gate their proxy fields on one rule.
+             * @member
+             * @type {HTTPProxySupport}
+             */
+            this["HTTPProxySupport"] = HTTPProxySupport.$zero;
+        }
 
         Object.assign(this, $$source);
     }
@@ -974,8 +999,8 @@ export const PodSecurityStandardsProfile = {
  * UpdateInput is what the GUI sends for `acloud playhouse update`. A blank or
  * zero field is omitted, which keeps the playhouse's current value.
  * 
- * The update's node-type flags and --node-count are left out: they only size a
- * node pool that has to be added, and acloud picks the same defaults as create.
+ * The node type fields and NodeCount only apply to a node pool the update has
+ * to add; existing pools are never resized or retyped, so send them only then.
  */
 export class UpdateInput {
     /**
@@ -1072,6 +1097,43 @@ export class UpdateInput {
              * @type {number}
              */
             this["MaxPrivilegedNodes"] = 0;
+        }
+        if (!("NodeType" in $$source)) {
+            /**
+             * NodeType is the fallback for any added pool; a pool's own type wins over it.
+             * @member
+             * @type {string}
+             */
+            this["NodeType"] = "";
+        }
+        if (!("SystemNodeType" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["SystemNodeType"] = "";
+        }
+        if (!("PlayroomNodeType" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["PlayroomNodeType"] = "";
+        }
+        if (!("PrivilegedNodeType" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["PrivilegedNodeType"] = "";
+        }
+        if (!("NodeCount" in $$source)) {
+            /**
+             * NodeCount is the size of the system pool, if it has to be added.
+             * @member
+             * @type {number}
+             */
+            this["NodeCount"] = 0;
         }
         if (!("WaitTimeout" in $$source)) {
             /**

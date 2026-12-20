@@ -964,6 +964,7 @@ describe('Create playroom capacity hint', () => {
     Version: '',
     LayoutVersion: 12,
     LayoutStatus: 'current',
+    HTTPProxySupport: 'supported',
   };
   const emptyPool = {
     identity: 'pool-1',

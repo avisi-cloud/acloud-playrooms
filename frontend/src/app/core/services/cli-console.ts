@@ -2,6 +2,7 @@ import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core'
 import { Events } from '@wailsio/runtime';
 import { runtimeMode } from '../development/runtime-mode';
 import { onDummyActivityEvent } from '../dummy/activity-events';
+import { describeProgressStep } from '../../shared/utils/operation-progress';
 import { newOperationId, wailsApi } from './wails-api';
 
 export type LogKind = 'command' | 'stdout' | 'stderr' | 'failure' | 'cancelled' | 'spacer';
@@ -120,6 +121,24 @@ export class CliConsoleService {
 
   readonly isRunning = computed(() => this._running().length > 0);
   readonly isEmpty = computed(() => this._lines().length === 0);
+
+  /**
+   * What the operation a cancel button would stop says it is doing, when its latest
+   * output line announces a step worth explaining; empty otherwise.
+   */
+  readonly currentStep = computed<string>(() => {
+    const operationId = this.cancellable()?.operationId;
+    if (!operationId) return '';
+    const lines = this._lines();
+    for (let position = lines.length - 1; position >= 0; position--) {
+      const line = lines[position];
+      if (line.operationId !== operationId || line.kind === 'spacer') continue;
+      return line.kind === 'stdout' || line.kind === 'stderr'
+        ? (describeProgressStep(line.text) ?? '')
+        : '';
+    }
+    return '';
+  });
 
   /** The operation a cancel button would stop: the most recently started one. */
   readonly cancellable = computed<RunningOperation | null>(() => {

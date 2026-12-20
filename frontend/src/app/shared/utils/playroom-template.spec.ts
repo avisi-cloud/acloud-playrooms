@@ -48,6 +48,8 @@ describe('Playroom templates', () => {
       ...target,
       ...template.options,
       capAdd: [''],
+      httpProxyEnv: [''],
+      httpProxyFiles: [''],
       acknowledgePrivileged: false,
     });
     applied.env.push('OTHER');
@@ -78,5 +80,55 @@ describe('Playroom templates', () => {
       { ...file, templates: [{ name: 'Web', options: {} }] },
     ])
       expect(() => decodePlayroomTemplates(JSON.stringify(invalid))).toThrow();
+  });
+
+  it('keeps only the keys of the HTTP proxy variables and the rest of its options', () => {
+    const form = {
+      ...blankCreateForm('demo-house'),
+      httpProxyImage: 'registry.example.com/proxy:1',
+      httpProxyEnv: ['PROXY_TOKEN=secret', 'UPSTREAM', ''],
+      httpProxyFiles: ['./proxy.yaml:/etc/proxy/proxy.yaml', ' '],
+      httpProxyGenerateCADir: '/etc/proxy/ca',
+    };
+    const template = templateFromCreateForm('Proxied', form);
+    expect(template.options).toMatchObject({
+      httpProxyImage: 'registry.example.com/proxy:1',
+      httpProxyEnv: ['PROXY_TOKEN', 'UPSTREAM'],
+      httpProxyFiles: ['./proxy.yaml:/etc/proxy/proxy.yaml'],
+      httpProxyCAFile: '',
+      httpProxyGenerateCADir: '/etc/proxy/ca',
+    });
+    expect(JSON.stringify(template)).not.toContain('secret');
+    expect(decodePlayroomTemplates(JSON.stringify({ version: 1, templates: [template] }))).toEqual([
+      template,
+    ]);
+    const applied = createFormFromTemplate(template, blankCreateForm('current'));
+    expect(applied.httpProxyEnv).toEqual(['PROXY_TOKEN', 'UPSTREAM']);
+  });
+
+  it('still imports a template file from before the HTTP proxy options', () => {
+    const template = templateFromCreateForm('Old', blankCreateForm(''));
+    const older: Record<string, unknown> = { ...template.options };
+    for (const key of [
+      'httpProxyImage',
+      'httpProxyEnv',
+      'httpProxyFiles',
+      'httpProxyCAFile',
+      'httpProxyGenerateCADir',
+    ])
+      delete older[key];
+    const [imported] = decodePlayroomTemplates(
+      JSON.stringify({ version: 1, templates: [{ name: 'Old', options: older }] }),
+    );
+    expect(imported).toEqual(template);
+  });
+
+  it('refuses HTTP proxy variables with a value', () => {
+    const template = templateFromCreateForm('Web', blankCreateForm(''));
+    const invalid = {
+      version: 1,
+      templates: [{ ...template, options: { ...template.options, httpProxyEnv: ['A=b'] } }],
+    };
+    expect(() => decodePlayroomTemplates(JSON.stringify(invalid))).toThrow();
   });
 });

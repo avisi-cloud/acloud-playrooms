@@ -17,6 +17,7 @@ import type {
 import { TERMINALS } from '../../shared/data';
 import {
   allFeaturesAvailable,
+  dummyCurrentLayoutVersion,
   featuresNeedingAcloud042,
   dummyGitTokenUnavailableHost,
   dummyTemplates,
@@ -95,6 +96,19 @@ function findRoom(input: { Name?: string; Playhouse?: string }): ListingDto {
   );
   if (!room) throw new Error('Dummy playroom not found in this playhouse.');
   return room;
+}
+
+/** The two rules of the real command that need no files, so the screens can show their errors. */
+function refuseInvalidHttpProxy(
+  input: Partial<PlayroomCreateInput | PlayroomUpdateInput>,
+  workspaceNamespaceOn: boolean,
+): void {
+  if (input.HTTPProxyCAFile && input.HTTPProxyGenerateCADir)
+    throw new Error('An HTTP proxy CA file and a generated CA cannot be combined; choose one.');
+  if (input.HTTPProxyImage && workspaceNamespaceOn)
+    throw new Error(
+      'An HTTP proxy requires a playroom without a workspace namespace: pods deployed there would bypass the proxy.',
+    );
 }
 
 function applyRoomSettings(
@@ -669,8 +683,9 @@ const simulatedApi: typeof liveApi = {
       Status: 'running',
       Region: input.Region || 'eu-west-1',
       Version: 'v1.34.1',
-      LayoutVersion: 12,
+      LayoutVersion: dummyCurrentLayoutVersion,
       LayoutStatus: 'current',
+      HTTPProxySupport: 'supported',
     });
   },
   deletePlayhouse: async (_operationId, input) => {
@@ -690,7 +705,8 @@ const simulatedApi: typeof liveApi = {
     );
     if (!entry) throw new Error('Dummy playhouse not found.');
     entry.LayoutStatus = 'current';
-    entry.LayoutVersion = 12;
+    entry.LayoutVersion = dummyCurrentLayoutVersion;
+    entry.HTTPProxySupport = 'supported';
   },
   listPlayrooms: async (input) => {
     simulateFailure(input, 'session');
@@ -701,6 +717,7 @@ const simulatedApi: typeof liveApi = {
   createPlayroom: async (_operationId, input) => {
     simulateFailure(input, 'privileged');
     if (!input.Name || !input.Playhouse) throw new Error('Choose a name and a playhouse.');
+    refuseInvalidHttpProxy(input, Boolean(input.WorkspaceNamespace));
     const entries = (rooms[roomKey(input.Playhouse)] ??= []);
     if (entries.some((entry) => entry.Name === input.Name))
       throw new Error('A dummy playroom with this name already exists.');
@@ -728,6 +745,10 @@ const simulatedApi: typeof liveApi = {
   },
   updatePlayroom: async (_operationId, input) => {
     const room = findRoom(input);
+    refuseInvalidHttpProxy(
+      input,
+      Boolean(input.ChangeWorkspaceNamespace && input.WorkspaceNamespace),
+    );
     applyRoomSettings(room, input);
     if (input.ChangeCapAdd) room.CapabilityAdditions = input.CapAdd ?? [];
     room.Outdated = false;

@@ -41,6 +41,10 @@ export const dummyOrganisations: Record<string, OrganisationEntry[]> = {
   staging: [{ Slug: 'sandbox', Name: 'Integration sandbox' }],
 };
 
+/** Real acloud 0.42 numbers: layout 5 is the first one that can confine a room to an HTTP proxy. */
+export const dummyCurrentLayoutVersion = 5;
+export const dummyOutdatedLayoutVersion = 4;
+
 function playhouse(slug: string, region = 'eu-west-1', layoutStatus = 'current'): PlayhouseEntry {
   return {
     Slug: slug,
@@ -48,8 +52,10 @@ function playhouse(slug: string, region = 'eu-west-1', layoutStatus = 'current')
     Status: slug === 'playhouse-platform-shared' ? 'starting' : 'running',
     Region: region,
     Version: 'v1.34.1',
-    LayoutVersion: layoutStatus === 'outdated' ? 11 : 12,
+    LayoutVersion:
+      layoutStatus === 'outdated' ? dummyOutdatedLayoutVersion : dummyCurrentLayoutVersion,
     LayoutStatus: layoutStatus,
+    HTTPProxySupport: layoutStatus === 'outdated' ? 'needs-layout-update' : 'supported',
   };
 }
 
@@ -361,6 +367,15 @@ function playroomPool(
   };
 }
 
+function systemPool(clusterIdentity: string): NodePoolDetails {
+  return {
+    ...playroomPool(clusterIdentity, { autoScaling: false, minSize: 1, maxSize: 1 }),
+    identity: `${clusterIdentity}-pool-system`,
+    name: 'system',
+    labels: {},
+  };
+}
+
 // Each playhouse below shows one capacity hint in the create drawer, or none.
 export const dummyNodePools: Record<string, NodePoolDetails[]> = {
   // Scales from zero and has no room on a node: "needs a new node".
@@ -382,6 +397,11 @@ export const dummyNodePools: Record<string, NodePoolDetails[]> = {
       minSize: 0,
       maxSize: 0,
     }),
+  ],
+  // From before the privileged pool: its update adds only that one.
+  'demo-playhouse-product-dev': [
+    systemPool('demo-playhouse-product-dev'),
+    playroomPool('demo-playhouse-product-dev', { autoScaling: true, minSize: 0, maxSize: 3 }),
   ],
   [demoClusterIdentity]: [
     {

@@ -9,8 +9,8 @@ import (
 // UpdateInput is what the GUI sends for `acloud playhouse update`. A blank or
 // zero field is omitted, which keeps the playhouse's current value.
 //
-// The update's node-type flags and --node-count are left out: they only size a
-// node pool that has to be added, and acloud picks the same defaults as create.
+// The node type fields and NodeCount only apply to a node pool the update has
+// to add; existing pools are never resized or retyped, so send them only then.
 type UpdateInput struct {
 	Name          string
 	UpdateChannel string
@@ -30,7 +30,14 @@ type UpdateInput struct {
 	TailscaleOAuthClientSecret string
 	MaxPlayroomNodes           int
 	MaxPrivilegedNodes         int
-	WaitTimeout                string
+	// NodeType is the fallback for any added pool; a pool's own type wins over it.
+	NodeType           string
+	SystemNodeType     string
+	PlayroomNodeType   string
+	PrivilegedNodeType string
+	// NodeCount is the size of the system pool, if it has to be added.
+	NodeCount   int
+	WaitTimeout string
 }
 
 // Update runs `acloud playhouse update`, streaming its progress to the UI.
@@ -53,6 +60,11 @@ func buildUpdateArguments(input UpdateInput) []string {
 		Str("--tailscale-oauth-client-secret", input.TailscaleOAuthClientSecret).
 		Int("--max-playroom-nodes", input.MaxPlayroomNodes).
 		Int("--max-privileged-nodes", input.MaxPrivilegedNodes).
+		Str("--node-type", input.NodeType).
+		Str("--system-node-type", input.SystemNodeType).
+		Str("--playroom-node-type", input.PlayroomNodeType).
+		Str("--privileged-node-type", input.PrivilegedNodeType).
+		Int("--node-count", input.NodeCount).
 		Str("--wait-timeout", input.WaitTimeout).
 		Build()
 }
