@@ -367,6 +367,15 @@ function playroomPool(
   };
 }
 
+function systemPool(clusterIdentity: string): NodePoolDetails {
+  return {
+    ...playroomPool(clusterIdentity, { autoScaling: false, minSize: 1, maxSize: 1 }),
+    identity: `${clusterIdentity}-pool-system`,
+    name: 'system',
+    labels: {},
+  };
+}
+
 // Each playhouse below shows one capacity hint in the create drawer, or none.
 export const dummyNodePools: Record<string, NodePoolDetails[]> = {
   // Scales from zero and has no room on a node: "needs a new node".
@@ -388,6 +397,11 @@ export const dummyNodePools: Record<string, NodePoolDetails[]> = {
       minSize: 0,
       maxSize: 0,
     }),
+  ],
+  // From before the privileged pool: its update adds only that one.
+  'demo-playhouse-product-dev': [
+    systemPool('demo-playhouse-product-dev'),
+    playroomPool('demo-playhouse-product-dev', { autoScaling: true, minSize: 0, maxSize: 3 }),
   ],
   [demoClusterIdentity]: [
     {
