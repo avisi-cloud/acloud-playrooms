@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
+import { Events } from '@wailsio/runtime';
 import { CliConsoleComponent } from './cli-console';
-import { ActivityEntry } from '../../../core/services/cli-console';
+import { ActivityEntry, CliEvent } from '../../../core/services/cli-console';
 import { wailsApi } from '../../../core/services/wails-api';
 
 const writeText = vi.fn().mockResolvedValue(undefined);
@@ -24,6 +25,44 @@ function entry(lines = 1): ActivityEntry {
 }
 
 describe('CliConsoleComponent', () => {
+  it('shows the proxy wait in the header while the CLI line is incomplete', async () => {
+    const fixture = TestBed.createComponent(CliConsoleComponent);
+    const console = fixture.componentInstance.console;
+    const emit = (name: string, event: CliEvent) =>
+      (
+        window as unknown as {
+          _wails: { dispatchWailsEvent: (event: Events.WailsEvent) => void };
+        }
+      )._wails.dispatchWailsEvent(new Events.WailsEvent(name, event));
+    const header = () => fixture.nativeElement.querySelector('.cli-log__head').textContent;
+    const step = 'Waiting for the HTTP proxy (may start a new node)';
+
+    console.open();
+    await console.run('Starting demo', async (operationId) => {
+      emit('cli:started', { operationId, command: ['acloud', 'playroom', 'start', 'demo'] });
+      fixture.detectChanges();
+      expect(header()).not.toContain(step);
+
+      emit('cli:output', {
+        operationId,
+        stream: 'stdout',
+        line: '⏳ Waiting for the HTTP proxy of playroom "demo" to become ready (timeout 6m0s).',
+        partial: true,
+      });
+      emit('cli:output', { operationId, stream: 'stderr', line: 'Other output' });
+      fixture.detectChanges();
+      expect(header()).toContain(step);
+
+      emit('cli:output', {
+        operationId,
+        stream: 'stdout',
+        line: '⏳ Waiting for the HTTP proxy of playroom "demo" to become ready (timeout 6m0s)..',
+      });
+      fixture.detectChanges();
+      expect(header()).not.toContain(step);
+    });
+  });
+
   it('folds long output and lets the user expand it', () => {
     const component = TestBed.createComponent(CliConsoleComponent).componentInstance;
     const long = entry(21);

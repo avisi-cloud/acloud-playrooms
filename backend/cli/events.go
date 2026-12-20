@@ -30,6 +30,7 @@ type Event struct {
 	Command              []string  `json:"command,omitempty"`
 	Stream               Stream    `json:"stream,omitempty"`
 	Line                 string    `json:"line,omitempty"`
+	Partial              bool      `json:"partial,omitempty"`
 	ExitCode             int       `json:"exitCode"`
 	Error                string    `json:"error,omitempty"`
 }

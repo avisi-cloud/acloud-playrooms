@@ -798,8 +798,10 @@ const dummyGitHubRepositories = [
 export const dummyApi: typeof liveApi = {
   ...simulatedApi,
   createPlayroom: (operationId, input) =>
-    simulateActivity(operationId, ['playroom', 'create', input.Name ?? ''], () =>
-      simulatedApi.createPlayroom(operationId, input),
+    simulateActivity(
+      operationId,
+      ['playroom', 'create', input.Name ?? '', ...(input.NoWait ? ['--no-wait'] : [])],
+      () => simulatedApi.createPlayroom(operationId, input),
     ),
   updatePlayroom: (operationId, input) =>
     simulateActivity(operationId, ['playroom', 'update', input.Name ?? ''], () =>
