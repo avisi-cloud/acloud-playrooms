@@ -78,6 +78,23 @@ export class AcloudCompatibility {
              */
             this["RunningVersionIsOlderThanMinimum"] = false;
         }
+        if (!("ConfigHasCredentialStoreItemsForNewerAcloud" in $$source)) {
+            /**
+             * ConfigHasCredentialStoreItemsForNewerAcloud means the acloud config names
+             * items in the credential store, which an acloud older than 0.42 removes
+             * when it saves the file.
+             * @member
+             * @type {boolean}
+             */
+            this["ConfigHasCredentialStoreItemsForNewerAcloud"] = false;
+        }
+        if (!("Features" in $$source)) {
+            /**
+             * @member
+             * @type {AcloudFeatures}
+             */
+            this["Features"] = (new AcloudFeatures());
+        }
         if (!("Explanation" in $$source)) {
             /**
              * Explanation is a ready-to-show sentence, empty when there is nothing to say.
@@ -96,8 +113,106 @@ export class AcloudCompatibility {
      * @returns {AcloudCompatibility}
      */
     static createFrom($$source = {}) {
+        const $$createField6_0 = $$createType0;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("Features" in $$parsedSource) {
+            $$parsedSource["Features"] = $$createField6_0($$parsedSource["Features"]);
+        }
         return new AcloudCompatibility(/** @type {Partial<AcloudCompatibility>} */($$parsedSource));
+    }
+}
+
+/**
+ * AcloudFeatureSupport says whether the running acloud has one newer feature.
+ */
+export class AcloudFeatureSupport {
+    /**
+     * Creates a new AcloudFeatureSupport instance.
+     * @param {Partial<AcloudFeatureSupport>} [$$source = {}] - The source object to create the AcloudFeatureSupport.
+     */
+    constructor($$source = {}) {
+        if (!("Available" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["Available"] = false;
+        }
+        if (!("FirstVersion" in $$source)) {
+            /**
+             * FirstVersion is the first acloud release that has the feature.
+             * @member
+             * @type {string}
+             */
+            this["FirstVersion"] = "";
+        }
+        if (!("Hint" in $$source)) {
+            /**
+             * Hint is a ready-to-show sentence for the place the feature would be, empty
+             * when it is available.
+             * @member
+             * @type {string}
+             */
+            this["Hint"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new AcloudFeatureSupport instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {AcloudFeatureSupport}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new AcloudFeatureSupport(/** @type {Partial<AcloudFeatureSupport>} */($$parsedSource));
+    }
+}
+
+/**
+ * AcloudFeatures is the one place the frontend asks what the running acloud can do.
+ */
+export class AcloudFeatures {
+    /**
+     * Creates a new AcloudFeatures instance.
+     * @param {Partial<AcloudFeatures>} [$$source = {}] - The source object to create the AcloudFeatures.
+     */
+    constructor($$source = {}) {
+        if (!("HTTPProxy" in $$source)) {
+            /**
+             * @member
+             * @type {AcloudFeatureSupport}
+             */
+            this["HTTPProxy"] = (new AcloudFeatureSupport());
+        }
+        if (!("CredentialStore" in $$source)) {
+            /**
+             * @member
+             * @type {AcloudFeatureSupport}
+             */
+            this["CredentialStore"] = (new AcloudFeatureSupport());
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new AcloudFeatures instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {AcloudFeatures}
+     */
+    static createFrom($$source = {}) {
+        const $$createField0_0 = $$createType1;
+        const $$createField1_0 = $$createType1;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("HTTPProxy" in $$parsedSource) {
+            $$parsedSource["HTTPProxy"] = $$createField0_0($$parsedSource["HTTPProxy"]);
+        }
+        if ("CredentialStore" in $$parsedSource) {
+            $$parsedSource["CredentialStore"] = $$createField1_0($$parsedSource["CredentialStore"]);
+        }
+        return new AcloudFeatures(/** @type {Partial<AcloudFeatures>} */($$parsedSource));
     }
 }
 
@@ -182,7 +297,7 @@ export class GitTokenCheck {
      * @returns {GitTokenCheck}
      */
     static createFrom($$source = {}) {
-        const $$createField0_0 = $$createType1;
+        const $$createField0_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("Presence" in $$parsedSource) {
             $$parsedSource["Presence"] = $$createField0_0($$parsedSource["Presence"]);
@@ -528,7 +643,7 @@ export class PlayroomTemplate {
      * @returns {PlayroomTemplate}
      */
     static createFrom($$source = {}) {
-        const $$createField1_0 = $$createType2;
+        const $$createField1_0 = $$createType4;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("options" in $$parsedSource) {
             $$parsedSource["options"] = $$createField1_0($$parsedSource["options"]);
@@ -743,13 +858,13 @@ export class PlayroomTemplateOptions {
      * @returns {PlayroomTemplateOptions}
      */
     static createFrom($$source = {}) {
-        const $$createField6_0 = $$createType3;
-        const $$createField7_0 = $$createType3;
-        const $$createField8_0 = $$createType3;
-        const $$createField9_0 = $$createType3;
-        const $$createField14_0 = $$createType3;
-        const $$createField23_0 = $$createType3;
-        const $$createField24_0 = $$createType3;
+        const $$createField6_0 = $$createType5;
+        const $$createField7_0 = $$createType5;
+        const $$createField8_0 = $$createType5;
+        const $$createField9_0 = $$createType5;
+        const $$createField14_0 = $$createType5;
+        const $$createField23_0 = $$createType5;
+        const $$createField24_0 = $$createType5;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("env" in $$parsedSource) {
             $$parsedSource["env"] = $$createField6_0($$parsedSource["env"]);
@@ -849,7 +964,7 @@ export class ScheduleEvent {
      * @returns {ScheduleEvent}
      */
     static createFrom($$source = {}) {
-        const $$createField3_0 = $$createType5;
+        const $$createField3_0 = $$createType7;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("Rooms" in $$parsedSource) {
             $$parsedSource["Rooms"] = $$createField3_0($$parsedSource["Rooms"]);
@@ -1102,9 +1217,11 @@ export class UpdateStatus {
 }
 
 // Private type creation functions
-const $$createType0 = GitTokenPresence.createFrom;
-const $$createType1 = $Create.Array($$createType0);
-const $$createType2 = PlayroomTemplateOptions.createFrom;
-const $$createType3 = $Create.Array($Create.Any);
-const $$createType4 = ScheduleRoom.createFrom;
-const $$createType5 = $Create.Array($$createType4);
+const $$createType0 = AcloudFeatures.createFrom;
+const $$createType1 = AcloudFeatureSupport.createFrom;
+const $$createType2 = GitTokenPresence.createFrom;
+const $$createType3 = $Create.Array($$createType2);
+const $$createType4 = PlayroomTemplateOptions.createFrom;
+const $$createType5 = $Create.Array($Create.Any);
+const $$createType6 = ScheduleRoom.createFrom;
+const $$createType7 = $Create.Array($$createType6);

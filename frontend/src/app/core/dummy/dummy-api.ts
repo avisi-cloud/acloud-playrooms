@@ -16,6 +16,8 @@ import type {
 } from '../services/wails-api-live';
 import { TERMINALS } from '../../shared/data';
 import {
+  allFeaturesAvailable,
+  featuresNeedingAcloud042,
   dummyGitTokenUnavailableHost,
   dummyTemplates,
   dummyContexts,
@@ -187,12 +189,14 @@ const allLocalToolsInstalled =
   new URLSearchParams(window.location.search).get('local-tools') === 'installed';
 
 const compatibilityScenario = new URLSearchParams(window.location.search).get('compatibility');
+// The dummy plays an acloud with every feature; ?compatibility=before-042 and =mixed play 0.41.
 const compatibilityWarning =
   compatibilityScenario === 'older'
     ? {
         RunningVersion: '0.39.0',
         RunningVersionIsOlderThanMinimum: true,
         RunningVersionIsNewerThanVerified: false,
+        Features: featuresNeedingAcloud042,
         Explanation:
           'This interface needs acloud 0.40.0 or later, and you are running 0.39.0. Some screens run commands your acloud does not have yet. Upgrade it with: brew upgrade --cask acloud',
       }
@@ -204,7 +208,17 @@ const compatibilityWarning =
           Explanation:
             'This interface was checked against acloud 0.41.0, and you are running 0.42.0. Anything added to the CLI since then may be missing from these screens. Commands themselves are unaffected — they run the real acloud.',
         }
-      : null;
+      : compatibilityScenario === 'before-042'
+        ? { RunningVersion: '0.41.0', Features: featuresNeedingAcloud042 }
+        : compatibilityScenario === 'mixed'
+          ? {
+              RunningVersion: '0.41.0',
+              Features: featuresNeedingAcloud042,
+              ConfigHasCredentialStoreItemsForNewerAcloud: true,
+              Explanation:
+                'Your acloud config keeps credentials in the system credential store, and acloud 0.41.0 does not know it: it removes those items from the config when it saves, and you would have to sign in again. Upgrade it with: brew upgrade --cask acloud',
+            }
+          : null;
 
 // One result per check, like local.CheckHealth; the editor check fails so the preview shows a fix.
 function simulateHealthChecks(input: Partial<HealthCheckInput>): HealthCheck[] {
@@ -444,6 +458,8 @@ const simulatedApi: typeof liveApi = {
       MinimumVersion: '0.40.0',
       RunningVersionIsNewerThanVerified: false,
       RunningVersionIsOlderThanMinimum: false,
+      ConfigHasCredentialStoreItemsForNewerAcloud: false,
+      Features: allFeaturesAvailable,
       Explanation: '',
       ...compatibilityWarning,
     }),

@@ -125,12 +125,35 @@ func (app *App) scheduleScope() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	user, err := local.CurrentUser()
+	user, err := app.GetCurrentUserEmail()
 	if err != nil {
 		return "", err
 	}
+	app.migrateScheduleUserName(context, organisation, user)
 	encoded, _ := json.Marshal([]string{context, organisation, user})
 	return string(encoded), nil
+}
+
+// migrateScheduleUserName keeps earlier keep-running choices that were saved under the acloud user name.
+func (app *App) migrateScheduleUserName(contextName, organisation, email string) {
+	app.schedule.mutex.Lock()
+	defer app.schedule.mutex.Unlock()
+	before := app.schedule.preferences.KeepRunning
+	after, changed := local.MigrateKeepRunningUser(before, contextName, organisation, local.CurrentUserName(), email)
+	if !changed {
+		return
+	}
+	next := schedulePreferences{Settings: app.schedule.preferences.Settings, KeepRunning: after}
+	if err := app.saveSchedule(next); err != nil {
+		log.Printf("Could not move keep-running choices to the signed-in email: %v", err)
+		return
+	}
+	for _, key := range before {
+		app.schedule.scheduler.KeepRunning(key, false)
+	}
+	for _, key := range after {
+		app.schedule.scheduler.KeepRunning(key, true)
+	}
 }
 func scheduleRoomKey(scope, playhouse, name string) string {
 	encoded, _ := json.Marshal([]string{scope, playhouse, name})
@@ -190,7 +213,7 @@ func (app *App) scheduleRooms(playhouse string) ([]local.ScheduleRoom, error) {
 	if err != nil {
 		return nil, err
 	}
-	user, err := local.CurrentUser()
+	user, err := app.GetCurrentUserEmail()
 	if err != nil {
 		return nil, err
 	}

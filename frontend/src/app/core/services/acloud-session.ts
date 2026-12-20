@@ -2,8 +2,17 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { ToolStatus } from '../../shared/models';
 import { CliConsoleService } from './cli-console';
 import { preferredTerminal } from './playroom-lifecycle';
-import { AcloudBinaryStatus, AcloudCompatibility, wailsApi } from './wails-api';
+import {
+  AcloudBinaryStatus,
+  AcloudCompatibility,
+  AcloudFeatureSupport,
+  AcloudFeatures,
+  wailsApi,
+} from './wails-api';
 import { PlayroomStateService } from './playroom-state';
+
+/** A newer acloud feature a screen can depend on; the names are the fields of the backend feature table. */
+export type AcloudFeatureName = keyof AcloudFeatures;
 
 /** How long to wait for an interactive login to land, and how often to look. */
 const LOGIN_TIMEOUT_MS = 120_000;
@@ -20,6 +29,7 @@ export class AcloudSessionService {
 
   private readonly _version = signal<string>('');
   private readonly _compatibility = signal<AcloudCompatibility | null>(null);
+  private readonly _features = signal<AcloudFeatures | null>(null);
   private readonly _toolStatuses = signal<ToolStatus[]>([]);
   private readonly _signingInOrOut = signal<boolean>(false);
   private readonly _binary = signal<AcloudBinaryStatus | null>(null);
@@ -42,10 +52,19 @@ export class AcloudSessionService {
   readonly acloudIsMissing = computed<boolean>(() => this._binary()?.Found === false);
 
   /**
-   * Set only when the running acloud is older than this GUI needs, or newer than
-   * the version it was verified against. Null otherwise, unreadable versions included.
+   * Set only when the running acloud is older than this GUI needs, newer than the
+   * version it was verified against, or older than the credential store names in
+   * the config. Null otherwise, unreadable versions included.
    */
   readonly compatibility = this._compatibility.asReadonly();
+
+  /** What the running acloud can do. Null until it has been read, which is not the same as "cannot". */
+  readonly features = this._features.asReadonly();
+
+  /** One feature of the running acloud, or null while that is not known yet. */
+  featureSupport(feature: AcloudFeatureName): AcloudFeatureSupport | null {
+    return this._features()?.[feature] ?? null;
+  }
 
   /**
    * Everything the sidebar reports about the local installation. The binary is
@@ -97,13 +116,16 @@ export class AcloudSessionService {
   private async loadCompatibilityWarning(): Promise<void> {
     try {
       const compatibility = await wailsApi.getAcloudCompatibility();
+      this._features.set(compatibility.Features);
       this._compatibility.set(
         compatibility.RunningVersionIsOlderThanMinimum ||
-          compatibility.RunningVersionIsNewerThanVerified
+          compatibility.RunningVersionIsNewerThanVerified ||
+          compatibility.ConfigHasCredentialStoreItemsForNewerAcloud
           ? compatibility
           : null,
       );
     } catch {
+      this._features.set(null);
       this._compatibility.set(null);
     }
   }
@@ -145,6 +167,7 @@ export class AcloudSessionService {
     try {
       this.state.setUser(await wailsApi.getCurrentUserEmail());
     } catch {
+      // Signed in with an unknown email: nobody's room is "yours" until it is known.
       this.state.setUser('');
     }
   }
