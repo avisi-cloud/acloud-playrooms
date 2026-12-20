@@ -11,6 +11,7 @@ import type {
   wailsApi as liveApi,
   HealthCheck,
   HealthCheckInput,
+  LoginOptions,
   PlayroomCreateInput,
   PlayroomUpdateInput,
 } from '../services/wails-api-live';
@@ -37,6 +38,8 @@ import {
 } from './fixtures';
 
 const templates = structuredClone(dummyTemplates);
+const contexts = structuredClone(dummyContexts);
+const organisations = structuredClone(dummyOrganisations);
 const proxyFileSizes = new Map(Object.entries(dummyProxyFileSizes));
 
 let context = 'development';
@@ -284,6 +287,28 @@ function credentialStoreFailure(): Error {
   );
 }
 let credentialStoreAvoided = false;
+
+function simulateLogin(options: Partial<LoginOptions>) {
+  if (simulatedFailureScenario?.startsWith('credential-store') && !options.InsecureStorage) {
+    throw credentialStoreFailure();
+  }
+  if (options.NewContext) {
+    const { Name, Organisation } = options.NewContext;
+    if (contexts.some((entry) => entry.Name === Name)) {
+      throw new Error(`A context named "${Name}" already exists.`);
+    }
+    contexts.push({ Name, Organisation });
+    organisations[Name] = [{ Slug: Organisation, Name: Organisation }];
+    context = Name;
+    organisation = Organisation;
+  }
+  if (options.ExistingContext && context !== options.ExistingContext) {
+    throw new Error('The active dummy context changed.');
+  }
+  credentialStoreAvoided = true;
+  plainTextCredentials = options.InsecureStorage ?? plainTextCredentials;
+  signedIn = true;
+}
 
 const binaryStatus = {
   Path: '/dummy/bin/acloud',
@@ -676,35 +701,35 @@ const simulatedApi: typeof liveApi = {
   },
   loginWithTerminal: async (_terminal, options) => {
     await read(null);
-    if (simulatedFailureScenario?.startsWith('credential-store') && !options.InsecureStorage) {
-      throw credentialStoreFailure();
-    }
-    credentialStoreAvoided = true;
-    plainTextCredentials = options.InsecureStorage ?? false;
-    signedIn = true;
+    simulateLogin(options);
   },
+  loginWithToken: (id, options, token) =>
+    simulateActivity(id, ['auth', 'login', '--personal-access-token', '<redacted>'], async () => {
+      if (!token.trim()) throw new Error('Enter a personal access token.');
+      simulateLogin(options);
+    }),
   logout: async () => {
     signedIn = false;
   },
   cancelOperation: () => read(false),
-  listOrganisations: () => read(dummyOrganisations[context] ?? []),
+  listOrganisations: () => read(organisations[context] ?? []),
   getCurrentOrganisation: () => read(organisation),
   switchOrganisation: async (_operationId, slug) => {
-    if (!(dummyOrganisations[context] ?? []).some((entry) => entry.Slug === slug))
+    if (!(organisations[context] ?? []).some((entry) => entry.Slug === slug))
       throw new Error('Unknown dummy organisation.');
     await read(null);
     organisation = slug;
   },
   listContexts: () =>
     read(
-      dummyContexts.map((entry) => ({
+      contexts.map((entry) => ({
         ...entry,
         Organisation: entry.Name === context ? organisation : entry.Organisation,
       })),
     ),
   getCurrentContext: () => read(context),
   switchContext: async (_operationId, name) => {
-    const entry = dummyContexts.find((entry) => entry.Name === name);
+    const entry = contexts.find((entry) => entry.Name === name);
     if (!entry) throw new Error('Unknown dummy context.');
     await read(null);
     context = name;

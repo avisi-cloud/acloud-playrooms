@@ -1,5 +1,17 @@
+<section class="acloud-contexts" aria-labelledby="acloud-contexts-title">
+  <h2 appPageHeading class="settings-section-title" id="acloud-contexts-title">Contexts</h2>
+  <p-button
+    label="Add context"
+    ariaLabel="Add context"
+    icon="pi pi-plus"
+    size="small"
+    [disabled]="session.signingInOrOut() || session.acloudIsMissing()"
+    (onClick)="contextLogin.request.set({ kind: 'add' })"
+  />
+</section>
+
 <section class="config-settings" aria-labelledby="acloud-config-title">
-  <h2 appPageHeading class="settings-section-title" id="acloud-config-title">Acloud config</h2>
+  <h2 class="settings-section-title" id="acloud-config-title">Acloud config</h2>
   @if (supportsConfigView()) {
     <div class="config-actions">
       <p-button

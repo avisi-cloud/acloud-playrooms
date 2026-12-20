@@ -15,6 +15,7 @@ import * as cliModels from '../../../../bindings/github.com/avisi-cloud/acloud-p
 import * as toolsModels from '../../../../bindings/github.com/avisi-cloud/acloud-playrooms/backend/tools/models.js';
 
 export type LoginOptions = authModels.LoginOptions;
+export type ContextOptions = authModels.ContextOptions;
 export type GitTokenPresence = localModels.GitTokenPresence;
 export type PlayroomCreateInput = playroomModels.CreateInput;
 export type PlayroomUpdateInput = playroomModels.UpdateInput;
@@ -196,6 +197,11 @@ export const wailsApi = {
   /** Opens a terminal running the interactive login; poll isLoggedIn after. */
   loginWithTerminal: (terminal: string, options: Partial<LoginOptions>): Promise<void> =>
     app.LoginWithTerminal(terminal, new authModels.LoginOptions(options)),
+  loginWithToken: (
+    operationId: string,
+    options: Partial<LoginOptions>,
+    token: string,
+  ): Promise<void> => app.LoginWithToken(operationId, new authModels.LoginOptions(options), token),
   logout: (operationID: string): Promise<void> => app.Logout(operationID),
 
   exportActivityLog: (content: string): Promise<void> => app.ExportActivityLog(content),

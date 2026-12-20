@@ -4,6 +4,7 @@ import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { AcloudSessionService } from '../../../../core/services/acloud-session';
+import { ContextLoginDialogService } from '../../../../core/services/context-login-dialog';
 import { CliConsoleService } from '../../../../core/services/cli-console';
 import { ScopeService } from '../../../../core/services/scope';
 import { TerminalPlayhouseService } from '../../../../core/services/terminal-playhouse';
@@ -32,7 +33,8 @@ type EphemeralShellChoice = Exclude<EphemeralShellValue, 'unset'>;
   styleUrls: ['../settings/settings-sections.css', './acloud.css'],
 })
 export class AcloudSettingsComponent {
-  private readonly session = inject(AcloudSessionService);
+  readonly session = inject(AcloudSessionService);
+  readonly contextLogin = inject(ContextLoginDialogService);
   private readonly scope = inject(ScopeService);
   private readonly console = inject(CliConsoleService);
   private readonly notify = inject(ToastService);

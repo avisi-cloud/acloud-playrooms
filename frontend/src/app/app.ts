@@ -30,6 +30,8 @@ import { ToastExpiryDirective } from './shared/directives/toast-expiry';
 import { RELEASE_STAGE, SETUP_STEP_QUERY_PARAM } from './shared/data';
 import { CliConsoleComponent } from './shared/components';
 import { CredentialStoreHelpComponent } from './shared/components/credential-store-help/credential-store-help';
+import { ContextLoginComponent } from './features/settings/components/context-login/context-login';
+import { ContextLoginDialogService } from './core/services/context-login-dialog';
 import { CredentialStoreHelpService } from './core/services/credential-store-help';
 import type { LoginOptions } from './core/services/wails-api';
 import { PlayroomStateService } from './core/services/playroom-state';
@@ -84,6 +86,7 @@ export type CurrentScopeState = 'signed-out' | 'no-playhouse' | 'playhouse-selec
     CliConsoleComponent,
     PlayhouseChooserComponent,
     CredentialStoreHelpComponent,
+    ContextLoginComponent,
   ],
   templateUrl: './app.html',
   // Component styles, split up rather than one 780-line stylesheet.
@@ -94,6 +97,7 @@ export class App implements OnInit {
   private readonly desktopNotifications = inject(DesktopNotificationsService);
   private readonly menuBar = inject(MenuBarService);
   readonly shortcuts = inject(ShortcutsService);
+  private readonly contextLogin = inject(ContextLoginDialogService);
   readonly credentialStoreHelp = inject(CredentialStoreHelpService);
   readonly state = inject(PlayroomStateService);
   readonly console = inject(CliConsoleService);
@@ -182,6 +186,25 @@ export class App implements OnInit {
     this.state.loggedIn()
       ? { label: 'Log out', icon: 'pi pi-sign-out', command: () => void this.signOut() }
       : { label: 'Log in', icon: 'pi pi-sign-in', command: () => void this.signIn() },
+    ...(this.state.loggedIn()
+      ? [
+          {
+            label: 'Sign in again',
+            icon: 'pi pi-refresh',
+            command: () => void this.signIn({ Force: true }),
+          },
+          {
+            label: 'Set personal access token for this context',
+            icon: 'pi pi-key',
+            disabled: !this.scope.currentContext() || this.scope.switching(),
+            command: () =>
+              this.contextLogin.request.set({
+                kind: 'token',
+                context: this.scope.currentContext(),
+              }),
+          },
+        ]
+      : []),
     ...(!this.state.loggedIn() && this.session.featureSupport('CredentialStore')?.Available
       ? [
           {
@@ -333,6 +356,7 @@ export class App implements OnInit {
         options,
       );
       if (signedIn) {
+        await this.scope.loadContextAndOrganisation();
         this.notify.show({
           severity: 'success',
           summary: 'Signed in',

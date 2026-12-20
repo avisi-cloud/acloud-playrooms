@@ -109,7 +109,12 @@ describe('Acloud config settings', () => {
       providers: [
         {
           provide: AcloudSessionService,
-          useValue: { version: signal('0.42.0'), featureSupport: support },
+          useValue: {
+            version: signal('0.42.0'),
+            featureSupport: support,
+            signingInOrOut: () => false,
+            acloudIsMissing: () => false,
+          },
         },
         {
           provide: ScopeService,

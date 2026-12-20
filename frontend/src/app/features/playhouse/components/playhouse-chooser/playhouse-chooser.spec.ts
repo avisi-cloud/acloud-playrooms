@@ -48,6 +48,9 @@ describe('Playhouse chooser', () => {
     vi.spyOn(wailsApi, 'getPlayhouseCluster').mockReturnValue(new Promise(() => undefined));
     vi.spyOn(wailsApi, 'listClusterVersions').mockResolvedValue([]);
     vi.spyOn(wailsApi, 'listPlayrooms').mockResolvedValue([]);
+    // Opening a playhouse also makes it the terminal's default; keep that quiet here.
+    vi.spyOn(wailsApi, 'getCachedPlayhouse').mockResolvedValue('');
+    vi.spyOn(wailsApi, 'usePlayhouse').mockResolvedValue();
   });
 
   afterEach(() => vi.restoreAllMocks());

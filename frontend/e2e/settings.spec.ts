@@ -68,7 +68,7 @@ test('opens each Settings category from its navigation and supports Back', async
     ['Notifications & schedule', 'notifications', 'Evening stop'],
     ['Playrooms', 'playrooms', 'Defaults'],
     ['Tools & environment', 'tools', 'Tool paths'],
-    ['acloud', 'acloud', 'Ephemeral shell'],
+    ['acloud', 'acloud', 'Contexts'],
     ['About', 'about', 'Settings file'],
   ]) {
     const link = categories.getByRole('link', { name: label, exact: true });
@@ -83,7 +83,7 @@ test('opens each Settings category from its navigation and supports Back', async
     'aria-current',
     'location',
   );
-  await expect(page.getByRole('heading', { name: 'Acloud config' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Contexts' })).toBeFocused();
 });
 
 test('opens the local tool status from the sidebar warning', async ({ page }) => {

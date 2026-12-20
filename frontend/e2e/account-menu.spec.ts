@@ -11,6 +11,8 @@ test('opens account options and keyboard shortcuts with the keyboard', async ({ 
   await expect(menu).toBeFocused();
   await expect(menu.getByRole('menuitem')).toHaveText([
     'Log out',
+    'Sign in again',
+    'Set personal access token for this context',
     'Settings',
     'Keyboard shortcuts',
     'Report a problem or idea',
@@ -24,9 +26,7 @@ test('opens account options and keyboard shortcuts with the keyboard', async ({ 
   await expect(account).toBeFocused();
 
   await account.press('Space');
-  await menu.press('ArrowDown');
-  await menu.press('ArrowDown');
-  await menu.press('ArrowDown');
+  for (let move = 0; move < 5; move++) await menu.press('ArrowDown');
   await menu.press('Enter');
   await expect(page.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeVisible();
   await expect(menu).toBeHidden();

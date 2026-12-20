@@ -100,7 +100,7 @@ test('opens acloud Settings from the command palette', async ({ page }) => {
   await search.fill('Settings: acloud');
   await search.press('Enter');
   await expect(page).toHaveURL('/settings/acloud');
-  await expect(page.getByRole('heading', { name: 'Acloud config' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Contexts' })).toBeFocused();
 });
 
 test('opens Defaults from the command palette', async ({ page }) => {

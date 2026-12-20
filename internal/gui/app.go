@@ -153,6 +153,10 @@ func (app *App) LoginWithTerminal(terminalName string, options auth.LoginOptions
 	return auth.Login(app.commandContext(), terminal.Emulator(terminalName), options)
 }
 
+func (app *App) LoginWithToken(operationID string, options auth.LoginOptions, token string) error {
+	return auth.LoginWithToken(app.commandContext(), operationID, options, token)
+}
+
 func (app *App) Logout(operationID string) error {
 	if err := auth.Logout(app.commandContext(), operationID); err != nil {
 		return err
