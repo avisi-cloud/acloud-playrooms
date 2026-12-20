@@ -37,11 +37,96 @@ function form(overrides: Partial<UpdateForm> = {}): UpdateForm {
     nodePortSSH: true,
     noWait: false,
     waitTimeout: '5m',
+    httpProxyImageAction: 'keep',
+    httpProxyImage: '',
+    httpProxyEnvAction: 'keep',
+    httpProxyEnv: [''],
+    httpProxyFilesAction: 'keep',
+    httpProxyFiles: [],
+    httpProxyCAMode: 'keep',
+    httpProxyCAFile: '',
+    httpProxyGenerateCADir: '',
     ...overrides,
   };
 }
 
 describe('updateInputFor', () => {
+  it('omits proxy flags for keep actions, including retained edits', () => {
+    const input = updateInputFor(
+      form({
+        httpProxyImage: 'proxy:2',
+        httpProxyEnv: ['KEY=value'],
+        httpProxyFiles: ['/local:/etc/proxy.conf'],
+        httpProxyCAFile: '/local/cert.pem',
+      }),
+    );
+    expect(Object.keys(input).filter((key) => key.includes('HTTPProxy'))).toEqual([]);
+  });
+
+  it('forces the namespace off and sends only the selected proxy settings', () => {
+    const input = updateInputFor(
+      form({
+        httpProxyImageAction: 'set',
+        httpProxyImage: 'proxy:2',
+        httpProxyEnvAction: 'replace',
+        httpProxyEnv: ['KEY=value', ''],
+        httpProxyFilesAction: 'clear',
+        httpProxyFiles: ['/local:/etc/proxy.conf'],
+        httpProxyCAMode: 'generate',
+        httpProxyGenerateCADir: '/etc/ca',
+        httpProxyCAFile: '/local/older.pem',
+      }),
+    );
+    expect(input).toMatchObject({
+      HTTPProxyImage: 'proxy:2',
+      ChangeWorkspaceNamespace: true,
+      WorkspaceNamespace: false,
+      ChangeHTTPProxyEnv: true,
+      HTTPProxyEnv: ['KEY=value'],
+      ChangeHTTPProxyFiles: true,
+      HTTPProxyFiles: [],
+      HTTPProxyGenerateCADir: '/etc/ca',
+    });
+    expect(input).not.toHaveProperty('HTTPProxyCAFile');
+  });
+
+  it('clears variables, replaces files and removes the CA independently', () => {
+    const input = updateInputFor(
+      form({
+        httpProxyEnvAction: 'clear',
+        httpProxyFilesAction: 'replace',
+        httpProxyFiles: ['/local:/etc/proxy.conf', ''],
+        httpProxyCAMode: 'remove',
+      }),
+    );
+    expect(input).toMatchObject({
+      ChangeHTTPProxyEnv: true,
+      HTTPProxyEnv: [],
+      ChangeHTTPProxyFiles: true,
+      HTTPProxyFiles: ['/local:/etc/proxy.conf'],
+      RemoveHTTPProxyCA: true,
+      ChangeWorkspaceNamespace: false,
+    });
+    expect(input).not.toHaveProperty('HTTPProxyImage');
+  });
+
+  it('uses the selected PEM, or removes only the proxy regardless of hidden actions', () => {
+    const certificate = form({ httpProxyCAMode: 'certificate', httpProxyCAFile: '/local/ca.pem' });
+    expect(updateInputFor(certificate).HTTPProxyCAFile).toBe('/local/ca.pem');
+    const input = updateInputFor({
+      ...certificate,
+      httpProxyImageAction: 'remove',
+      httpProxyEnvAction: 'clear',
+      httpProxyFilesAction: 'replace',
+      httpProxyFiles: ['/local:/etc/proxy.conf'],
+    });
+    expect(Object.keys(input).filter((key) => key.includes('HTTPProxy'))).toEqual([
+      'RemoveHTTPProxy',
+    ]);
+    expect(input.RemoveHTTPProxy).toBe(true);
+    expect(input.ChangeWorkspaceNamespace).toBe(false);
+  });
+
   // An empty exposure keeps the playroom's current one, so the toggle being off
   // must send nothing rather than a value.
   it('sends no exposure when the tailnet toggle is off', () => {

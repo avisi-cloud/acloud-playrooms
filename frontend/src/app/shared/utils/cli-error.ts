@@ -24,6 +24,12 @@ export function explainFailure(value: unknown): FailureExplanation {
   if (lines.length === 0) return { problem: FAILED_WITHOUT_SAYING_WHY, remedy: '' };
 
   const [failure, ...continuation] = lines;
+  if (failureSaysMissingHttpProxyConfig(value))
+    return {
+      problem: 'The configuration of this playroom’s HTTP proxy is missing.',
+      remedy:
+        'Reopen Edit and go to Safety. Replace the proxy variables and files, or choose Remove all for an empty set. Generate a new CA if the proxy used one.',
+    };
   const proxyTimeout = explainHttpProxyTimeout(failure);
   if (proxyTimeout) return proxyTimeout;
   // The first "; " only: later clauses belong to the remedy.
@@ -167,6 +173,10 @@ function asSentence(text: string): string {
 
 function truncate(text: string, limit: number): string {
   return text.length > limit ? `${text.slice(0, limit - 1).trimEnd()}…` : text;
+}
+
+export function failureSaysMissingHttpProxyConfig(value: unknown): boolean {
+  return /the configuration of this playroom['’]s HTTP proxy is missing/i.test(cliErrorText(value));
 }
 
 export type CommandFix = 'signIn' | 'updatePlayroom' | 'safety';

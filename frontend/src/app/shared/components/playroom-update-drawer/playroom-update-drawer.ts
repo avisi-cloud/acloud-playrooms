@@ -1,5 +1,24 @@
+import { AcloudSessionService } from '../../../core/services/acloud-session';
+import { EnvironmentService } from '../../../core/services/environment';
+import { ScopeService } from '../../../core/services/scope';
+import { InputTextModule } from 'primeng/inputtext';
+import { EnvironmentEditorComponent } from '../environment-editor/environment-editor';
+import { HttpProxyCAComponent } from '../http-proxy/http-proxy-ca';
+import { HttpProxyFilesComponent } from '../http-proxy/http-proxy-files';
+import { NeedsAcloudHintComponent } from '../needs-acloud-hint/needs-acloud-hint';
+import type { HttpProxyImageAction, HttpProxyReplacementAction } from '../../models/playroom';
+import {
+  changesHttpProxy,
+  changesHttpProxyCA,
+  httpProxyCAProblem,
+  httpProxyEnvironmentProblem,
+  httpProxyFilesProblem,
+  httpProxyLayoutProblem,
+  httpProxyRequiresNamespaceOff,
+  workspaceNamespaceUpdate,
+} from '../../utils/http-proxy';
 import { describeComparison } from '../setting-changes/setting-changes';
-import { describeChanges, PlayroomUpdateField } from './describe-changes';
+import { describeChanges, describeHttpProxyImpact, PlayroomUpdateField } from './describe-changes';
 import {
   UPDATE_STEP_KEYS,
   UPDATE_STEP_LABELS,
@@ -9,6 +28,7 @@ import {
   updateStepsWithFields,
 } from './update-steps';
 import {
+  ChangeDetectorRef,
   Component,
   EventEmitter,
   Input,
@@ -83,6 +103,11 @@ const EMPTY_ROOM: Playroom = {
   selector: 'app-playroom-update-drawer',
   imports: [
     FormsModule,
+    InputTextModule,
+    EnvironmentEditorComponent,
+    HttpProxyCAComponent,
+    HttpProxyFilesComponent,
+    NeedsAcloudHintComponent,
     DrawerModule,
     ButtonModule,
     MenuModule,
@@ -105,7 +130,26 @@ export class PlayroomUpdateDrawerComponent implements OnChanges, OnDestroy {
   private readonly session = inject(UiSessionService);
   private readonly state = inject(PlayroomStateService);
   private readonly toast = inject(ToastService);
+  private readonly acloud = inject(AcloudSessionService);
+  private readonly scope = inject(ScopeService);
+  private readonly environment = inject(EnvironmentService);
+  private readonly changeDetector = inject(ChangeDetectorRef);
   submitFailure = '';
+  repairingHttpProxy = false;
+  checkingProxyEnvironment = false;
+  private environmentCheckRevision = 0;
+  private missingProxyEnvironment: { fingerprint: string; keys: string[] } | null = null;
+
+  readonly proxyImageActions: { id: HttpProxyImageAction; label: string }[] = [
+    { id: 'keep', label: 'Keep as is' },
+    { id: 'set', label: 'Set or change' },
+    { id: 'remove', label: 'Remove proxy' },
+  ];
+  readonly proxyReplacementActions: { id: HttpProxyReplacementAction; label: string }[] = [
+    { id: 'keep', label: 'Keep as is' },
+    { id: 'replace', label: 'Replace' },
+    { id: 'clear', label: 'Remove all' },
+  ];
 
   get submitting(): boolean {
     return !!this.actions.pendingOperation(this.form.name);
@@ -138,6 +182,9 @@ export class PlayroomUpdateDrawerComponent implements OnChanges, OnDestroy {
       this.storageTouched = false;
       this.submitFailure = '';
       this.step = 0;
+      this.repairingHttpProxy = this.actions.httpProxyConfigMissing(this.room.name);
+      if (this.repairingHttpProxy) this.editStep('safety');
+      this.resetEnvironmentCheck();
       this.commandShown = false;
       void this.loadImages();
     }
@@ -175,9 +222,88 @@ export class PlayroomUpdateDrawerComponent implements OnChanges, OnDestroy {
       .join(' · ');
   }
 
+  httpProxyChanged(): boolean {
+    return changesHttpProxy(this.form);
+  }
+
+  httpProxyFeatureSupport() {
+    return this.acloud.featureSupport('HTTPProxy');
+  }
+
+  httpProxyLayoutProblem(): string {
+    return httpProxyLayoutProblem(
+      this.scope.playhouses().find((playhouse) => playhouse.Slug === this.form.playhouse),
+    );
+  }
+
+  namespaceLockedOff(): boolean {
+    return httpProxyRequiresNamespaceOff(this.form);
+  }
+
+  changesNamespace(): boolean {
+    return workspaceNamespaceUpdate(this.form) !== undefined;
+  }
+
+  httpProxyProblem(): string {
+    if (!this.httpProxyChanged() && !this.repairingHttpProxy) return '';
+    const feature = this.httpProxyFeatureSupport();
+    if (!feature?.Available)
+      return feature?.Hint || 'HTTP proxy support is not reported by acloud.';
+    if (this.form.httpProxyImageAction === 'remove') return '';
+    const layout = this.httpProxyLayoutProblem();
+    if (layout && this.form.httpProxyImageAction === 'set') return layout;
+    if (
+      this.form.httpProxyImageAction === 'set' &&
+      (!this.form.httpProxyImage.trim() || this.form.httpProxyImage.trim().toLowerCase() === 'none')
+    )
+      return 'Enter a proxy image, or choose Remove proxy.';
+    if (
+      this.repairingHttpProxy &&
+      (this.form.httpProxyEnvAction === 'keep' || this.form.httpProxyFilesAction === 'keep')
+    )
+      return 'Choose Replace or Remove all for both proxy environment variables and files.';
+    if (this.form.httpProxyEnvAction === 'replace') {
+      if (!this.form.httpProxyEnv.some((entry) => entry.trim()))
+        return 'Enter proxy environment variables or choose Remove all.';
+      const problem = httpProxyEnvironmentProblem(this.form.httpProxyEnv, true);
+      if (problem) return problem;
+    }
+    if (this.form.httpProxyFilesAction === 'replace') {
+      if (!this.form.httpProxyFiles.some((file) => file.trim()))
+        return 'Choose proxy files or choose Remove all.';
+      const problem = httpProxyFilesProblem(this.form.httpProxyFiles);
+      if (problem) return problem;
+    }
+    return httpProxyCAProblem(
+      this.form.httpProxyCAMode,
+      this.form.httpProxyGenerateCADir,
+      this.form.httpProxyCAFile,
+    );
+  }
+
+  discardProxyChanges(): void {
+    this.form.httpProxyImageAction = 'keep';
+    this.form.httpProxyEnvAction = 'keep';
+    this.form.httpProxyFilesAction = 'keep';
+    this.form.httpProxyCAMode = 'keep';
+    this.form.httpProxyImage = '';
+    this.form.httpProxyEnv = [''];
+    this.form.httpProxyFiles = [];
+    this.form.httpProxyCAFile = '';
+    this.form.httpProxyGenerateCADir = '';
+  }
+
+  changesHttpProxySpec(): boolean {
+    return this.form.httpProxyImageAction !== 'keep' || changesHttpProxyCA(this.form);
+  }
+
+  httpProxyImpact(): string {
+    return describeHttpProxyImpact(this.form);
+  }
+
   /** `--workspace-namespace=false` deletes the namespace and everything in it. */
   removesWorkspaceNamespace(): boolean {
-    return this.form.changeWorkspaceNamespace && !this.form.workspaceNamespace;
+    return workspaceNamespaceUpdate(this.form) === false;
   }
 
   /** Removing the namespace deletes what is in it, so the button says so. */
@@ -203,7 +329,7 @@ export class PlayroomUpdateDrawerComponent implements OnChanges, OnDestroy {
     if (this.removesWorkspaceNamespace() && !this.form.acknowledgeWorkspaceNamespaceRemoval) {
       return 'Confirm that the namespace and everything in it may be deleted.';
     }
-    return this.storageError();
+    return this.storageError() || this.httpProxyProblem();
   }
 
   changes() {
@@ -340,7 +466,10 @@ export class PlayroomUpdateDrawerComponent implements OnChanges, OnDestroy {
     return updateInputFor(this.form);
   }
   onVisibleChange(value: boolean): void {
-    if (!value) this.rememberDraft();
+    if (!value) {
+      this.rememberDraft();
+      this.resetEnvironmentCheck();
+    }
     this.visible = value;
     this.visibleChange.emit(value);
   }
@@ -356,26 +485,93 @@ export class PlayroomUpdateDrawerComponent implements OnChanges, OnDestroy {
 
   ngOnDestroy(): void {
     if (this.visible) this.rememberDraft();
+    this.resetEnvironmentCheck();
   }
 
   discardDraft(): void {
     if (!this.room || this.submitting) return;
     this.session.forget('update:' + this.room.name);
     this.form = blankUpdateForm(this.room);
+    this.resetEnvironmentCheck();
     this.storageTouched = false;
     this.submitFailure = '';
   }
 
+  private resetEnvironmentCheck(): void {
+    this.environmentCheckRevision++;
+    this.checkingProxyEnvironment = false;
+    this.missingProxyEnvironment = null;
+  }
+
+  private environmentCheckFingerprint(): string {
+    return JSON.stringify([this.previewInput(), this.environment.readVariablesFromLoginShell()]);
+  }
+
+  missingProxyEnvironmentKeys(): string[] | undefined {
+    if (this.missingProxyEnvironment?.fingerprint === this.environmentCheckFingerprint())
+      return this.missingProxyEnvironment.keys;
+    return undefined;
+  }
+
   save(): void {
-    if (this.submitting) return;
+    if (this.submitting || this.checkingProxyEnvironment || this.missingProxyEnvironmentKeys())
+      return;
     this.storageTouched = true;
     if (this.blockingError()) return;
+    const entries = this.previewInput().HTTPProxyEnv ?? [];
+    if (entries.some((entry) => !entry.includes('='))) {
+      void this.checkProxyEnvironment(entries);
+      return;
+    }
+    this.submitUpdate();
+  }
+
+  private async checkProxyEnvironment(entries: string[]): Promise<void> {
+    this.resetEnvironmentCheck();
+    this.submitFailure = '';
+    this.checkingProxyEnvironment = true;
+    const fingerprint = this.environmentCheckFingerprint();
+    const revision = this.environmentCheckRevision;
+    try {
+      const presence = await wailsApi.getEnvironmentPresence(
+        entries,
+        this.environment.readVariablesFromLoginShell(),
+      );
+      if (
+        revision !== this.environmentCheckRevision ||
+        !this.visible ||
+        fingerprint !== this.environmentCheckFingerprint() ||
+        this.blockingError()
+      )
+        return;
+      const keys = [...new Set(presence.filter(({ Set: set }) => !set).map((entry) => entry.Key))];
+      if (keys.length) this.missingProxyEnvironment = { fingerprint, keys };
+      else this.submitUpdate();
+    } catch {
+      if (revision === this.environmentCheckRevision && this.visible)
+        this.submitFailure =
+          'Could not check the proxy environment variables. Check your login shell setting and try again.';
+    } finally {
+      if (revision === this.environmentCheckRevision) {
+        this.checkingProxyEnvironment = false;
+        this.changeDetector.markForCheck();
+      }
+    }
+  }
+
+  confirmMissingProxyEnvironment(): void {
+    const keys = this.missingProxyEnvironmentKeys();
+    if (keys && this.visible && !this.blockingError() && !this.submitting) this.submitUpdate(keys);
+  }
+
+  private submitUpdate(missingEnvironment: string[] = []): void {
     this.submitFailure = '';
     this.rememberDraft();
-    if (!this.actions.startUpdate(this.form)) {
+    if (!this.actions.startUpdate(this.form, false, missingEnvironment)) {
       this.submitFailure = 'This room is already being changed, or the selected playhouse changed.';
       return;
     }
+    this.resetEnvironmentCheck();
     this.visible = false;
     this.visibleChange.emit(false);
   }

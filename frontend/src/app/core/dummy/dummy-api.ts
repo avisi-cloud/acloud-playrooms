@@ -22,6 +22,7 @@ import {
   dummyGitTokenUnavailableHost,
   dummyTemplates,
   dummyProxyFileSizes,
+  dummyProxyRepairFixture,
   dummyContexts,
   dummyLoginShellEnvironmentKeys,
   dummyDefaults,
@@ -50,6 +51,15 @@ const rooms = structuredClone(
 const defaults = structuredClone(dummyDefaults);
 const scopeKey = () => `${context}/${organisation}`;
 const roomKey = (playhouse: string) => `${scopeKey()}/${playhouse}`;
+const proxyStateKey = (playhouse: string, name: string) => `${roomKey(playhouse)}/${name}`;
+const proxyStates = new Map<string, { image: string; configMissing?: boolean }>();
+const workspaceNamespaces = new Set<string>();
+if (new URLSearchParams(location.search).get('failure') === 'proxy-config') {
+  proxyStates.set(proxyStateKey(dummyProxyRepairFixture.playhouse, dummyProxyRepairFixture.name), {
+    image: dummyProxyRepairFixture.image,
+    configMissing: true,
+  });
+}
 
 // Return fresh objects just like a backend read; mutations stay in this page's memory.
 async function read<T>(value: T): Promise<T> {
@@ -123,6 +133,20 @@ function applyRoomSettings(
   if (input.Capabilities) room.CapabilityProfile = input.Capabilities;
 }
 
+function proxyListArguments(
+  flag: '--http-proxy-env' | '--http-proxy-file',
+  entries: string[],
+): string[] {
+  return entries.flatMap((entry) => {
+    const equals = entry.indexOf('=');
+    const shown =
+      flag === '--http-proxy-env' && equals >= 0 && equals < entry.length - 1
+        ? entry.slice(0, equals + 1) + '<redacted>'
+        : entry;
+    return [flag, shown];
+  });
+}
+
 // These are intentionally labelled illustrations, not the backend's actual argv builder.
 async function preview(action: string, input: object): Promise<string[]> {
   const args = ['dummy-preview', ...action.split(' ')];
@@ -143,16 +167,40 @@ async function preview(action: string, input: object): Promise<string[]> {
       args.push('--workspace-namespace=false');
       continue;
     }
-    if (key === 'HTTPProxyEnv' || key === 'HTTPProxyFiles') {
-      const flag = key === 'HTTPProxyEnv' ? '--http-proxy-env' : '--http-proxy-file';
-      for (const entry of value as string[]) {
-        const equals = entry.indexOf('=');
-        const shown =
-          key === 'HTTPProxyEnv' && equals >= 0 && equals < entry.length - 1
-            ? entry.slice(0, equals + 1) + '<redacted>'
-            : entry;
-        args.push(flag, shown);
+    if (action === 'playroom update') {
+      const update = input as Partial<PlayroomUpdateInput>;
+      if (key === 'ChangeWorkspaceNamespace') {
+        if (value) args.push(`--workspace-namespace=${Boolean(update.WorkspaceNamespace)}`);
+        continue;
       }
+      if (key === 'WorkspaceNamespace') continue;
+      if (key === 'RemoveHTTPProxy' || key === 'RemoveHTTPProxyCA') {
+        if (value)
+          args.push(key === 'RemoveHTTPProxy' ? '--http-proxy-image' : '--http-proxy-ca', 'none');
+        continue;
+      }
+      if (key === 'ChangeHTTPProxyEnv' || key === 'ChangeHTTPProxyFiles') {
+        if (value) {
+          const environment = key === 'ChangeHTTPProxyEnv';
+          const entries = environment ? update.HTTPProxyEnv : update.HTTPProxyFiles;
+          args.push(
+            ...proxyListArguments(
+              environment ? '--http-proxy-env' : '--http-proxy-file',
+              entries?.length ? entries : ['none'],
+            ),
+          );
+        }
+        continue;
+      }
+    }
+    if (key === 'HTTPProxyEnv' || key === 'HTTPProxyFiles') {
+      if (action === 'playroom create')
+        args.push(
+          ...proxyListArguments(
+            key === 'HTTPProxyEnv' ? '--http-proxy-env' : '--http-proxy-file',
+            value as string[],
+          ),
+        );
       continue;
     }
     if (key === 'HTTPProxyCAFile' || key === 'HTTPProxyGenerateCADir') {
@@ -755,13 +803,31 @@ const simulatedApi: typeof liveApi = {
     };
     applyRoomSettings(room, input);
     entries.push(room);
+    const key = proxyStateKey(input.Playhouse, input.Name);
+    if (input.WorkspaceNamespace) workspaceNamespaces.add(key);
+    if (input.HTTPProxyImage) proxyStates.set(key, { image: input.HTTPProxyImage });
   },
   updatePlayroom: async (_operationId, input) => {
     const room = findRoom(input);
-    refuseInvalidHttpProxy(
-      input,
-      Boolean(input.ChangeWorkspaceNamespace && input.WorkspaceNamespace),
-    );
+    const key = proxyStateKey(input.Playhouse ?? '', input.Name ?? '');
+    const proxy = proxyStates.get(key);
+    const image = input.RemoveHTTPProxy ? '' : input.HTTPProxyImage || proxy?.image;
+    const workspaceNamespace = input.ChangeWorkspaceNamespace
+      ? Boolean(input.WorkspaceNamespace)
+      : workspaceNamespaces.has(key);
+    refuseInvalidHttpProxy({ ...input, HTTPProxyImage: image }, workspaceNamespace);
+    if (
+      proxy?.configMissing &&
+      !input.RemoveHTTPProxy &&
+      !(input.ChangeHTTPProxyEnv && input.ChangeHTTPProxyFiles)
+    )
+      throw new Error(
+        "the configuration of this playroom's HTTP proxy is missing: pass both --http-proxy-env and --http-proxy-file again (none if it has none), and --http-proxy-generate-ca if it had a generated CA",
+      );
+    if (workspaceNamespace) workspaceNamespaces.add(key);
+    else workspaceNamespaces.delete(key);
+    if (image) proxyStates.set(key, { image });
+    else proxyStates.delete(key);
     applyRoomSettings(room, input);
     if (input.ChangeCapAdd) room.CapabilityAdditions = input.CapAdd ?? [];
     room.Outdated = false;
@@ -770,6 +836,9 @@ const simulatedApi: typeof liveApi = {
     const room = findRoom(input);
     const key = roomKey(input.Playhouse ?? '');
     rooms[key] = rooms[key].filter((entry) => entry !== room);
+    const stateKey = proxyStateKey(input.Playhouse ?? '', input.Name ?? '');
+    proxyStates.delete(stateKey);
+    workspaceNamespaces.delete(stateKey);
   },
   startPlayroom: async (_operationId, input) => {
     simulateFailure(input, 'outdated');

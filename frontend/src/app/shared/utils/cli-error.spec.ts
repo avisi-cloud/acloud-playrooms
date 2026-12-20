@@ -151,3 +151,14 @@ describe('command fixes from CLI messages', () => {
     expect(commandFix(message)).toBe('signIn');
   });
 });
+
+it('gives drawer instructions when the HTTP proxy configuration is missing', () => {
+  const failure = new Error(
+    "the configuration of this playroom's HTTP proxy is missing: pass both --http-proxy-env and --http-proxy-file again (none if it has none), and --http-proxy-generate-ca if it had a generated CA",
+  );
+  expect(explainFailure(failure)).toEqual({
+    problem: 'The configuration of this playroom’s HTTP proxy is missing.',
+    remedy:
+      'Reopen Edit and go to Safety. Replace the proxy variables and files, or choose Remove all for an empty set. Generate a new CA if the proxy used one.',
+  });
+});
