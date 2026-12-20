@@ -124,6 +124,10 @@ describe('Playroom breadcrumb', () => {
         Version: 'v1.34.1',
         LayoutVersion: 12,
         LayoutStatus: 'current',
+        Organisation: '',
+        Environment: '',
+        Context: '',
+        CloudAccount: '',
         HTTPProxySupport: 'supported',
       },
     ]);
@@ -140,7 +144,7 @@ describe('Playroom breadcrumb', () => {
     const chooser = fixture.debugElement.query(By.directive(PlayhouseChooserComponent))
       .componentInstance as PlayhouseChooserComponent;
     expect(chooser.visible).toBe(true);
-    expect(chooser.selectedSlug()).toBe('playhouse-a');
+    expect(chooser.selectedReference()).toBe('playhouse-a');
     expect(button.getAttribute('aria-expanded')).toBe('true');
     chooser.close();
     fixture.detectChanges();

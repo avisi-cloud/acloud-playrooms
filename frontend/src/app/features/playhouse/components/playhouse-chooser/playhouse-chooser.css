@@ -180,6 +180,7 @@
   overflow-wrap: anywhere;
 }
 
+.playhouse-scope,
 .playhouse-meta {
   display: flex;
   align-items: center;
@@ -197,6 +198,7 @@
   --p-tag-padding: 2px 6px;
 }
 
+.playhouse-scope i,
 .playhouse-meta i {
   font-size: 11px;
 }

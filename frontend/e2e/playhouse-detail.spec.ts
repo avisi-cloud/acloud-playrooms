@@ -9,6 +9,8 @@ test('opens cluster and node pool details from Playhouses and reloads the detail
   await expect(page.getByRole('heading', { name: 'playhouse-platform-dev.' })).toBeVisible();
   await expect(page.locator('header').getByRole('status')).toHaveText('Running');
   await expect(page.getByRole('region', { name: 'Overview' })).toContainText('8 cores');
+  await expect(page.getByRole('region', { name: 'Overview' })).toContainText('Environment');
+  await expect(page.getByRole('region', { name: 'Overview' })).toContainText('Cloud account');
   await expect(page.getByRole('region', { name: 'Security' })).toContainText('baseline');
   await expect(page.getByRole('region', { name: 'Node pools' })).toContainText('Scales to zero');
   await expect(page.getByRole('region', { name: 'Node pools' })).toContainText('Not reported');
@@ -92,4 +94,24 @@ test('names the HTTP proxy benefit where an outdated layout is shown, and in the
 
   await row.getByRole('button', { name: 'Edit playhouse playhouse-platform-shared' }).click();
   await expect(page.getByRole('dialog')).toContainText('Needed for HTTP proxies on playrooms');
+});
+
+test('shows the environment and cloud account of each playhouse in the chooser and the table', async ({
+  page,
+}) => {
+  await page.goto('/rooms');
+  await page.getByRole('button', { name: /Playhouse playhouse-platform-dev/ }).click();
+  const chooser = page.getByRole('dialog', { name: 'Choose a playhouse', exact: true });
+  await expect(
+    chooser.getByRole('radio', {
+      name: /playhouse-platform-dev.*development.*Demo AWS account \(aws\)/,
+    }),
+  ).toBeVisible();
+  await chooser.getByRole('button', { name: 'Close chooser', exact: true }).click();
+
+  await page.goto('/playhouse');
+  const row = page.getByRole('row').filter({
+    has: page.getByRole('link', { name: 'View details for playhouse-platform-dev' }),
+  });
+  await expect(row).toContainText('development · Demo AWS account (aws)');
 });
