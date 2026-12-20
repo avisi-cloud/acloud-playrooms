@@ -27,7 +27,7 @@ test('stays quiet on acloud 0.41 when the config has no credential store items',
 
 for (const [scenario, explanation] of [
   ['older', 'This interface needs acloud 0.40.0 or later'],
-  ['newer', 'This interface was checked against acloud 0.41.0'],
+  ['newer', 'This interface was checked against acloud 0.42.0'],
   ['mixed', 'Your acloud config keeps credentials in the system credential store'],
 ]) {
   test(`explains the ${scenario} acloud compatibility warning in About`, async ({ page }) => {

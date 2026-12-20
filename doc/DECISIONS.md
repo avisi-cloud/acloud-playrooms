@@ -47,6 +47,7 @@ it, update the entry.
 - [`glab` and `gh` are read-only extras](#glab-and-gh-are-read-only-extras--2026-12-12)
 - [Signing in to a playhouse again](#signing-in-to-a-playhouse-again)
 
+- [Checked against acloud 0.42; the minimum stays 0.40](#checked-against-acloud-042-the-minimum-stays-040--2026-12-20)
 - [Releases are tagged by hand and published by GoReleaser](#releases-are-tagged-by-hand-and-published-by-goreleaser--2026-11-03)
 - [acloud 0.40 is the minimum: the default connection path](#acloud-040-is-the-minimum-the-default-connection-path--2026-11-02)
 - [Playhouse edits run `playhouse update`; acloud 0.39 is the minimum](#playhouse-edits-run-playhouse-update-acloud-039-is-the-minimum--2026-10-23) (superseded: the minimum is now 0.40)
@@ -462,6 +463,17 @@ as the toolkit does, so a release cannot skip the cask without failing.
 cannot write the `app` stanza a Wails `.app` needs. That stanza is a Pro
 feature. Moving to GoReleaser Pro would let
 `homebrew_casks` replace `generate-homebrew-cask.mjs`.
+
+### Checked against acloud 0.42; the minimum stays 0.40 — 2026-12-20
+
+The screens were checked against acloud 0.42 (`v0.42.0-beta.2`): the credential
+store, the HTTP proxy per playroom, playhouse layout 5, the playhouse list
+fields, `config current-playhouse` / `use-playhouse` and `config view`. The
+verified version is 0.42.0, so a 0.42 beta does not warn.
+
+The minimum stays 0.40. Everything 0.41 or 0.42 added is feature-gated: a
+screen that needs it says "Needs acloud 0.42 or later" instead of failing, and
+`config current-playhouse` falls back to reading the yaml on an older acloud.
 
 ### acloud 0.40 is the minimum: the default connection path — 2026-11-02
 
