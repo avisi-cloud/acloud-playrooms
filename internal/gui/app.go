@@ -80,10 +80,6 @@ func (app *App) IsLoggedIn() bool {
 	return local.IsLoggedIn()
 }
 
-func (app *App) GetCachedPlayhouse() string {
-	return local.CachedPlayhouse()
-}
-
 func (app *App) GetCurrentUserEmail() (string, error) {
 	return local.CurrentUser()
 }

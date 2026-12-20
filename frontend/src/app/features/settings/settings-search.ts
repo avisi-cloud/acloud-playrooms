@@ -103,6 +103,13 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
     id: 'ephemeral-shell-value',
     fallbackId: 'ephemeral-shell-title',
   },
+  { label: 'Default playhouse', path: 'acloud', id: 'default-playhouse-title' },
+  {
+    label: 'Use the same playhouse as the terminal',
+    path: 'acloud',
+    id: 'follow-terminal-playhouse',
+    fallbackId: 'default-playhouse-title',
+  },
   { label: 'Version information', path: 'about', id: 'versions-title' },
   { label: 'App version', path: 'about', id: 'versions-title' },
   { label: 'Acloud version', path: 'about', id: 'versions-title' },

@@ -2,11 +2,14 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
+import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { AcloudSessionService } from '../../../../core/services/acloud-session';
 import { CliConsoleService } from '../../../../core/services/cli-console';
 import { ScopeService } from '../../../../core/services/scope';
+import { TerminalPlayhouseService } from '../../../../core/services/terminal-playhouse';
 import { ToastService } from '../../../../core/services/toast';
 import { wailsApi, type EphemeralShellValue } from '../../../../core/services/wails-api';
+import { FieldDescriptionDirective } from '../../../../shared/directives/field-description';
 import { PageHeadingDirective } from '../../../../shared/directives/page-heading';
 
 type EphemeralShellScope = 'all-contexts' | 'this-context';
@@ -14,7 +17,14 @@ type EphemeralShellChoice = Exclude<EphemeralShellValue, 'unset'>;
 
 @Component({
   selector: 'app-acloud-settings',
-  imports: [PageHeadingDirective, FormsModule, ButtonModule, SelectModule],
+  imports: [
+    PageHeadingDirective,
+    FormsModule,
+    ButtonModule,
+    SelectModule,
+    ToggleSwitchModule,
+    FieldDescriptionDirective,
+  ],
   templateUrl: './acloud.html',
   styleUrls: ['../settings/settings-sections.css', './acloud.css'],
 })
@@ -23,6 +33,7 @@ export class AcloudSettingsComponent {
   private readonly scope = inject(ScopeService);
   private readonly console = inject(CliConsoleService);
   private readonly notify = inject(ToastService);
+  readonly terminalPlayhouse = inject(TerminalPlayhouseService);
 
   readonly version = this.session.version;
   readonly supportsEphemeralShell = computed(() => {

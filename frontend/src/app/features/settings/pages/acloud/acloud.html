@@ -69,3 +69,27 @@
     </p>
   }
 </section>
+<section class="default-playhouse" aria-labelledby="default-playhouse-title">
+  <h2 appPageHeading class="settings-section-title" id="default-playhouse-title">
+    Default playhouse
+  </h2>
+  <div class="field-group">
+    <label class="field-label" for="follow-terminal-playhouse"
+      >Use the same playhouse as the terminal</label
+    >
+    <div class="appearance-toggle">
+      <p-toggleswitch
+        inputId="follow-terminal-playhouse"
+        [ngModel]="terminalPlayhouse.followTerminal()"
+        (ngModelChange)="terminalPlayhouse.setFollowTerminal($event)"
+        appFieldDescription="follow-terminal-playhouse-hint"
+      />
+      <span>{{ terminalPlayhouse.followTerminal() ? 'On' : 'Off' }}</span>
+    </div>
+    <p class="field-hint" id="follow-terminal-playhouse-hint">
+      Picking a playhouse here also sets the default of <code>acloud playroom</code> in your
+      terminal, and this app opens on the playhouse you chose there. Turn it off to keep the two
+      apart.
+    </p>
+  </div>
+</section>

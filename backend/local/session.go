@@ -52,8 +52,8 @@ type userRef struct {
 	} `yaml:"user"`
 }
 
-// CachedPlayhouse returns the last-used playhouse slug from acloud's config
-// cache, so the GUI opens on whatever the user last worked in.
+// CachedPlayhouse reads the last-used playhouse from the config file, only for
+// an acloud without `config current-playhouse`.
 func CachedPlayhouse() string {
 	config, err := readConfigFile()
 	if err != nil {
