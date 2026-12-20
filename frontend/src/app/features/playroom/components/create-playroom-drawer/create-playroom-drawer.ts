@@ -1,10 +1,8 @@
 import { AcloudSessionService } from '../../../../core/services/acloud-session';
 import { ScopeService } from '../../../../core/services/scope';
 import { EnvironmentEditorComponent } from '../../../../shared/components/environment-editor/environment-editor';
-import {
-  HttpProxyCAComponent,
-  HttpProxyCAAction,
-} from '../../../../shared/components/http-proxy/http-proxy-ca';
+import { HttpProxyCAComponent } from '../../../../shared/components/http-proxy/http-proxy-ca';
+import type { HttpProxyCAAction } from '../../../../shared/models/playroom';
 import { HttpProxyFilesComponent } from '../../../../shared/components/http-proxy/http-proxy-files';
 import { NeedsAcloudHintComponent } from '../../../../shared/components/needs-acloud-hint/needs-acloud-hint';
 import {

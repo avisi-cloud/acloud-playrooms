@@ -10,7 +10,7 @@
           [attr.aria-pressed]="mode() === choice.mode"
           (click)="mode.set(choice.mode)"
         >
-          {{ choice.label }}
+          {{ updating() && choice.mode === 'generate' ? 'Generate new CA' : choice.label }}
         </button>
       }
     }

@@ -3,9 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { wailsApi } from '../../../core/services/wails-api';
-import type { HttpProxyCAMode } from '../../models/playroom';
-
-export type HttpProxyCAAction = HttpProxyCAMode | 'keep' | 'remove';
+import type { HttpProxyCAAction } from '../../models/playroom';
 
 @Component({
   selector: 'app-http-proxy-ca',

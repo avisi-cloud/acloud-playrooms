@@ -209,28 +209,152 @@
           </div>
         }
 
+        <details class="fold-row" [open]="httpProxyChanged() || repairingHttpProxy">
+          <summary>
+            <i class="pi pi-globe" aria-hidden="true"></i>
+            <span class="fold-row-title">HTTP proxy</span>
+            <i class="pi pi-chevron-right fold-chevron" aria-hidden="true"></i>
+          </summary>
+          <div class="fold-row-body proxy-fields">
+            @if (httpProxyFeatureSupport()?.Available) {
+              @if (repairingHttpProxy && form.httpProxyImageAction !== 'remove') {
+                <div class="danger-note" role="status">
+                  <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+                  <span>
+                    The proxy configuration is missing. Specify the full sets of variables and files
+                    again, or choose Remove all for an empty set. Generate a new CA if the proxy
+                    used one.
+                  </span>
+                </div>
+              } @else {
+                <small class="field-hint">Current proxy settings are not reported.</small>
+              }
+              @if (httpProxyLayoutProblem(); as problem) {
+                <small class="field-hint">{{ problem }}</small>
+              }
+              <div class="field-group">
+                <span class="field-label">{{ optionTexts['http-proxy-image'].label }}</span>
+                <div class="segmented" role="group" aria-label="Proxy image action">
+                  @for (action of proxyImageActions; track action.id) {
+                    <button
+                      type="button"
+                      [attr.aria-pressed]="form.httpProxyImageAction === action.id"
+                      [disabled]="action.id === 'set' && !!httpProxyLayoutProblem()"
+                      (click)="form.httpProxyImageAction = action.id"
+                    >
+                      {{ action.label }}
+                    </button>
+                  }
+                </div>
+              </div>
+              @if (form.httpProxyImageAction === 'set') {
+                <input
+                  pInputText
+                  class="proxy-image-input"
+                  [attr.aria-label]="optionTexts['http-proxy-image'].label"
+                  placeholder="registry.example.com/proxy:1"
+                  [(ngModel)]="form.httpProxyImage"
+                />
+              }
+              @if (form.httpProxyImageAction !== 'remove') {
+                <small class="field-hint"
+                  >Replacing variables or files replaces the whole set.</small
+                >
+                <div class="field-group">
+                  <span class="field-label">{{ optionTexts['http-proxy-env'].label }}</span>
+                  <div
+                    class="segmented"
+                    role="group"
+                    aria-label="Proxy environment variables action"
+                  >
+                    @for (action of proxyReplacementActions; track action.id) {
+                      <button
+                        type="button"
+                        [attr.aria-pressed]="form.httpProxyEnvAction === action.id"
+                        (click)="form.httpProxyEnvAction = action.id"
+                      >
+                        {{ action.label }}
+                      </button>
+                    }
+                  </div>
+                </div>
+                @if (form.httpProxyEnvAction === 'replace') {
+                  <app-environment-editor [proxy]="true" [(values)]="form.httpProxyEnv" />
+                }
+                <div class="field-group">
+                  <span class="field-label">{{ optionTexts['http-proxy-file'].label }}</span>
+                  <div class="segmented" role="group" aria-label="Proxy files action">
+                    @for (action of proxyReplacementActions; track action.id) {
+                      <button
+                        type="button"
+                        [attr.aria-pressed]="form.httpProxyFilesAction === action.id"
+                        (click)="form.httpProxyFilesAction = action.id"
+                      >
+                        {{ action.label }}
+                      </button>
+                    }
+                  </div>
+                </div>
+                @if (form.httpProxyFilesAction === 'replace') {
+                  <app-http-proxy-files [(files)]="form.httpProxyFiles" />
+                }
+                <app-http-proxy-ca
+                  [updating]="true"
+                  [(mode)]="form.httpProxyCAMode"
+                  [(directory)]="form.httpProxyGenerateCADir"
+                  [(file)]="form.httpProxyCAFile"
+                />
+              }
+            } @else {
+              @if (httpProxyFeatureSupport()) {
+                <app-needs-acloud-hint feature="HTTPProxy" />
+              } @else {
+                <small class="field-hint">HTTP proxy support is not reported by acloud.</small>
+              }
+              @if (httpProxyChanged()) {
+                <p-button
+                  label="Discard proxy changes"
+                  severity="secondary"
+                  [text]="true"
+                  (click)="discardProxyChanges()"
+                />
+              }
+            }
+          </div>
+        </details>
+
         <div class="switch-list">
           <app-switch-row
             inputId="update-change-workspace-namespace"
             label="Change the namespace setting"
-            [(checked)]="form.changeWorkspaceNamespace"
+            [checked]="changesNamespace()"
+            [disabled]="form.httpProxyImageAction === 'set'"
+            (checkedChange)="form.changeWorkspaceNamespace = $event"
           />
         </div>
-        @if (form.changeWorkspaceNamespace) {
+        @if (changesNamespace()) {
           <div class="toggle-children">
             <div class="switch-list">
               <app-switch-row
                 inputId="update-workspace-namespace"
                 [label]="optionTexts['workspace-namespace'].label"
-                [(checked)]="form.workspaceNamespace"
+                [checked]="!namespaceLockedOff() && form.workspaceNamespace"
+                [disabled]="namespaceLockedOff()"
+                (checkedChange)="form.workspaceNamespace = $event"
               />
             </div>
+            @if (namespaceLockedOff()) {
+              <small class="field-hint"
+                >An HTTP proxy requires the workspace namespace to be off.</small
+              >
+            }
             @if (removesWorkspaceNamespace()) {
               <div class="danger-note">
                 <i class="pi pi-exclamation-triangle"></i>
-                <span
-                  >This deletes <code>playroom-{{ form.name }}</code> and everything in it.</span
-                >
+                <span>
+                  {{ namespaceLockedOff() ? 'If it exists, this deletes' : 'This deletes' }}
+                  <code>playroom-{{ form.name }}</code> and everything in it.
+                </span>
               </div>
               <div class="switch-list">
                 <app-switch-row
@@ -314,7 +438,7 @@
           }
         </section>
 
-        @if (needsNewSpec()) {
+        @if (needsNewSpec() && (!httpProxyImpact() || !changesHttpProxySpec())) {
           <p class="review-note review-note--warn" role="status">
             <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>The playroom may restart;
             SSH sessions disconnect.
@@ -324,14 +448,6 @@
           <i class="pi pi-check-circle" aria-hidden="true"></i>Closing keeps your changes for this
           room until you quit or switch scope.
         </p>
-        @if (submitFailure) {
-          <p class="read-failure" role="alert">{{ submitFailure }}</p>
-        }
-        @if (blockingError()) {
-          <div class="danger-copy danger-copy--strong" role="alert">
-            <i class="pi pi-exclamation-triangle"></i>{{ blockingError() }}
-          </div>
-        }
       }
     }
   </section>
@@ -348,89 +464,121 @@
   </div>
 
   <ng-template pTemplate="footer">
-    <div class="footer-bar">
-      <div class="split-button">
-        <button
-          type="button"
-          class="footer-btn footer-btn--split-main"
-          [class.footer-btn--on]="commandShown"
-          (click)="copyCommand()"
-        >
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
+    <div class="update-footer">
+      @if (httpProxyImpact(); as impact) {
+        <p class="review-note review-note--warn proxy-update-note" role="status">
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>{{ impact }}
+        </p>
+      }
+      @if (submitFailure) {
+        <p class="read-failure" role="alert">{{ submitFailure }}</p>
+      }
+      @if (blockingError(); as problem) {
+        <p class="danger-copy danger-copy--strong proxy-update-note" role="alert">{{ problem }}</p>
+      }
+      @if (missingProxyEnvironmentKeys(); as keys) {
+        <div class="danger-note proxy-update-note" role="status">
+          <span
+            >{{ keys.join(', ') }} {{ keys.length === 1 ? "isn't" : "aren't" }} set on your
+            Mac.</span
           >
-            <path d="m8 7-5 5 5 5" />
-            <path d="m16 7 5 5-5 5" />
-          </svg>
-          Copy command
-        </button>
+          <p-button
+            label="Update without these variables"
+            [severity]="updateButtonSeverity() ?? 'secondary'"
+            size="small"
+            (click)="confirmMissingProxyEnvironment()"
+          />
+        </div>
+      }
+      <div class="footer-bar">
+        <div class="split-button">
+          <button
+            type="button"
+            class="footer-btn footer-btn--split-main"
+            [class.footer-btn--on]="commandShown"
+            (click)="copyCommand()"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m8 7-5 5 5 5" />
+              <path d="m16 7 5 5-5 5" />
+            </svg>
+            Copy command
+          </button>
+          <button
+            type="button"
+            class="footer-btn footer-btn--split-arrow"
+            [class.footer-btn--on]="commandShown"
+            [attr.aria-label]="commandShown ? 'Hide command' : 'Show command'"
+            [attr.aria-expanded]="commandShown"
+            (click)="commandShown = !commandShown"
+          >
+            <i
+              class="pi"
+              [class.pi-chevron-down]="commandShown"
+              [class.pi-chevron-up]="!commandShown"
+              aria-hidden="true"
+            ></i>
+          </button>
+        </div>
         <button
           type="button"
-          class="footer-btn footer-btn--split-arrow"
-          [class.footer-btn--on]="commandShown"
-          [attr.aria-label]="commandShown ? 'Hide command' : 'Show command'"
-          [attr.aria-expanded]="commandShown"
-          (click)="commandShown = !commandShown"
+          class="footer-btn footer-btn--icon"
+          aria-label="More actions"
+          aria-haspopup="menu"
+          [attr.aria-expanded]="moreActionsOpen"
+          (click)="openMoreActions($event, moreActionsMenu)"
         >
-          <i
-            class="pi"
-            [class.pi-chevron-down]="commandShown"
-            [class.pi-chevron-up]="!commandShown"
-            aria-hidden="true"
-          ></i>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="5" cy="12" r="1.6" />
+            <circle cx="12" cy="12" r="1.6" />
+            <circle cx="19" cy="12" r="1.6" />
+          </svg>
         </button>
+        <div class="footer-spacer"></div>
+        <!-- The header's close button cancels (DESIGN.md §8), so there is no Cancel here. -->
+        @if (step > 0) {
+          <p-button
+            label="Back"
+            severity="secondary"
+            [outlined]="true"
+            styleClass="footer-action"
+            (click)="previous()"
+          />
+        }
+        @if (step < stepKeys.length - 1) {
+          <p-button
+            [label]="'Next: ' + nextStepLabel()"
+            severity="secondary"
+            [outlined]="true"
+            styleClass="footer-action"
+            (click)="next()"
+          />
+        }
+        <p-button
+          [label]="updateButtonLabel()"
+          [icon]="removesWorkspaceNamespace() ? '' : 'pi pi-sync'"
+          styleClass="footer-action"
+          [severity]="updateButtonSeverity()"
+          [disabled]="
+            submitting ||
+            checkingProxyEnvironment ||
+            !!blockingError() ||
+            !!missingProxyEnvironmentKeys()
+          "
+          [loading]="submitting || checkingProxyEnvironment"
+          (click)="save()"
+        />
       </div>
-      <button
-        type="button"
-        class="footer-btn footer-btn--icon"
-        aria-label="More actions"
-        aria-haspopup="menu"
-        [attr.aria-expanded]="moreActionsOpen"
-        (click)="openMoreActions($event, moreActionsMenu)"
-      >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <circle cx="5" cy="12" r="1.6" />
-          <circle cx="12" cy="12" r="1.6" />
-          <circle cx="19" cy="12" r="1.6" />
-        </svg>
-      </button>
-      <div class="footer-spacer"></div>
-      <!-- The header's close button cancels (DESIGN.md §8), so there is no Cancel here. -->
-      @if (step > 0) {
-        <p-button
-          label="Back"
-          severity="secondary"
-          [outlined]="true"
-          styleClass="footer-action"
-          (click)="previous()"
-        />
-      }
-      @if (step < stepKeys.length - 1) {
-        <p-button
-          [label]="'Next: ' + nextStepLabel()"
-          severity="secondary"
-          [outlined]="true"
-          styleClass="footer-action"
-          (click)="next()"
-        />
-      }
-      <p-button
-        [label]="updateButtonLabel()"
-        icon="pi pi-sync"
-        styleClass="footer-action"
-        [severity]="updateButtonSeverity()"
-        [disabled]="submitting || !!blockingError()"
-        [loading]="submitting"
-        (click)="save()"
-      />
     </div>
   </ng-template>
 </p-drawer>

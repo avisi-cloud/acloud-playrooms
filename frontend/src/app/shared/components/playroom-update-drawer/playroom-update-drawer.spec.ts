@@ -1,4 +1,6 @@
-import { describeChanges } from './describe-changes';
+import { AcloudSessionService } from '../../../core/services/acloud-session';
+import { SimpleChange } from '@angular/core';
+import { describeHttpProxyImpact, describeChanges } from './describe-changes';
 import { TestBed } from '@angular/core/testing';
 import { MessageService } from 'primeng/api';
 import { PlayroomLifecycleService } from '../../../core/services/playroom-lifecycle';
@@ -219,6 +221,64 @@ describe('Update playroom drawer', () => {
     expect(TestBed.inject(UiSessionService).recall('update:demo')).toBeUndefined();
   });
 
+  it('reopens on Safety after a missing configuration and submits the completed repair', async () => {
+    const current = room('20Gi');
+    const state = TestBed.inject(PlayroomStateService);
+    state.selectPlayhouse(current.playhouse);
+    state.setRooms([current]);
+    const actions = TestBed.inject(PlayroomLifecycleService);
+    TestBed.tick();
+    vi.spyOn(actions, 'reload').mockResolvedValue([]);
+    vi.spyOn(TestBed.inject(AcloudSessionService), 'featureSupport').mockReturnValue({
+      Available: true,
+      Hint: '',
+      FirstVersion: '0.42.0',
+    });
+    const update = vi
+      .spyOn(wailsApi, 'updatePlayroom')
+      .mockRejectedValueOnce(
+        new Error("the configuration of this playroom's HTTP proxy is missing"),
+      )
+      .mockResolvedValue(undefined);
+    vi.spyOn(wailsApi, 'getEnvironmentPresence').mockResolvedValue([
+      { Key: 'PROXY_TOKEN', Set: false },
+    ]);
+    const component = drawerFor('20Gi');
+    component.visible = true;
+    component.save();
+    await vi.waitFor(() => expect(actions.pendingOperation(current.name)).toBe(''));
+
+    component.visible = true;
+    component.ngOnChanges({ visible: new SimpleChange(false, true, false) });
+    expect(component.stepKey()).toBe('safety');
+    expect(component.repairingHttpProxy).toBe(true);
+    expect(component.blockingError()).toContain('both proxy environment variables and files');
+
+    component.form.httpProxyEnvAction = 'replace';
+    component.form.httpProxyEnv = ['PROXY_TOKEN'];
+    component.form.httpProxyFilesAction = 'clear';
+    component.form.httpProxyCAMode = 'generate';
+    component.form.httpProxyGenerateCADir = '/etc/proxy/ca';
+    component.save();
+    await vi.waitFor(() =>
+      expect(component.missingProxyEnvironmentKeys()).toEqual(['PROXY_TOKEN']),
+    );
+    expect(update).toHaveBeenCalledTimes(1);
+    component.confirmMissingProxyEnvironment();
+    expect(update).toHaveBeenLastCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        ChangeHTTPProxyEnv: true,
+        HTTPProxyEnv: ['PROXY_TOKEN'],
+        ChangeHTTPProxyFiles: true,
+        HTTPProxyFiles: [],
+        HTTPProxyGenerateCADir: '/etc/proxy/ca',
+        MissingEnvironmentConfirmed: ['PROXY_TOKEN'],
+      }),
+    );
+    await vi.waitFor(() => expect(actions.httpProxyConfigMissing(current.name)).toBe(false));
+  });
+
   it('allows dismissal while the room is still being updated', async () => {
     TestBed.inject(PlayroomStateService).selectPlayhouse('playhouse-demo');
     const actions = TestBed.inject(PlayroomLifecycleService);
@@ -285,6 +345,48 @@ describe('describeChanges for a playroom', () => {
       image: ' ',
     });
     expect(describeChanges(current, form).every((change) => !change.changed)).toBe(true);
+  });
+
+  it('describes proxy-only changes without exposing values', () => {
+    const current = room('20Gi');
+    const form = {
+      ...blankUpdateForm(current),
+      httpProxyEnvAction: 'replace',
+      httpProxyEnv: ['KEY=sample-value'],
+      httpProxyFilesAction: 'clear',
+    } as const;
+    const editing = { ...form, httpProxyEnv: [...form.httpProxyEnv] };
+    const changes = describeChanges(current, editing).filter((change) => change.changed);
+    expect(changes).toMatchObject([
+      {
+        field: 'httpProxyEnv',
+        current: null,
+        proposed: 'Replace the whole set',
+        needsNewSpec: false,
+      },
+      { field: 'httpProxyFiles', current: null, proposed: 'Remove all', needsNewSpec: false },
+    ]);
+    expect(JSON.stringify(changes)).not.toContain('sample-value');
+    expect(describeHttpProxyImpact(editing)).toContain('restart only the HTTP proxy');
+  });
+
+  it('describes the room and proxy restart, and suppresses other proxy edits on removal', () => {
+    const current = room('20Gi');
+    const form = blankUpdateForm(current);
+    form.httpProxyImageAction = 'set';
+    form.httpProxyImage = 'proxy:2';
+    form.httpProxyCAMode = 'remove';
+    expect(describeChanges(current, form).filter((change) => change.changed)).toMatchObject([
+      { field: 'workspaceNamespace', proposed: 'Off', needsNewSpec: true },
+      { field: 'httpProxyImage', proposed: 'proxy:2', needsNewSpec: true },
+      { field: 'httpProxyCAMode', proposed: 'Remove CA', needsNewSpec: true },
+    ]);
+    expect(describeHttpProxyImpact(form)).toContain('restarts the playroom and its HTTP proxy');
+    form.httpProxyImageAction = 'remove';
+    expect(describeChanges(current, form).filter((change) => change.changed)).toMatchObject([
+      { field: 'httpProxyImage', proposed: 'Remove proxy', needsNewSpec: true },
+    ]);
+    expect(describeHttpProxyImpact(form)).toContain('restores direct internet access');
   });
 
   it('compares replacement lists without counting blank rows or order', () => {

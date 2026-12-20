@@ -257,3 +257,48 @@ it('previews the HTTP proxy arguments and masks inline values', async () => {
     '--http-proxy-ca',
   );
 });
+
+it('previews clearing each proxy setting with the CLI none value', async () => {
+  const update = {
+    ChangeHTTPProxyEnv: true,
+    ChangeHTTPProxyFiles: true,
+    HTTPProxyEnv: [],
+    HTTPProxyFiles: [],
+    RemoveHTTPProxyCA: true,
+  };
+  expect(await api.previewUpdatePlayroom(update)).toEqual([
+    'dummy-preview',
+    'playroom',
+    'update',
+    '--http-proxy-env',
+    'none',
+    '--http-proxy-file',
+    'none',
+    '--http-proxy-ca',
+    'none',
+  ]);
+  expect(await api.previewUpdatePlayroom({ RemoveHTTPProxy: true })).toEqual([
+    'dummy-preview',
+    'playroom',
+    'update',
+    '--http-proxy-image',
+    'none',
+  ]);
+});
+
+it('requires both replacement sets to recover a missing proxy configuration', async () => {
+  history.replaceState({}, '', '/rooms?failure=proxy-config');
+  vi.resetModules();
+  const { dummyApi } = await import('./dummy-api');
+  const room = { Name: 'api-development', Playhouse: playhouse };
+  await expect(dummyApi.updatePlayroom('update', room)).rejects.toThrow('HTTP proxy is missing');
+  await expect(
+    dummyApi.updatePlayroom('update', { ...room, ChangeHTTPProxyEnv: true }),
+  ).rejects.toThrow('HTTP proxy is missing');
+  await dummyApi.updatePlayroom('update', {
+    ...room,
+    ChangeHTTPProxyEnv: true,
+    ChangeHTTPProxyFiles: true,
+  });
+  await expect(dummyApi.updatePlayroom('update', room)).resolves.toBeUndefined();
+});

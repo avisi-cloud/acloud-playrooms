@@ -1,4 +1,10 @@
-import { createHttpProxyCAMode, createHttpProxyEnabled } from '../../shared/utils/http-proxy';
+import {
+  createHttpProxyCAMode,
+  createHttpProxyEnabled,
+  workspaceNamespaceUpdate,
+} from '../../shared/utils/http-proxy';
+import { failureSaysMissingHttpProxyConfig } from '../../shared/utils/cli-error';
+import { EnvironmentService } from './environment';
 import { DesktopNotificationsService, RoomTask } from './desktop-notifications';
 import { DestroyRef, Injectable, effect, inject, signal, untracked } from '@angular/core';
 import { CreateForm, Playroom, UpdateForm } from '../../shared/models';
@@ -82,6 +88,7 @@ export class PlayroomLifecycleService {
   private readonly notify = inject(ToastService);
   private readonly console = inject(CliConsoleService);
   private readonly session = inject(UiSessionService);
+  private readonly environment = inject(EnvironmentService);
   readonly loadError = signal('');
   readonly loadFix = signal<FailureAction | undefined>(undefined);
   private readonly fixes = inject(CommandFixService);
@@ -364,10 +371,13 @@ export class PlayroomLifecycleService {
           ...(forceInstall ? { ForceInstall: true } : {}),
         });
       });
+      if (this.state.isCurrentSelection(selection))
+        this.session.forget('repair-http-proxy:' + room.name);
       if (notificationMode === 'individual')
         this.notify.toast(`Updated "${room.name}"`, 'ok', startedOperationId);
       return true;
     } catch (error) {
+      this.rememberMissingHttpProxyConfig(room.name, selection, error);
       this.notify.failure(
         `Could not update "${room.name}"`,
         error,
@@ -597,14 +607,25 @@ export class PlayroomLifecycleService {
     }
   }
 
-  startUpdate(form: UpdateForm, forceInstall = false): boolean {
+  startUpdate(
+    form: UpdateForm,
+    forceInstall = false,
+    missingEnvironmentConfirmed: string[] = [],
+  ): boolean {
     const selection = this.state.captureSelection();
     if (form.playhouse !== selection.playhouse) return false;
     const finish = this.beginOperation(form.name, form.playhouse, 'Updating');
     if (!finish) return false;
     const submittedForm = structuredClone(form);
     const submittedRevision = this.session.draftRevision('update:' + form.name);
-    void this.update(submittedForm, selection, submittedRevision, finish, forceInstall);
+    void this.update(
+      submittedForm,
+      selection,
+      submittedRevision,
+      finish,
+      forceInstall,
+      missingEnvironmentConfirmed,
+    );
     return true;
   }
 
@@ -613,7 +634,8 @@ export class PlayroomLifecycleService {
     selection: PlayroomSelection,
     submittedRevision: number | undefined,
     finish: () => void,
-    forceInstall = false,
+    forceInstall: boolean,
+    missingEnvironmentConfirmed: string[],
   ): Promise<void> {
     this.patch(form.name, { status: 'starting' }, form.playhouse);
     let startedOperationId = '';
@@ -628,13 +650,23 @@ export class PlayroomLifecycleService {
         this.notify.toast(`Updating "${form.name}" ...`, 'busy', operationId);
         return wailsApi.updatePlayroom(operationId, {
           ...updateInputFor(form),
+          ...(form.httpProxyEnvAction === 'replace' &&
+          this.environment.readVariablesFromLoginShell()
+            ? { ReadVariablesFromLoginShell: true }
+            : {}),
+          ...(missingEnvironmentConfirmed.length
+            ? { MissingEnvironmentConfirmed: missingEnvironmentConfirmed }
+            : {}),
           ...(forceInstall ? { ForceInstall: true } : {}),
         });
       });
       this.notify.toast(`Updated "${form.name}"`, 'ok', startedOperationId);
-      if (this.state.isCurrentSelection(selection))
+      if (this.state.isCurrentSelection(selection)) {
         this.session.forgetSubmittedDraft('update:' + form.name, submittedRevision);
+        this.session.forget('repair-http-proxy:' + form.name);
+      }
     } catch (error) {
+      this.rememberMissingHttpProxyConfig(form.name, selection, error);
       this.notify.failure(
         `Could not update "${form.name}"`,
         error,
@@ -643,7 +675,7 @@ export class PlayroomLifecycleService {
           error,
           {
             signIn: () => {
-              this.startUpdate(form, true);
+              this.startUpdate(form, true, missingEnvironmentConfirmed);
             },
           },
           selection,
@@ -653,6 +685,19 @@ export class PlayroomLifecycleService {
       await this.reloadAfterMutation(selection);
       finish();
     }
+  }
+
+  httpProxyConfigMissing(name: string): boolean {
+    return this.session.recall<boolean>('repair-http-proxy:' + name) === true;
+  }
+
+  private rememberMissingHttpProxyConfig(
+    name: string,
+    selection: PlayroomSelection,
+    error: unknown,
+  ): void {
+    if (failureSaysMissingHttpProxyConfig(error) && this.state.isCurrentSelection(selection))
+      this.session.remember('repair-http-proxy:' + name, true);
   }
 
   /**
@@ -775,6 +820,7 @@ export function createInputFor(form: CreateForm): Partial<PlayroomCreateInput> {
  * playroom's current value, so nothing is defaulted here.
  */
 export function updateInputFor(form: UpdateForm): Partial<PlayroomUpdateInput> {
+  const namespace = workspaceNamespaceUpdate(form);
   return {
     Name: form.name,
     Playhouse: form.playhouse,
@@ -791,14 +837,46 @@ export function updateInputFor(form: UpdateForm): Partial<PlayroomUpdateInput> {
     Ports: form.clearPorts ? [] : form.ports.filter(Boolean),
     ChangeCapAdd: form.changeCapAdd,
     CapAdd: form.clearCapAdd ? [] : form.capAdd.filter(Boolean),
-    ChangeWorkspaceNamespace: form.changeWorkspaceNamespace,
-    WorkspaceNamespace: form.workspaceNamespace,
+    ChangeWorkspaceNamespace: namespace !== undefined,
+    WorkspaceNamespace: namespace ?? form.workspaceNamespace,
     ChangeNodePortSSH: form.changeNodePortSSH,
     NodePortSSH: form.nodePortSSH,
     // tailscale is the only target the command accepts; empty keeps the current.
     Exposure: form.moveToTailscale ? 'tailscale' : '',
     NoWait: form.noWait,
     WaitTimeout: form.waitTimeout,
+    ...(form.httpProxyImageAction === 'remove'
+      ? { RemoveHTTPProxy: true }
+      : {
+          ...(form.httpProxyImageAction === 'set'
+            ? { HTTPProxyImage: form.httpProxyImage.trim() }
+            : {}),
+          ...(form.httpProxyEnvAction !== 'keep'
+            ? {
+                ChangeHTTPProxyEnv: true,
+                HTTPProxyEnv:
+                  form.httpProxyEnvAction === 'clear'
+                    ? []
+                    : form.httpProxyEnv.map((entry) => entry.trim()).filter(Boolean),
+              }
+            : {}),
+          ...(form.httpProxyFilesAction !== 'keep'
+            ? {
+                ChangeHTTPProxyFiles: true,
+                HTTPProxyFiles:
+                  form.httpProxyFilesAction === 'clear'
+                    ? []
+                    : form.httpProxyFiles.map((entry) => entry.trim()).filter(Boolean),
+              }
+            : {}),
+          ...(form.httpProxyCAMode === 'generate'
+            ? { HTTPProxyGenerateCADir: form.httpProxyGenerateCADir.trim() }
+            : {}),
+          ...(form.httpProxyCAMode === 'certificate'
+            ? { HTTPProxyCAFile: form.httpProxyCAFile.trim() }
+            : {}),
+          ...(form.httpProxyCAMode === 'remove' ? { RemoveHTTPProxyCA: true } : {}),
+        }),
   };
 }
 
