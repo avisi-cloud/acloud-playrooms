@@ -37,6 +37,11 @@ import { DEFAULTS, PLAYROOM_OPTION_TEXTS } from '../../../../shared/data';
 import { PlayhouseEntry } from '../../../../shared/models';
 import { describeLayout, explainFailure, FailureExplanation } from '../../../../shared/utils';
 import { repeatWhileTheWindowIsVisible } from '../../../../shared/utils/repeat-while-visible';
+import {
+  describePlayhouseScope,
+  isChosenPlayhouse,
+  playhouseReference,
+} from '../../../../shared/utils/playhouse-reference';
 import { CreatePlayhouseDrawerComponent } from '../../components/create-playhouse-drawer/create-playhouse-drawer';
 import { PlayhouseChooserComponent } from '../../components/playhouse-chooser/playhouse-chooser';
 import { PlayhouseFactsService } from '../../components/playhouse-chooser/playhouse-facts';
@@ -228,16 +233,20 @@ export class PlayhouseSelectPageComponent implements OnDestroy {
     }
   }
 
-  selectPlayhouse(slug: string): void {
-    void this.terminalPlayhouse.choose(slug);
+  selectPlayhouse(playhouse: PlayhouseEntry): void {
+    void this.terminalPlayhouse.choose(playhouseReference(playhouse, this.playhouses()));
     void this.router.navigate(['/rooms']);
   }
 
-  selectedPlayhouse(): PlayhouseEntry | null {
-    const selected = this.state.playhouse();
-    if (!selected) return null;
-    return this.playhouses().find((playhouse) => playhouse.Slug === selected) ?? null;
+  isSelected(playhouse: PlayhouseEntry): boolean {
+    return isChosenPlayhouse(playhouse, this.state.playhouse(), this.playhouses());
   }
+
+  selectedPlayhouse(): PlayhouseEntry | null {
+    return this.playhouses().find((playhouse) => this.isSelected(playhouse)) ?? null;
+  }
+
+  describeScope = describePlayhouseScope;
 
   isDeleting(slug: string): boolean {
     return this.jobs.isDeleting(slug);
@@ -303,7 +312,7 @@ export class PlayhouseSelectPageComponent implements OnDestroy {
     // Done from the user's side once initiated: close the dialog, mark the row
     // "deleting", and let it finish in the background.
     this.showDelete = false;
-    if (this.state.playhouse() === slug) this.state.selectPlayhouse('');
+    if (this.isSelected(target)) this.state.selectPlayhouse('');
     this.jobs.delete(slug, input);
   }
 

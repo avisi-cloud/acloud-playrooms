@@ -11,6 +11,38 @@ const playhouseListJSON = `[
   {"identity":"b2","slug":"playhouse-old","status":"running","layoutVersion":null,"layoutStatus":"unknown"}
 ]`
 
+// Trimmed from `acloud playhouse list -o json` (0.42.0).
+const playhouseListWithScopeJSON = `[
+  {"identity":"a1","slug":"playhouse-demo","status":"running","region":"fsn1","version":"1.33.4","organisation":"acme","environment":"production","context":"work","cloudAccount":"Hetzner prod (hetzner)","layoutVersion":5,"layoutStatus":"current"},
+  {"identity":"b2","slug":"playhouse-demo","status":"running","region":"fsn1","version":"1.33.4","organisation":"acme","environment":"staging","context":"work","cloudAccount":"hetzner","layoutVersion":5,"layoutStatus":"current"}
+]`
+
+func TestPlayhouseEntryDecodesOrganisationEnvironmentContextAndCloudAccount(t *testing.T) {
+	var entries []PlayhouseEntry
+	if err := json.Unmarshal([]byte(playhouseListWithScopeJSON), &entries); err != nil {
+		t.Fatalf("decode playhouse list: %v", err)
+	}
+	first := entries[0]
+	if first.Organisation != "acme" || first.Environment != "production" || first.Context != "work" || first.CloudAccount != "Hetzner prod (hetzner)" {
+		t.Errorf("scope fields = %q / %q / %q / %q", first.Organisation, first.Environment, first.Context, first.CloudAccount)
+	}
+	// Same slug in two environments stays two entries that differ by environment.
+	if entries[0].Slug != entries[1].Slug || entries[0].Environment == entries[1].Environment {
+		t.Errorf("entries = %+v, want same slug in different environments", entries)
+	}
+}
+
+// An older acloud does not send the fields, so they stay empty (unknown) rather than guessed.
+func TestPlayhouseEntryLeavesTheScopeFieldsEmptyWhenAcloudDoesNotSendThem(t *testing.T) {
+	var entries []PlayhouseEntry
+	if err := json.Unmarshal([]byte(playhouseListJSON), &entries); err != nil {
+		t.Fatal(err)
+	}
+	if entries[0].Organisation != "" || entries[0].Environment != "" || entries[0].Context != "" || entries[0].CloudAccount != "" {
+		t.Errorf("scope fields = %+v, want all empty", entries[0])
+	}
+}
+
 func TestPlayhouseEntryDecodesTheLayout(t *testing.T) {
 	var entries []PlayhouseEntry
 	if err := json.Unmarshal([]byte(playhouseListJSON), &entries); err != nil {

@@ -10,7 +10,9 @@ import { TerminalPlayhouseService } from '../../../../core/services/terminal-pla
 import { ToastService } from '../../../../core/services/toast';
 import { wailsApi, type EphemeralShellValue } from '../../../../core/services/wails-api';
 import { FieldDescriptionDirective } from '../../../../shared/directives/field-description';
+import { NeedsAcloudHintComponent } from '../../../../shared/components/needs-acloud-hint/needs-acloud-hint';
 import { PageHeadingDirective } from '../../../../shared/directives/page-heading';
+import { copyToClipboard } from '../../../../shared/utils/clipboard';
 
 type EphemeralShellScope = 'all-contexts' | 'this-context';
 type EphemeralShellChoice = Exclude<EphemeralShellValue, 'unset'>;
@@ -24,6 +26,7 @@ type EphemeralShellChoice = Exclude<EphemeralShellValue, 'unset'>;
     SelectModule,
     ToggleSwitchModule,
     FieldDescriptionDirective,
+    NeedsAcloudHintComponent,
   ],
   templateUrl: './acloud.html',
   styleUrls: ['../settings/settings-sections.css', './acloud.css'],
@@ -36,6 +39,12 @@ export class AcloudSettingsComponent {
   readonly terminalPlayhouse = inject(TerminalPlayhouseService);
 
   readonly version = this.session.version;
+  readonly supportsConfigView = computed(
+    () => this.session.featureSupport('CredentialStore')?.Available === true,
+  );
+  readonly configOutput = signal<string | null>(null);
+  readonly loadingConfig = signal(false);
+
   readonly supportsEphemeralShell = computed(() => {
     const release = /^v?(\d+)\.(\d+)(?:\.\d+)?(?:[-+].+)?$/.exec(this.version());
     if (!release) return false;
@@ -72,6 +81,34 @@ export class AcloudSettingsComponent {
       !this.scope.switching() &&
       (this.selectedScope() === 'all-contexts' || !!this.contextName()),
   );
+
+  async viewConfig(): Promise<void> {
+    if (!this.supportsConfigView() || this.loadingConfig()) return;
+    this.configOutput.set(null);
+    this.loadingConfig.set(true);
+    try {
+      this.configOutput.set(await wailsApi.viewAcloudConfig());
+    } catch (error) {
+      this.notify.failure('Could not view the acloud config', error);
+    } finally {
+      this.loadingConfig.set(false);
+    }
+  }
+
+  async copyConfig(): Promise<void> {
+    const output = this.configOutput();
+    if (output === null) return;
+    await copyToClipboard(output);
+    this.notify.toast('Copied the acloud config', 'ok');
+  }
+
+  async openConfigInEditor(): Promise<void> {
+    try {
+      await wailsApi.openAcloudConfigInEditor();
+    } catch (error) {
+      this.notify.failure('Could not open the acloud config in an editor', error);
+    }
+  }
 
   async changeEphemeralShell(value: EphemeralShellValue | null): Promise<void> {
     if (value === null || !this.canChange()) return;

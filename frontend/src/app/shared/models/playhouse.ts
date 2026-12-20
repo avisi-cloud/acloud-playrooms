@@ -4,6 +4,14 @@ export interface PlayhouseEntry {
   Status: string;
   Region: string;
   Version: string;
+  /** Empty when acloud is older than 0.42 and does not report it; show nothing then. */
+  Organisation: string;
+  /** Empty when acloud is older than 0.42 and does not report it. */
+  Environment: string;
+  /** The acloud context the list was read from; empty on acloud older than 0.42. */
+  Context: string;
+  /** acloud's "DisplayName (provider)" text; empty on acloud older than 0.42. */
+  CloudAccount: string;
   /** Null when the playhouse carries no layout stamp or it could not be read. */
   LayoutVersion: number | null;
   /** A `LayoutStatus`; the generated binding types it as a plain string. */

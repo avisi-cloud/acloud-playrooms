@@ -372,6 +372,10 @@ describe('MenuBarService', () => {
     Version: '1',
     LayoutVersion: null,
     LayoutStatus: '',
+    Organisation: '',
+    Environment: '',
+    Context: '',
+    CloudAccount: '',
     HTTPProxySupport: 'unknown',
   });
 

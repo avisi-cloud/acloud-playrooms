@@ -282,6 +282,8 @@ export const wailsApi = {
     app.PreviewDeletePlayhouse(new playhouseInput.DeleteInput(input)),
   previewUpdatePlayhouse: (input: Partial<PlayhouseUpdateInput>): Promise<string[]> =>
     app.PreviewUpdatePlayhouse(new playhouseInput.UpdateInput(input)),
+  viewAcloudConfig: (): Promise<string> => app.ViewAcloudConfig(),
+  openAcloudConfigInEditor: (): Promise<void> => app.OpenAcloudConfigInEditor(),
   updateEphemeralShell: (
     operationID: string,
     value: EphemeralShellValue,

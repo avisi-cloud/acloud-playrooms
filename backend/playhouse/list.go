@@ -14,6 +14,13 @@ type PlayhouseEntry struct {
 	Status   string
 	Region   string
 	Version  string
+	// Organisation, Environment, Context and CloudAccount stay empty on an acloud
+	// older than 0.42, whose list does not report them; callers treat empty as unknown.
+	Organisation string
+	Environment  string
+	Context      string
+	// CloudAccount is acloud's own "DisplayName (provider)" text.
+	CloudAccount string
 	// LayoutVersion is null when the playhouse carries no layout stamp or it could not be read.
 	LayoutVersion *int
 	LayoutStatus  LayoutStatus

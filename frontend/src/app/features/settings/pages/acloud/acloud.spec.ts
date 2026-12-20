@@ -5,6 +5,7 @@ import { CliConsoleService } from '../../../../core/services/cli-console';
 import { ScopeService } from '../../../../core/services/scope';
 import { ToastService } from '../../../../core/services/toast';
 import { wailsApi } from '../../../../core/services/wails-api';
+import type { AcloudFeatureSupport } from '../../../../core/services/wails-api';
 import { AcloudSettingsComponent } from './acloud';
 
 describe('Ephemeral shell settings', () => {
@@ -23,7 +24,7 @@ describe('Ephemeral shell settings', () => {
     notify.failure.mockClear();
     TestBed.configureTestingModule({
       providers: [
-        { provide: AcloudSessionService, useValue: { version } },
+        { provide: AcloudSessionService, useValue: { version, featureSupport: () => null } },
         { provide: ScopeService, useValue: { currentContext, switching } },
         {
           provide: CliConsoleService,
@@ -92,5 +93,86 @@ describe('Ephemeral shell settings', () => {
       operationId,
     );
     expect(notify.show).not.toHaveBeenCalled();
+  });
+});
+
+describe('Acloud config settings', () => {
+  const support = signal<AcloudFeatureSupport | null>(null);
+  const notify = { failure: vi.fn(), toast: vi.fn() };
+  const output = 'current-context: development\nusers: []';
+
+  beforeEach(() => {
+    support.set(null);
+    notify.failure.mockClear();
+    notify.toast.mockClear();
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: AcloudSessionService,
+          useValue: { version: signal('0.42.0'), featureSupport: support },
+        },
+        {
+          provide: ScopeService,
+          useValue: { currentContext: signal('development'), switching: signal(false) },
+        },
+        { provide: CliConsoleService, useValue: {} },
+        { provide: ToastService, useValue: notify },
+      ],
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('shows the view action only when the installed acloud supports it', async () => {
+    const read = vi.spyOn(wailsApi, 'viewAcloudConfig').mockResolvedValue(output);
+    const fixture = TestBed.createComponent(AcloudSettingsComponent);
+    fixture.detectChanges();
+    await fixture.componentInstance.viewConfig();
+    expect(fixture.nativeElement.textContent).not.toContain('View acloud config');
+
+    support.set({
+      Available: false,
+      FirstVersion: '0.42.0',
+      Hint: 'Needs acloud 0.42 or later',
+    });
+    fixture.detectChanges();
+    await fixture.componentInstance.viewConfig();
+    expect(fixture.nativeElement.textContent).toContain('Needs acloud 0.42 or later');
+    expect(fixture.nativeElement.textContent).not.toContain('View acloud config');
+    expect(read).not.toHaveBeenCalled();
+
+    support.set({ Available: true, FirstVersion: '0.42.0', Hint: '' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('View acloud config');
+  });
+
+  it('shows the returned text and supports copying and opening in the editor', async () => {
+    support.set({ Available: true, FirstVersion: '0.42.0', Hint: '' });
+    vi.spyOn(wailsApi, 'viewAcloudConfig').mockResolvedValue(output);
+    const open = vi.spyOn(wailsApi, 'openAcloudConfigInEditor').mockResolvedValue();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { userAgent: navigator.userAgent, clipboard: { writeText } });
+    const fixture = TestBed.createComponent(AcloudSettingsComponent);
+    await fixture.componentInstance.viewConfig();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('pre').textContent).toBe(output);
+    await fixture.componentInstance.copyConfig();
+    expect(writeText).toHaveBeenCalledWith(output);
+    await fixture.componentInstance.openConfigInEditor();
+    expect(open).toHaveBeenCalledOnce();
+  });
+
+  it('reports read failures and leaves the view available to retry', async () => {
+    support.set({ Available: true, FirstVersion: '0.42.0', Hint: '' });
+    const error = new Error('acloud config view failed');
+    vi.spyOn(wailsApi, 'viewAcloudConfig').mockRejectedValue(error);
+    const { componentInstance } = TestBed.createComponent(AcloudSettingsComponent);
+    await componentInstance.viewConfig();
+    expect(componentInstance.configOutput()).toBeNull();
+    expect(componentInstance.loadingConfig()).toBe(false);
+    expect(notify.failure).toHaveBeenCalledWith('Could not view the acloud config', error);
   });
 });

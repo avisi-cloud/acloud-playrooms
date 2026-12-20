@@ -80,3 +80,15 @@ func (app *App) UpdateEphemeralShell(operationID string, value config.EphemeralS
 	defer app.schedule.run.Unlock()
 	return config.UpdateEphemeralShell(app.commandContext(), operationID, value, contextName)
 }
+
+func (app *App) ViewAcloudConfig() (string, error) {
+	operationContext, cancel := app.createReadContext()
+	defer cancel()
+	return config.View(operationContext)
+}
+
+func (app *App) OpenAcloudConfigInEditor() error {
+	operationContext, cancel := app.createReadContext()
+	defer cancel()
+	return local.OpenAcloudConfigInEditor(operationContext)
+}
