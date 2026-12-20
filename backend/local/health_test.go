@@ -73,6 +73,28 @@ func TestCheckSignInReadsTheStoredCredentials(t *testing.T) {
 	}
 }
 
+func TestCheckSignInSaysCredentialsAreInPlainTextWithoutFailing(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	writeTestConfigWithUser(t, `
+      personal-access-token: {token: secret-token}
+      insecure-storage: true
+`)
+	check := checkSignIn()
+	if check.Status != HealthPassed || check.Explanation != "Signed in (demo-user). Credentials are stored in plain text." {
+		t.Fatalf("check = %+v", check)
+	}
+	if strings.Contains(check.Explanation, "secret-token") {
+		t.Fatal("explanation leaked the token")
+	}
+
+	writeTestConfigWithUser(t, `
+      personal-access-token: {credential-store-personal-access-token: acloud-demo.personal-access-token}
+`)
+	if check := checkSignIn(); strings.Contains(check.Explanation, "plain text") {
+		t.Fatalf("a user of the credential store was told otherwise: %+v", check)
+	}
+}
+
 func TestCheckSSHKeyFindsOnlyPublicDefaultKeys(t *testing.T) {
 	home := t.TempDir()
 	sshDirectory := filepath.Join(home, ".ssh")

@@ -7,16 +7,13 @@ import {
   AcloudCompatibility,
   AcloudFeatureSupport,
   AcloudFeatures,
+  LoginOptions,
   wailsApi,
 } from './wails-api';
 import { PlayroomStateService } from './playroom-state';
 
 /** A newer acloud feature a screen can depend on; the names are the fields of the backend feature table. */
 export type AcloudFeatureName = keyof AcloudFeatures;
-
-/** How long to wait for an interactive login to land, and how often to look. */
-const LOGIN_TIMEOUT_MS = 120_000;
-const LOGIN_POLL_MS = 2_000;
 
 /**
  * What the GUI knows about the acloud it is running inside, and who is signed
@@ -32,8 +29,10 @@ export class AcloudSessionService {
   private readonly _features = signal<AcloudFeatures | null>(null);
   private readonly _toolStatuses = signal<ToolStatus[]>([]);
   private readonly _signingInOrOut = signal<boolean>(false);
+  private readonly _userName = signal('');
   private readonly _binary = signal<AcloudBinaryStatus | null>(null);
 
+  readonly userName = this._userName.asReadonly();
   readonly version = this._version.asReadonly();
   readonly toolStatuses = this._toolStatuses.asReadonly();
   readonly signingInOrOut = this._signingInOrOut.asReadonly();
@@ -162,49 +161,25 @@ export class AcloudSessionService {
 
     if (!signedIn) {
       this.state.setUser('');
+      this._userName.set('');
       return;
     }
-    try {
-      this.state.setUser(await wailsApi.getCurrentUserEmail());
-    } catch {
-      // Signed in with an unknown email: nobody's room is "yours" until it is known.
-      this.state.setUser('');
-    }
+    const email = await wailsApi.getCurrentUserEmail().catch(() => '');
+    this.state.setUser(email);
+    this._userName.set(email ? '' : await wailsApi.getCurrentUserName().catch(() => ''));
   }
 
-  /**
-   * Opens the interactive login in the user's terminal and returns immediately,
-   * so this is not success — `waitForCredentialsToAppear` is the other half.
-   */
-  async openLoginInTerminal(): Promise<void> {
-    await wailsApi.loginWithTerminal(preferredTerminal());
-  }
-
-  /**
-   * Polls the stored credentials until a login lands, and reports whether one
-   * did. LOGIN_TIMEOUT_MS is generous for an OIDC round-trip.
-   */
-  async waitForCredentialsToAppear(): Promise<boolean> {
-    const deadline = Date.now() + LOGIN_TIMEOUT_MS;
-    while (Date.now() < deadline) {
-      await new Promise((resolve) => setTimeout(resolve, LOGIN_POLL_MS));
-      await this.refreshSignedInUser();
-      if (this.state.loggedIn()) return true;
-    }
-    await this.refreshSignedInUser();
-    return this.state.loggedIn();
-  }
-
-  /**
-   * Both halves of the login as one busy period, so the account button and
-   * setup cannot start a second one. Resolves to whether credentials appeared.
-   */
-  async signInThroughTerminal(onTerminalOpened: () => void): Promise<boolean> {
+  /** Waits for the terminal login to finish before checking the saved credentials. */
+  async signInThroughTerminal(
+    onLoginStarted: () => void,
+    options: Partial<LoginOptions> = {},
+  ): Promise<boolean> {
     this.markSigningInOrOut(true);
     try {
-      await this.openLoginInTerminal();
-      onTerminalOpened();
-      return await this.waitForCredentialsToAppear();
+      onLoginStarted();
+      await wailsApi.loginWithTerminal(preferredTerminal(), options);
+      await this.refreshSignedInUser();
+      return this.state.loggedIn();
     } finally {
       this.markSigningInOrOut(false);
     }

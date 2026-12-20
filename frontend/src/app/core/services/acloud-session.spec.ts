@@ -20,18 +20,19 @@ describe('AcloudSessionService', () => {
 
   // The account button and setup both read this to avoid starting a second login.
   it('stays busy for the whole login, not only while the terminal opens', async () => {
-    vi.useFakeTimers();
-    vi.spyOn(wailsApi, 'loginWithTerminal').mockResolvedValue();
+    let finishLogin!: () => void;
+    vi.spyOn(wailsApi, 'loginWithTerminal').mockReturnValue(
+      new Promise<void>((resolve) => (finishLogin = resolve)),
+    );
     vi.spyOn(wailsApi, 'isLoggedIn').mockResolvedValue(true);
     vi.spyOn(wailsApi, 'getCurrentUserEmail').mockResolvedValue('sem@avisi.nl');
     const terminalOpened = vi.fn();
 
     const login = session.signInThroughTerminal(terminalOpened);
-    await vi.advanceTimersByTimeAsync(0);
     expect(terminalOpened).toHaveBeenCalledTimes(1);
     expect(session.signingInOrOut()).toBe(true);
 
-    await vi.advanceTimersByTimeAsync(2_000);
+    finishLogin();
 
     expect(await login).toBe(true);
     expect(session.signingInOrOut()).toBe(false);
@@ -39,6 +40,7 @@ describe('AcloudSessionService', () => {
 
   it('stays signed in with no user when acloud has moved the token and the email is unknown', async () => {
     vi.spyOn(wailsApi, 'isLoggedIn').mockResolvedValue(true);
+    vi.spyOn(wailsApi, 'getCurrentUserName').mockResolvedValue('demo-user');
     vi.spyOn(wailsApi, 'getCurrentUserEmail').mockRejectedValue(new Error('email unknown'));
     const state = TestBed.inject(PlayroomStateService);
     state.setUser('old@example.test');
@@ -47,6 +49,16 @@ describe('AcloudSessionService', () => {
 
     expect(state.loggedIn()).toBe(true);
     expect(state.user()).toBe('');
+    expect(session.userName()).toBe('demo-user');
+  });
+
+  it('logs in without the plain-text option unless asked for it', async () => {
+    const login = vi.spyOn(wailsApi, 'loginWithTerminal').mockResolvedValue();
+    vi.spyOn(wailsApi, 'isLoggedIn').mockResolvedValue(true);
+    vi.spyOn(wailsApi, 'getCurrentUserEmail').mockResolvedValue('demo@example.test');
+    await session.signInThroughTerminal(vi.fn());
+    await session.signInThroughTerminal(vi.fn(), { InsecureStorage: true });
+    expect(login.mock.calls.map(([, options]) => options)).toEqual([{}, { InsecureStorage: true }]);
   });
 
   it('is no longer busy when the terminal could not open', async () => {
@@ -55,7 +67,7 @@ describe('AcloudSessionService', () => {
 
     await expect(session.signInThroughTerminal(terminalOpened)).rejects.toThrow('no terminal');
 
-    expect(terminalOpened).not.toHaveBeenCalled();
+    expect(terminalOpened).toHaveBeenCalledOnce();
     expect(session.signingInOrOut()).toBe(false);
   });
 

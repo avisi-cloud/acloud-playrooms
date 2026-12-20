@@ -3,6 +3,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { MessageService, ToastMessageOptions } from 'primeng/api';
 import { ToastMessage } from '../../shared/models';
 import { describeError, explainFailure } from '../../shared/utils';
+import { CredentialStoreHelpService } from './credential-store-help';
 
 export type Tone = ToastMessage['tone'];
 type NotificationSeverity = 'success' | 'info' | 'warn' | 'error' | 'secondary' | 'contrast';
@@ -58,6 +59,7 @@ export interface ToastLink {
 @Injectable({ providedIn: 'root' })
 export class ToastService {
   private readonly messages = inject(MessageService);
+  private readonly credentialStoreHelp = inject(CredentialStoreHelpService);
   private readonly _history = signal<NotificationRecord[]>([]);
   private nextNotificationId = 0;
   readonly history = this._history.asReadonly();
@@ -83,7 +85,11 @@ export class ToastService {
       summary: whatFailed,
       detail: problem,
       closable: true,
-      data: { operationId, remedy, action } satisfies ToastLink,
+      data: {
+        operationId,
+        remedy,
+        action: action ?? this.credentialStoreHelp.actionFor(error),
+      } satisfies ToastLink,
     });
   }
 

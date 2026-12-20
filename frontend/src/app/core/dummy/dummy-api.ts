@@ -37,7 +37,10 @@ const templates = structuredClone(dummyTemplates);
 
 let context = 'development';
 let organisation = 'platform';
-let signedIn = true;
+const initialQuery = new URLSearchParams(location.search);
+const dummyEmailUnknown = initialQuery.get('account') === 'unknown-email';
+let signedIn = initialQuery.get('failure') !== 'credential-store-login';
+let plainTextCredentials = false;
 // The desktop app asks macOS; the preview keeps it in memory.
 let openAtLogin: OpenAtLoginState = 'off';
 const playhouses = structuredClone(dummyPlayhouses);
@@ -163,6 +166,24 @@ function simulateFailure(
   );
 }
 
+// What the backend attaches to a failed command, as the frontend receives it.
+function credentialStoreFailure(): Error {
+  return Object.assign(
+    new Error(
+      'store the access token of context "development": no secret service is running\nTo store it in plain text in the config file instead, log in with: acloud --context development auth login --insecure-storage',
+    ),
+    {
+      cause: {
+        CredentialStore: {
+          Kind: 'cannot-store',
+          SuggestedCommand: 'acloud --context development auth login --insecure-storage',
+        },
+      },
+    },
+  );
+}
+let credentialStoreAvoided = false;
+
 const binaryStatus = {
   Path: '/dummy/bin/acloud',
   Source: 'path',
@@ -222,7 +243,12 @@ function simulateHealthChecks(input: Partial<HealthCheckInput>): HealthCheck[] {
       ? check({
           Key: 'sign-in',
           Name: 'Signed in to Acloud',
-          Explanation: `Signed in as ${dummyUser}.`,
+          Explanation: [
+            dummyEmailUnknown ? 'Signed in (demo-user).' : `Signed in as ${dummyUser}.`,
+            plainTextCredentials ? 'Credentials are stored in plain text.' : '',
+          ]
+            .filter(Boolean)
+            .join(' '),
         })
       : check({
           Key: 'sign-in',
@@ -413,7 +439,8 @@ const simulatedApi: typeof liveApi = {
   getAcloudVersion: () => read(dummyAcloudVersion()),
   isLoggedIn: () => read(signedIn),
   getCachedPlayhouse: () => read(playhouses[scopeKey()]?.[0]?.Slug ?? ''),
-  getCurrentUserEmail: () => read(signedIn ? dummyUser : ''),
+  getCurrentUserEmail: () => read(signedIn && !dummyEmailUnknown ? dummyUser : ''),
+  getCurrentUserName: () => read(signedIn ? 'demo-user' : ''),
   getToolStatuses: () =>
     read([
       {
@@ -527,7 +554,13 @@ const simulatedApi: typeof liveApi = {
   openUrlInDefaultBrowser: async (url) => {
     window.open(url, '_blank', 'noopener,noreferrer');
   },
-  loginWithTerminal: async () => {
+  loginWithTerminal: async (_terminal, options) => {
+    await read(null);
+    if (simulatedFailureScenario?.startsWith('credential-store') && !options.InsecureStorage) {
+      throw credentialStoreFailure();
+    }
+    credentialStoreAvoided = true;
+    plainTextCredentials = options.InsecureStorage ?? false;
     signedIn = true;
   },
   logout: async () => {
@@ -661,6 +694,8 @@ const simulatedApi: typeof liveApi = {
   },
   listPlayrooms: async (input) => {
     simulateFailure(input, 'session');
+    if (simulatedFailureScenario === 'credential-store' && !credentialStoreAvoided)
+      throw credentialStoreFailure();
     return read(rooms[roomKey(input.Playhouse ?? '')] ?? []);
   },
   createPlayroom: async (_operationId, input) => {

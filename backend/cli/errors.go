@@ -24,7 +24,19 @@ func (exitError *ExitError) MarshalJSON() ([]byte, error) {
 		Arguments []string
 		ExitCode  int
 		Stderr    string
-	}{redactArguments(exitError.Arguments), exitError.ExitCode, RedactText(exitError.Stderr, exitError.Arguments)})
+		// CredentialStore lets the frontend act on the cause without reading the message.
+		CredentialStore *CredentialStoreProblem `json:",omitempty"`
+	}{redactArguments(exitError.Arguments), exitError.ExitCode, RedactText(exitError.Stderr, exitError.Arguments), exitError.CredentialStoreProblem()})
+}
+
+// CredentialStoreProblem is nil unless the failure came from the credential store.
+func (exitError *ExitError) CredentialStoreProblem() *CredentialStoreProblem {
+	problem, found := ClassifyCredentialStoreProblem(exitError.Stderr)
+	if !found {
+		return nil
+	}
+	problem.SuggestedCommand = RedactText(problem.SuggestedCommand, exitError.Arguments)
+	return &problem
 }
 
 // Error returns the CLI's own explanation, with any credential blanked: this

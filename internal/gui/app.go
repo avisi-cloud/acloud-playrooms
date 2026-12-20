@@ -88,6 +88,10 @@ func (app *App) IsLoggedIn() bool {
 	return signedIn
 }
 
+func (app *App) GetCurrentUserName() string {
+	return local.CurrentUserName()
+}
+
 func (app *App) GetCachedPlayhouse() string {
 	return local.CachedPlayhouse()
 }
@@ -148,9 +152,9 @@ func windowBackgroundColour(theme string) application.RGBA {
 	return application.NewRGBA(0, 27, 37, 255) // #001b25
 }
 
-// LoginWithTerminal starts interactive CLI login; the frontend polls IsLoggedIn.
-func (app *App) LoginWithTerminal(terminalName string) error {
-	return auth.Login(terminal.Emulator(terminalName))
+// LoginWithTerminal waits for the interactive CLI login in the chosen terminal.
+func (app *App) LoginWithTerminal(terminalName string, options auth.LoginOptions) error {
+	return auth.Login(app.commandContext(), terminal.Emulator(terminalName), options)
 }
 
 func (app *App) Logout(operationID string) error {

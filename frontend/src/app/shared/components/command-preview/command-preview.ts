@@ -43,6 +43,7 @@ export class CommandPreviewComponent implements OnChanges, OnDestroy {
   @Input() panel = false;
   /** Tight top spacing — used where the preview sits directly under content. */
   @Input() tight = false;
+  @Input() wrap = false;
   /** Shown dimmed until the backend returns the real arguments. */
   @Input() placeholder = 'building command…';
 
