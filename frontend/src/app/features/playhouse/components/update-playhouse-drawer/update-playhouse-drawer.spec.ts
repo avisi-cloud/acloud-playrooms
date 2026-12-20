@@ -2,9 +2,15 @@ import { describeChanges } from './describe-changes';
 import { TestBed } from '@angular/core/testing';
 import { MessageService } from 'primeng/api';
 import { UpdatePlayhouseDrawerComponent } from './update-playhouse-drawer';
-import { PlayhouseEntry } from '../../../../core/services/wails-api';
+import { NodePoolDetails, PlayhouseEntry, wailsApi } from '../../../../core/services/wails-api';
 
-const playhouse = { Slug: 'playhouse-e2e-default' } as PlayhouseEntry;
+const playhouse = { Slug: 'playhouse-e2e-default', Identity: 'identity-1' } as PlayhouseEntry;
+function pool(name: string, labels: Record<string, string>): NodePoolDetails {
+  return { name, labels } as unknown as NodePoolDetails;
+}
+const systemPool = pool('system', {});
+const playroomsPool = pool('playrooms', { playroom: 'true' });
+const privilegedPool = pool('playrooms-privileged', { 'playroom-privileged': 'true' });
 
 function drawer() {
   const fixture = TestBed.createComponent(UpdatePlayhouseDrawerComponent);
@@ -219,5 +225,95 @@ describe('describeChanges for a playhouse', () => {
       describeChanges(playhouse, component.form).find((change) => change.field === 'layout')
         ?.current,
     ).toBeNull();
+  });
+
+  describe('node pools the update adds', () => {
+    function drawerWithPools(pools: NodePoolDetails[] | null) {
+      const component = drawer();
+      component.nodePools = pools;
+      return component;
+    }
+
+    function chooseEveryNodeSetting(component: UpdatePlayhouseDrawerComponent) {
+      Object.assign(component.form, {
+        nodeType: 'general',
+        systemNodeType: 'small',
+        playroomNodeType: 'medium',
+        privilegedNodeType: 'large',
+        nodeCount: 3,
+      });
+    }
+
+    it.each([
+      ['pools that are not known yet', null],
+      ['a playhouse with every pool', [systemPool, playroomsPool, privilegedPool]],
+    ])('shows and sends no node settings for %s', (_name, pools) => {
+      const component = drawerWithPools(pools);
+      chooseEveryNodeSetting(component);
+      expect(component.missingPools()).toEqual([]);
+      expect(component.hasChanges()).toBe(false);
+      expect(component.previewInput()).toMatchObject({
+        NodeType: '',
+        SystemNodeType: '',
+        PlayroomNodeType: '',
+        PrivilegedNodeType: '',
+        NodeCount: 0,
+      });
+    });
+
+    it('sends the type chosen for the one missing pool and describes it', () => {
+      const component = drawerWithPools([systemPool, playroomsPool]);
+      chooseEveryNodeSetting(component);
+      expect(component.previewInput()).toMatchObject({
+        NodeType: '',
+        SystemNodeType: '',
+        PlayroomNodeType: '',
+        PrivilegedNodeType: 'large',
+        NodeCount: 0,
+      });
+      expect(component.actionSummary()).toBe('Adds the privileged node pool (type large)');
+      expect(component.changeCount()).toBe(1);
+    });
+
+    it('offers the system pool its node count and the general type when several are missing', () => {
+      const component = drawerWithPools([playroomsPool]);
+      chooseEveryNodeSetting(component);
+      expect(component.missingPools()).toEqual(['system', 'privileged']);
+      expect(component.previewInput()).toMatchObject({
+        NodeType: 'general',
+        SystemNodeType: 'small',
+        PlayroomNodeType: '',
+        PrivilegedNodeType: 'large',
+        NodeCount: 3,
+      });
+      expect(component.actionSummary()).toBe(
+        'Adds the system node pool (type small, 3 nodes) · ' +
+          'Adds the privileged node pool (type large) · ' +
+          'Adds the missing node pools (type general)',
+      );
+    });
+
+    it('leaves a missing pool to acloud when nothing is chosen for it', () => {
+      const component = drawerWithPools([systemPool, playroomsPool]);
+      expect(component.hasChanges()).toBe(false);
+      expect(component.previewInput().PrivilegedNodeType).toBe('');
+    });
+
+    it('reads the pools of the opened playhouse and keeps node settings away when it fails', async () => {
+      const read = vi.spyOn(wailsApi, 'listPlayhouseNodePools');
+      read.mockResolvedValueOnce([systemPool, playroomsPool]);
+      const fixture = TestBed.createComponent(UpdatePlayhouseDrawerComponent);
+      const component = fixture.componentInstance;
+      component.playhouse = playhouse;
+      component.visible = true;
+      await component.loadNodePools();
+      expect(read).toHaveBeenCalledWith('identity-1');
+      expect(component.missingPools()).toEqual(['privileged']);
+
+      read.mockRejectedValueOnce(new Error('no pools'));
+      await component.loadNodePools();
+      expect(component.missingPools()).toEqual([]);
+      expect(component.nodePoolsError).toBe('no pools');
+    });
   });
 });
