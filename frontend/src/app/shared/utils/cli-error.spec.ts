@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   commandFix,
+  credentialStoreProblemOf,
   describeError,
   explainFailure,
   failureSaysResumeWithPlayhouseUpdate,
@@ -149,5 +150,45 @@ describe('command fixes from CLI messages', () => {
       'while listing playrooms: '.repeat(20) +
       'the server has asked for the client to provide credentials';
     expect(commandFix(message)).toBe('signIn');
+  });
+});
+
+describe('credential store problems', () => {
+  // What the Wails bridge hands back for an acloud failure the backend recognised.
+  const failureWith = (CredentialStore: unknown) =>
+    Object.assign(new Error('store the access token of context "dev": no secret service'), {
+      cause: { Arguments: ['playroom', 'list'], ExitCode: 1, Stderr: '', CredentialStore },
+    });
+
+  it("reads the kind the backend worked out, and acloud's suggested command", () => {
+    expect(
+      credentialStoreProblemOf(
+        failureWith({
+          Kind: 'cannot-store',
+          SuggestedCommand: 'acloud auth login --insecure-storage',
+        }),
+      ),
+    ).toEqual({ Kind: 'cannot-store', SuggestedCommand: 'acloud auth login --insecure-storage' });
+    expect(credentialStoreProblemOf(failureWith({ Kind: 'not-supported' }))).toEqual({
+      Kind: 'not-supported',
+      SuggestedCommand: '',
+    });
+  });
+
+  it.each([
+    ['a failure without the field', failureWith(undefined)],
+    ['a kind this app does not know', failureWith({ Kind: 'something-new' })],
+    ['a plain error', new Error('store the access token of context "x": boom')],
+    ['text', 'store the access token of context "x": boom'],
+    ['nothing', null],
+  ])('does not take %s for a credential store problem', (_name, value) => {
+    expect(credentialStoreProblemOf(value)).toBeNull();
+  });
+
+  it('explains it instead of repeating the raw command error', () => {
+    expect(explainFailure(failureWith({ Kind: 'cannot-store', SuggestedCommand: '' }))).toEqual({
+      problem: 'Your system has no credential store, or it is locked.',
+      remedy: 'acloud can keep your credentials in plain text in ~/.acloud.yaml instead.',
+    });
   });
 });

@@ -91,6 +91,7 @@
                 <div class="field-group">
                   <p-button
                     label="Log in"
+                    ariaLabel="Log in"
                     icon="pi pi-sign-in"
                     size="small"
                     [disabled]="session.signingInOrOut()"
@@ -110,7 +111,9 @@
                         Not signed in yet — try again.
                       }
                       @case ('failed') {
-                        Could not start the login: {{ loginFailure() }}
+                        @if (loginFailure()) {
+                          Login failed. {{ loginFailure() }}
+                        }
                       }
                       @default {
                         The login opens in your terminal.
@@ -118,6 +121,29 @@
                     }
                   </small>
                 </div>
+                @if (credentialStoreProblem(); as problem) {
+                  <app-credential-store-help
+                    [kind]="problem.Kind"
+                    [suggestedCommand]="problem.SuggestedCommand"
+                    [busy]="session.signingInOrOut()"
+                    (plainTextLogin)="signIn({ InsecureStorage: true })"
+                  />
+                } @else if (session.featureSupport('CredentialStore')?.Available) {
+                  @if (showCredentialStoreHelp() || loginProgress() === 'not-signed-in') {
+                    <app-credential-store-help
+                      [busy]="session.signingInOrOut()"
+                      (plainTextLogin)="signIn({ InsecureStorage: true })"
+                    />
+                  } @else {
+                    <p-button
+                      label="No credential store?"
+                      size="small"
+                      severity="secondary"
+                      [text]="true"
+                      (click)="showCredentialStoreHelp.set(true)"
+                    />
+                  }
+                }
               }
             }
 

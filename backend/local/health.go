@@ -164,6 +164,9 @@ func checkSignIn() HealthCheck {
 	} else if name := CurrentUserName(); name != "" {
 		check.Explanation = "Signed in (" + name + ")."
 	}
+	if CurrentUserKeepsCredentialsInPlainText() {
+		check.Explanation += " Credentials are stored in plain text."
+	}
 	return check
 }
 
