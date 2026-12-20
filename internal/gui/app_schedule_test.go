@@ -24,7 +24,11 @@ func scheduleTestApp(t *testing.T) *App {
 		t.Fatal(err)
 	}
 	t.Setenv("ACLOUDCONFIG", config)
-	command := filepath.Join(directory, "acloud")
+	// Not directory/acloud: on Linux that is the app's own config folder (XDG_CONFIG_HOME/acloud).
+	if err := os.MkdirAll(filepath.Join(directory, "bin"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	command := filepath.Join(directory, "bin", "acloud")
 	script := `#!/bin/sh
 case "$1 $2" in
  'config current-context') echo development ;;
