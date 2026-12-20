@@ -8,7 +8,7 @@ import (
 )
 
 // VerifiedAgainstAcloudVersion records the CLI contract last checked against the screens.
-const VerifiedAgainstAcloudVersion = "0.40.0"
+const VerifiedAgainstAcloudVersion = "0.42.0"
 
 // MinimumAcloudVersion is the oldest acloud that has every command these
 // screens run: 0.40.0 added --default-via (an older `playhouse update` also

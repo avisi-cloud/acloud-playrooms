@@ -341,11 +341,11 @@ const compatibilityWarning =
       }
     : compatibilityScenario === 'newer'
       ? {
-          RunningVersion: '0.42.0',
+          RunningVersion: '0.43.0',
           RunningVersionIsOlderThanMinimum: false,
           RunningVersionIsNewerThanVerified: true,
           Explanation:
-            'This interface was checked against acloud 0.41.0, and you are running 0.42.0. Anything added to the CLI since then may be missing from these screens. Commands themselves are unaffected — they run the real acloud.',
+            'This interface was checked against acloud 0.42.0, and you are running 0.43.0. Anything added to the CLI since then may be missing from these screens. Commands themselves are unaffected — they run the real acloud.',
         }
       : compatibilityScenario === 'before-042'
         ? { RunningVersion: '0.41.0', Features: featuresNeedingAcloud042 }
@@ -618,7 +618,7 @@ const simulatedApi: typeof liveApi = {
   getAcloudCompatibility: () =>
     read({
       RunningVersion: dummyAcloudVersion(),
-      VerifiedVersion: '0.41.0',
+      VerifiedVersion: '0.42.0',
       MinimumVersion: '0.40.0',
       RunningVersionIsNewerThanVerified: false,
       RunningVersionIsOlderThanMinimum: false,
