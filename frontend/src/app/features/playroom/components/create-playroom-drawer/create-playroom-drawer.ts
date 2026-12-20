@@ -682,9 +682,7 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
   }
 
   httpProxyLayoutProblem(): string {
-    return httpProxyLayoutProblem(
-      this.scope.playhouses().find((playhouse) => playhouse.Slug === this.form.playhouse),
-    );
+    return httpProxyLayoutProblem(findPlayhouse(this.form.playhouse, this.scope.playhouses()));
   }
 
   setHttpProxyEnabled(enabled: boolean): void {
