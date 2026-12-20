@@ -24,6 +24,7 @@ import { CommandFixService, FailureAction } from '../../../../core/services/comm
 import { PageLoadingService } from '../../../../core/services/page-loading';
 import { PlayhouseJobsService } from '../../../../core/services/playhouse-jobs';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
+import { TerminalPlayhouseService } from '../../../../core/services/terminal-playhouse';
 import { ScopeService } from '../../../../core/services/scope';
 import {
   PlayhouseCreateInput,
@@ -78,6 +79,7 @@ export class PlayhouseSelectPageComponent implements OnDestroy {
   private readonly fixes = inject(CommandFixService);
   private readonly router = inject(Router);
   readonly state = inject(PlayroomStateService);
+  private readonly terminalPlayhouse = inject(TerminalPlayhouseService);
   readonly scope = inject(ScopeService);
   readonly jobs = inject(PlayhouseJobsService);
   readonly facts = inject(PlayhouseFactsService);
@@ -232,7 +234,7 @@ export class PlayhouseSelectPageComponent implements OnDestroy {
   }
 
   selectPlayhouse(playhouse: PlayhouseEntry): void {
-    this.state.selectPlayhouse(playhouseReference(playhouse, this.playhouses()));
+    void this.terminalPlayhouse.choose(playhouseReference(playhouse, this.playhouses()));
     void this.router.navigate(['/rooms']);
   }
 

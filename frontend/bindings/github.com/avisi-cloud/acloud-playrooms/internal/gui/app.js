@@ -236,6 +236,7 @@ export function GetAppVersion() {
 }
 
 /**
+ * GetCachedPlayhouse is the playhouse acloud itself defaults to; empty means none is set.
  * @returns {$CancellablePromise<string>}
  */
 export function GetCachedPlayhouse() {
@@ -892,6 +893,15 @@ export function UpdatePlayhouse(operationID, input) {
  */
 export function UpdatePlayroom(operationID, input) {
     return $Call.ByID(3307774879, operationID, input);
+}
+
+/**
+ * UsePlayhouse makes the terminal default to this playhouse; it is quiet, so no operation is shown.
+ * @param {string} slug
+ * @returns {$CancellablePromise<void>}
+ */
+export function UsePlayhouse(slug) {
+    return $Call.ByID(2112197624, slug);
 }
 
 /**

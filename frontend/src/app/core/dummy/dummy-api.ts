@@ -56,6 +56,13 @@ const rooms = structuredClone(
 );
 const defaults = structuredClone(dummyDefaults);
 const scopeKey = () => `${context}/${organisation}`;
+// Stands in for the default playhouse in ~/.acloud.yaml, which a terminal can change.
+const terminalPlayhouseKey = 'acloud-playroom-gui-dummy-terminal-playhouse';
+function terminalPlayhouse(): string {
+  const available = playhouses[scopeKey()] ?? [];
+  const stored = localStorage.getItem(terminalPlayhouseKey) ?? '';
+  return available.some((entry) => entry.Slug === stored) ? stored : (available[0]?.Slug ?? '');
+}
 const roomKey = (playhouse: string) => `${scopeKey()}/${playhouse}`;
 const proxyStateKey = (playhouse: string, name: string) => `${roomKey(playhouse)}/${name}`;
 const proxyStates = new Map<string, { image: string; configMissing?: boolean }>();
@@ -573,7 +580,10 @@ const simulatedApi: typeof liveApi = {
     chooseFile('application/json,.json').then((file) => file?.text() ?? ''),
   getAcloudVersion: () => read(dummyAcloudVersion()),
   isLoggedIn: () => read(signedIn),
-  getCachedPlayhouse: () => read(playhouses[scopeKey()]?.[0]?.Slug ?? ''),
+  getCachedPlayhouse: () => read(terminalPlayhouse()),
+  usePlayhouse: async (slug: string) => {
+    localStorage.setItem(terminalPlayhouseKey, slug);
+  },
   getCurrentUserEmail: () => read(signedIn && !dummyEmailUnknown ? dummyUser : ''),
   getCurrentUserName: () => read(signedIn ? 'demo-user' : ''),
   getToolStatuses: () =>

@@ -35,6 +35,8 @@ export interface CacheState {
   backgroundGrain: boolean;
   ameRobot: boolean;
   passGitTokens: boolean;
+  /** Picking a playhouse here also sets acloud's default playhouse, and this app follows that default. */
+  followTerminalPlayhouse: boolean;
   readVariablesFromLoginShell: boolean;
   createPlayroomMode: CreatePlayroomMode;
   /** The last submitted create form without name, playhouse and SSH key; null until one was submitted. */

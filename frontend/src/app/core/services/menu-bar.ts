@@ -20,6 +20,7 @@ import { PlayroomConnectService } from './playroom-connect';
 import { PlayroomDefaultsService } from './playroom-defaults';
 import { PlayroomLifecycleService } from './playroom-lifecycle';
 import { PlayroomSelection, PlayroomStateService } from './playroom-state';
+import { TerminalPlayhouseService } from './terminal-playhouse';
 import { ScopeService } from './scope';
 import { ToastService } from './toast';
 import { MenuBarRequest, MenuBarRooms, wailsApi } from './wails-api';
@@ -102,6 +103,7 @@ export function describeMenuBarRooms(
 export class MenuBarService {
   private readonly scope = inject(ScopeService);
   private readonly state = inject(PlayroomStateService);
+  private readonly terminalPlayhouse = inject(TerminalPlayhouseService);
   private readonly lifecycle = inject(PlayroomLifecycleService);
   private readonly connections = inject(PlayroomConnectService);
   private readonly defaults = inject(PlayroomDefaultsService);
@@ -208,7 +210,7 @@ export class MenuBarService {
       return;
     }
     if (slug === this.state.playhouse()) return;
-    this.state.selectPlayhouse(slug);
+    void this.terminalPlayhouse.choose(slug);
     await this.router.navigate(['/rooms']);
   }
 
