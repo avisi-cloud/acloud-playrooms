@@ -774,6 +774,29 @@ const simulatedApi: typeof liveApi = {
   previewCreatePlayhouse: (input) => preview('playhouse create', input),
   previewDeletePlayhouse: (input) => preview('playhouse delete', input),
   previewUpdatePlayhouse: (input) => preview('playhouse update', input),
+  viewAcloudConfig: () =>
+    read(`current-context: development
+contexts:
+  - name: development
+    context:
+      api: acloud
+      user: developer
+      organisation: demo
+apis:
+  - name: acloud
+    api:
+      url: https://acloud.example
+users:
+  - name: developer
+    user:
+      oidc:
+        cache:
+          credential-store-access-token: development-access-token
+          credential-store-refresh-token: development-refresh-token
+defaults:
+  shell:
+    ephemeral: true`),
+  openAcloudConfigInEditor: () => read(undefined),
   updateEphemeralShell: (operationId, value, contextName) => {
     const argumentsToRun = ['config', 'ephemeral-shell', value === 'unset' ? '--unset' : value];
     if (contextName) argumentsToRun.push('--context', contextName);
