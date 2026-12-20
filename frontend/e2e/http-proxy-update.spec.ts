@@ -63,7 +63,7 @@ test('sets, changes and removes an HTTP proxy from the edit drawer', async ({ pa
   await expect(command).toContainText('UPSTREAM=<redacted>');
   await expect(command).toContainText('--http-proxy-file none');
   await expect(command).not.toContainText('--http-proxy-image');
-  await drawer.getByRole('button', { name: 'Update', exact: true }).click();
+  await drawer.getByRole('button', { name: /\bUpdate$/ }).click();
   await expect(drawer).toBeHidden();
 
   await editRoom(page);
@@ -74,7 +74,7 @@ test('sets, changes and removes an HTTP proxy from the edit drawer', async ({ pa
   await drawer.getByRole('button', { name: 'Show command' }).click();
   await expect(command).toContainText('--http-proxy-image none');
   await expect(command).not.toContainText('--http-proxy-env');
-  await drawer.getByRole('button', { name: 'Update', exact: true }).click();
+  await drawer.getByRole('button', { name: /\bUpdate$/ }).click();
   await expect(drawer).toBeHidden();
   await expect(page.getByText('Updated "api-development"', { exact: true }).first()).toBeVisible();
 });
@@ -82,7 +82,7 @@ test('sets, changes and removes an HTTP proxy from the edit drawer', async ({ pa
 test('directs a missing-config retry to the two replacement sets', async ({ page }) => {
   await openRoom(page, '?failure=proxy-config');
   const drawer = await editRoom(page);
-  await drawer.getByRole('button', { name: 'Update', exact: true }).click();
+  await drawer.getByRole('button', { name: /\bUpdate$/ }).click();
   await expect(drawer).toBeHidden();
   await expect(
     page.getByText('The configuration of this playroom’s HTTP proxy is missing.', { exact: true }),
@@ -90,7 +90,7 @@ test('directs a missing-config retry to the two replacement sets', async ({ page
 
   await editRoom(page);
   await expect(drawer.getByText(/Specify the full sets of variables and files/)).toBeVisible();
-  const update = drawer.getByRole('button', { name: 'Update', exact: true });
+  const update = drawer.getByRole('button', { name: /\bUpdate$/ });
   await expect(update).toBeDisabled();
   await drawer
     .getByRole('group', { name: 'Proxy environment variables action' })
