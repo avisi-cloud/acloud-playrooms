@@ -17,6 +17,7 @@ import type {
 import { TERMINALS } from '../../shared/data';
 import {
   allFeaturesAvailable,
+  dummyCurrentLayoutVersion,
   featuresNeedingAcloud042,
   dummyGitTokenUnavailableHost,
   dummyTemplates,
@@ -636,8 +637,9 @@ const simulatedApi: typeof liveApi = {
       Status: 'running',
       Region: input.Region || 'eu-west-1',
       Version: 'v1.34.1',
-      LayoutVersion: 12,
+      LayoutVersion: dummyCurrentLayoutVersion,
       LayoutStatus: 'current',
+      HTTPProxySupport: 'supported',
     });
   },
   deletePlayhouse: async (_operationId, input) => {
@@ -657,7 +659,8 @@ const simulatedApi: typeof liveApi = {
     );
     if (!entry) throw new Error('Dummy playhouse not found.');
     entry.LayoutStatus = 'current';
-    entry.LayoutVersion = 12;
+    entry.LayoutVersion = dummyCurrentLayoutVersion;
+    entry.HTTPProxySupport = 'supported';
   },
   listPlayrooms: async (input) => {
     simulateFailure(input, 'session');

@@ -24,6 +24,8 @@ export function explainFailure(value: unknown): FailureExplanation {
   if (lines.length === 0) return { problem: FAILED_WITHOUT_SAYING_WHY, remedy: '' };
 
   const [failure, ...continuation] = lines;
+  const proxyTimeout = explainHttpProxyTimeout(failure);
+  if (proxyTimeout) return proxyTimeout;
   // The first "; " only: later clauses belong to the remedy.
   const clause = failure.indexOf('; ');
   const problem = clause === -1 ? failure : failure.slice(0, clause);
@@ -33,6 +35,22 @@ export function explainFailure(value: unknown): FailureExplanation {
 
   return {
     problem: truncate(asSentence(problem), MAX_PROBLEM_LENGTH),
+    remedy: truncate(asSentence(remedy), MAX_REMEDY_LENGTH),
+  };
+}
+
+// acloud: `timed out after 6m0s waiting for the HTTP proxy of playroom "x", so the playroom may
+// have no internet access: check that ...`; its remedy follows the colon, not a semicolon.
+const HTTP_PROXY_TIMEOUT =
+  /^timed out after (\S+) waiting for the HTTP proxy of playroom "([^"]+)", so the playroom may have no internet access:\s*(.*)$/i;
+
+/** The room itself came up, so this reads as a proxy problem, not a failed create. */
+function explainHttpProxyTimeout(failure: string): FailureExplanation | null {
+  const match = HTTP_PROXY_TIMEOUT.exec(failure);
+  if (!match) return null;
+  const [, waited, playroom, remedy] = match;
+  return {
+    problem: `The HTTP proxy of playroom "${playroom}" was not ready after ${waited}, so the playroom may have no internet access`,
     remedy: truncate(asSentence(remedy), MAX_REMEDY_LENGTH),
   };
 }

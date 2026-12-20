@@ -8,10 +8,15 @@ export interface PlayhouseEntry {
   LayoutVersion: number | null;
   /** A `LayoutStatus`; the generated binding types it as a plain string. */
   LayoutStatus: string;
+  /** An `HTTPProxySupport`; the generated binding types it as a plain string. */
+  HTTPProxySupport: string;
 }
 
 /** How a playhouse's layout compares with the one the installed acloud ships. */
 export type LayoutStatus = 'current' | 'outdated' | 'newer' | 'unknown';
+
+/** Whether a playhouse's layout lets a playroom have an HTTP proxy; unknown stays unknown. */
+export type HTTPProxySupport = 'supported' | 'needs-layout-update' | 'unknown';
 
 export interface Playhouse {
   slug: string;
