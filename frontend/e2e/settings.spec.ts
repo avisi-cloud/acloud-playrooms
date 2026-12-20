@@ -83,7 +83,7 @@ test('opens each Settings category from its navigation and supports Back', async
     'aria-current',
     'location',
   );
-  await expect(page.getByRole('heading', { name: 'Ephemeral shell' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Acloud config' })).toBeFocused();
 });
 
 test('opens the local tool status from the sidebar warning', async ({ page }) => {

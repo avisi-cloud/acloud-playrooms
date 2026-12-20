@@ -12,6 +12,7 @@ export const defaultCache: CacheState = {
   groupByOwner: false,
   preferredAction: 'nothing',
   passGitTokens: false,
+  followTerminalPlayhouse: true,
   readVariablesFromLoginShell: false,
   notifications: true,
   dockBadge: 'failed',

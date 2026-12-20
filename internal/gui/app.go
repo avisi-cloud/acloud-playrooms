@@ -92,10 +92,6 @@ func (app *App) GetCurrentUserName() string {
 	return local.CurrentUserName()
 }
 
-func (app *App) GetCachedPlayhouse() string {
-	return local.CachedPlayhouse()
-}
-
 // GetCurrentUserEmail errors when the email is unknown; the acloud user name is no stand-in for it.
 func (app *App) GetCurrentUserEmail() (string, error) {
 	return local.ResolveUserEmail(app.userEmailSources())

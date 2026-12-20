@@ -79,8 +79,7 @@ func (user userRef) isSignedIn() bool {
 	return hasPersonalAccessToken || (hasAccessToken && hasRefreshToken)
 }
 
-// CachedPlayhouse returns the last-used playhouse slug from acloud's config
-// cache, so the GUI opens on whatever the user last worked in.
+// CachedPlayhouse reads the last-used playhouse slug from acloud's config file.
 func CachedPlayhouse() string {
 	config, err := readConfigFile()
 	if err != nil {

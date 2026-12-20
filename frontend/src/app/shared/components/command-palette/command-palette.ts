@@ -6,6 +6,7 @@ import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { APP_ACTIONS, MenuAction, ShortcutsService } from '../../../core/services/shortcuts';
 import { PlayroomStateService } from '../../../core/services/playroom-state';
+import { TerminalPlayhouseService } from '../../../core/services/terminal-playhouse';
 import { PlayroomLifecycleService } from '../../../core/services/playroom-lifecycle';
 import { PlayhouseEntry, wailsApi } from '../../../core/services/wails-api';
 import { PlayhouseChooserComponent } from '../../../features/playhouse/components/playhouse-chooser/playhouse-chooser';
@@ -56,6 +57,7 @@ const PALETTE_ACTIONS: MenuAction[] = [
 export class CommandPaletteComponent {
   readonly shortcuts = inject(ShortcutsService);
   private readonly state = inject(PlayroomStateService);
+  private readonly terminalPlayhouse = inject(TerminalPlayhouseService);
   private readonly lifecycle = inject(PlayroomLifecycleService);
   private readonly router = inject(Router);
   readonly connectRequest = signal<{ room: Playroom; tab: ConnectTab } | null>(null);
@@ -93,7 +95,7 @@ export class CommandPaletteComponent {
         category: 'Playhouse',
         run: () => {
           if (!this.state.isCurrentSelection(selection)) return;
-          this.state.selectPlayhouse(playhouse.Slug);
+          void this.terminalPlayhouse.choose(playhouse.Slug);
           void this.router.navigateByUrl('/rooms');
         },
       });

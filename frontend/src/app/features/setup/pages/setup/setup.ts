@@ -13,6 +13,7 @@ import { AcloudSessionService } from '../../../../core/services/acloud-session';
 import { ImageCatalogService } from '../../../../core/services/image-catalog';
 import { PlayroomDefaultsService } from '../../../../core/services/playroom-defaults';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
+import { TerminalPlayhouseService } from '../../../../core/services/terminal-playhouse';
 import { ScopeService } from '../../../../core/services/scope';
 import { SetupService, SetupStepKey, SetupStepStatus } from '../../../../core/services/setup';
 import { ToastService } from '../../../../core/services/toast';
@@ -138,6 +139,7 @@ export class SetupPageComponent implements OnInit {
   readonly setup = inject(SetupService);
   readonly session = inject(AcloudSessionService);
   readonly state = inject(PlayroomStateService);
+  private readonly terminalPlayhouse = inject(TerminalPlayhouseService);
   readonly scope = inject(ScopeService);
 
   readonly activeIndex = signal(0);
@@ -265,7 +267,7 @@ export class SetupPageComponent implements OnInit {
   }
 
   choosePlayhouse(slug: string | null): void {
-    if (slug) this.state.selectPlayhouse(slug);
+    if (slug) void this.terminalPlayhouse.choose(slug);
   }
 
   goToPlayhouses(): void {

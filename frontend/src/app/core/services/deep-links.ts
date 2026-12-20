@@ -7,6 +7,7 @@ import {
 import { CONNECT_PLAYROOM_QUERY_PARAM, CREATE_PLAYROOM_QUERY_PARAM } from '../../shared/data';
 import { parseDeepLink } from '../../shared/utils/deep-link';
 import { PlayroomStateService } from './playroom-state';
+import { TerminalPlayhouseService } from './terminal-playhouse';
 import { ScopeService } from './scope';
 import { ToastService } from './toast';
 import { wailsApi } from './wails-api';
@@ -25,6 +26,7 @@ const SETTINGS_DEEP_LINKS = new Map(
 export class DeepLinksService {
   private readonly router = inject(Router);
   private readonly state = inject(PlayroomStateService);
+  private readonly terminalPlayhouse = inject(TerminalPlayhouseService);
   private readonly scope = inject(ScopeService);
   private readonly notify = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
@@ -77,7 +79,7 @@ export class DeepLinksService {
         await this.router.navigate(['/playhouse', link.identity]);
         return;
       }
-      this.state.selectPlayhouse(link.playhouse);
+      void this.terminalPlayhouse.choose(link.playhouse);
       await this.router.navigate(link.action === 'create' ? ['/rooms'] : ['/rooms', link.room], {
         queryParams:
           link.action === 'create'

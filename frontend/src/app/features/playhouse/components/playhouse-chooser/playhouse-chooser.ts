@@ -25,6 +25,7 @@ import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
 import { ScopeService, ScopeSwitchResult } from '../../../../core/services/scope';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
+import { TerminalPlayhouseService } from '../../../../core/services/terminal-playhouse';
 import { AcloudSessionService } from '../../../../core/services/acloud-session';
 import {
   ContextEntry,
@@ -63,6 +64,7 @@ import { PlayhouseFactsService } from './playhouse-facts';
 export class PlayhouseChooserComponent implements OnChanges, OnDestroy {
   readonly scope = inject(ScopeService);
   readonly state = inject(PlayroomStateService);
+  private readonly terminalPlayhouse = inject(TerminalPlayhouseService);
   readonly facts = inject(PlayhouseFactsService);
   private readonly injector = inject(Injector);
   private readonly session = inject(AcloudSessionService);
@@ -279,7 +281,7 @@ export class PlayhouseChooserComponent implements OnChanges, OnDestroy {
   openPlayhouse(): void {
     const selected = this.selectedPlayhouse();
     if (!selected || this.loading() || this.changingScope() || this.scope.switching()) return;
-    this.state.selectPlayhouse(playhouseReference(selected, this.playhouses()));
+    void this.terminalPlayhouse.choose(playhouseReference(selected, this.playhouses()));
     this.close();
     void this.router.navigate(['/rooms']);
   }
