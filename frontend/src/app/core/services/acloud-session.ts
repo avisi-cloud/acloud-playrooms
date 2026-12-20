@@ -145,6 +145,7 @@ export class AcloudSessionService {
     try {
       this.state.setUser(await wailsApi.getCurrentUserEmail());
     } catch {
+      // Signed in with an unknown email: nobody's room is "yours" until it is known.
       this.state.setUser('');
     }
   }

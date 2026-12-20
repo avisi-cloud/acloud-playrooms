@@ -59,9 +59,9 @@ export function statusTooltip(room: Playroom): string {
 }
 
 /** "you" for the current user, otherwise the local-part of the owner email,
-    with an "· ephemeral" suffix for ephemeral rooms. */
+    with an "· ephemeral" suffix for ephemeral rooms. An unknown current user is nobody's "you". */
 export function ownerLabel(room: Playroom, currentUser: string): string {
-  const owner = room.owner === currentUser ? 'you' : room.owner.split('@')[0];
+  const owner = currentUser !== '' && room.owner === currentUser ? 'you' : room.owner.split('@')[0];
   return `${owner}${room.ephemeral ? ' · ephemeral' : ''}`;
 }
 
