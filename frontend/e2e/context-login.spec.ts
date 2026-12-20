@@ -29,7 +29,7 @@ test('adds a context from Settings with a masked personal access token', async (
   await dialog.getByLabel('Context name').fill('token-demo');
   await dialog.getByLabel('Organisation', { exact: true }).fill('example');
   await dialog.getByRole('radio', { name: 'Personal access token' }).check();
-  const token = dialog.getByLabel('Personal access token', { exact: true });
+  const token = dialog.getByRole('textbox', { name: 'Personal access token' });
   await expect(token).toHaveAttribute('type', 'password');
   await token.fill('dummy-private-access-token');
   await dialog.getByLabel('Store in plain text').check();
@@ -52,7 +52,9 @@ test('can sign in again and set a token for the current context', async ({ page 
 
   const dialog = page.getByRole('dialog', { name: 'Set personal access token' });
   await expect(dialog.getByText('development')).toBeVisible();
-  await dialog.getByLabel('Personal access token', { exact: true }).fill('dummy-replacement-token');
+  await dialog
+    .getByRole('textbox', { name: 'Personal access token' })
+    .fill('dummy-replacement-token');
   await dialog.getByRole('button', { name: 'Set token', exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByText('Personal access token set', { exact: true })).toBeVisible();
