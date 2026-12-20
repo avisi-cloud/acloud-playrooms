@@ -156,6 +156,38 @@ it.each([
   },
 );
 
+it.each([
+  ['before-042', '0.41.0', false, false],
+  ['mixed', '0.41.0', false, true],
+] as const)(
+  'plays acloud 0.41 without the 0.42 features in the %s compatibility fixture',
+  async (scenario, version, available, mixed) => {
+    vi.resetModules();
+    history.replaceState({}, '', `/rooms?compatibility=${scenario}`);
+    const { dummyApi } = await import('./dummy-api');
+
+    const compatibility = await dummyApi.getAcloudCompatibility();
+    expect(compatibility.RunningVersion).toBe(version);
+    expect(compatibility.Features.HTTPProxy).toMatchObject({
+      Available: available,
+      Hint: 'Needs acloud 0.42 or later',
+    });
+    expect(compatibility.Features.CredentialStore.Available).toBe(available);
+    expect(compatibility.ConfigHasCredentialStoreItemsForNewerAcloud).toBe(mixed);
+    expect(compatibility.Explanation.includes('credential store')).toBe(mixed);
+  },
+);
+
+it('plays an acloud with every feature by default', async () => {
+  vi.resetModules();
+  history.replaceState({}, '', '/rooms');
+  const { dummyApi } = await import('./dummy-api');
+
+  const compatibility = await dummyApi.getAcloudCompatibility();
+  expect(compatibility.Features.HTTPProxy.Available).toBe(true);
+  expect(compatibility.Features.CredentialStore.Available).toBe(true);
+});
+
 it('illustrates Git token status and the unavailable-token remedy without credentials', async () => {
   const available = await api.checkGitTokens(['https://github.com/team/repo'], []);
   expect(available).toEqual({
@@ -172,4 +204,28 @@ it('illustrates Git token status and the unavailable-token remedy without creden
   expect(manual.Presence[0].Status).toBe('forwarded manually');
   expect(manual.Problem).toBe('');
   expect(JSON.stringify(manual)).not.toContain('fake-private-token');
+});
+
+it('refuses the HTTP proxy combinations the real command refuses', async () => {
+  const input = { Name: 'proxied-demo', Playhouse: playhouse, HTTPProxyImage: 'proxy:1' };
+  await expect(
+    api.createPlayroom('create', { ...input, WorkspaceNamespace: true }),
+  ).rejects.toThrow('without a workspace namespace');
+  await expect(
+    api.createPlayroom('create', {
+      ...input,
+      HTTPProxyCAFile: 'ca.pem',
+      HTTPProxyGenerateCADir: '/etc/ca',
+    }),
+  ).rejects.toThrow('cannot be combined');
+  await expect(
+    api.updatePlayroom('update', {
+      Name: 'review-payments',
+      Playhouse: playhouse,
+      HTTPProxyImage: 'proxy:1',
+      ChangeWorkspaceNamespace: true,
+      WorkspaceNamespace: true,
+    }),
+  ).rejects.toThrow('without a workspace namespace');
+  await expect(api.createPlayroom('create', input)).resolves.toBeUndefined();
 });

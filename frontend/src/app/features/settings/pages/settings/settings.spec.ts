@@ -1,4 +1,5 @@
 import { templateFromCreateForm } from '../../../../shared/utils/playroom-template';
+import { allFeaturesAvailable } from '../../../../core/dummy/fixtures';
 import { blankCreateForm } from '../../../../shared/utils/forms';
 import { DesktopNotificationsService } from '../../../../core/services/desktop-notifications';
 import { TestBed } from '@angular/core/testing';
@@ -42,6 +43,8 @@ describe('Settings page', () => {
       MinimumVersion: '0.39.0',
       RunningVersionIsNewerThanVerified: false,
       RunningVersionIsOlderThanMinimum: false,
+      ConfigHasCredentialStoreItemsForNewerAcloud: false,
+      Features: allFeaturesAvailable,
       Explanation: '',
     });
     vi.spyOn(wailsApi, 'getToolStatuses').mockResolvedValue([]);

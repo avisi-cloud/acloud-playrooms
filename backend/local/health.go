@@ -159,8 +159,10 @@ func checkSignIn() HealthCheck {
 	}
 	check.Status = HealthPassed
 	check.Explanation = "Signed in."
-	if user, err := CurrentUser(); err == nil {
-		check.Explanation = "Signed in as " + user + "."
+	if email, err := ResolveUserEmail(DefaultUserEmailSources(nil)); err == nil {
+		check.Explanation = "Signed in as " + email + "."
+	} else if name := CurrentUserName(); name != "" {
+		check.Explanation = "Signed in (" + name + ")."
 	}
 	return check
 }

@@ -1053,7 +1053,7 @@ function the way you would name its test.**
 Two limits worth knowing.
 
 **Go reads at the call site, not the declaration.** A Go name is package-
-qualified, so `cli.Run`, `playroom.Delete` and `local.CurrentUser` are already
+qualified, so `cli.Run`, `playroom.Delete` and `local.IsLoggedIn` are already
 sentences and renaming them to `playroom.DeletePlayroom` only stutters. The rule
 bites on unexported helpers, which have no package prefix to lean on — that is
 where `validateArgs` became `rejectArgumentsTheGUIMustNeverRun` and `binary()` became

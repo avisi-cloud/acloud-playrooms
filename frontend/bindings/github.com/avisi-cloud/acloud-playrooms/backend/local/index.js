@@ -5,6 +5,8 @@
 export {
     AcloudChannel,
     AcloudCompatibility,
+    AcloudFeatureSupport,
+    AcloudFeatures,
     Editor,
     EnvironmentPresence,
     GitTokenCheck,

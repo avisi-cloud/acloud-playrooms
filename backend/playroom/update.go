@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/avisi-cloud/acloud-playrooms/backend/cli"
+	"github.com/avisi-cloud/acloud-playrooms/backend/local"
 )
 
 // UpdateInput is what the GUI sends for `acloud playroom update`, where an
@@ -46,6 +47,21 @@ type UpdateInput struct {
 	NoWait                   bool
 	WaitTimeout              string
 	ForceInstall             bool
+	// HTTPProxyImage adds a proxy to the room or switches its image; RemoveHTTPProxy removes the proxy.
+	HTTPProxyImage  string
+	RemoveHTTPProxy bool
+	// The proxy's variables and files replace the whole set, like Ports, and restart only the proxy.
+	// A bare KEY is read from the host, so those need the same missing-variable confirmation as create.
+	ChangeHTTPProxyEnv          bool
+	HTTPProxyEnv                []string
+	ReadVariablesFromLoginShell bool
+	MissingEnvironmentConfirmed []string
+	ChangeHTTPProxyFiles        bool
+	HTTPProxyFiles              []string
+	// A new CA restarts the room as well as the proxy; the two ways to get one exclude each other.
+	HTTPProxyCAFile        string
+	HTTPProxyGenerateCADir string
+	RemoveHTTPProxyCA      bool
 }
 
 // Update runs `acloud playroom update`, streaming its progress to the UI.
@@ -53,13 +69,51 @@ func Update(ctx context.Context, operationID string, input UpdateInput) error {
 	if err := validateUpdateInput(input); err != nil {
 		return err
 	}
-	_, err := cli.Run(ctx, buildUpdateArguments(input), cli.Options{OperationID: operationID})
+	environment, err := local.ResolveEnvironment(ctx, httpProxyEnvironmentToResolve(input), input.ReadVariablesFromLoginShell)
+	if err != nil {
+		return err
+	}
+	unsetEnvironment, err := requireMissingEnvironmentConfirmed(environment, input.MissingEnvironmentConfirmed, "Update")
+	if err != nil {
+		return err
+	}
+	_, err = cli.Run(ctx, buildUpdateArguments(input), cli.Options{OperationID: operationID, Environment: environment.ChildEnvironment(), UnsetEnvironment: unsetEnvironment})
 	return err
+}
+
+// httpProxyEnvironmentToResolve is the proxy variables the command will read from the host, which only a replaced set does.
+func httpProxyEnvironmentToResolve(input UpdateInput) []string {
+	if !input.ChangeHTTPProxyEnv {
+		return nil
+	}
+	return input.HTTPProxyEnv
 }
 
 // validateUpdateInput refuses a value acloud would reject, before anything runs.
 func validateUpdateInput(input UpdateInput) error {
-	return errors.Join(input.Exposure.Validate(), input.Capabilities.Validate())
+	choices := httpProxyChoices{
+		Image: input.HTTPProxyImage, CAFile: input.HTTPProxyCAFile, GenerateCADir: input.HTTPProxyGenerateCADir,
+		WorkspaceNamespaceOn: input.ChangeWorkspaceNamespace && input.WorkspaceNamespace,
+		IsUpdate:             true,
+	}
+	if input.ChangeHTTPProxyEnv {
+		choices.Env = input.HTTPProxyEnv
+	}
+	if input.ChangeHTTPProxyFiles {
+		choices.Files = input.HTTPProxyFiles
+	}
+	problems := []error{input.Exposure.Validate(), input.Capabilities.Validate(), choices.validate()}
+	if input.RemoveHTTPProxy && strings.TrimSpace(input.HTTPProxyImage) != "" {
+		problems = append(problems, errors.New("an HTTP proxy cannot be both set and removed"))
+	}
+	if input.RemoveHTTPProxy && (len(nonBlank(choices.Env)) > 0 || len(nonBlank(choices.Files)) > 0 ||
+		strings.TrimSpace(input.HTTPProxyCAFile) != "" || strings.TrimSpace(input.HTTPProxyGenerateCADir) != "") {
+		problems = append(problems, errors.New("a removed HTTP proxy cannot also get variables, files or a CA"))
+	}
+	if input.RemoveHTTPProxyCA && (strings.TrimSpace(input.HTTPProxyCAFile) != "" || strings.TrimSpace(input.HTTPProxyGenerateCADir) != "") {
+		problems = append(problems, errors.New("an HTTP proxy CA cannot be both set and removed"))
+	}
+	return errors.Join(problems...)
 }
 
 // buildUpdateArguments serializes a GUI update into the arguments for
@@ -92,6 +146,24 @@ func buildUpdateArguments(input UpdateInput) []string {
 	if input.ChangeWorkspaceNamespace {
 		arguments.Explicit("--workspace-namespace", input.WorkspaceNamespace)
 	}
+
+	if input.RemoveHTTPProxy {
+		arguments.Str("--http-proxy-image", httpProxyNone)
+	} else {
+		arguments.Str("--http-proxy-image", input.HTTPProxyImage)
+	}
+	if input.ChangeHTTPProxyEnv {
+		arguments.Add(replacementArguments("--http-proxy-env", input.HTTPProxyEnv)...)
+	}
+	if input.ChangeHTTPProxyFiles {
+		arguments.Add(replacementArguments("--http-proxy-file", input.HTTPProxyFiles)...)
+	}
+	if input.RemoveHTTPProxyCA {
+		arguments.Str("--http-proxy-ca", httpProxyNone)
+	} else {
+		arguments.Str("--http-proxy-ca", input.HTTPProxyCAFile)
+	}
+	arguments.Str("--http-proxy-generate-ca", input.HTTPProxyGenerateCADir)
 
 	return arguments.
 		Str("--wait-timeout", input.WaitTimeout).

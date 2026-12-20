@@ -54,6 +54,30 @@ func TestBuildCreateArguments(t *testing.T) {
 			},
 		},
 		{
+			name: "every HTTP proxy field set",
+			input: CreateInput{
+				Name: "demo", Playhouse: "ph", HTTPProxyImage: "registry.example.com/proxy:1",
+				HTTPProxyEnv: []string{"PROXY_TOKEN", "UPSTREAM=https://up"}, HTTPProxyFiles: []string{"./p.yaml:/etc/proxy/p.yaml"},
+				HTTPProxyCAFile: "ca.pem",
+			},
+			want: []string{
+				"playroom", "create", "demo", "--playhouse", "ph",
+				"--read-only=false", "--privileged=false", "--workspace-namespace=false",
+				"--http-proxy-image", "registry.example.com/proxy:1",
+				"--http-proxy-env", "PROXY_TOKEN", "--http-proxy-env", "UPSTREAM=https://up",
+				"--http-proxy-file", "./p.yaml:/etc/proxy/p.yaml", "--http-proxy-ca", "ca.pem",
+			},
+		},
+		{
+			name:  "a generated CA sends its directory",
+			input: CreateInput{Name: "demo", Playhouse: "ph", HTTPProxyImage: "proxy", HTTPProxyGenerateCADir: "/etc/proxy/ca"},
+			want: []string{
+				"playroom", "create", "demo", "--playhouse", "ph",
+				"--read-only=false", "--privileged=false", "--workspace-namespace=false",
+				"--http-proxy-image", "proxy", "--http-proxy-generate-ca", "/etc/proxy/ca",
+			},
+		},
+		{
 			name:  "blank and whitespace-only values are not forwarded",
 			input: CreateInput{Name: "demo", Playhouse: "ph", Image: "   ", EnvVars: []string{"", "  ", "A=B"}},
 			want: []string{
@@ -177,6 +201,59 @@ func TestBuildUpdateArguments(t *testing.T) {
 			name:  "an unset exposure keeps the current one",
 			input: UpdateInput{Name: "demo", Playhouse: "ph"},
 			want:  []string{"playroom", "update", "demo", "--playhouse", "ph"},
+		},
+		{
+			name:  "proxy settings are only sent when chosen",
+			input: UpdateInput{Name: "demo", Playhouse: "ph", HTTPProxyEnv: []string{"A=b"}, HTTPProxyFiles: []string{"a:/b"}},
+			want:  []string{"playroom", "update", "demo", "--playhouse", "ph"},
+		},
+		{
+			name:  "setting the proxy image",
+			input: UpdateInput{Name: "demo", Playhouse: "ph", HTTPProxyImage: "proxy:2"},
+			want:  []string{"playroom", "update", "demo", "--playhouse", "ph", "--http-proxy-image", "proxy:2"},
+		},
+		{
+			name:  "removing the proxy sends none",
+			input: UpdateInput{Name: "demo", Playhouse: "ph", RemoveHTTPProxy: true},
+			want:  []string{"playroom", "update", "demo", "--playhouse", "ph", "--http-proxy-image", "none"},
+		},
+		{
+			name:  "replacing the proxy variables lists each one",
+			input: UpdateInput{Name: "demo", Playhouse: "ph", ChangeHTTPProxyEnv: true, HTTPProxyEnv: []string{"PROXY_TOKEN", " A=b "}},
+			want:  []string{"playroom", "update", "demo", "--playhouse", "ph", "--http-proxy-env", "PROXY_TOKEN", "--http-proxy-env", "A=b"},
+		},
+		{
+			name:  "clearing the proxy variables sends none",
+			input: UpdateInput{Name: "demo", Playhouse: "ph", ChangeHTTPProxyEnv: true, HTTPProxyEnv: []string{""}},
+			want:  []string{"playroom", "update", "demo", "--playhouse", "ph", "--http-proxy-env", "none"},
+		},
+		{
+			name:  "replacing the proxy files lists each one",
+			input: UpdateInput{Name: "demo", Playhouse: "ph", ChangeHTTPProxyFiles: true, HTTPProxyFiles: []string{"a.yaml:/etc/a.yaml", "b:/etc/b"}},
+			want: []string{
+				"playroom", "update", "demo", "--playhouse", "ph",
+				"--http-proxy-file", "a.yaml:/etc/a.yaml", "--http-proxy-file", "b:/etc/b",
+			},
+		},
+		{
+			name:  "clearing the proxy files sends none",
+			input: UpdateInput{Name: "demo", Playhouse: "ph", ChangeHTTPProxyFiles: true},
+			want:  []string{"playroom", "update", "demo", "--playhouse", "ph", "--http-proxy-file", "none"},
+		},
+		{
+			name:  "a new CA file",
+			input: UpdateInput{Name: "demo", Playhouse: "ph", HTTPProxyCAFile: "ca.pem"},
+			want:  []string{"playroom", "update", "demo", "--playhouse", "ph", "--http-proxy-ca", "ca.pem"},
+		},
+		{
+			name:  "a generated CA",
+			input: UpdateInput{Name: "demo", Playhouse: "ph", HTTPProxyGenerateCADir: "/etc/proxy/ca"},
+			want:  []string{"playroom", "update", "demo", "--playhouse", "ph", "--http-proxy-generate-ca", "/etc/proxy/ca"},
+		},
+		{
+			name:  "removing the CA sends none",
+			input: UpdateInput{Name: "demo", Playhouse: "ph", RemoveHTTPProxyCA: true},
+			want:  []string{"playroom", "update", "demo", "--playhouse", "ph", "--http-proxy-ca", "none"},
 		},
 		{
 			name: "every field set",

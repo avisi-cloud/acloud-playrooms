@@ -16,6 +16,9 @@ import type {
 } from '../services/wails-api-live';
 import { TERMINALS } from '../../shared/data';
 import {
+  allFeaturesAvailable,
+  dummyCurrentLayoutVersion,
+  featuresNeedingAcloud042,
   dummyGitTokenUnavailableHost,
   dummyTemplates,
   dummyContexts,
@@ -97,6 +100,19 @@ function findRoom(input: { Name?: string; Playhouse?: string }): ListingDto {
   );
   if (!room) throw new Error('Dummy playroom not found in this playhouse.');
   return room;
+}
+
+/** The two rules of the real command that need no files, so the screens can show their errors. */
+function refuseInvalidHttpProxy(
+  input: Partial<PlayroomCreateInput | PlayroomUpdateInput>,
+  workspaceNamespaceOn: boolean,
+): void {
+  if (input.HTTPProxyCAFile && input.HTTPProxyGenerateCADir)
+    throw new Error('An HTTP proxy CA file and a generated CA cannot be combined; choose one.');
+  if (input.HTTPProxyImage && workspaceNamespaceOn)
+    throw new Error(
+      'An HTTP proxy requires a playroom without a workspace namespace: pods deployed there would bypass the proxy.',
+    );
 }
 
 function applyRoomSettings(
@@ -181,12 +197,14 @@ const allLocalToolsInstalled =
   new URLSearchParams(window.location.search).get('local-tools') === 'installed';
 
 const compatibilityScenario = new URLSearchParams(window.location.search).get('compatibility');
+// The dummy plays an acloud with every feature; ?compatibility=before-042 and =mixed play 0.41.
 const compatibilityWarning =
   compatibilityScenario === 'older'
     ? {
         RunningVersion: '0.39.0',
         RunningVersionIsOlderThanMinimum: true,
         RunningVersionIsNewerThanVerified: false,
+        Features: featuresNeedingAcloud042,
         Explanation:
           'This interface needs acloud 0.40.0 or later, and you are running 0.39.0. Some screens run commands your acloud does not have yet. Upgrade it with: brew upgrade --cask acloud',
       }
@@ -198,7 +216,17 @@ const compatibilityWarning =
           Explanation:
             'This interface was checked against acloud 0.41.0, and you are running 0.42.0. Anything added to the CLI since then may be missing from these screens. Commands themselves are unaffected — they run the real acloud.',
         }
-      : null;
+      : compatibilityScenario === 'before-042'
+        ? { RunningVersion: '0.41.0', Features: featuresNeedingAcloud042 }
+        : compatibilityScenario === 'mixed'
+          ? {
+              RunningVersion: '0.41.0',
+              Features: featuresNeedingAcloud042,
+              ConfigHasCredentialStoreItemsForNewerAcloud: true,
+              Explanation:
+                'Your acloud config keeps credentials in the system credential store, and acloud 0.41.0 does not know it: it removes those items from the config when it saves, and you would have to sign in again. Upgrade it with: brew upgrade --cask acloud',
+            }
+          : null;
 
 // One result per check, like local.CheckHealth; the editor check fails so the preview shows a fix.
 function simulateHealthChecks(input: Partial<HealthCheckInput>): HealthCheck[] {
@@ -441,6 +469,8 @@ const simulatedApi: typeof liveApi = {
       MinimumVersion: '0.40.0',
       RunningVersionIsNewerThanVerified: false,
       RunningVersionIsOlderThanMinimum: false,
+      ConfigHasCredentialStoreItemsForNewerAcloud: false,
+      Features: allFeaturesAvailable,
       Explanation: '',
       ...compatibilityWarning,
     }),
@@ -630,8 +660,9 @@ const simulatedApi: typeof liveApi = {
       Status: 'running',
       Region: input.Region || 'eu-west-1',
       Version: 'v1.34.1',
-      LayoutVersion: 12,
+      LayoutVersion: dummyCurrentLayoutVersion,
       LayoutStatus: 'current',
+      HTTPProxySupport: 'supported',
     });
   },
   deletePlayhouse: async (_operationId, input) => {
@@ -651,7 +682,8 @@ const simulatedApi: typeof liveApi = {
     );
     if (!entry) throw new Error('Dummy playhouse not found.');
     entry.LayoutStatus = 'current';
-    entry.LayoutVersion = 12;
+    entry.LayoutVersion = dummyCurrentLayoutVersion;
+    entry.HTTPProxySupport = 'supported';
   },
   listPlayrooms: async (input) => {
     simulateFailure(input, 'session');
@@ -660,6 +692,7 @@ const simulatedApi: typeof liveApi = {
   createPlayroom: async (_operationId, input) => {
     simulateFailure(input, 'privileged');
     if (!input.Name || !input.Playhouse) throw new Error('Choose a name and a playhouse.');
+    refuseInvalidHttpProxy(input, Boolean(input.WorkspaceNamespace));
     const entries = (rooms[roomKey(input.Playhouse)] ??= []);
     if (entries.some((entry) => entry.Name === input.Name))
       throw new Error('A dummy playroom with this name already exists.');
@@ -687,6 +720,10 @@ const simulatedApi: typeof liveApi = {
   },
   updatePlayroom: async (_operationId, input) => {
     const room = findRoom(input);
+    refuseInvalidHttpProxy(
+      input,
+      Boolean(input.ChangeWorkspaceNamespace && input.WorkspaceNamespace),
+    );
     applyRoomSettings(room, input);
     if (input.ChangeCapAdd) room.CapabilityAdditions = input.CapAdd ?? [];
     room.Outdated = false;

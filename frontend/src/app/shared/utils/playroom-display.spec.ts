@@ -2,6 +2,7 @@ import { listingToRoom } from './playroom-mappers';
 import {
   forwardedPortUrl,
   hasTailnetHost,
+  ownerLabel,
   sshAlias,
   showsStartupProgress,
   statusIconClass,
@@ -69,5 +70,23 @@ describe('startup progress', () => {
     ['unknown', false],
   ] as const)('shows progress for %s: %s', (status, expected) => {
     expect(showsStartupProgress(status)).toBe(expected);
+  });
+});
+
+describe('ownerLabel', () => {
+  const owned = (owner: string, ephemeral = false) => ({
+    ...listingToRoom({ Owner: owner }, 'ph'),
+    ephemeral,
+  });
+
+  it('says you for the current user and the local part for anyone else', () => {
+    expect(ownerLabel(owned('me@example.test'), 'me@example.test')).toBe('you');
+    expect(ownerLabel(owned('dev@example.test'), 'me@example.test')).toBe('dev');
+    expect(ownerLabel(owned('dev@example.test', true), 'me@example.test')).toBe('dev · ephemeral');
+  });
+
+  it('never says you while the current user is unknown', () => {
+    expect(ownerLabel(owned('me@example.test'), '')).toBe('me');
+    expect(ownerLabel(owned(''), '')).toBe('');
   });
 });

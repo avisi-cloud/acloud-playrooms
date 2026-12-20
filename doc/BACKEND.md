@@ -473,7 +473,7 @@ halves fit together.
 The house rule — a function name is a short sentence about what the caller gets
 — is written up in [FRONTEND.md](FRONTEND.md#naming), and it applies here too
 with one adjustment: **Go names are judged at the call site.** `cli.Run`,
-`playroom.Delete` and `local.CurrentUser` are already sentences because the
+`playroom.Delete` and `local.IsLoggedIn` are already sentences because the
 package qualifies them, and expanding them only stutters. It is the unexported
 helpers, which have no package prefix, where the rule earns its keep —
 `rejectArgumentsTheGUIMustNeverRun` rather than `validateArgs`,

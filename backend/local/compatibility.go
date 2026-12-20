@@ -2,6 +2,7 @@ package local
 
 import (
 	"fmt"
+	"os"
 	"strconv"
 	"strings"
 )
@@ -14,6 +15,33 @@ const VerifiedAgainstAcloudVersion = "0.40.0"
 // drops it), 0.39.0 the IP allowlist, NodePort SSH and --via, and 0.38.0
 // `playhouse update`, while create stopped updating an existing playhouse.
 const MinimumAcloudVersion = "0.40.0"
+
+// FirstAcloudWithCredentialStore is the first release that keeps credentials in
+// the system credential store (0.42.0-beta.1).
+const FirstAcloudWithCredentialStore = "0.42.0"
+
+// FirstAcloudWithHTTPProxy is the first release that can put an HTTP proxy in
+// front of a playroom (0.42.0-beta.2); its betas count as the release itself.
+const FirstAcloudWithHTTPProxy = "0.42.0"
+
+// credentialStoreConfigMarker starts the key acloud writes in place of a secret.
+const credentialStoreConfigMarker = "credential-store-"
+
+// AcloudFeatureSupport says whether the running acloud has one newer feature.
+type AcloudFeatureSupport struct {
+	Available bool
+	// FirstVersion is the first acloud release that has the feature.
+	FirstVersion string
+	// Hint is a ready-to-show sentence for the place the feature would be, empty
+	// when it is available.
+	Hint string
+}
+
+// AcloudFeatures is the one place the frontend asks what the running acloud can do.
+type AcloudFeatures struct {
+	HTTPProxy       AcloudFeatureSupport
+	CredentialStore AcloudFeatureSupport
+}
 
 // AcloudCompatibility says whether the acloud the GUI is running inside is
 // older than it needs, or newer than the one the GUI was verified against.
@@ -30,6 +58,11 @@ type AcloudCompatibility struct {
 	// RunningVersionIsOlderThanMinimum means some commands will fail; its
 	// explanation wins over the newer-than-verified one.
 	RunningVersionIsOlderThanMinimum bool
+	// ConfigHasCredentialStoreItemsForNewerAcloud means the acloud config names
+	// items in the credential store, which an acloud older than 0.42 removes
+	// when it saves the file.
+	ConfigHasCredentialStoreItemsForNewerAcloud bool
+	Features                                    AcloudFeatures
 	// Explanation is a ready-to-show sentence, empty when there is nothing to say.
 	Explanation string
 }
@@ -37,7 +70,8 @@ type AcloudCompatibility struct {
 // DescribeAcloudCompatibility compares the running acloud against the versions
 // this GUI needs and was verified against, staying quiet when it is in between.
 func DescribeAcloudCompatibility() AcloudCompatibility {
-	return describeAcloudCompatibility(AcloudVersion())
+	running := AcloudVersion()
+	return withCredentialStoreWarning(describeAcloudCompatibility(running), running, acloudConfigNamesCredentialStoreItems())
 }
 
 func describeAcloudCompatibility(running string) AcloudCompatibility {
@@ -47,6 +81,10 @@ func describeAcloudCompatibility(running string) AcloudCompatibility {
 		MinimumVersion:                    MinimumAcloudVersion,
 		RunningVersionIsNewerThanVerified: isVersionNewerThan(running, VerifiedAgainstAcloudVersion),
 		RunningVersionIsOlderThanMinimum:  isVersionNewerThan(MinimumAcloudVersion, running),
+		Features: AcloudFeatures{
+			HTTPProxy:       describeFeature(running, FirstAcloudWithHTTPProxy),
+			CredentialStore: describeFeature(running, FirstAcloudWithCredentialStore),
+		},
 	}
 	switch {
 	case compatibility.RunningVersionIsOlderThanMinimum:
@@ -63,6 +101,60 @@ func describeAcloudCompatibility(running string) AcloudCompatibility {
 			VerifiedAgainstAcloudVersion, running)
 	}
 	return compatibility
+}
+
+// withCredentialStoreWarning adds the mixed-format warning to what is already said.
+func withCredentialStoreWarning(compatibility AcloudCompatibility, running string, configNamesItems bool) AcloudCompatibility {
+	compatibility.ConfigHasCredentialStoreItemsForNewerAcloud = configNamesItems &&
+		!compatibility.Features.CredentialStore.Available
+	if !compatibility.ConfigHasCredentialStoreItemsForNewerAcloud {
+		return compatibility
+	}
+	warning := fmt.Sprintf(
+		"Your acloud config keeps credentials in the system credential store, and acloud %s does not know it: "+
+			"it removes those items from the config when it saves, and you would have to sign in again.",
+		running)
+	// The too-old explanation already ends with the upgrade command.
+	if !compatibility.RunningVersionIsOlderThanMinimum {
+		warning += " Upgrade it with: brew upgrade --cask acloud"
+	}
+	compatibility.Explanation = strings.TrimSpace(compatibility.Explanation + " " + warning)
+	return compatibility
+}
+
+// describeFeature treats an unreadable running version as supporting the feature:
+// the command then fails with acloud's own message instead of the screen vanishing.
+func describeFeature(running, firstVersion string) AcloudFeatureSupport {
+	support := AcloudFeatureSupport{FirstVersion: firstVersion}
+	if _, readable := releaseNumbers(running); !readable || !isVersionNewerThan(firstVersion, running) {
+		support.Available = true
+		return support
+	}
+	support.Hint = "Needs acloud " + shortVersion(firstVersion) + " or later"
+	return support
+}
+
+// shortVersion drops a zero patch, so "0.42.0" reads as "0.42".
+func shortVersion(version string) string {
+	numbers, readable := releaseNumbers(version)
+	if !readable || numbers[2] != 0 {
+		return version
+	}
+	return fmt.Sprintf("%d.%d", numbers[0], numbers[1])
+}
+
+// acloudConfigNamesCredentialStoreItems is false when the config cannot be read:
+// no config means no items an older acloud could remove.
+func acloudConfigNamesCredentialStoreItems() bool {
+	path, err := acloudConfigPath()
+	if err != nil {
+		return false
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return false
+	}
+	return strings.Contains(string(data), credentialStoreConfigMarker)
 }
 
 // isVersionNewerThan reports whether candidate is a strictly later release than
