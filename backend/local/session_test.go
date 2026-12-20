@@ -161,13 +161,13 @@ func TestIsLoggedInReadsPlainValuesAndCredentialStoreItemNames(t *testing.T) {
         cache: {access-token: a, refresh-token: r}
       insecure-storage: true
 `, true},
-		{"insecure storage ignores item names left behind", `
+		{"insecure storage set after the login still uses the item names", `
       oidc:
         cache:
           credential-store-access-token: acloud-demo.access-token
           credential-store-refresh-token: acloud-demo.refresh-token
       insecure-storage: true
-`, false},
+`, true},
 		{"only the access token name", `
       oidc:
         cache:

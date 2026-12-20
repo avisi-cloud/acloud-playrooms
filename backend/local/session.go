@@ -68,13 +68,11 @@ type userRef struct {
 
 // isSignedIn only looks at the yaml, never the credential store: reading an
 // item another app created makes macOS ask for permission, and acloud writes
-// the item name only after the secret is stored.
+// the item name only after the secret is stored. acloud reads an item name even
+// with insecure-storage set, so a name counts either way.
 func (user userRef) isSignedIn() bool {
 	cache := user.User.OIDC.Cache
 	pat := user.User.PersonalAccessToken
-	if user.User.InsecureStorage {
-		return pat.Token != "" || (cache.AccessToken != "" && cache.RefreshToken != "")
-	}
 	hasPersonalAccessToken := pat.Token != "" || pat.CredentialStorePersonalAccessToken != ""
 	hasAccessToken := cache.AccessToken != "" || cache.CredentialStoreAccessToken != ""
 	hasRefreshToken := cache.RefreshToken != "" || cache.CredentialStoreRefreshToken != ""
