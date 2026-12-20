@@ -941,6 +941,37 @@ export class PlayhouseEntry {
              */
             this["Version"] = "";
         }
+        if (!("Organisation" in $$source)) {
+            /**
+             * Organisation, Environment, Context and CloudAccount stay empty on an acloud
+             * older than 0.42, whose list does not report them; callers treat empty as unknown.
+             * @member
+             * @type {string}
+             */
+            this["Organisation"] = "";
+        }
+        if (!("Environment" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["Environment"] = "";
+        }
+        if (!("Context" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["Context"] = "";
+        }
+        if (!("CloudAccount" in $$source)) {
+            /**
+             * CloudAccount is acloud's own "DisplayName (provider)" text.
+             * @member
+             * @type {string}
+             */
+            this["CloudAccount"] = "";
+        }
         if (!("LayoutVersion" in $$source)) {
             /**
              * LayoutVersion is null when the playhouse carries no layout stamp or it could not be read.

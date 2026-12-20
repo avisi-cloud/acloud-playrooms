@@ -147,7 +147,7 @@
         <input
           pInputText
           data-initial-focus
-          aria-label="Search playhouses by name or region"
+          aria-label="Search playhouses by name, environment, cloud account or region"
           placeholder="Find a playhouse…"
           [ngModel]="query()"
           (ngModelChange)="query.set($event)"
@@ -187,7 +187,7 @@
       } @else if (filteredPlayhouses().length === 0) {
         <div class="browser-state">
           <h4>No matches for “{{ query() }}”</h4>
-          <p>Try a different name or region.</p>
+          <p>Try a different name, environment or region.</p>
           <p-button
             label="Clear search"
             severity="secondary"
@@ -199,23 +199,39 @@
       } @else {
         <fieldset class="playhouse-options" [disabled]="changingScope() || scope.switching()">
           <legend class="sr-only">Available playhouses</legend>
-          @for (playhouse of filteredPlayhouses(); track playhouse.Slug) {
-            <div class="playhouse-option" [class.chosen]="playhouse.Slug === selectedSlug()">
+          @for (playhouse of filteredPlayhouses(); track playhouse.Identity || playhouse.Slug) {
+            <div class="playhouse-option" [class.chosen]="isSelected(playhouse)">
               <label class="playhouse-choice">
                 <input
                   type="radio"
                   name="chooser-playhouse"
-                  [value]="playhouse.Slug"
-                  [checked]="playhouse.Slug === selectedSlug()"
-                  (change)="selectedSlug.set(playhouse.Slug)"
+                  [value]="playhouse.Identity || playhouse.Slug"
+                  [checked]="isSelected(playhouse)"
+                  (change)="select(playhouse)"
                 />
                 <span class="playhouse-description">
                   <span class="playhouse-row-title">
                     {{ playhouse.Slug }}
-                    @if (playhouse.Slug === state.playhouse()) {
+                    @if (isCurrent(playhouse)) {
                       <p-tag value="Current" severity="info" />
                     }
                   </span>
+                  @if (playhouse.Environment || playhouse.CloudAccount) {
+                    <span class="playhouse-scope">
+                      @if (playhouse.Environment) {
+                        <span>
+                          <i class="pi pi-sitemap" aria-hidden="true"></i>
+                          {{ playhouse.Environment }}
+                        </span>
+                      }
+                      @if (playhouse.CloudAccount) {
+                        <span>
+                          <i class="pi pi-cloud" aria-hidden="true"></i>
+                          {{ playhouse.CloudAccount }}
+                        </span>
+                      }
+                    </span>
+                  }
                   <span class="playhouse-meta">
                     @if (facts.status(playhouse); as status) {
                       <p-tag [value]="status.label" [severity]="status.severity" />
