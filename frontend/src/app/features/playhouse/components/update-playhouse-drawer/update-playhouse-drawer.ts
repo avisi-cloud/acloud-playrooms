@@ -2,6 +2,7 @@ import { OverlayFocusDirective } from '../../../../shared/directives/overlay-foc
 import { FieldDescriptionDirective } from '../../../../shared/directives/field-description';
 import { TooltipModule } from 'primeng/tooltip';
 import { describeComparison } from '../../../../shared/components/setting-changes/setting-changes';
+import { describeLayout } from '../../../../shared/utils/playhouse-layout';
 import { describeChanges, PlayhouseUpdateField } from './describe-changes';
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
@@ -88,6 +89,11 @@ export class UpdatePlayhouseDrawerComponent implements OnChanges {
   @Input() visible = false;
   @Output() visibleChange = new EventEmitter<boolean>();
   @Input() playhouse: PlayhouseEntry | null = null;
+
+  /** What bringing the layout up to date adds, empty when the layout is not outdated. */
+  get layoutBenefit(): string {
+    return describeLayout(this.playhouse?.LayoutStatus).benefit;
+  }
   @Output() update = new EventEmitter<{ input: Partial<PlayhouseUpdateInput>; slug: string }>();
 
   form: UpdatePlayhouseForm = blankForm();

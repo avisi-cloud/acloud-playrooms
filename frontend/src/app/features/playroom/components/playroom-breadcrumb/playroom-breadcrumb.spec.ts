@@ -124,6 +124,7 @@ describe('Playroom breadcrumb', () => {
         Version: 'v1.34.1',
         LayoutVersion: 12,
         LayoutStatus: 'current',
+        HTTPProxySupport: 'supported',
       },
     ]);
     const fixture = render();

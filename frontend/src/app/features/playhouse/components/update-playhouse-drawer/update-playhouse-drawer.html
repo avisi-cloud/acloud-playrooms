@@ -17,6 +17,13 @@
     </div>
   </ng-template>
 
+  @if (layoutBenefit; as benefit) {
+    <section class="ph-update-card ph-update-note" aria-label="What bringing it up to date adds">
+      <i class="pi pi-info-circle" aria-hidden="true"></i>
+      <div>Bring up to date to move this playhouse to the new layout. {{ benefit }}.</div>
+    </section>
+  }
+
   <section
     class="ph-update-card"
     [class.is-dirty]="

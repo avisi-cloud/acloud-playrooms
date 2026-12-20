@@ -69,3 +69,27 @@ test('opens details from the chooser and a native link without selecting the pla
   await expect(page.getByRole('heading', { name: 'playhouse-platform-dev.' })).toBeVisible();
   await expect(current).toBeVisible();
 });
+
+test('names the HTTP proxy benefit where an outdated layout is shown, and in the update drawer', async ({
+  page,
+}) => {
+  await page.goto('/playhouse');
+  const detailsLink = page.getByRole('link', {
+    name: 'View details for playhouse-platform-shared',
+  });
+  const row = page.getByRole('row').filter({ has: detailsLink });
+  await expect(row.getByText('Layout v4', { exact: true })).toBeVisible();
+  await expect(
+    row
+      .getByText('Needed for HTTP proxies on playrooms', { exact: true })
+      .filter({ visible: true }),
+  ).toBeVisible();
+
+  const current = page.getByRole('row').filter({
+    has: page.getByRole('link', { name: 'View details for playhouse-platform-dev' }),
+  });
+  await expect(current.getByText('Needed for HTTP proxies on playrooms')).toHaveCount(0);
+
+  await row.getByRole('button', { name: 'Edit playhouse playhouse-platform-shared' }).click();
+  await expect(page.getByRole('dialog')).toContainText('Needed for HTTP proxies on playrooms');
+});

@@ -19,3 +19,4 @@ export * from './image-name';
 export * from './tailscale-use';
 export * from './port-forward';
 export * from './wait-timeout';
+export * from './operation-progress';
