@@ -17,6 +17,7 @@ import {
   httpProxyRequiresNamespaceOff,
   workspaceNamespaceUpdate,
 } from '../../utils/http-proxy';
+import { findPlayhouse } from '../../utils/playhouse-reference';
 import { describeComparison } from '../setting-changes/setting-changes';
 import { describeChanges, describeHttpProxyImpact, PlayroomUpdateField } from './describe-changes';
 import {
@@ -231,9 +232,7 @@ export class PlayroomUpdateDrawerComponent implements OnChanges, OnDestroy {
   }
 
   httpProxyLayoutProblem(): string {
-    return httpProxyLayoutProblem(
-      this.scope.playhouses().find((playhouse) => playhouse.Slug === this.form.playhouse),
-    );
+    return httpProxyLayoutProblem(findPlayhouse(this.form.playhouse, this.scope.playhouses()));
   }
 
   namespaceLockedOff(): boolean {
