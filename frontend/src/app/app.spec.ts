@@ -1,4 +1,5 @@
 import { By } from '@angular/platform-browser';
+import { allFeaturesAvailable } from './core/dummy/fixtures';
 import { Tooltip } from 'primeng/tooltip';
 import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
@@ -531,6 +532,8 @@ describe('App', () => {
           MinimumVersion: '0.40.0',
           RunningVersionIsNewerThanVerified: warning === 'newer',
           RunningVersionIsOlderThanMinimum: warning === 'older',
+          ConfigHasCredentialStoreItemsForNewerAcloud: false,
+          Features: allFeaturesAvailable,
           Explanation: explanation,
         });
         const fixture = TestBed.createComponent(App);

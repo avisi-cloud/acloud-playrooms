@@ -18,9 +18,17 @@ test('finds installed versions, the release stage and feedback from the sidebar 
   ).toHaveAttribute('href', 'https://github.com/avisi-cloud/acloud-playrooms/issues');
 });
 
+test('stays quiet on acloud 0.41 when the config has no credential store items', async ({
+  page,
+}) => {
+  await page.goto('/rooms?compatibility=before-042');
+  await expect(page.getByRole('link', { name: 'acloud compatibility warning' })).toHaveCount(0);
+});
+
 for (const [scenario, explanation] of [
   ['older', 'This interface needs acloud 0.40.0 or later'],
   ['newer', 'This interface was checked against acloud 0.41.0'],
+  ['mixed', 'Your acloud config keeps credentials in the system credential store'],
 ]) {
   test(`explains the ${scenario} acloud compatibility warning in About`, async ({ page }) => {
     await page.goto(`/rooms?compatibility=${scenario}`);

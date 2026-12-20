@@ -2,6 +2,7 @@ import { templateFromCreateForm } from '../../shared/utils/playroom-template';
 import { blankCreateForm } from '../../shared/utils/forms';
 import type { ListingDto } from '../../shared/models';
 import type {
+  AcloudFeatures,
   ClusterDetails,
   ClusterVersionEntry,
   ContextEntry,
@@ -13,6 +14,16 @@ import type {
 } from '../services/wails-api-live';
 
 export const dummyLoginShellEnvironmentKeys = ['DEMO_API_KEY', 'ANTHROPIC_API_KEY'];
+
+export const allFeaturesAvailable: AcloudFeatures = {
+  HTTPProxy: { Available: true, FirstVersion: '0.42.0', Hint: '' },
+  CredentialStore: { Available: true, FirstVersion: '0.42.0', Hint: '' },
+};
+
+export const featuresNeedingAcloud042: AcloudFeatures = {
+  HTTPProxy: { Available: false, FirstVersion: '0.42.0', Hint: 'Needs acloud 0.42 or later' },
+  CredentialStore: { Available: false, FirstVersion: '0.42.0', Hint: 'Needs acloud 0.42 or later' },
+};
 
 export const dummyUser = 'alex@example.test';
 

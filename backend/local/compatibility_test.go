@@ -1,6 +1,8 @@
 package local
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -18,6 +20,9 @@ func TestIsVersionNewerThan(t *testing.T) {
 		{"a tag prefix is accepted", "v0.29.0", "0.28.0", true},
 		{"surrounding space is accepted", " 0.29.0 ", "0.28.0", true},
 		{"a pre-release of the verified version is not newer", "0.28.0-rc1", "0.28.0", false},
+		{"a beta of a later minor is newer", "0.42.0-beta.2", "0.41.0", true},
+		{"a beta counts as its release", "0.42.0-beta.2", "0.42.0", false},
+		{"a beta is not older than its release", "0.42.0", "0.42.0-beta.1", false},
 		{"a development build says nothing", "0.29.0+dev", "0.28.0", true},
 		{"an empty version says nothing", "", "0.28.0", false},
 		{"an unreadable version says nothing", "dirty", "0.28.0", false},
@@ -98,5 +103,119 @@ func TestCompatibilityStaysQuietForAnUnstampedBuild(t *testing.T) {
 	}
 	if compatibility.RunningVersionIsNewerThanVerified || compatibility.RunningVersionIsOlderThanMinimum || compatibility.Explanation != "" {
 		t.Fatalf("an unstamped build warned: %+v", compatibility)
+	}
+}
+
+func TestAcloudFeatureTable(t *testing.T) {
+	for _, test := range []struct {
+		name, running string
+		available     bool
+		hint          string
+	}{
+		{"0.41 has neither feature", "0.41.3", false, "Needs acloud 0.42 or later"},
+		{"the first 0.42 beta counts as 0.42", "0.42.0-beta.1", true, ""},
+		{"the second 0.42 beta counts as 0.42", "v0.42.0-beta.2", true, ""},
+		{"0.42 has both features", "0.42.0", true, ""},
+		{"a later acloud has both features", "0.43.1", true, ""},
+		{"an unreadable version leaves the screens on", "dirty", true, ""},
+		{"no version leaves the screens on", "", true, ""},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			features := describeAcloudCompatibility(test.running).Features
+			for name, support := range map[string]AcloudFeatureSupport{
+				"HTTPProxy": features.HTTPProxy, "CredentialStore": features.CredentialStore,
+			} {
+				if support.Available != test.available {
+					t.Errorf("%s available = %v, want %v", name, support.Available, test.available)
+				}
+				if support.Hint != test.hint {
+					t.Errorf("%s hint = %q, want %q", name, support.Hint, test.hint)
+				}
+				if support.FirstVersion != "0.42.0" {
+					t.Errorf("%s first version = %q, want 0.42.0", name, support.FirstVersion)
+				}
+			}
+		})
+	}
+}
+
+func TestFeatureVersionsAreReadable(t *testing.T) {
+	for _, version := range []string{FirstAcloudWithCredentialStore, FirstAcloudWithHTTPProxy} {
+		if _, readable := releaseNumbers(version); !readable {
+			t.Fatalf("feature version %q is not readable", version)
+		}
+	}
+}
+
+func TestShortVersionDropsOnlyAZeroPatch(t *testing.T) {
+	for version, expected := range map[string]string{"0.42.0": "0.42", "0.42.1": "0.42.1", "dirty": "dirty"} {
+		if actual := shortVersion(version); actual != expected {
+			t.Errorf("shortVersion(%q) = %q, want %q", version, actual, expected)
+		}
+	}
+}
+
+func TestCredentialStoreWarning(t *testing.T) {
+	for _, test := range []struct {
+		name, running  string
+		configHasItems bool
+		warns          bool
+	}{
+		{"an older acloud with store items warns", "0.41.0", true, true},
+		{"a 0.40 acloud with store items warns", "0.40.0", true, true},
+		{"an older acloud without store items stays quiet", "0.41.0", false, false},
+		{"a 0.42 beta with store items stays quiet", "0.42.0-beta.1", true, false},
+		{"0.42 with store items stays quiet", "0.42.0", true, false},
+		{"an unreadable version stays quiet", "dirty", true, false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			compatibility := withCredentialStoreWarning(describeAcloudCompatibility(test.running), test.running, test.configHasItems)
+			if compatibility.ConfigHasCredentialStoreItemsForNewerAcloud != test.warns {
+				t.Fatalf("warns = %v, want %v", compatibility.ConfigHasCredentialStoreItemsForNewerAcloud, test.warns)
+			}
+			mentionsStore := strings.Contains(compatibility.Explanation, "credential store")
+			if mentionsStore != test.warns {
+				t.Fatalf("explanation = %q, mentions credential store = %v, want %v", compatibility.Explanation, mentionsStore, test.warns)
+			}
+			if test.warns && !strings.Contains(compatibility.Explanation, "brew upgrade --cask acloud") {
+				t.Fatalf("explanation %q has no upgrade command", compatibility.Explanation)
+			}
+		})
+	}
+}
+
+func TestCredentialStoreWarningAfterTheTooOldExplanationNamesTheUpgradeOnce(t *testing.T) {
+	compatibility := withCredentialStoreWarning(describeAcloudCompatibility("0.39.0"), "0.39.0", true)
+	if count := strings.Count(compatibility.Explanation, "brew upgrade"); count != 1 {
+		t.Fatalf("explanation %q names the upgrade %d times, want once", compatibility.Explanation, count)
+	}
+	if !strings.Contains(compatibility.Explanation, "needs acloud "+MinimumAcloudVersion) ||
+		!strings.Contains(compatibility.Explanation, "credential store") {
+		t.Fatalf("explanation %q lost one of the two warnings", compatibility.Explanation)
+	}
+}
+
+func TestAcloudConfigNamesCredentialStoreItems(t *testing.T) {
+	directory := t.TempDir()
+	for name, test := range map[string]struct {
+		content  string
+		expected bool
+	}{
+		"items": {"users:\n- user:\n    credential-store-access-token: me@api/access-token\n", true},
+		"plain": {"users:\n- user:\n    token: pat\n", false},
+		"empty": {"", false},
+	} {
+		path := filepath.Join(directory, name+".yaml")
+		if err := os.WriteFile(path, []byte(test.content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv("ACLOUDCONFIG", path)
+		if actual := acloudConfigNamesCredentialStoreItems(); actual != test.expected {
+			t.Errorf("%s: names items = %v, want %v", name, actual, test.expected)
+		}
+	}
+	t.Setenv("ACLOUDCONFIG", filepath.Join(directory, "missing.yaml"))
+	if acloudConfigNamesCredentialStoreItems() {
+		t.Error("a missing config must not warn")
 	}
 }
