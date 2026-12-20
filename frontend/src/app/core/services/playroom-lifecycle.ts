@@ -1,3 +1,4 @@
+import { createHttpProxyCAMode, createHttpProxyEnabled } from '../../shared/utils/http-proxy';
 import { DesktopNotificationsService, RoomTask } from './desktop-notifications';
 import { DestroyRef, Injectable, effect, inject, signal, untracked } from '@angular/core';
 import { CreateForm, Playroom, UpdateForm } from '../../shared/models';
@@ -726,6 +727,8 @@ export class PlayroomLifecycleService {
 
 // The preview and execution share this mapping so they cannot send different flags.
 export function createInputFor(form: CreateForm): Partial<PlayroomCreateInput> {
+  const proxyEnabled = createHttpProxyEnabled(form);
+  const caMode = createHttpProxyCAMode(form);
   return {
     Name: form.name,
     Playhouse: form.playhouse,
@@ -749,7 +752,18 @@ export function createInputFor(form: CreateForm): Partial<PlayroomCreateInput> {
     Ephemeral: form.ephemeral,
     ReadOnly: form.readOnly,
     Privileged: form.privileged && form.acknowledgePrivileged,
-    WorkspaceNamespace: form.workspaceNamespace,
+    WorkspaceNamespace: !proxyEnabled && form.workspaceNamespace,
+    ...(proxyEnabled
+      ? {
+          HTTPProxyImage: form.httpProxyImage.trim(),
+          HTTPProxyEnv: form.httpProxyEnv.map((entry) => entry.trim()).filter(Boolean),
+          HTTPProxyFiles: form.httpProxyFiles.map((entry) => entry.trim()).filter(Boolean),
+          ...(caMode === 'certificate' ? { HTTPProxyCAFile: form.httpProxyCAFile.trim() } : {}),
+          ...(caMode === 'generate'
+            ? { HTTPProxyGenerateCADir: form.httpProxyGenerateCADir.trim() }
+            : {}),
+        }
+      : {}),
     NoWait: form.noWait,
     WaitTimeout: form.waitTimeout,
     ForceInstall: form.forceInstall,

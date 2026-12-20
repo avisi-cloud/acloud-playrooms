@@ -68,6 +68,9 @@ const playroomInput = playroomModels;
 const playhouseInput = playhouseModels;
 
 export const wailsApi = {
+  pickHttpProxyFile: (certificate: boolean): Promise<string> => app.PickHTTPProxyFile(certificate),
+  httpProxyFileSizes: (paths: string[]): Promise<Record<string, number | undefined>> =>
+    app.HTTPProxyFileSizes(paths),
   getPlayroomTemplates: async (): Promise<PlayroomTemplate[]> =>
     decodePlayroomTemplates(
       JSON.stringify({ version: 1, templates: await app.GetPlayroomTemplates() }),

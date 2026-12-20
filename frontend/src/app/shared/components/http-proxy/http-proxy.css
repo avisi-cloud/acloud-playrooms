@@ -1,0 +1,41 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.proxy-file-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.proxy-file-row input {
+  grid-column: 1 / -1;
+}
+
+.proxy-file-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.proxy-path {
+  color: var(--tx-2);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.proxy-choices {
+  flex-wrap: wrap;
+}
+
+.field-group {
+  margin-bottom: 0;
+}
+
+.proxy-choices + label {
+  display: block;
+  margin-top: 10px;
+}

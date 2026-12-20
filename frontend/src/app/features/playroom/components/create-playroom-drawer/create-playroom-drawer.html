@@ -474,9 +474,80 @@
               inputId="create-workspace-namespace"
               [label]="optionTexts['workspace-namespace'].label"
               [tip]="workspaceNamespaceHint()"
-              [(checked)]="form.workspaceNamespace"
+              [disabled]="httpProxyEnabled()"
+              [checked]="!httpProxyEnabled() && form.workspaceNamespace"
+              (checkedChange)="form.workspaceNamespace = $event"
             />
           </div>
+
+          @if (httpProxyEnabled()) {
+            <small class="field-hint proxy-namespace-hint">
+              The agent's own namespace would let it reach the internet around the HTTP proxy.
+            </small>
+          }
+
+          <details class="fold-row" [open]="httpProxyEnabled()">
+            <summary>
+              <i class="pi pi-globe" aria-hidden="true"></i>
+              <span class="fold-row-title">HTTP proxy</span>
+              <span class="fold-row-state">{{ httpProxyEnabled() ? 'On' : 'Off' }}</span>
+              <i class="pi pi-chevron-right fold-chevron" aria-hidden="true"></i>
+            </summary>
+            <div class="fold-row-body proxy-fields">
+              <app-switch-row
+                inputId="create-http-proxy"
+                label="Use an HTTP proxy"
+                [checked]="httpProxyEnabled()"
+                [disabled]="
+                  !httpProxyEnabled() &&
+                  (!httpProxyFeatureSupport()?.Available || !!httpProxyLayoutProblem())
+                "
+                (checkedChange)="setHttpProxyEnabled($event)"
+              />
+              @if (httpProxyFeatureSupport(); as support) {
+                @if (!support.Available) {
+                  <app-needs-acloud-hint feature="HTTPProxy" />
+                }
+              } @else {
+                <small class="field-hint">HTTP proxy support is not reported by acloud.</small>
+              }
+              @if (httpProxyLayoutProblem(); as problem) {
+                <small class="field-hint">{{ problem }}</small>
+              }
+              @if (
+                httpProxyEnabled() &&
+                httpProxyFeatureSupport()?.Available &&
+                !httpProxyLayoutProblem()
+              ) {
+                <small class="field-hint">
+                  Internet access goes through the proxy. The agent can't read its environment
+                  variables, files or CA key. Java and Chrome need their own CA setup.
+                </small>
+                @if (form.privileged) {
+                  <div class="danger-note" role="status">{{ httpProxyPrivilegedWarning }}</div>
+                }
+                <label class="field-group">
+                  <span class="field-label">{{ optionTexts['http-proxy-image'].label }}</span>
+                  <input
+                    pInputText
+                    placeholder="registry.example.com/proxy:1"
+                    [(ngModel)]="form.httpProxyImage"
+                  />
+                </label>
+                <app-environment-editor [proxy]="true" [(values)]="form.httpProxyEnv" />
+                <app-http-proxy-files [(files)]="form.httpProxyFiles" />
+                <app-http-proxy-ca
+                  [mode]="httpProxyCAMode()"
+                  (modeChange)="setHttpProxyCAMode($event)"
+                  [(directory)]="form.httpProxyGenerateCADir"
+                  [(file)]="form.httpProxyCAFile"
+                />
+                @if (httpProxyFieldsProblem(); as problem) {
+                  <small class="field-hint error" role="alert">{{ problem }}</small>
+                }
+              }
+            </div>
+          </details>
 
           <!-- [open] while anything inside is in use: collapsing it used to hide the
                privileged acknowledgement and its validation message, leaving Create
@@ -756,6 +827,11 @@
       {{ token.Repository }} — {{ token.Provider }} token: {{ token.Status }}
     </p>
   }
+  @if (
+    (mode === 'easy' || (stepKey() !== 'safety' && stepKey() !== 'review')) && httpProxyProblem()
+  ) {
+    <p class="read-failure" role="alert">{{ httpProxyProblem() }}</p>
+  }
   @if (submitFailure) {
     <p class="read-failure" role="alert">{{ submitFailure }}</p>
   }
@@ -943,7 +1019,12 @@
     <p-button label="Cancel" severity="secondary" (click)="saveTemplateDialogOpen = false" />
     <p-button
       label="Save template"
-      [disabled]="!templateName.trim() || templates.busy() || !templates.loaded()"
+      [disabled]="
+        !templateName.trim() ||
+        templates.busy() ||
+        !templates.loaded() ||
+        !!httpProxyFieldsProblem()
+      "
       (click)="saveTemplate()"
     />
   </ng-template>

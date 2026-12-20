@@ -21,6 +21,7 @@ import {
   featuresNeedingAcloud042,
   dummyGitTokenUnavailableHost,
   dummyTemplates,
+  dummyProxyFileSizes,
   dummyContexts,
   dummyLoginShellEnvironmentKeys,
   dummyDefaults,
@@ -35,6 +36,7 @@ import {
 } from './fixtures';
 
 const templates = structuredClone(dummyTemplates);
+const proxyFileSizes = new Map(Object.entries(dummyProxyFileSizes));
 
 let context = 'development';
 let organisation = 'platform';
@@ -65,19 +67,19 @@ function downloadFile(content: string, filename: string, type: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-// The browser stands in for the native open dialog; cancelling resolves to ''.
-function chooseFileText(accept: string): Promise<string> {
-  return new Promise((resolve, reject) => {
+// The browser stands in for the native open dialog.
+function chooseFile(accept: string): Promise<File | undefined> {
+  return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = accept;
     input.hidden = true;
-    const finish = (text: Promise<string>) => {
+    const finish = (file?: File) => {
       input.remove();
-      text.then(resolve, reject);
+      resolve(file);
     };
-    input.addEventListener('change', () => finish(input.files?.[0]?.text() ?? Promise.resolve('')));
-    input.addEventListener('cancel', () => finish(Promise.resolve('')));
+    input.addEventListener('change', () => finish(input.files?.[0]));
+    input.addEventListener('cancel', () => finish());
     document.body.append(input);
     input.click();
   });
@@ -131,6 +133,36 @@ async function preview(action: string, input: object): Promise<string[]> {
       key === 'MissingEnvironmentConfirmed'
     )
       continue;
+    if (
+      action === 'playroom create' &&
+      key === 'WorkspaceNamespace' &&
+      !value &&
+      'HTTPProxyImage' in input &&
+      input.HTTPProxyImage
+    ) {
+      args.push('--workspace-namespace=false');
+      continue;
+    }
+    if (key === 'HTTPProxyEnv' || key === 'HTTPProxyFiles') {
+      const flag = key === 'HTTPProxyEnv' ? '--http-proxy-env' : '--http-proxy-file';
+      for (const entry of value as string[]) {
+        const equals = entry.indexOf('=');
+        const shown =
+          key === 'HTTPProxyEnv' && equals >= 0 && equals < entry.length - 1
+            ? entry.slice(0, equals + 1) + '<redacted>'
+            : entry;
+        args.push(flag, shown);
+      }
+      continue;
+    }
+    if (key === 'HTTPProxyCAFile' || key === 'HTTPProxyGenerateCADir') {
+      if (value)
+        args.push(
+          key === 'HTTPProxyCAFile' ? '--http-proxy-ca' : '--http-proxy-generate-ca',
+          value,
+        );
+      continue;
+    }
     if (value === '' || value === undefined || value === false || value === null) continue;
     args.push(
       `--${key
@@ -311,6 +343,21 @@ const scheduleKey = (playhouse: string, name: string) => `${roomKey(playhouse)}/
 
 // An exhaustive adapter: dummy mode never imports a live backend implementation at runtime.
 const simulatedApi: typeof liveApi = {
+  pickHttpProxyFile: async (certificate) => {
+    const file = await chooseFile(certificate ? '.pem,.crt,.cer' : '');
+    if (!file) return '';
+    const path = '/demo/' + file.name;
+    proxyFileSizes.set(path, file.size);
+    return path;
+  },
+  httpProxyFileSizes: (paths) =>
+    read(
+      Object.fromEntries(
+        paths.flatMap((path) =>
+          proxyFileSizes.has(path) ? [[path, proxyFileSizes.get(path)!]] : [],
+        ),
+      ),
+    ),
   getPlayroomTemplates: () => read(templates),
   savePlayroomTemplates: async (updated) => {
     validatePlayroomTemplates(updated);
@@ -423,7 +470,8 @@ const simulatedApi: typeof liveApi = {
     downloadFile(content, 'activity-log.txt', 'text/plain;charset=utf-8'),
   exportSettings: async (content: string): Promise<void> =>
     downloadFile(content, 'acloud-playrooms-settings.json', 'application/json'),
-  readSettingsToImport: () => chooseFileText('application/json,.json'),
+  readSettingsToImport: () =>
+    chooseFile('application/json,.json').then((file) => file?.text() ?? ''),
   getAcloudVersion: () => read(dummyAcloudVersion()),
   isLoggedIn: () => read(signedIn),
   getCachedPlayhouse: () => read(playhouses[scopeKey()]?.[0]?.Slug ?? ''),
