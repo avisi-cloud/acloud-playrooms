@@ -55,6 +55,10 @@ describe('Playhouse versions', () => {
       LayoutStatus,
       LayoutVersion,
       Version,
+      Organisation: '',
+      Environment: '',
+      Context: '',
+      CloudAccount: '',
       HTTPProxySupport: 'unknown',
     };
     fixture.componentInstance.playhouses.set([playhouse]);
@@ -92,6 +96,30 @@ describe('Playhouse versions', () => {
     },
   );
 
+  it('shows each playhouse environment and cloud account and selects the one in its own environment', async () => {
+    const fixture = await renderVersions('current', 5);
+    const base = fixture.componentInstance.playhouses()[0];
+    fixture.componentInstance.playhouses.set([
+      { ...base, Identity: 'a', Environment: 'production', CloudAccount: 'Hetzner prod (hetzner)' },
+      { ...base, Identity: 'b', Environment: 'staging', CloudAccount: 'hetzner' },
+    ]);
+    TestBed.inject(PlayroomStateService).selectPlayhouse('staging/playhouse-demo');
+    fixture.detectChanges();
+
+    const rows = [...fixture.nativeElement.querySelectorAll('.ph-table tbody tr')] as HTMLElement[];
+    expect(rows[0].querySelector('.slug-scope')?.textContent).toContain(
+      'production · Hetzner prod (hetzner)',
+    );
+    expect(rows[1].querySelector('.slug-scope')?.textContent).toContain('staging · hetzner');
+    expect(rows[0].classList).not.toContain('selected-row');
+    expect(rows[1].classList).toContain('selected-row');
+  });
+
+  it('shows no environment line when acloud did not report one', async () => {
+    const fixture = await renderVersions('current', 5);
+    expect(fixture.nativeElement.querySelector('.slug-scope')).toBeNull();
+  });
+
   it('labels missing versions as unknown without inventing a version', async () => {
     const fixture = await renderVersions('unknown', null, '');
     const summary = fixture.nativeElement.querySelector('.version-summary') as HTMLElement;
@@ -114,6 +142,10 @@ describe('Playhouse versions', () => {
         LayoutStatus: 'current',
         LayoutVersion: 3,
         Version: '1.33.4',
+        Organisation: '',
+        Environment: '',
+        Context: '',
+        CloudAccount: '',
         HTTPProxySupport: 'needs-layout-update',
       },
     ]);

@@ -746,6 +746,10 @@ const simulatedApi: typeof liveApi = {
       Status: 'running',
       Region: input.Region || 'eu-west-1',
       Version: 'v1.34.1',
+      Organisation: organisation,
+      Environment: input.Environment || 'development',
+      Context: context,
+      CloudAccount: 'Demo AWS account (aws)',
       LayoutVersion: dummyCurrentLayoutVersion,
       LayoutStatus: 'current',
       HTTPProxySupport: 'supported',
@@ -891,6 +895,29 @@ const simulatedApi: typeof liveApi = {
   previewCreatePlayhouse: (input) => preview('playhouse create', input),
   previewDeletePlayhouse: (input) => preview('playhouse delete', input),
   previewUpdatePlayhouse: (input) => preview('playhouse update', input),
+  viewAcloudConfig: () =>
+    read(`current-context: development
+contexts:
+  - name: development
+    context:
+      api: acloud
+      user: developer
+      organisation: demo
+apis:
+  - name: acloud
+    api:
+      url: https://acloud.example
+users:
+  - name: developer
+    user:
+      oidc:
+        cache:
+          credential-store-access-token: development-access-token
+          credential-store-refresh-token: development-refresh-token
+defaults:
+  shell:
+    ephemeral: true`),
+  openAcloudConfigInEditor: () => read(undefined),
   updateEphemeralShell: (operationId, value, contextName) => {
     const argumentsToRun = ['config', 'ephemeral-shell', value === 'unset' ? '--unset' : value];
     if (contextName) argumentsToRun.push('--context', contextName);
@@ -933,8 +960,10 @@ const dummyGitHubRepositories = [
 export const dummyApi: typeof liveApi = {
   ...simulatedApi,
   createPlayroom: (operationId, input) =>
-    simulateActivity(operationId, ['playroom', 'create', input.Name ?? ''], () =>
-      simulatedApi.createPlayroom(operationId, input),
+    simulateActivity(
+      operationId,
+      ['playroom', 'create', input.Name ?? '', ...(input.NoWait ? ['--no-wait'] : [])],
+      () => simulatedApi.createPlayroom(operationId, input),
     ),
   updatePlayroom: (operationId, input) =>
     simulateActivity(operationId, ['playroom', 'update', input.Name ?? ''], () =>

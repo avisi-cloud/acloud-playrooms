@@ -1005,6 +1005,10 @@ describe('Create playroom capacity hint', () => {
     Version: '',
     LayoutVersion: 12,
     LayoutStatus: 'current',
+    Organisation: '',
+    Environment: '',
+    Context: '',
+    CloudAccount: '',
     HTTPProxySupport: 'supported',
   };
   const emptyPool = {

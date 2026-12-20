@@ -105,6 +105,25 @@ describe('Playhouse details', () => {
     expect(root.querySelector('.node-pools')?.textContent).toContain('Scales to zero');
   });
 
+  it('shows the environment and cloud account from the list when cluster details are unavailable', async () => {
+    vi.mocked(wailsApi.getPlayhouseCluster).mockRejectedValue(new Error('unavailable'));
+    const fixture = await render();
+    const overview = fixture.nativeElement.querySelector('#overview-heading')?.parentElement;
+    expect(overview?.textContent).toContain(`Environment ${playhouse.Environment}`);
+    expect(overview?.textContent).toContain(`Cloud account ${playhouse.CloudAccount}`);
+  });
+
+  it('shows an environment an older acloud did not report as not reported', async () => {
+    vi.mocked(wailsApi.listPlayhouses).mockResolvedValue([
+      { ...playhouse, Environment: '', CloudAccount: '' },
+    ]);
+    vi.mocked(wailsApi.getPlayhouseCluster).mockRejectedValue(new Error('unavailable'));
+    const fixture = await render();
+    const overview = fixture.nativeElement.querySelector('#overview-heading')?.parentElement;
+    expect(overview?.textContent).toContain('Environment Not reported');
+    expect(overview?.textContent).toContain('Cloud account Not reported');
+  });
+
   it('polls just the cluster while transitioning and stops when the status settles', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     vi.mocked(wailsApi.getPlayhouseCluster)

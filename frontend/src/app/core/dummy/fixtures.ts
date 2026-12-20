@@ -45,13 +45,22 @@ export const dummyOrganisations: Record<string, OrganisationEntry[]> = {
 export const dummyCurrentLayoutVersion = 5;
 export const dummyOutdatedLayoutVersion = 4;
 
-function playhouse(slug: string, region = 'eu-west-1', layoutStatus = 'current'): PlayhouseEntry {
+function playhouse(
+  slug: string,
+  region = 'eu-west-1',
+  layoutStatus = 'current',
+  environment = 'development',
+): PlayhouseEntry {
   return {
     Slug: slug,
-    Identity: `demo-${slug}`,
+    Identity: environment === 'development' ? `demo-${slug}` : `demo-${environment}-${slug}`,
     Status: slug === 'playhouse-platform-shared' ? 'starting' : 'running',
     Region: region,
     Version: 'v1.34.1',
+    Organisation: '',
+    Environment: environment,
+    Context: '',
+    CloudAccount: 'Demo AWS account (aws)',
     LayoutVersion:
       layoutStatus === 'outdated' ? dummyOutdatedLayoutVersion : dummyCurrentLayoutVersion,
     LayoutStatus: layoutStatus,
@@ -60,7 +69,7 @@ function playhouse(slug: string, region = 'eu-west-1', layoutStatus = 'current')
 }
 
 // Keys include the complete scope, so switching never leaks data between contexts.
-export const dummyPlayhouses: Record<string, PlayhouseEntry[]> = {
+const dummyPlayhousesByScope: Record<string, PlayhouseEntry[]> = {
   'development/platform': [
     playhouse('playhouse-platform-dev'),
     playhouse('playhouse-platform-shared', 'eu-central-1', 'outdated'),
@@ -75,8 +84,22 @@ export const dummyPlayhouses: Record<string, PlayhouseEntry[]> = {
     playhouse('playhouse-product-staging'),
   ],
   'development/new-team': [],
-  'staging/sandbox': [playhouse('playhouse-integration-staging')],
+  'staging/sandbox': [
+    playhouse('playhouse-integration-staging', 'eu-west-1', 'current', 'staging'),
+    // Same slug in another environment, so the GUI has to tell them apart.
+    playhouse('playhouse-integration-staging', 'eu-central-1', 'current', 'acceptance'),
+  ],
 };
+
+export const dummyPlayhouses: Record<string, PlayhouseEntry[]> = Object.fromEntries(
+  Object.entries(dummyPlayhousesByScope).map(([scope, entries]) => {
+    const [context, organisation] = scope.split('/');
+    return [
+      scope,
+      entries.map((entry) => ({ ...entry, Context: context, Organisation: organisation })),
+    ];
+  }),
+);
 
 function room(name: string, extra: Partial<ListingDto> = {}): ListingDto {
   return {
@@ -384,6 +407,15 @@ function playroomPool(
   };
 }
 
+function systemPool(clusterIdentity: string): NodePoolDetails {
+  return {
+    ...playroomPool(clusterIdentity, { autoScaling: false, minSize: 1, maxSize: 1 }),
+    identity: `${clusterIdentity}-pool-system`,
+    name: 'system',
+    labels: {},
+  };
+}
+
 // Each playhouse below shows one capacity hint in the create drawer, or none.
 export const dummyNodePools: Record<string, NodePoolDetails[]> = {
   // Scales from zero and has no room on a node: "needs a new node".
@@ -405,6 +437,11 @@ export const dummyNodePools: Record<string, NodePoolDetails[]> = {
       minSize: 0,
       maxSize: 0,
     }),
+  ],
+  // From before the privileged pool: its update adds only that one.
+  'demo-playhouse-product-dev': [
+    systemPool('demo-playhouse-product-dev'),
+    playroomPool('demo-playhouse-product-dev', { autoScaling: true, minSize: 0, maxSize: 3 }),
   ],
   [demoClusterIdentity]: [
     {

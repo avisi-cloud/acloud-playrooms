@@ -239,9 +239,9 @@
                       <td class="col-identity"><span class="mono muted">-</span></td>
                     </tr>
                   }
-                  @for (playhouse of playhouses(); track playhouse.Slug) {
+                  @for (playhouse of playhouses(); track playhouse.Identity || playhouse.Slug) {
                     <tr
-                      [class.selected-row]="playhouse.Slug === state.playhouse()"
+                      [class.selected-row]="isSelected(playhouse)"
                       [class.provisioning-row]="isDeleting(playhouse.Slug)"
                     >
                       <td class="actions-col">
@@ -268,7 +268,7 @@
                               size="small"
                               pTooltip="Use playhouse"
                               [ariaLabel]="'Use playhouse ' + playhouse.Slug"
-                              (click)="selectPlayhouse(playhouse.Slug)"
+                              (click)="selectPlayhouse(playhouse)"
                               tooltipEvent="both"
                             />
                             <p-button
@@ -330,6 +330,9 @@
                             } @else {
                               <span class="slug-main">{{ playhouse.Slug }}</span>
                             }
+                            @if (describeScope(playhouse); as scopeText) {
+                              <span class="slug-scope">{{ scopeText }}</span>
+                            }
                             <ng-container
                               *ngTemplateOutlet="
                                 playhouseSummary;
@@ -349,7 +352,7 @@
                               <span class="muted">{{ playhouse.Identity || '-' }}</span>
                             </div>
                           </div>
-                          @if (playhouse.Slug === state.playhouse()) {
+                          @if (isSelected(playhouse)) {
                             <span class="selected-pill">selected</span>
                           }
                         </div>
@@ -455,7 +458,7 @@
                   icon="pi pi-arrow-right"
                   size="small"
                   styleClass="w-full"
-                  (click)="selectPlayhouse(current.Slug)"
+                  (click)="selectPlayhouse(current)"
                 />
               </div>
             } @else {

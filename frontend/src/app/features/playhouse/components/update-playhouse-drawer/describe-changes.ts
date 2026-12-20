@@ -3,13 +3,50 @@ import {
   describeSetting,
   SettingChange,
 } from '../../../../shared/components/setting-changes/setting-changes';
+import type { PlayhouseNodePoolKind } from './missing-node-pools';
 import type { UpdatePlayhouseForm } from './update-playhouse-drawer';
 
 export type PlayhouseUpdateField = keyof UpdatePlayhouseForm | 'layout';
 
+/** What the form says about the pools the update adds: nothing unless one is missing and a choice was made. */
+function describeAddedPools(
+  form: UpdatePlayhouseForm,
+  missing: PlayhouseNodePoolKind[],
+): SettingChange<PlayhouseUpdateField>[] {
+  const typeOf = (value: string) => value.trim();
+  const addedPool = (
+    field: PlayhouseUpdateField,
+    kind: PlayhouseNodePoolKind,
+    details: (string | false)[],
+  ): SettingChange<PlayhouseUpdateField>[] => {
+    const chosen = details.filter((detail): detail is string => Boolean(detail));
+    if (!missing.includes(kind) || !chosen.length) return [];
+    const label = `Adds the ${kind} node pool (${chosen.join(', ')})`;
+    return [{ ...describeSetting(field, label, null, label), comparison: false }];
+  };
+  const fallbackType = typeOf(form.nodeType);
+  const fallbackLabel = `Adds the missing node pools (type ${fallbackType})`;
+  return [
+    ...addedPool('systemNodeType', 'system', [
+      typeOf(form.systemNodeType) && `type ${typeOf(form.systemNodeType)}`,
+      form.nodeCount > 0 && `${form.nodeCount} ${form.nodeCount === 1 ? 'node' : 'nodes'}`,
+    ]),
+    ...addedPool('playroomNodeType', 'playrooms', [
+      typeOf(form.playroomNodeType) && `type ${typeOf(form.playroomNodeType)}`,
+    ]),
+    ...addedPool('privilegedNodeType', 'privileged', [
+      typeOf(form.privilegedNodeType) && `type ${typeOf(form.privilegedNodeType)}`,
+    ]),
+    ...(missing.length > 1 && fallbackType
+      ? [{ ...describeSetting('nodeType', fallbackLabel, null, fallbackLabel), comparison: false }]
+      : []),
+  ];
+}
+
 export function describeChanges(
   current: PlayhouseEntry | null,
   form: UpdatePlayhouseForm,
+  missingPools: PlayhouseNodePoolKind[] = [],
 ): SettingChange<PlayhouseUpdateField>[] {
   const setting = (field: PlayhouseUpdateField, label: string, proposed: string | null) =>
     describeSetting(field, label, null, proposed);
@@ -61,6 +98,7 @@ export function describeChanges(
       'Max privileged nodes',
       form.maxPrivilegedNodes > 0 ? String(form.maxPrivilegedNodes) : null,
     ),
+    ...describeAddedPools(form, missingPools),
     {
       ...describeSetting('waitTimeout', 'Wait timeout', '20m', form.waitTimeout),
       comparison: false,

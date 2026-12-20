@@ -83,6 +83,7 @@ import {
   stepsWithFields,
 } from './create-steps';
 import { describeWaitTimeout, steppedWaitTimeout } from '../../../../shared/utils/wait-timeout';
+import { findPlayhouse } from '../../../../shared/utils/playhouse-reference';
 import { CommandPreviewComponent } from '../../../../shared/components/command-preview/command-preview';
 import { CodingToolChipComponent } from '../../../../shared/components/coding-tool-chip/coding-tool-chip';
 import { InfoTipComponent } from '../../../../shared/components/info-tip/info-tip';
@@ -544,7 +545,7 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
     const opened = this.playhouse;
     this.nodePools = null;
     try {
-      const playhouse = (await wailsApi.listPlayhouses()).find((entry) => entry.Slug === opened);
+      const playhouse = findPlayhouse(opened, await wailsApi.listPlayhouses());
       if (!playhouse) return;
       const pools = await wailsApi.listPlayhouseNodePools(playhouse.Identity);
       if (this.visible && this.playhouse === opened) this.nodePools = pools;
@@ -679,9 +680,7 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
   }
 
   httpProxyLayoutProblem(): string {
-    return httpProxyLayoutProblem(
-      this.scope.playhouses().find((playhouse) => playhouse.Slug === this.form.playhouse),
-    );
+    return httpProxyLayoutProblem(findPlayhouse(this.form.playhouse, this.scope.playhouses()));
   }
 
   setHttpProxyEnabled(enabled: boolean): void {
