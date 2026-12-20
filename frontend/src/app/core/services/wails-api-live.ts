@@ -73,6 +73,9 @@ const playroomInput = playroomModels;
 const playhouseInput = playhouseModels;
 
 export const wailsApi = {
+  pickHttpProxyFile: (certificate: boolean): Promise<string> => app.PickHTTPProxyFile(certificate),
+  httpProxyFileSizes: (paths: string[]): Promise<Record<string, number | undefined>> =>
+    app.HTTPProxyFileSizes(paths),
   getPlayroomTemplates: async (): Promise<PlayroomTemplate[]> =>
     decodePlayroomTemplates(
       JSON.stringify({ version: 1, templates: await app.GetPlayroomTemplates() }),
@@ -132,6 +135,8 @@ export const wailsApi = {
   isLoggedIn: (): Promise<boolean> => app.IsLoggedIn(),
   getCurrentUserName: (): Promise<string> => app.GetCurrentUserName(),
   getCachedPlayhouse: (): Promise<string> => app.GetCachedPlayhouse(),
+  /** Quiet: sets acloud's default playhouse for the terminal, without an operation. */
+  usePlayhouse: (slug: string): Promise<void> => app.UsePlayhouse(slug),
   getCurrentUserEmail: (): Promise<string> => app.GetCurrentUserEmail(),
   getToolStatuses: (): Promise<ToolStatus[]> => app.GetToolStatuses(),
   /** Whether the running acloud is newer than the one this GUI was verified against. */
@@ -295,6 +300,8 @@ export const wailsApi = {
     app.PreviewDeletePlayhouse(new playhouseInput.DeleteInput(input)),
   previewUpdatePlayhouse: (input: Partial<PlayhouseUpdateInput>): Promise<string[]> =>
     app.PreviewUpdatePlayhouse(new playhouseInput.UpdateInput(input)),
+  viewAcloudConfig: (): Promise<string> => app.ViewAcloudConfig(),
+  openAcloudConfigInEditor: (): Promise<void> => app.OpenAcloudConfigInEditor(),
   updateEphemeralShell: (
     operationID: string,
     value: EphemeralShellValue,

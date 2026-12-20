@@ -14,9 +14,48 @@ type PlayhouseEntry struct {
 	Status   string
 	Region   string
 	Version  string
+	// Organisation, Environment, Context and CloudAccount stay empty on an acloud
+	// older than 0.42, whose list does not report them; callers treat empty as unknown.
+	Organisation string
+	Environment  string
+	Context      string
+	// CloudAccount is acloud's own "DisplayName (provider)" text.
+	CloudAccount string
 	// LayoutVersion is null when the playhouse carries no layout stamp or it could not be read.
 	LayoutVersion *int
 	LayoutStatus  LayoutStatus
+	// HTTPProxySupport is worked out here, not read from acloud, so create and edit
+	// screens gate their proxy fields on one rule.
+	HTTPProxySupport HTTPProxySupport
+}
+
+// HTTPProxyLayoutVersion is the first playhouse layout whose egress policies confine
+// a room to its HTTP proxy (acloud's playhouse.HTTPProxyLayoutVersion).
+const HTTPProxyLayoutVersion = 5
+
+// HTTPProxySupport says whether a playhouse's layout lets a playroom have an HTTP proxy.
+type HTTPProxySupport string
+
+const (
+	HTTPProxySupported         HTTPProxySupport = "supported"
+	HTTPProxyNeedsLayoutUpdate HTTPProxySupport = "needs-layout-update"
+	HTTPProxySupportUnknown    HTTPProxySupport = "unknown"
+)
+
+// httpProxySupportOf stays unknown for a layout acloud could not read, because
+// guessing would hide the proxy fields or offer a proxy acloud refuses.
+func httpProxySupportOf(layoutVersion *int, layoutStatus LayoutStatus) HTTPProxySupport {
+	switch {
+	case layoutVersion != nil && *layoutVersion >= HTTPProxyLayoutVersion:
+		return HTTPProxySupported
+	case layoutVersion != nil:
+		return HTTPProxyNeedsLayoutUpdate
+	case layoutStatus == LayoutOutdated:
+		// acloud counts a playhouse without a stamp as outdated.
+		return HTTPProxyNeedsLayoutUpdate
+	default:
+		return HTTPProxySupportUnknown
+	}
 }
 
 // LayoutStatus compares a playhouse's layout with the one the installed acloud ships.
@@ -43,7 +82,14 @@ func List(ctx context.Context) ([]PlayhouseEntry, error) {
 	if err := result.DecodeJSON("playhouse list", &entries); err != nil {
 		return nil, err
 	}
-	return entries, nil
+	return withHTTPProxySupport(entries), nil
+}
+
+func withHTTPProxySupport(entries []PlayhouseEntry) []PlayhouseEntry {
+	for position := range entries {
+		entries[position].HTTPProxySupport = httpProxySupportOf(entries[position].LayoutVersion, entries[position].LayoutStatus)
+	}
+	return entries
 }
 
 func buildListArguments() []string {

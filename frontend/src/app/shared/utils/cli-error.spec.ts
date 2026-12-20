@@ -18,6 +18,24 @@ describe('explainFailure', () => {
     });
   });
 
+  it('explains an HTTP proxy that was not ready in time as a proxy problem, with its way out', () => {
+    const message =
+      'timed out after 6m0s waiting for the HTTP proxy of playroom "agent-1", so the playroom may have no internet access: check that its image can be pulled, runs without Linux capabilities and listens on port 3128, and that the playroom node pool has space (raise its max nodes)';
+
+    expect(explainFailure(message)).toEqual({
+      problem:
+        'The HTTP proxy of playroom "agent-1" was not ready after 6m0s, so the playroom may have no internet access',
+      remedy:
+        'Check that its image can be pulled, runs without Linux capabilities and listens on port 3128, and that the playroom node pool has space (raise its max nodes)',
+    });
+  });
+
+  it('does not mistake another wait timeout for the proxy one', () => {
+    expect(explainFailure('timed out after 10m0s waiting for playroom "x"').problem).toBe(
+      'Timed out after 10m0s waiting for playroom "x"',
+    );
+  });
+
   it('reads the message out of a rejected binding call', () => {
     const thrown = new Error(
       JSON.stringify({
@@ -132,6 +150,17 @@ describe('command fixes from CLI messages', () => {
       'while listing playrooms: '.repeat(20) +
       'the server has asked for the client to provide credentials';
     expect(commandFix(message)).toBe('signIn');
+  });
+});
+
+it('gives drawer instructions when the HTTP proxy configuration is missing', () => {
+  const failure = new Error(
+    "the configuration of this playroom's HTTP proxy is missing: pass both --http-proxy-env and --http-proxy-file again (none if it has none), and --http-proxy-generate-ca if it had a generated CA",
+  );
+  expect(explainFailure(failure)).toEqual({
+    problem: 'The configuration of this playroom’s HTTP proxy is missing.',
+    remedy:
+      'Reopen Edit and go to Safety. Replace the proxy variables and files, or choose Remove all for an empty set. Generate a new CA if the proxy used one.',
   });
 });
 

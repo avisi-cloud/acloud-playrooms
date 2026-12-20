@@ -3,6 +3,8 @@
 package gui
 
 import (
+	"errors"
+
 	"github.com/avisi-cloud/acloud-playrooms/backend/config"
 	"github.com/avisi-cloud/acloud-playrooms/backend/local"
 )
@@ -30,6 +32,24 @@ func (app *App) SwitchOrganisation(operationID, slug string) error {
 		app.schedule.scope = ""
 	}
 	return err
+}
+
+// GetCachedPlayhouse is the playhouse acloud itself defaults to; empty means none is set.
+func (app *App) GetCachedPlayhouse() (string, error) {
+	operationContext, cancel := app.createReadContext()
+	defer cancel()
+	slug, err := config.CurrentPlayhouse(operationContext)
+	if errors.Is(err, config.ErrPlayhouseCommandsMissing) {
+		return local.CachedPlayhouse(), nil
+	}
+	return slug, err
+}
+
+// UsePlayhouse makes the terminal default to this playhouse; it is quiet, so no operation is shown.
+func (app *App) UsePlayhouse(slug string) error {
+	operationContext, cancel := app.createReadContext()
+	defer cancel()
+	return config.UsePlayhouse(operationContext, slug)
 }
 
 func (app *App) ListContexts() ([]config.ContextEntry, error) {
@@ -77,4 +97,16 @@ func (app *App) MoveCredentialsToSystemStore(operationID string) ([]string, erro
 	app.schedule.run.Lock()
 	defer app.schedule.run.Unlock()
 	return config.MoveCredentialsToSystemStore(app.commandContext(), operationID)
+}
+
+func (app *App) ViewAcloudConfig() (string, error) {
+	operationContext, cancel := app.createReadContext()
+	defer cancel()
+	return config.View(operationContext)
+}
+
+func (app *App) OpenAcloudConfigInEditor() error {
+	operationContext, cancel := app.createReadContext()
+	defer cancel()
+	return local.OpenAcloudConfigInEditor(operationContext)
 }

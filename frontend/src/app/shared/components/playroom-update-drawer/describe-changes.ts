@@ -1,4 +1,6 @@
 import { DEFAULTS } from '../../data/defaults';
+import { PLAYROOM_OPTION_TEXTS } from '../../data';
+import { changesHttpProxyCA, workspaceNamespaceUpdate } from '../../utils/http-proxy';
 import { Playroom, UpdateForm } from '../../models';
 import { parseRenderedPorts, storageSizeInBytes } from '../../utils/forms';
 import { describeSetting, SettingChange } from '../setting-changes/setting-changes';
@@ -41,6 +43,7 @@ export function describeChanges(
     return change;
   };
   const text = (value: string) => value.trim() || null;
+  const namespace = workspaceNamespaceUpdate(form);
   const enabled = (value: boolean) => (value ? 'On' : 'Off');
   return [
     setting('image', 'Image', text(current.image), text(form.image), true),
@@ -96,9 +99,10 @@ export function describeChanges(
       'workspaceNamespace',
       'Kubernetes namespace',
       null,
-      form.changeWorkspaceNamespace ? enabled(form.workspaceNamespace) : null,
+      namespace === undefined ? null : enabled(namespace),
       true,
     ),
+    ...describeHttpProxyChanges(form),
     setting('moveToTailscale', 'Exposure', null, form.moveToTailscale ? 'Tailscale' : null),
     setting(
       'nodePortSSH',
@@ -107,4 +111,64 @@ export function describeChanges(
       form.changeNodePortSSH ? enabled(form.nodePortSSH) : null,
     ),
   ];
+}
+
+function describeHttpProxyChanges(form: UpdateForm): SettingChange<PlayroomUpdateField>[] {
+  const removeProxy = form.httpProxyImageAction === 'remove';
+  const describeReplacement = (action: UpdateForm['httpProxyEnvAction']) =>
+    action === 'keep' ? null : action === 'clear' ? 'Remove all' : 'Replace the whole set';
+  const describeCA = () => {
+    switch (form.httpProxyCAMode) {
+      case 'generate':
+        return 'Generate new CA';
+      case 'certificate':
+        return 'Use my CA certificate';
+      case 'remove':
+        return 'Remove CA';
+      default:
+        return null;
+    }
+  };
+  return [
+    describeSetting(
+      'httpProxyImage',
+      'HTTP proxy',
+      null,
+      removeProxy
+        ? 'Remove proxy'
+        : form.httpProxyImageAction === 'set'
+          ? form.httpProxyImage.trim() || 'Set or change'
+          : null,
+      true,
+    ),
+    describeSetting(
+      'httpProxyEnv',
+      PLAYROOM_OPTION_TEXTS['http-proxy-env'].label,
+      null,
+      removeProxy ? null : describeReplacement(form.httpProxyEnvAction),
+    ),
+    describeSetting(
+      'httpProxyFiles',
+      PLAYROOM_OPTION_TEXTS['http-proxy-file'].label,
+      null,
+      removeProxy ? null : describeReplacement(form.httpProxyFilesAction),
+    ),
+    describeSetting(
+      'httpProxyCAMode',
+      'HTTPS inspection',
+      null,
+      removeProxy ? null : describeCA(),
+      true,
+    ),
+  ];
+}
+
+export function describeHttpProxyImpact(form: UpdateForm): string {
+  if (form.httpProxyImageAction === 'remove')
+    return 'Removing the HTTP proxy restores direct internet access. The playroom may restart and disconnect SSH.';
+  if (form.httpProxyImageAction === 'set' || changesHttpProxyCA(form))
+    return 'Changing the proxy image or CA restarts the playroom and its HTTP proxy. SSH sessions disconnect.';
+  if (form.httpProxyEnvAction !== 'keep' || form.httpProxyFilesAction !== 'keep')
+    return 'Proxy environment variable and file changes restart only the HTTP proxy.';
+  return '';
 }

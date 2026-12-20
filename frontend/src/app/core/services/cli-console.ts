@@ -2,6 +2,7 @@ import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core'
 import { Events } from '@wailsio/runtime';
 import { runtimeMode } from '../development/runtime-mode';
 import { onDummyActivityEvent } from '../dummy/activity-events';
+import { describeProgressStep } from '../../shared/utils/operation-progress';
 import { newOperationId, wailsApi } from './wails-api';
 
 export type LogKind = 'command' | 'stdout' | 'stderr' | 'failure' | 'cancelled' | 'spacer';
@@ -10,6 +11,7 @@ export interface LogLine {
   operationId: string;
   kind: LogKind;
   text: string;
+  partial?: boolean;
 }
 
 export interface RunningOperation {
@@ -36,6 +38,7 @@ export interface CliEvent {
   command?: string[];
   stream?: 'stdout' | 'stderr';
   line?: string;
+  partial?: boolean;
   exitCode?: number;
   error?: string;
 }
@@ -120,6 +123,27 @@ export class CliConsoleService {
 
   readonly isRunning = computed(() => this._running().length > 0);
   readonly isEmpty = computed(() => this._lines().length === 0);
+
+  /**
+   * The step reported by an unfinished line or the latest completed line.
+   */
+  readonly currentStep = computed<string>(() => {
+    const operationId = this.cancellable()?.operationId;
+    if (!operationId) return '';
+    const lines = this._lines();
+    let latestStep: string | undefined;
+    for (let position = lines.length - 1; position >= 0; position--) {
+      const line = lines[position];
+      if (line.operationId !== operationId || line.kind === 'spacer') continue;
+      if (line.kind !== 'stdout' && line.kind !== 'stderr') break;
+      if (latestStep === undefined || line.partial) {
+        const step = describeProgressStep(line.text);
+        if (line.partial && step) return step;
+        latestStep ??= step ?? '';
+      }
+    }
+    return latestStep ?? '';
+  });
 
   /** The operation a cancel button would stop: the most recently started one. */
   readonly cancellable = computed<RunningOperation | null>(() => {
@@ -264,11 +288,26 @@ export class CliConsoleService {
 
   private recordOutputLine(event: CliEvent): void {
     if (!event.operationId || event.line === undefined) return;
-    this.appendLine({
+    const line: LogLine = {
       operationId: event.operationId,
       kind: event.stream === 'stderr' ? 'stderr' : 'stdout',
       text: event.line,
-    });
+      ...(event.partial ? { partial: true } : {}),
+    };
+    const lines = this._lines();
+    for (let position = lines.length - 1; position >= 0; position--) {
+      const previous = lines[position];
+      if (previous.operationId !== line.operationId) continue;
+      if (previous.kind === 'command') break;
+      if (previous.kind !== line.kind) continue;
+      if (previous.partial) {
+        lines[position] = line;
+        this._lines.set(lines);
+        return;
+      }
+      break;
+    }
+    this.appendLine(line);
   }
 
   private recordCommandFinished(event: CliEvent): void {

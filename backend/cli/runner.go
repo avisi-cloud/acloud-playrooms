@@ -175,23 +175,16 @@ func (runner *Runner) Run(ctx context.Context, arguments []string, options Optio
 
 	sort.Slice(secrets, func(i, j int) bool { return len(secrets[i]) > len(secrets[j]) })
 
-	redactLine := func(line string) string {
-		line = redactWith(line, secrets)
-		if options.RedactOutput != nil {
-			return options.RedactOutput(line)
-		}
-		return line
-	}
 	var stdoutCapture, stderrCapture boundedBuffer
 	var streams sync.WaitGroup
 	streams.Add(2)
 	go func() {
 		defer streams.Done()
-		runner.consume(stdout, StreamStdout, options.OperationID, redactLine, &stdoutCapture)
+		runner.consume(stdout, StreamStdout, options.OperationID, secrets, options.RedactOutput, &stdoutCapture)
 	}()
 	go func() {
 		defer streams.Done()
-		runner.consume(stderr, StreamStderr, options.OperationID, redactLine, &stderrCapture)
+		runner.consume(stderr, StreamStderr, options.OperationID, secrets, options.RedactOutput, &stderrCapture)
 	}()
 	// Both pipes must be drained before Wait closes them.
 	streams.Wait()

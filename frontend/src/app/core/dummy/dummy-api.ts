@@ -19,9 +19,12 @@ import type {
 import { TERMINALS } from '../../shared/data';
 import {
   allFeaturesAvailable,
+  dummyCurrentLayoutVersion,
   featuresNeedingAcloud042,
   dummyGitTokenUnavailableHost,
   dummyTemplates,
+  dummyProxyFileSizes,
+  dummyProxyRepairFixture,
   dummyContexts,
   dummyCredentialStorage,
   dummyLoginShellEnvironmentKeys,
@@ -40,6 +43,7 @@ const templates = structuredClone(dummyTemplates);
 const contexts = structuredClone(dummyContexts);
 const organisations = structuredClone(dummyOrganisations);
 const storageKinds: Record<string, CredentialStorageKind> = { ...dummyCredentialStorage };
+const proxyFileSizes = new Map(Object.entries(dummyProxyFileSizes));
 
 let context = 'development';
 let organisation = 'platform';
@@ -55,7 +59,23 @@ const rooms = structuredClone(
 );
 const defaults = structuredClone(dummyDefaults);
 const scopeKey = () => `${context}/${organisation}`;
+// Stands in for the default playhouse in ~/.acloud.yaml, which a terminal can change.
+const terminalPlayhouseKey = 'acloud-playroom-gui-dummy-terminal-playhouse';
+function terminalPlayhouse(): string {
+  const available = playhouses[scopeKey()] ?? [];
+  const stored = localStorage.getItem(terminalPlayhouseKey) ?? '';
+  return available.some((entry) => entry.Slug === stored) ? stored : (available[0]?.Slug ?? '');
+}
 const roomKey = (playhouse: string) => `${scopeKey()}/${playhouse}`;
+const proxyStateKey = (playhouse: string, name: string) => `${roomKey(playhouse)}/${name}`;
+const proxyStates = new Map<string, { image: string; configMissing?: boolean }>();
+const workspaceNamespaces = new Set<string>();
+if (new URLSearchParams(location.search).get('failure') === 'proxy-config') {
+  proxyStates.set(proxyStateKey(dummyProxyRepairFixture.playhouse, dummyProxyRepairFixture.name), {
+    image: dummyProxyRepairFixture.image,
+    configMissing: true,
+  });
+}
 
 // Return fresh objects just like a backend read; mutations stay in this page's memory.
 async function read<T>(value: T): Promise<T> {
@@ -73,19 +93,19 @@ function downloadFile(content: string, filename: string, type: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-// The browser stands in for the native open dialog; cancelling resolves to ''.
-function chooseFileText(accept: string): Promise<string> {
-  return new Promise((resolve, reject) => {
+// The browser stands in for the native open dialog.
+function chooseFile(accept: string): Promise<File | undefined> {
+  return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = accept;
     input.hidden = true;
-    const finish = (text: Promise<string>) => {
+    const finish = (file?: File) => {
       input.remove();
-      text.then(resolve, reject);
+      resolve(file);
     };
-    input.addEventListener('change', () => finish(input.files?.[0]?.text() ?? Promise.resolve('')));
-    input.addEventListener('cancel', () => finish(Promise.resolve('')));
+    input.addEventListener('change', () => finish(input.files?.[0]));
+    input.addEventListener('cancel', () => finish());
     document.body.append(input);
     input.click();
   });
@@ -103,6 +123,19 @@ function findRoom(input: { Name?: string; Playhouse?: string }): ListingDto {
   return room;
 }
 
+/** The two rules of the real command that need no files, so the screens can show their errors. */
+function refuseInvalidHttpProxy(
+  input: Partial<PlayroomCreateInput | PlayroomUpdateInput>,
+  workspaceNamespaceOn: boolean,
+): void {
+  if (input.HTTPProxyCAFile && input.HTTPProxyGenerateCADir)
+    throw new Error('An HTTP proxy CA file and a generated CA cannot be combined; choose one.');
+  if (input.HTTPProxyImage && workspaceNamespaceOn)
+    throw new Error(
+      'An HTTP proxy requires a playroom without a workspace namespace: pods deployed there would bypass the proxy.',
+    );
+}
+
 function applyRoomSettings(
   room: ListingDto,
   input: Partial<PlayroomCreateInput | PlayroomUpdateInput>,
@@ -116,6 +149,20 @@ function applyRoomSettings(
   if (input.Capabilities) room.CapabilityProfile = input.Capabilities;
 }
 
+function proxyListArguments(
+  flag: '--http-proxy-env' | '--http-proxy-file',
+  entries: string[],
+): string[] {
+  return entries.flatMap((entry) => {
+    const equals = entry.indexOf('=');
+    const shown =
+      flag === '--http-proxy-env' && equals >= 0 && equals < entry.length - 1
+        ? entry.slice(0, equals + 1) + '<redacted>'
+        : entry;
+    return [flag, shown];
+  });
+}
+
 // These are intentionally labelled illustrations, not the backend's actual argv builder.
 async function preview(action: string, input: object): Promise<string[]> {
   const args = ['dummy-preview', ...action.split(' ')];
@@ -126,6 +173,60 @@ async function preview(action: string, input: object): Promise<string[]> {
       key === 'MissingEnvironmentConfirmed'
     )
       continue;
+    if (
+      action === 'playroom create' &&
+      key === 'WorkspaceNamespace' &&
+      !value &&
+      'HTTPProxyImage' in input &&
+      input.HTTPProxyImage
+    ) {
+      args.push('--workspace-namespace=false');
+      continue;
+    }
+    if (action === 'playroom update') {
+      const update = input as Partial<PlayroomUpdateInput>;
+      if (key === 'ChangeWorkspaceNamespace') {
+        if (value) args.push(`--workspace-namespace=${Boolean(update.WorkspaceNamespace)}`);
+        continue;
+      }
+      if (key === 'WorkspaceNamespace') continue;
+      if (key === 'RemoveHTTPProxy' || key === 'RemoveHTTPProxyCA') {
+        if (value)
+          args.push(key === 'RemoveHTTPProxy' ? '--http-proxy-image' : '--http-proxy-ca', 'none');
+        continue;
+      }
+      if (key === 'ChangeHTTPProxyEnv' || key === 'ChangeHTTPProxyFiles') {
+        if (value) {
+          const environment = key === 'ChangeHTTPProxyEnv';
+          const entries = environment ? update.HTTPProxyEnv : update.HTTPProxyFiles;
+          args.push(
+            ...proxyListArguments(
+              environment ? '--http-proxy-env' : '--http-proxy-file',
+              entries?.length ? entries : ['none'],
+            ),
+          );
+        }
+        continue;
+      }
+    }
+    if (key === 'HTTPProxyEnv' || key === 'HTTPProxyFiles') {
+      if (action === 'playroom create')
+        args.push(
+          ...proxyListArguments(
+            key === 'HTTPProxyEnv' ? '--http-proxy-env' : '--http-proxy-file',
+            value as string[],
+          ),
+        );
+      continue;
+    }
+    if (key === 'HTTPProxyCAFile' || key === 'HTTPProxyGenerateCADir') {
+      if (value)
+        args.push(
+          key === 'HTTPProxyCAFile' ? '--http-proxy-ca' : '--http-proxy-generate-ca',
+          value,
+        );
+      continue;
+    }
     if (value === '' || value === undefined || value === false || value === null) continue;
     args.push(
       `--${key
@@ -353,6 +454,21 @@ const scheduleKey = (playhouse: string, name: string) => `${roomKey(playhouse)}/
 
 // An exhaustive adapter: dummy mode never imports a live backend implementation at runtime.
 const simulatedApi: typeof liveApi = {
+  pickHttpProxyFile: async (certificate) => {
+    const file = await chooseFile(certificate ? '.pem,.crt,.cer' : '');
+    if (!file) return '';
+    const path = '/demo/' + file.name;
+    proxyFileSizes.set(path, file.size);
+    return path;
+  },
+  httpProxyFileSizes: (paths) =>
+    read(
+      Object.fromEntries(
+        paths.flatMap((path) =>
+          proxyFileSizes.has(path) ? [[path, proxyFileSizes.get(path)!]] : [],
+        ),
+      ),
+    ),
   getPlayroomTemplates: () => read(templates),
   savePlayroomTemplates: async (updated) => {
     validatePlayroomTemplates(updated);
@@ -465,10 +581,14 @@ const simulatedApi: typeof liveApi = {
     downloadFile(content, 'activity-log.txt', 'text/plain;charset=utf-8'),
   exportSettings: async (content: string): Promise<void> =>
     downloadFile(content, 'acloud-playrooms-settings.json', 'application/json'),
-  readSettingsToImport: () => chooseFileText('application/json,.json'),
+  readSettingsToImport: () =>
+    chooseFile('application/json,.json').then((file) => file?.text() ?? ''),
   getAcloudVersion: () => read(dummyAcloudVersion()),
   isLoggedIn: () => read(signedIn),
-  getCachedPlayhouse: () => read(playhouses[scopeKey()]?.[0]?.Slug ?? ''),
+  getCachedPlayhouse: () => read(terminalPlayhouse()),
+  usePlayhouse: async (slug: string) => {
+    localStorage.setItem(terminalPlayhouseKey, slug);
+  },
   getCurrentUserEmail: () => read(signedIn && !dummyEmailUnknown ? dummyUser : ''),
   getCurrentUserName: () => read(signedIn ? 'demo-user' : ''),
   getToolStatuses: () =>
@@ -732,8 +852,13 @@ const simulatedApi: typeof liveApi = {
       Status: 'running',
       Region: input.Region || 'eu-west-1',
       Version: 'v1.34.1',
-      LayoutVersion: 12,
+      Organisation: organisation,
+      Environment: input.Environment || 'development',
+      Context: context,
+      CloudAccount: 'Demo AWS account (aws)',
+      LayoutVersion: dummyCurrentLayoutVersion,
       LayoutStatus: 'current',
+      HTTPProxySupport: 'supported',
     });
   },
   deletePlayhouse: async (_operationId, input) => {
@@ -753,7 +878,8 @@ const simulatedApi: typeof liveApi = {
     );
     if (!entry) throw new Error('Dummy playhouse not found.');
     entry.LayoutStatus = 'current';
-    entry.LayoutVersion = 12;
+    entry.LayoutVersion = dummyCurrentLayoutVersion;
+    entry.HTTPProxySupport = 'supported';
   },
   listPlayrooms: async (input) => {
     simulateFailure(input, 'session');
@@ -764,6 +890,7 @@ const simulatedApi: typeof liveApi = {
   createPlayroom: async (_operationId, input) => {
     simulateFailure(input, 'privileged');
     if (!input.Name || !input.Playhouse) throw new Error('Choose a name and a playhouse.');
+    refuseInvalidHttpProxy(input, Boolean(input.WorkspaceNamespace));
     const entries = (rooms[roomKey(input.Playhouse)] ??= []);
     if (entries.some((entry) => entry.Name === input.Name))
       throw new Error('A dummy playroom with this name already exists.');
@@ -788,9 +915,31 @@ const simulatedApi: typeof liveApi = {
     };
     applyRoomSettings(room, input);
     entries.push(room);
+    const key = proxyStateKey(input.Playhouse, input.Name);
+    if (input.WorkspaceNamespace) workspaceNamespaces.add(key);
+    if (input.HTTPProxyImage) proxyStates.set(key, { image: input.HTTPProxyImage });
   },
   updatePlayroom: async (_operationId, input) => {
     const room = findRoom(input);
+    const key = proxyStateKey(input.Playhouse ?? '', input.Name ?? '');
+    const proxy = proxyStates.get(key);
+    const image = input.RemoveHTTPProxy ? '' : input.HTTPProxyImage || proxy?.image;
+    const workspaceNamespace = input.ChangeWorkspaceNamespace
+      ? Boolean(input.WorkspaceNamespace)
+      : workspaceNamespaces.has(key);
+    refuseInvalidHttpProxy({ ...input, HTTPProxyImage: image }, workspaceNamespace);
+    if (
+      proxy?.configMissing &&
+      !input.RemoveHTTPProxy &&
+      !(input.ChangeHTTPProxyEnv && input.ChangeHTTPProxyFiles)
+    )
+      throw new Error(
+        "the configuration of this playroom's HTTP proxy is missing: pass both --http-proxy-env and --http-proxy-file again (none if it has none), and --http-proxy-generate-ca if it had a generated CA",
+      );
+    if (workspaceNamespace) workspaceNamespaces.add(key);
+    else workspaceNamespaces.delete(key);
+    if (image) proxyStates.set(key, { image });
+    else proxyStates.delete(key);
     applyRoomSettings(room, input);
     if (input.ChangeCapAdd) room.CapabilityAdditions = input.CapAdd ?? [];
     room.Outdated = false;
@@ -799,6 +948,9 @@ const simulatedApi: typeof liveApi = {
     const room = findRoom(input);
     const key = roomKey(input.Playhouse ?? '');
     rooms[key] = rooms[key].filter((entry) => entry !== room);
+    const stateKey = proxyStateKey(input.Playhouse ?? '', input.Name ?? '');
+    proxyStates.delete(stateKey);
+    workspaceNamespaces.delete(stateKey);
   },
   startPlayroom: async (_operationId, input) => {
     simulateFailure(input, 'outdated');
@@ -851,6 +1003,29 @@ const simulatedApi: typeof liveApi = {
   previewCreatePlayhouse: (input) => preview('playhouse create', input),
   previewDeletePlayhouse: (input) => preview('playhouse delete', input),
   previewUpdatePlayhouse: (input) => preview('playhouse update', input),
+  viewAcloudConfig: () =>
+    read(`current-context: development
+contexts:
+  - name: development
+    context:
+      api: acloud
+      user: developer
+      organisation: demo
+apis:
+  - name: acloud
+    api:
+      url: https://acloud.example
+users:
+  - name: developer
+    user:
+      oidc:
+        cache:
+          credential-store-access-token: development-access-token
+          credential-store-refresh-token: development-refresh-token
+defaults:
+  shell:
+    ephemeral: true`),
+  openAcloudConfigInEditor: () => read(undefined),
   updateEphemeralShell: (operationId, value, contextName) => {
     const argumentsToRun = ['config', 'ephemeral-shell', value === 'unset' ? '--unset' : value];
     if (contextName) argumentsToRun.push('--context', contextName);
@@ -893,8 +1068,10 @@ const dummyGitHubRepositories = [
 export const dummyApi: typeof liveApi = {
   ...simulatedApi,
   createPlayroom: (operationId, input) =>
-    simulateActivity(operationId, ['playroom', 'create', input.Name ?? ''], () =>
-      simulatedApi.createPlayroom(operationId, input),
+    simulateActivity(
+      operationId,
+      ['playroom', 'create', input.Name ?? '', ...(input.NoWait ? ['--no-wait'] : [])],
+      () => simulatedApi.createPlayroom(operationId, input),
     ),
   updatePlayroom: (operationId, input) =>
     simulateActivity(operationId, ['playroom', 'update', input.Name ?? ''], () =>

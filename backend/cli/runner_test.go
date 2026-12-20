@@ -515,7 +515,7 @@ func TestConsumeKeepsLineEndingsInCapture(t *testing.T) {
 	runner := New(WithEmitter(events.emit))
 	var capture boundedBuffer
 	output := "first\r\n\nlast without newline"
-	runner.consume(strings.NewReader(output), StreamStderr, "line-endings", func(line string) string { return line }, &capture)
+	runner.consume(strings.NewReader(output), StreamStderr, "line-endings", nil, nil, &capture)
 	if capture.String() != output || capture.truncated {
 		t.Fatal("capture changed line endings or reported truncation")
 	}

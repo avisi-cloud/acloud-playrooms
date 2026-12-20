@@ -10,3 +10,34 @@
 .review-note--warn {
   color: var(--warn);
 }
+
+.proxy-update-note {
+  margin: 0 0 10px;
+}
+
+.update-footer {
+  flex: 1;
+  min-width: 0;
+}
+
+.proxy-image-input {
+  width: min(100%, 342px);
+}
+
+.update-footer .footer-bar {
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-right: 0;
+}
+
+.update-footer .footer-btn--split-main {
+  padding-inline: 8px;
+}
+
+.update-footer .footer-btn--icon {
+  width: 30px;
+}
+
+.update-footer .footer-bar > p-button:last-child {
+  margin-inline-start: auto;
+}

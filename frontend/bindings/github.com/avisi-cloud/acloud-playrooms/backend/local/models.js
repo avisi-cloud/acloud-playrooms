@@ -903,6 +903,42 @@ export class PlayroomTemplateOptions {
              */
             this["forceInstall"] = false;
         }
+        if (!("httpProxyImage" in $$source)) {
+            /**
+             * The proxy's variables are keys only, like Env: values are typed again or read from the host on create.
+             * @member
+             * @type {string}
+             */
+            this["httpProxyImage"] = "";
+        }
+        if (!("httpProxyEnv" in $$source)) {
+            /**
+             * @member
+             * @type {string[]}
+             */
+            this["httpProxyEnv"] = [];
+        }
+        if (!("httpProxyFiles" in $$source)) {
+            /**
+             * @member
+             * @type {string[]}
+             */
+            this["httpProxyFiles"] = [];
+        }
+        if (!("httpProxyCAFile" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["httpProxyCAFile"] = "";
+        }
+        if (!("httpProxyGenerateCADir" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["httpProxyGenerateCADir"] = "";
+        }
 
         Object.assign(this, $$source);
     }
@@ -918,6 +954,8 @@ export class PlayroomTemplateOptions {
         const $$createField8_0 = $$createType7;
         const $$createField9_0 = $$createType7;
         const $$createField14_0 = $$createType7;
+        const $$createField23_0 = $$createType7;
+        const $$createField24_0 = $$createType7;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("env" in $$parsedSource) {
             $$parsedSource["env"] = $$createField6_0($$parsedSource["env"]);
@@ -933,6 +971,12 @@ export class PlayroomTemplateOptions {
         }
         if ("capAdd" in $$parsedSource) {
             $$parsedSource["capAdd"] = $$createField14_0($$parsedSource["capAdd"]);
+        }
+        if ("httpProxyEnv" in $$parsedSource) {
+            $$parsedSource["httpProxyEnv"] = $$createField23_0($$parsedSource["httpProxyEnv"]);
+        }
+        if ("httpProxyFiles" in $$parsedSource) {
+            $$parsedSource["httpProxyFiles"] = $$createField24_0($$parsedSource["httpProxyFiles"]);
         }
         return new PlayroomTemplateOptions(/** @type {Partial<PlayroomTemplateOptions>} */($$parsedSource));
     }

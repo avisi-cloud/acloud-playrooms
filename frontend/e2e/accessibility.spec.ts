@@ -172,6 +172,8 @@ for (const theme of ['light', 'dark']) {
 
     test('checks the activity console and returns focus to its opener', async ({ page }) => {
       await page.goto('/rooms');
+      // The first route waits for acloud's default playhouse; its heading takes focus once it renders.
+      await expect(page.locator('[apppageheading]').first()).toBeFocused();
       const opener = page.getByRole('button', { name: /^Activity:/ });
       await opener.click();
       const console = page.getByRole('region', { name: 'Activity log' });

@@ -103,12 +103,16 @@ export class PlayhouseDetailPageComponent {
       },
       { label: 'Update channel', value: cluster?.updateChannel?.name || NOT_REPORTED },
       { label: 'Auto-upgrade', value: setting(cluster?.autoUpgrade) },
+      { label: 'Environment', value: playhouse?.Environment || NOT_REPORTED },
       { label: 'Region', value: cluster?.region || playhouse?.Region || NOT_REPORTED },
       { label: 'Cloud provider', value: cluster?.cloudProvider || NOT_REPORTED },
       {
         label: 'Cloud account',
         value:
-          cluster?.cloudAccount?.displayName || cluster?.cloudAccount?.identity || NOT_REPORTED,
+          cluster?.cloudAccount?.displayName ||
+          cluster?.cloudAccount?.identity ||
+          playhouse?.CloudAccount ||
+          NOT_REPORTED,
       },
       {
         label: 'Configured CPU',

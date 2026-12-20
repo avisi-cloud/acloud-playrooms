@@ -372,6 +372,11 @@ describe('MenuBarService', () => {
     Version: '1',
     LayoutVersion: null,
     LayoutStatus: '',
+    Organisation: '',
+    Environment: '',
+    Context: '',
+    CloudAccount: '',
+    HTTPProxySupport: 'unknown',
   });
 
   it('reads playhouses at startup and again after a scope change, without polling on playhouse changes', async () => {

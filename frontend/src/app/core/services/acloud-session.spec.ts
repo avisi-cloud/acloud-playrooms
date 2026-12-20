@@ -61,6 +61,35 @@ describe('AcloudSessionService', () => {
     expect(login.mock.calls.map(([, options]) => options)).toEqual([{}, { InsecureStorage: true }]);
   });
 
+  it('keeps looking for the credentials when the terminal returns before the login lands', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(wailsApi, 'loginWithTerminal').mockResolvedValue();
+    const signedIn = vi
+      .spyOn(wailsApi, 'isLoggedIn')
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(false)
+      .mockResolvedValue(true);
+    vi.spyOn(wailsApi, 'getCurrentUserEmail').mockResolvedValue('demo@example.test');
+
+    const login = session.signInThroughTerminal(vi.fn());
+    await vi.advanceTimersByTimeAsync(4_000);
+
+    expect(await login).toBe(true);
+    expect(signedIn).toHaveBeenCalledTimes(3);
+  });
+
+  it('gives up when no credentials appear in time', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(wailsApi, 'loginWithTerminal').mockResolvedValue();
+    vi.spyOn(wailsApi, 'isLoggedIn').mockResolvedValue(false);
+
+    const login = session.signInThroughTerminal(vi.fn());
+    await vi.advanceTimersByTimeAsync(121_000);
+
+    expect(await login).toBe(false);
+    expect(session.signingInOrOut()).toBe(false);
+  });
+
   it('is no longer busy when the terminal could not open', async () => {
     vi.spyOn(wailsApi, 'loginWithTerminal').mockRejectedValue(new Error('no terminal'));
     const terminalOpened = vi.fn();

@@ -15,6 +15,11 @@ const WIRED: Record<string, string[]> = {
   'auth.ContextOptions': ['Name', 'Organisation', 'APIURL', 'IssuerURL', 'ClientID', 'HTTPProxy'],
   'local.PlayroomTemplate': ['name', 'options'],
   'local.PlayroomTemplateOptions': [
+    'httpProxyImage',
+    'httpProxyEnv',
+    'httpProxyFiles',
+    'httpProxyCAFile',
+    'httpProxyGenerateCADir',
     'image',
     'storage',
     'cpuReq',
@@ -40,6 +45,11 @@ const WIRED: Record<string, string[]> = {
   ],
   'local.ScheduleSettings': ['Enabled', 'Time', 'Days', 'IdleHours'],
   'playroom.CreateInput': [
+    'HTTPProxyImage',
+    'HTTPProxyEnv',
+    'HTTPProxyFiles',
+    'HTTPProxyCAFile',
+    'HTTPProxyGenerateCADir',
     'Name',
     'Playhouse',
     'Image',
@@ -70,6 +80,17 @@ const WIRED: Record<string, string[]> = {
     'ForceInstall',
   ],
   'playroom.UpdateInput': [
+    'HTTPProxyImage',
+    'RemoveHTTPProxy',
+    'ChangeHTTPProxyEnv',
+    'HTTPProxyEnv',
+    'ReadVariablesFromLoginShell',
+    'MissingEnvironmentConfirmed',
+    'ChangeHTTPProxyFiles',
+    'HTTPProxyFiles',
+    'HTTPProxyCAFile',
+    'HTTPProxyGenerateCADir',
+    'RemoveHTTPProxyCA',
     'ForceInstall',
     'Name',
     'Playhouse',
@@ -147,6 +168,11 @@ const WIRED: Record<string, string[]> = {
     'TailscaleOAuthClientSecret',
     'MaxPlayroomNodes',
     'MaxPrivilegedNodes',
+    'NodeType',
+    'SystemNodeType',
+    'PlayroomNodeType',
+    'PrivilegedNodeType',
+    'NodeCount',
     'WaitTimeout',
   ],
   'local.HealthCheckInput': ['Terminal', 'Editor', 'CheckTailscale'],
@@ -156,8 +182,8 @@ const WIRED: Record<string, string[]> = {
  * Fields with no control, and why. A reason is required; "not done yet" is a
  * reason, and an honest one.
  */
+
 const UNWIRED: Record<string, Record<string, string>> = {
-  'playroom.CreateInput': {},
   'playroom.UpdateInput': {
     Force: 'Update targets a room the user is looking at; the owner guard is wanted here.',
   },

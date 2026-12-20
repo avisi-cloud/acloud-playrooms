@@ -170,6 +170,86 @@ func TestExitErrorRedactsTheCLIsOwnMessage(t *testing.T) {
 	}
 }
 
+// The proxy's variables are kept from the agent, so every value is a secret,
+// whatever the variable is called.
+func TestPreviewRedactsEveryHTTPProxyEnvironmentValue(t *testing.T) {
+	tests := []struct {
+		name      string
+		arguments []string
+		want      []string
+	}{
+		{
+			name:      "--flag value",
+			arguments: []string{"playroom", "create", "demo", "--http-proxy-env", "UPSTREAM_USER=alice-and-bob"},
+			want:      []string{"acloud", "playroom", "create", "demo", "--http-proxy-env", "UPSTREAM_USER=<redacted>"},
+		},
+		{
+			name:      "--flag=value",
+			arguments: []string{"playroom", "create", "demo", "--http-proxy-env=UPSTREAM_USER=alice-and-bob"},
+			want:      []string{"acloud", "playroom", "create", "demo", "--http-proxy-env=UPSTREAM_USER=<redacted>"},
+		},
+		{
+			name:      "a bare key carries no value and stays visible",
+			arguments: []string{"playroom", "create", "demo", "--http-proxy-env", "PROXY_TOKEN"},
+			want:      []string{"acloud", "playroom", "create", "demo", "--http-proxy-env", "PROXY_TOKEN"},
+		},
+		{
+			name:      "an empty value stays empty",
+			arguments: []string{"playroom", "create", "demo", "--http-proxy-env", "EMPTY="},
+			want:      []string{"acloud", "playroom", "create", "demo", "--http-proxy-env", "EMPTY="},
+		},
+		{
+			name:      "the value may contain an equals sign",
+			arguments: []string{"playroom", "update", "demo", "--http-proxy-env", "A=b=c=dddddddd"},
+			want:      []string{"acloud", "playroom", "update", "demo", "--http-proxy-env", "A=<redacted>"},
+		},
+		{
+			name:      "the room's own --env keeps redacting by name only",
+			arguments: []string{"playroom", "create", "demo", "--env", "UPSTREAM_USER=alice-and-bob"},
+			want:      []string{"acloud", "playroom", "create", "demo", "--env", "UPSTREAM_USER=alice-and-bob"},
+		},
+		{
+			name:      "the proxy's files are paths, not secrets",
+			arguments: []string{"playroom", "create", "demo", "--http-proxy-file", "./proxy.yaml:/etc/proxy/proxy.yaml"},
+			want:      []string{"acloud", "playroom", "create", "demo", "--http-proxy-file", "./proxy.yaml:/etc/proxy/proxy.yaml"},
+		},
+	}
+
+	for _, testCase := range tests {
+		t.Run(testCase.name, func(t *testing.T) {
+			if got := Preview(testCase.arguments); !slices.Equal(got, testCase.want) {
+				t.Errorf("Preview() = %q, want %q", got, testCase.want)
+			}
+		})
+	}
+}
+
+func TestRedactTextBlanksHTTPProxyEnvironmentValuesInStreamedOutput(t *testing.T) {
+	for _, arguments := range [][]string{
+		{"playroom", "create", "demo", "--http-proxy-env", "UPSTREAM_USER=alice-and-bob"},
+		{"playroom", "create", "demo", "--http-proxy-env=UPSTREAM_USER=alice-and-bob"},
+	} {
+		text := `error: env UPSTREAM_USER="alice-and-bob" is rejected`
+		want := `error: env UPSTREAM_USER="<redacted>" is rejected`
+		if got := RedactText(text, arguments); got != want {
+			t.Errorf("RedactText(%q) = %q, want %q", arguments, got, want)
+		}
+	}
+	if got := RedactText("PROXY_TOKEN is set", []string{"playroom", "create", "--http-proxy-env", "PROXY_TOKEN"}); got != "PROXY_TOKEN is set" {
+		t.Errorf("a bare key must not blank its own name, got %q", got)
+	}
+}
+
+func TestStreamedOutputBlanksHTTPProxyEnvironmentValues(t *testing.T) {
+	secrets := sensitiveValues([]string{"playroom", "create", "--http-proxy-env", "SHORT=abc", "--http-proxy-env=LONGER=very-private-value", "--http-proxy-env", "KEY_ONLY"})
+	if !slices.Equal(secrets, []string{"very-private-value"}) {
+		t.Fatalf("sensitiveValues() = %q, want only the value long enough to blank safely", secrets)
+	}
+	if got := redactWith("line with very-private-value in it", secrets); got != "line with <redacted> in it" {
+		t.Errorf("redactWith() = %q", got)
+	}
+}
+
 func TestLoginCredentialsAreRedactedInPreviewsOutputAndErrors(t *testing.T) {
 	for _, test := range []struct {
 		flag   string
