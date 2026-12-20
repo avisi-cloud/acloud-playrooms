@@ -15,6 +15,10 @@ import { PlayroomStateService } from './playroom-state';
 /** A newer acloud feature a screen can depend on; the names are the fields of the backend feature table. */
 export type AcloudFeatureName = keyof AcloudFeatures;
 
+/** How long to wait for an interactive login that the backend does not wait for, and how often to look. */
+const LOGIN_TIMEOUT_MS = 120_000;
+const LOGIN_POLL_MS = 2_000;
+
 /**
  * What the GUI knows about the acloud it is running inside, and who is signed
  * in to it. All of it read from the local installation, not from a command.
@@ -169,7 +173,11 @@ export class AcloudSessionService {
     this._userName.set(email ? '' : await wailsApi.getCurrentUserName().catch(() => ''));
   }
 
-  /** Waits for the terminal login to finish before checking the saved credentials. */
+  /**
+   * Runs the terminal login and reports whether credentials appeared. On macOS the
+   * backend waits for the command to finish; elsewhere it returns once the terminal
+   * opens, so the credentials are polled until the login lands or LOGIN_TIMEOUT_MS passes.
+   */
   async signInThroughTerminal(
     onLoginStarted: () => void,
     options: Partial<LoginOptions> = {},
@@ -177,8 +185,13 @@ export class AcloudSessionService {
     this.markSigningInOrOut(true);
     try {
       onLoginStarted();
+      const deadline = Date.now() + LOGIN_TIMEOUT_MS;
       await wailsApi.loginWithTerminal(preferredTerminal(), options);
       await this.refreshSignedInUser();
+      while (!this.state.loggedIn() && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, LOGIN_POLL_MS));
+        await this.refreshSignedInUser();
+      }
       return this.state.loggedIn();
     } finally {
       this.markSigningInOrOut(false);
