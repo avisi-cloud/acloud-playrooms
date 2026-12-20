@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"time"
 )
 
 // ErrUserEmailUnknown means no source could tell who is signed in. Callers must
@@ -86,6 +87,39 @@ func ForgetRememberedUserEmail(sources UserEmailSources) error {
 		return err
 	}
 	return rememberedEmailStore{path: sources.RememberedEmailsPath}.forgetContext(identity.ContextName)
+}
+
+// ForgetRememberedUserEmailIfSignedOut also covers a sign-out in the terminal:
+// whoever signs in next on this context may be somebody else.
+func ForgetRememberedUserEmailIfSignedOut(sources UserEmailSources) {
+	if IsLoggedIn() {
+		return
+	}
+	if _, err := readSignedInIdentity(); err != nil {
+		return
+	}
+	if err := ForgetRememberedUserEmail(sources); err != nil {
+		log.Printf("Could not forget the remembered email: %v", err)
+	}
+}
+
+// ThrottleRoomOwnerLookups runs the lookup at most once per interval: it starts
+// an acloud command, and the schedule asks for the email once per room.
+func ThrottleRoomOwnerLookups(read func() ([]string, error), interval time.Duration) func() ([]string, error) {
+	var lock sync.Mutex
+	var lastRun time.Time
+	var lastOwners []string
+	var lastErr error
+	return func() ([]string, error) {
+		lock.Lock()
+		defer lock.Unlock()
+		if !lastRun.IsZero() && time.Since(lastRun) < interval {
+			return lastOwners, lastErr
+		}
+		lastOwners, lastErr = read()
+		lastRun = time.Now()
+		return lastOwners, lastErr
+	}
 }
 
 type rememberedEmail struct {

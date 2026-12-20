@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func testAccessToken(email string) string {
@@ -231,5 +232,53 @@ func TestResolveUserEmailSkipsTheRoomsWhenNoListerIsGiven(t *testing.T) {
 	sources := testSources(t)
 	if _, err := ResolveUserEmail(sources); !errors.Is(err, ErrUserEmailUnknown) {
 		t.Fatalf("got %v", err)
+	}
+}
+
+func TestForgetRememberedUserEmailIfSignedOutCoversATerminalSignOut(t *testing.T) {
+	sources := testSources(t)
+	writeTestConfigWithUser(t, plainTokenUser("token@example.com"))
+	if _, err := ResolveUserEmail(sources); err != nil {
+		t.Fatal(err)
+	}
+
+	writeTestConfigWithUser(t, itemNamesUser)
+	ForgetRememberedUserEmailIfSignedOut(sources)
+	if email, err := ResolveUserEmail(sources); err != nil || email != "token@example.com" {
+		t.Fatalf("a signed-in context lost its email: %q, %v", email, err)
+	}
+
+	writeTestConfigWithUser(t, `
+      oidc:
+        cache: {}
+`)
+	ForgetRememberedUserEmailIfSignedOut(sources)
+	writeTestConfigWithUser(t, itemNamesUser)
+	if _, err := ResolveUserEmail(sources); !errors.Is(err, ErrUserEmailUnknown) {
+		t.Fatalf("expected the email to be forgotten after the sign-out, got %v", err)
+	}
+}
+
+func TestThrottleRoomOwnerLookupsRunsTheLookupOncePerInterval(t *testing.T) {
+	calls := 0
+	lookup := func() ([]string, error) {
+		calls++
+		return nil, errors.New("no playhouse")
+	}
+	throttled := ThrottleRoomOwnerLookups(lookup, time.Hour)
+	for range 5 {
+		if _, err := throttled(); err == nil {
+			t.Fatal("expected the lookup's error to be returned")
+		}
+	}
+	if calls != 1 {
+		t.Fatalf("lookup ran %d times, want 1", calls)
+	}
+
+	unthrottled := ThrottleRoomOwnerLookups(lookup, 0)
+	_, _ = unthrottled()
+	_, _ = unthrottled()
+	if calls != 3 {
+		t.Fatalf("lookup ran %d times with no interval, want 3", calls)
 	}
 }

@@ -32,6 +32,8 @@ type App struct {
 	windowClose                 windowCloseState
 	showMainWindow              func()
 	loginItem                   desktopLoginItem
+	ownRoomOwnersLookup         func() ([]string, error)
+	ownRoomOwnersLookupOnce     sync.Once
 }
 
 // ServiceStartup connects command events. The standalone app reads acloud state
@@ -79,7 +81,11 @@ func (app *App) GetAcloudCompatibility() local.AcloudCompatibility {
 
 // IsLoggedIn checks the credentials stored in the CLI configuration.
 func (app *App) IsLoggedIn() bool {
-	return local.IsLoggedIn()
+	signedIn := local.IsLoggedIn()
+	if !signedIn {
+		local.ForgetRememberedUserEmailIfSignedOut(app.userEmailSources())
+	}
+	return signedIn
 }
 
 func (app *App) GetCachedPlayhouse() string {
@@ -92,7 +98,10 @@ func (app *App) GetCurrentUserEmail() (string, error) {
 }
 
 func (app *App) userEmailSources() local.UserEmailSources {
-	return local.DefaultUserEmailSources(app.ownRoomOwners)
+	app.ownRoomOwnersLookupOnce.Do(func() {
+		app.ownRoomOwnersLookup = local.ThrottleRoomOwnerLookups(app.ownRoomOwners, time.Minute)
+	})
+	return local.DefaultUserEmailSources(app.ownRoomOwnersLookup)
 }
 
 // ownRoomOwners asks for your own rooms, as acloud filters them by your email itself.
