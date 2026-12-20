@@ -13,6 +13,9 @@ import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Cr
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as auth$0 from "../../backend/auth/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as cli$0 from "../../backend/cli/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -262,6 +265,13 @@ export function GetCurrentUserEmail() {
 }
 
 /**
+ * @returns {$CancellablePromise<string>}
+ */
+export function GetCurrentUserName() {
+    return $Call.ByID(1277812334);
+}
+
+/**
  * @param {string[]} entries
  * @param {boolean} readVariablesFromLoginShell
  * @returns {$CancellablePromise<local$0.EnvironmentPresence[]>}
@@ -494,12 +504,13 @@ export function ListPlayrooms(input) {
 }
 
 /**
- * LoginWithTerminal starts interactive CLI login; the frontend polls IsLoggedIn.
+ * LoginWithTerminal waits for the interactive CLI login in the chosen terminal.
  * @param {string} terminalName
+ * @param {auth$0.LoginOptions} options
  * @returns {$CancellablePromise<void>}
  */
-export function LoginWithTerminal(terminalName) {
-    return $Call.ByID(966079800, terminalName);
+export function LoginWithTerminal(terminalName, options) {
+    return $Call.ByID(966079800, terminalName, options);
 }
 
 /**

@@ -23,7 +23,13 @@ import {
   SETUP_STEP_QUERY_PARAM,
 } from '../../../../shared/data';
 import { ToolStatus } from '../../../../shared/models';
-import { describeError } from '../../../../shared/utils';
+import {
+  credentialStoreProblemOf,
+  describeError,
+  type CredentialStoreProblem,
+} from '../../../../shared/utils';
+import { CredentialStoreHelpComponent } from '../../../../shared/components/credential-store-help/credential-store-help';
+import type { LoginOptions } from '../../../../core/services/wails-api';
 import { AcloudBinaryCardComponent } from '../../../settings/components/acloud-binary/acloud-binary';
 
 interface SetupStep extends WizardStep {
@@ -118,6 +124,7 @@ type SetupDefaultKey = 'ssh-key' | 'image';
     TagModule,
     WizardStepper,
     AcloudBinaryCardComponent,
+    CredentialStoreHelpComponent,
   ],
   templateUrl: './setup.html',
   styleUrl: './setup.css',
@@ -153,6 +160,8 @@ export class SetupPageComponent implements OnInit {
 
   readonly loginProgress = signal<LoginProgress>('not-started');
   readonly loginFailure = signal('');
+  readonly credentialStoreProblem = signal<CredentialStoreProblem | null>(null);
+  readonly showCredentialStoreHelp = signal(false);
 
   readonly optionTexts = PLAYROOM_OPTION_TEXTS;
   readonly sshKeyDraft = signal('');
@@ -229,16 +238,20 @@ export class SetupPageComponent implements OnInit {
 
   // ── Log in ─────────────────────────────────────────────────────────────────
 
-  async signIn(): Promise<void> {
+  async signIn(options: Partial<LoginOptions> = {}): Promise<void> {
     this.loginProgress.set('not-started');
     this.loginFailure.set('');
+    this.credentialStoreProblem.set(null);
     try {
-      const signedIn = await this.session.signInThroughTerminal(() =>
-        this.loginProgress.set('waiting-for-credentials'),
+      const signedIn = await this.session.signInThroughTerminal(
+        () => this.loginProgress.set('waiting-for-credentials'),
+        options,
       );
       this.loginProgress.set(signedIn ? 'not-started' : 'not-signed-in');
     } catch (error) {
-      this.loginFailure.set(describeError(error));
+      const problem = credentialStoreProblemOf(error);
+      this.credentialStoreProblem.set(problem);
+      this.loginFailure.set(problem ? '' : describeError(error));
       this.loginProgress.set('failed');
     }
   }

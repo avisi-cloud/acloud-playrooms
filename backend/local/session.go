@@ -136,6 +136,16 @@ func CurrentUserName() string {
 	return identity.UserName
 }
 
+// CurrentUserKeepsCredentialsInPlainText reports the user's insecure-storage choice, which acloud writes at login.
+func CurrentUserKeepsCredentialsInPlainText() bool {
+	config, err := readConfigFile()
+	if err != nil {
+		return false
+	}
+	user, ok := config.currentUser()
+	return ok && user.User.InsecureStorage
+}
+
 // IsLoggedIn reports whether the current context holds usable credentials.
 func IsLoggedIn() bool {
 	config, err := readConfigFile()

@@ -350,7 +350,7 @@
             [attr.aria-label]="accountLabel()"
             [attr.aria-expanded]="!!authMenu.visible"
             [attr.aria-controls]="authMenu.visible ? 'account-menu_list' : null"
-            [attr.title]="accountEmail() || null"
+            [attr.title]="accountName()"
             aria-haspopup="menu"
             (click)="authMenu.toggle($event)"
           >
@@ -365,9 +365,7 @@
                 <i class="pi pi-user"></i>
               }
             </span>
-            <span class="account-name">{{
-              state.loggedIn() ? accountEmail() || 'Signed in' : 'Not signed in'
-            }}</span>
+            <span class="account-name">{{ accountName() }}</span>
             @if (session.signingInOrOut()) {
               <i class="pi pi-spin pi-spinner account-indicator" aria-hidden="true"></i>
             } @else {
@@ -435,6 +433,27 @@
       </div>
     }
   </dl>
+</p-dialog>
+
+<p-dialog
+  appOverlayFocus="Credential storage"
+  [appOverlayVisible]="credentialStoreHelp.visible()"
+  header="Credential storage"
+  [visible]="credentialStoreHelp.visible()"
+  (visibleChange)="credentialStoreHelp.visible.set($event)"
+  [modal]="true"
+  [dismissableMask]="true"
+  [baseZIndex]="300"
+  [style]="{ width: '34rem', maxWidth: 'calc(100vw - 2rem)' }"
+  styleClass="av-dialog"
+  appendTo="body"
+>
+  <app-credential-store-help
+    [kind]="credentialStoreHelp.kind()"
+    [suggestedCommand]="credentialStoreHelp.suggestedCommand()"
+    [busy]="session.signingInOrOut()"
+    (plainTextLogin)="signInWithPlainTextStorage()"
+  />
 </p-dialog>
 
 @defer (when shortcuts.paletteOpen()) {
