@@ -15,6 +15,8 @@ import * as cliModels from '../../../../bindings/github.com/avisi-cloud/acloud-p
 import * as toolsModels from '../../../../bindings/github.com/avisi-cloud/acloud-playrooms/backend/tools/models.js';
 
 export type LoginOptions = authModels.LoginOptions;
+export type CredentialStorageKind = localModels.CredentialStorageKind;
+export type CredentialStorageOverview = localModels.CredentialStorageOverview;
 export type ContextOptions = authModels.ContextOptions;
 export type GitTokenPresence = localModels.GitTokenPresence;
 export type PlayroomCreateInput = playroomModels.CreateInput;
@@ -214,6 +216,9 @@ export const wailsApi = {
   switchOrganisation: (operationID: string, slug: string): Promise<void> =>
     app.SwitchOrganisation(operationID, slug),
   listContexts: (): Promise<ContextEntry[]> => app.ListContexts(),
+  getCredentialStorage: (): Promise<CredentialStorageOverview> => app.GetCredentialStorage(),
+  moveCredentialsToSystemStore: (operationId: string): Promise<string[]> =>
+    app.MoveCredentialsToSystemStore(operationId),
   getCurrentContext: (): Promise<string> => app.GetCurrentContext(),
   switchContext: (operationID: string, name: string): Promise<void> =>
     app.SwitchContext(operationID, name),

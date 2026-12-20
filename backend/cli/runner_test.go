@@ -515,7 +515,7 @@ func TestConsumeKeepsLineEndingsInCapture(t *testing.T) {
 	runner := New(WithEmitter(events.emit))
 	var capture boundedBuffer
 	output := "first\r\n\nlast without newline"
-	runner.consume(strings.NewReader(output), StreamStderr, "line-endings", nil, &capture)
+	runner.consume(strings.NewReader(output), StreamStderr, "line-endings", func(line string) string { return line }, &capture)
 	if capture.String() != output || capture.truncated {
 		t.Fatal("capture changed line endings or reported truncation")
 	}
@@ -528,5 +528,25 @@ func TestConsumeKeepsLineEndingsInCapture(t *testing.T) {
 		if got[i].Line != line || got[i].Stream != StreamStderr {
 			t.Errorf("event %d = %+v, want stderr line %q", i, got[i], line)
 		}
+	}
+}
+
+func TestRunRedactsCommandSpecificOutputBeforeDisplayingIt(t *testing.T) {
+	events := &eventRecorder{}
+	runner := fakeRunner(t, "fail", WithEmitter(events.emit))
+	result, err := runner.Run(context.Background(), []string{"config", "set-credential-store", "system"}, Options{
+		OperationID: "credential-move",
+		RedactOutput: func(output string) string {
+			return strings.ReplaceAll(output, "nope", "<redacted item>")
+		},
+	})
+	if err == nil || !strings.Contains(err.Error(), "<redacted item>") {
+		t.Fatalf("error = %v, want the redacted item", err)
+	}
+	if !strings.Contains(result.Stderr, "<redacted item>") {
+		t.Fatalf("stderr = %q, want the redacted item", result.Stderr)
+	}
+	if output := fmt.Sprint(events.snapshot()); strings.Contains(output, "nope") || !strings.Contains(output, "<redacted item>") {
+		t.Fatalf("item was not redacted in activity: %s", output)
 	}
 }

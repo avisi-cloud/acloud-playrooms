@@ -4,6 +4,7 @@ package gui
 
 import (
 	"github.com/avisi-cloud/acloud-playrooms/backend/config"
+	"github.com/avisi-cloud/acloud-playrooms/backend/local"
 )
 
 // Scope switches update the shared CLI configuration; the frontend then reloads.
@@ -58,4 +59,22 @@ func (app *App) UpdateEphemeralShell(operationID string, value config.EphemeralS
 	app.schedule.run.Lock()
 	defer app.schedule.run.Unlock()
 	return config.UpdateEphemeralShell(app.commandContext(), operationID, value, contextName)
+}
+
+func (app *App) GetCredentialStorage() (local.CredentialStorageOverview, error) {
+	contexts, err := app.ListContexts()
+	if err != nil {
+		return local.CredentialStorageOverview{}, err
+	}
+	names := make([]string, 0, len(contexts))
+	for _, entry := range contexts {
+		names = append(names, entry.Name)
+	}
+	return local.ReadCredentialStorage(names)
+}
+
+func (app *App) MoveCredentialsToSystemStore(operationID string) ([]string, error) {
+	app.schedule.run.Lock()
+	defer app.schedule.run.Unlock()
+	return config.MoveCredentialsToSystemStore(app.commandContext(), operationID)
 }

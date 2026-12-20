@@ -10,6 +10,10 @@
   />
 </section>
 
+@if (session.featureSupport('CredentialStore')?.Available) {
+  <app-credential-storage />
+}
+
 <section aria-labelledby="ephemeral-shell-title">
   <h2 class="settings-section-title" id="ephemeral-shell-title">Ephemeral shell</h2>
   <p class="settings-section-description">

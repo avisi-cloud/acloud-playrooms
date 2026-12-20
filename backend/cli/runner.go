@@ -87,6 +87,8 @@ type Options struct {
 	Stdin            string
 	Environment      []string
 	UnsetEnvironment []string
+	// RedactOutput masks command-specific fields in activity, captured output and errors.
+	RedactOutput func(string) string
 }
 
 // Result is what a finished command produced.
@@ -173,16 +175,23 @@ func (runner *Runner) Run(ctx context.Context, arguments []string, options Optio
 
 	sort.Slice(secrets, func(i, j int) bool { return len(secrets[i]) > len(secrets[j]) })
 
+	redactLine := func(line string) string {
+		line = redactWith(line, secrets)
+		if options.RedactOutput != nil {
+			return options.RedactOutput(line)
+		}
+		return line
+	}
 	var stdoutCapture, stderrCapture boundedBuffer
 	var streams sync.WaitGroup
 	streams.Add(2)
 	go func() {
 		defer streams.Done()
-		runner.consume(stdout, StreamStdout, options.OperationID, secrets, &stdoutCapture)
+		runner.consume(stdout, StreamStdout, options.OperationID, redactLine, &stdoutCapture)
 	}()
 	go func() {
 		defer streams.Done()
-		runner.consume(stderr, StreamStderr, options.OperationID, secrets, &stderrCapture)
+		runner.consume(stderr, StreamStderr, options.OperationID, redactLine, &stderrCapture)
 	}()
 	// Both pipes must be drained before Wait closes them.
 	streams.Wait()
@@ -197,6 +206,10 @@ func (runner *Runner) Run(ctx context.Context, arguments []string, options Optio
 	if len(options.Environment) > 0 {
 		result.Stdout = redactWith(result.Stdout, secrets)
 		result.Stderr = redactWith(result.Stderr, secrets)
+	}
+	if options.RedactOutput != nil {
+		result.Stdout = options.RedactOutput(result.Stdout)
+		result.Stderr = options.RedactOutput(result.Stderr)
 	}
 	runErr := runner.outcomeOf(ctx, arguments, result, waitErr)
 	endedAt := time.Now()

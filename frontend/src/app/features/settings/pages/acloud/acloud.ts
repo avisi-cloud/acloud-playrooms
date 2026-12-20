@@ -8,6 +8,7 @@ import { CliConsoleService } from '../../../../core/services/cli-console';
 import { ScopeService } from '../../../../core/services/scope';
 import { ToastService } from '../../../../core/services/toast';
 import { wailsApi, type EphemeralShellValue } from '../../../../core/services/wails-api';
+import { CredentialStorageComponent } from '../../components/credential-storage/credential-storage';
 import { PageHeadingDirective } from '../../../../shared/directives/page-heading';
 
 type EphemeralShellScope = 'all-contexts' | 'this-context';
@@ -15,7 +16,13 @@ type EphemeralShellChoice = Exclude<EphemeralShellValue, 'unset'>;
 
 @Component({
   selector: 'app-acloud-settings',
-  imports: [PageHeadingDirective, FormsModule, ButtonModule, SelectModule],
+  imports: [
+    PageHeadingDirective,
+    FormsModule,
+    ButtonModule,
+    SelectModule,
+    CredentialStorageComponent,
+  ],
   templateUrl: './acloud.html',
   styleUrls: ['../settings/settings-sections.css', './acloud.css'],
 })

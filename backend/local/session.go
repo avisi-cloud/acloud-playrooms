@@ -50,6 +50,10 @@ type userRef struct {
 	Name string `yaml:"name"`
 	User struct {
 		OIDC struct {
+			Config struct {
+				ClientSecret                string `yaml:"client-secret"`
+				CredentialStoreClientSecret string `yaml:"credential-store-client-secret"`
+			} `yaml:"config"`
 			Cache struct {
 				AccessToken  string `yaml:"access-token"`
 				RefreshToken string `yaml:"refresh-token"`

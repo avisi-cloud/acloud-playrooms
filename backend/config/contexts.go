@@ -14,7 +14,8 @@ type ContextEntry struct {
 
 // ListContexts runs `acloud config get-contexts -o json`.
 func ListContexts(ctx context.Context) ([]ContextEntry, error) {
-	result, err := cli.Run(ctx, []string{"config", "get-contexts", "-o", "json"}, cli.Options{})
+	arguments := cli.NewCommandArguments("config", "get-contexts").Str("-o", "json").Build()
+	result, err := cli.Run(ctx, arguments, cli.Options{})
 	if err != nil {
 		return nil, err
 	}

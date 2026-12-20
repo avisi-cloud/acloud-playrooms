@@ -55,7 +55,7 @@ func (result Result) ValidateOutput() error {
 }
 
 // consume keeps captures byte-exact and redacts streamed lines.
-func (runner *Runner) consume(reader io.Reader, stream Stream, operationID string, secrets []string, sink *boundedBuffer) {
+func (runner *Runner) consume(reader io.Reader, stream Stream, operationID string, redactLine func(string) string, sink *boundedBuffer) {
 	if operationID == "" {
 		_, _ = io.Copy(sink, reader)
 		return
@@ -84,7 +84,7 @@ func (runner *Runner) consume(reader io.Reader, stream Stream, operationID strin
 		if !skippingLine && len(line) > 0 {
 			line = bytes.TrimSuffix(line, []byte{'\n'})
 			line = bytes.TrimSuffix(line, []byte{'\r'})
-			runner.emit(Event{Type: EventOutput, OperationID: operationID, Stream: stream, Line: redactWith(string(line), secrets)})
+			runner.emit(Event{Type: EventOutput, OperationID: operationID, Stream: stream, Line: redactLine(string(line))})
 		}
 		line = line[:0]
 		skippingLine = false

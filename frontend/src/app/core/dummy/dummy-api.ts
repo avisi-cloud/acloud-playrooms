@@ -9,6 +9,7 @@ import { simulateActivity } from './activity-events';
 import type { ListingDto, OpenAtLoginState } from '../../shared/models';
 import type {
   wailsApi as liveApi,
+  CredentialStorageKind,
   HealthCheck,
   HealthCheckInput,
   LoginOptions,
@@ -22,6 +23,7 @@ import {
   dummyGitTokenUnavailableHost,
   dummyTemplates,
   dummyContexts,
+  dummyCredentialStorage,
   dummyLoginShellEnvironmentKeys,
   dummyDefaults,
   dummyImages,
@@ -37,6 +39,7 @@ import {
 const templates = structuredClone(dummyTemplates);
 const contexts = structuredClone(dummyContexts);
 const organisations = structuredClone(dummyOrganisations);
+const storageKinds: Record<string, CredentialStorageKind> = { ...dummyCredentialStorage };
 
 let context = 'development';
 let organisation = 'platform';
@@ -205,7 +208,9 @@ function simulateLogin(options: Partial<LoginOptions>) {
     throw new Error('The active dummy context changed.');
   }
   credentialStoreAvoided = true;
-  plainTextCredentials = options.InsecureStorage ?? plainTextCredentials;
+  plainTextCredentials =
+    options.InsecureStorage === true || storageKinds[context] === 'plain-text-by-choice';
+  storageKinds[context] = plainTextCredentials ? 'plain-text-by-choice' : 'credential-store';
   signedIn = true;
 }
 
@@ -590,6 +595,8 @@ const simulatedApi: typeof liveApi = {
     }),
   logout: async () => {
     signedIn = false;
+    plainTextCredentials = false;
+    storageKinds[context] = 'signed-out';
   },
   cancelOperation: () => read(false),
   listOrganisations: () => read(organisations[context] ?? []),
@@ -614,6 +621,37 @@ const simulatedApi: typeof liveApi = {
     await read(null);
     context = name;
     organisation = entry.Organisation;
+    signedIn = storageKinds[name] !== 'signed-out';
+    plainTextCredentials = storageKinds[name] === 'plain-text-by-choice';
+  },
+  getCredentialStorage: () =>
+    read({
+      StoreName: 'Secret Service',
+      Contexts: contexts.map((entry) => ({
+        Context: entry.Name,
+        Storage: storageKinds[entry.Name] ?? 'unknown',
+      })),
+    }),
+  moveCredentialsToSystemStore: (id) => {
+    const warning =
+      'Warning: user "unused-user" still has credentials in plain text in the config file, but no context uses it; remove that user from the config file.';
+    return simulateActivity(
+      id,
+      ['config', 'set-credential-store', 'system'],
+      async () => {
+        for (const name of Object.keys(storageKinds)) {
+          if (
+            storageKinds[name] === 'plain-text' ||
+            storageKinds[name] === 'plain-text-by-choice'
+          ) {
+            storageKinds[name] = 'credential-store';
+          }
+        }
+        plainTextCredentials = false;
+        return [warning];
+      },
+      [warning],
+    );
   },
   listPlayroomImages: () => read(dummyImages),
   searchGitLabRepositories: (text: string) => {

@@ -15,6 +15,7 @@ export async function simulateActivity<T>(
   operationId: string,
   command: string[],
   action: () => Promise<T>,
+  warnings: string[] = [],
 ): Promise<T> {
   const started = Date.now();
   const startedAt = new Date(started).toISOString();
@@ -25,6 +26,7 @@ export async function simulateActivity<T>(
   try {
     await new Promise((resolve) => setTimeout(resolve, 800));
     const result = await action();
+    for (const line of warnings) emit('cli:output', { stream: 'stderr', line });
     emit('cli:done', {
       startedAt,
       endedAt: new Date().toISOString(),
