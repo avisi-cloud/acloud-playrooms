@@ -44,12 +44,32 @@ type userRef struct {
 			Cache struct {
 				AccessToken  string `yaml:"access-token"`
 				RefreshToken string `yaml:"refresh-token"`
+				// The credential-store fields hold the name of an item, never a secret.
+				CredentialStoreAccessToken  string `yaml:"credential-store-access-token"`
+				CredentialStoreRefreshToken string `yaml:"credential-store-refresh-token"`
 			} `yaml:"cache"`
 		} `yaml:"oidc"`
 		PersonalAccessToken struct {
-			Token string `yaml:"token"`
+			Token                              string `yaml:"token"`
+			CredentialStorePersonalAccessToken string `yaml:"credential-store-personal-access-token"`
 		} `yaml:"personal-access-token"`
+		InsecureStorage bool `yaml:"insecure-storage"`
 	} `yaml:"user"`
+}
+
+// isSignedIn only looks at the yaml, never the credential store: reading an
+// item another app created makes macOS ask for permission, and acloud writes
+// the item name only after the secret is stored.
+func (user userRef) isSignedIn() bool {
+	cache := user.User.OIDC.Cache
+	pat := user.User.PersonalAccessToken
+	if user.User.InsecureStorage {
+		return pat.Token != "" || (cache.AccessToken != "" && cache.RefreshToken != "")
+	}
+	hasPersonalAccessToken := pat.Token != "" || pat.CredentialStorePersonalAccessToken != ""
+	hasAccessToken := cache.AccessToken != "" || cache.CredentialStoreAccessToken != ""
+	hasRefreshToken := cache.RefreshToken != "" || cache.CredentialStoreRefreshToken != ""
+	return hasPersonalAccessToken || (hasAccessToken && hasRefreshToken)
 }
 
 // CachedPlayhouse returns the last-used playhouse slug from acloud's config
@@ -92,10 +112,7 @@ func IsLoggedIn() bool {
 	if !ok {
 		return false
 	}
-	if user.User.PersonalAccessToken.Token != "" {
-		return true
-	}
-	return user.User.OIDC.Cache.AccessToken != "" && user.User.OIDC.Cache.RefreshToken != ""
+	return user.isSignedIn()
 }
 
 // AcloudVersion returns the installed acloud version. Empty means acloud is not
