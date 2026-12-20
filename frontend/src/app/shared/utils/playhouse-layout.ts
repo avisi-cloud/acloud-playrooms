@@ -1,9 +1,16 @@
+import type { HTTPProxySupport } from '../models/playhouse';
+
+/** What the update to layout 5 brings, said wherever an outdated layout is shown. */
+export const HTTP_PROXY_LAYOUT_BENEFIT = 'Needed for HTTP proxies on playrooms';
+
 export interface LayoutBadge {
   label: string;
   severity: 'success' | 'info' | 'warn' | 'secondary';
   hint: string;
   /** Whether `playhouse update` is the way out, so the badge can open the drawer. */
   opensUpdate: boolean;
+  /** What the update brings, empty when there is no update to offer. */
+  benefit: string;
 }
 
 export function describeLayout(status: string | undefined): LayoutBadge {
@@ -14,13 +21,15 @@ export function describeLayout(status: string | undefined): LayoutBadge {
         severity: 'success',
         hint: 'The playhouse layout matches this acloud.',
         opensUpdate: false,
+        benefit: '',
       };
     case 'outdated':
       return {
         label: 'Update available',
         severity: 'info',
-        hint: 'This acloud ships a newer playhouse layout. Edit the playhouse and choose Bring up to date.',
+        hint: `This acloud ships a newer playhouse layout. ${HTTP_PROXY_LAYOUT_BENEFIT}. Edit the playhouse and choose Bring up to date.`,
         opensUpdate: true,
+        benefit: HTTP_PROXY_LAYOUT_BENEFIT,
       };
     case 'newer':
       return {
@@ -28,6 +37,7 @@ export function describeLayout(status: string | undefined): LayoutBadge {
         severity: 'warn',
         hint: 'A newer acloud last updated this playhouse. Upgrade acloud before you edit it.',
         opensUpdate: false,
+        benefit: '',
       };
     default:
       return {
@@ -35,6 +45,31 @@ export function describeLayout(status: string | undefined): LayoutBadge {
         severity: 'secondary',
         hint: 'acloud could not read which layout this playhouse is on.',
         opensUpdate: false,
+        benefit: '',
       };
   }
 }
+
+const HTTP_PROXY_SUPPORTS: readonly HTTPProxySupport[] = [
+  'supported',
+  'needs-layout-update',
+  'unknown',
+];
+
+/**
+ * Whether this playhouse can run a proxied playroom: true, false, or null while its
+ * layout is not reported. The create and edit proxy screens gate on this, and on the
+ * acloud feature, which is a separate question.
+ */
+export function playhouseSupportsHttpProxy(playhouse: {
+  HTTPProxySupport: string;
+}): boolean | null {
+  const support = HTTP_PROXY_SUPPORTS.find((known) => known === playhouse.HTTPProxySupport);
+  if (support === 'supported') return true;
+  if (support === 'needs-layout-update') return false;
+  return null;
+}
+
+/** For a screen that hides its proxy fields: the way out, a link to the update drawer. */
+export const HTTP_PROXY_NEEDS_LAYOUT_UPDATE_HINT =
+  'Update this playhouse first: its layout is too old for an HTTP proxy.';

@@ -41,6 +41,10 @@ export const dummyOrganisations: Record<string, OrganisationEntry[]> = {
   staging: [{ Slug: 'sandbox', Name: 'Integration sandbox' }],
 };
 
+/** Real acloud 0.42 numbers: layout 5 is the first one that can confine a room to an HTTP proxy. */
+export const dummyCurrentLayoutVersion = 5;
+export const dummyOutdatedLayoutVersion = 4;
+
 function playhouse(slug: string, region = 'eu-west-1', layoutStatus = 'current'): PlayhouseEntry {
   return {
     Slug: slug,
@@ -48,8 +52,10 @@ function playhouse(slug: string, region = 'eu-west-1', layoutStatus = 'current')
     Status: slug === 'playhouse-platform-shared' ? 'starting' : 'running',
     Region: region,
     Version: 'v1.34.1',
-    LayoutVersion: layoutStatus === 'outdated' ? 11 : 12,
+    LayoutVersion:
+      layoutStatus === 'outdated' ? dummyOutdatedLayoutVersion : dummyCurrentLayoutVersion,
     LayoutStatus: layoutStatus,
+    HTTPProxySupport: layoutStatus === 'outdated' ? 'needs-layout-update' : 'supported',
   };
 }
 

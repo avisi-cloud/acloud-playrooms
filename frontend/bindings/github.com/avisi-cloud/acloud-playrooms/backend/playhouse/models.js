@@ -706,6 +706,22 @@ export class EnvironmentEntry {
 }
 
 /**
+ * HTTPProxySupport says whether a playhouse's layout lets a playroom have an HTTP proxy.
+ * @readonly
+ * @enum {string}
+ */
+export const HTTPProxySupport = {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero: "",
+
+    HTTPProxySupported: "supported",
+    HTTPProxyNeedsLayoutUpdate: "needs-layout-update",
+    HTTPProxySupportUnknown: "unknown",
+};
+
+/**
  * LayoutStatus compares a playhouse's layout with the one the installed acloud ships.
  * @readonly
  * @enum {string}
@@ -939,6 +955,15 @@ export class PlayhouseEntry {
              * @type {LayoutStatus}
              */
             this["LayoutStatus"] = LayoutStatus.$zero;
+        }
+        if (!("HTTPProxySupport" in $$source)) {
+            /**
+             * HTTPProxySupport is worked out here, not read from acloud, so create and edit
+             * screens gate their proxy fields on one rule.
+             * @member
+             * @type {HTTPProxySupport}
+             */
+            this["HTTPProxySupport"] = HTTPProxySupport.$zero;
         }
 
         Object.assign(this, $$source);
