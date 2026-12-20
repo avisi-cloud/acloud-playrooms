@@ -35,6 +35,12 @@
         }
       }
     </div>
+    @if (
+      !jobs.isConverging(playhouse.Slug) && describeLayout(playhouse.LayoutStatus).benefit;
+      as benefit
+    ) {
+      <span class="layout-benefit">{{ benefit }}</span>
+    }
     @if (facts.version(playhouse); as version) {
       <span class="kubernetes-version">Kubernetes {{ version }}</span>
     }

@@ -55,6 +55,7 @@ describe('Playhouse versions', () => {
       LayoutStatus,
       LayoutVersion,
       Version,
+      HTTPProxySupport: 'unknown',
     };
     fixture.componentInstance.playhouses.set([playhouse]);
     fixture.detectChanges();
@@ -113,6 +114,7 @@ describe('Playhouse versions', () => {
         LayoutStatus: 'current',
         LayoutVersion: 3,
         Version: '1.33.4',
+        HTTPProxySupport: 'needs-layout-update',
       },
     ]);
     fixture.detectChanges();

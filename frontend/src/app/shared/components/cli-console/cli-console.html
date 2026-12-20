@@ -16,6 +16,9 @@
         @if (console.isRunning()) {
           <i class="pi pi-spin pi-spinner"></i>
           <span>{{ console.cancellable()?.title }}</span>
+          @if (console.currentStep(); as step) {
+            <span class="cli-log__step">· {{ step }}</span>
+          }
         } @else {
           <i class="pi pi-list"></i>
           <span>Activity</span>
