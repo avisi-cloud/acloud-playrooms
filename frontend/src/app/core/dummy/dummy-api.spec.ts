@@ -173,3 +173,27 @@ it('illustrates Git token status and the unavailable-token remedy without creden
   expect(manual.Problem).toBe('');
   expect(JSON.stringify(manual)).not.toContain('fake-private-token');
 });
+
+it('refuses the HTTP proxy combinations the real command refuses', async () => {
+  const input = { Name: 'proxied-demo', Playhouse: playhouse, HTTPProxyImage: 'proxy:1' };
+  await expect(
+    api.createPlayroom('create', { ...input, WorkspaceNamespace: true }),
+  ).rejects.toThrow('without a workspace namespace');
+  await expect(
+    api.createPlayroom('create', {
+      ...input,
+      HTTPProxyCAFile: 'ca.pem',
+      HTTPProxyGenerateCADir: '/etc/ca',
+    }),
+  ).rejects.toThrow('cannot be combined');
+  await expect(
+    api.updatePlayroom('update', {
+      Name: 'review-payments',
+      Playhouse: playhouse,
+      HTTPProxyImage: 'proxy:1',
+      ChangeWorkspaceNamespace: true,
+      WorkspaceNamespace: true,
+    }),
+  ).rejects.toThrow('without a workspace namespace');
+  await expect(api.createPlayroom('create', input)).resolves.toBeUndefined();
+});

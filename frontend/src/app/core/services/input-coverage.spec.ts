@@ -153,9 +153,36 @@ const WIRED: Record<string, string[]> = {
  * Fields with no control, and why. A reason is required; "not done yet" is a
  * reason, and an honest one.
  */
+const PROXY_CREATE_REASON = 'Wired in #335, the HTTP proxy part of the create drawer.';
+const PROXY_EDIT_REASON = 'Wired in #336, the HTTP proxy part of the edit drawer.';
+
 const UNWIRED: Record<string, Record<string, string>> = {
-  'playroom.CreateInput': {},
+  'local.PlayroomTemplateOptions': {
+    httpProxyImage: PROXY_CREATE_REASON,
+    httpProxyEnv: PROXY_CREATE_REASON,
+    httpProxyFiles: PROXY_CREATE_REASON,
+    httpProxyCAFile: PROXY_CREATE_REASON,
+    httpProxyGenerateCADir: PROXY_CREATE_REASON,
+  },
+  'playroom.CreateInput': {
+    HTTPProxyImage: PROXY_CREATE_REASON,
+    HTTPProxyEnv: PROXY_CREATE_REASON,
+    HTTPProxyFiles: PROXY_CREATE_REASON,
+    HTTPProxyCAFile: PROXY_CREATE_REASON,
+    HTTPProxyGenerateCADir: PROXY_CREATE_REASON,
+  },
   'playroom.UpdateInput': {
+    HTTPProxyImage: PROXY_EDIT_REASON,
+    RemoveHTTPProxy: PROXY_EDIT_REASON,
+    ChangeHTTPProxyEnv: PROXY_EDIT_REASON,
+    HTTPProxyEnv: PROXY_EDIT_REASON,
+    ReadVariablesFromLoginShell: PROXY_EDIT_REASON,
+    MissingEnvironmentConfirmed: PROXY_EDIT_REASON,
+    ChangeHTTPProxyFiles: PROXY_EDIT_REASON,
+    HTTPProxyFiles: PROXY_EDIT_REASON,
+    HTTPProxyCAFile: PROXY_EDIT_REASON,
+    HTTPProxyGenerateCADir: PROXY_EDIT_REASON,
+    RemoveHTTPProxyCA: PROXY_EDIT_REASON,
     Force: 'Update targets a room the user is looking at; the owner guard is wanted here.',
   },
   'playroom.DeleteInput': {},
