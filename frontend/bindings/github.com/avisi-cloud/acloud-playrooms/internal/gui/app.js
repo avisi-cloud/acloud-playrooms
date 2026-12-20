@@ -511,6 +511,13 @@ export function Logout(operationID) {
 }
 
 /**
+ * @returns {$CancellablePromise<void>}
+ */
+export function OpenAcloudConfigInEditor() {
+    return $Call.ByID(2840224383);
+}
+
+/**
  * @param {string} operationID
  * @param {playroom$0.OpenInput} input
  * @returns {$CancellablePromise<void>}
@@ -864,6 +871,13 @@ export function UpdatePlayhouse(operationID, input) {
  */
 export function UpdatePlayroom(operationID, input) {
     return $Call.ByID(3307774879, operationID, input);
+}
+
+/**
+ * @returns {$CancellablePromise<string>}
+ */
+export function ViewAcloudConfig() {
+    return $Call.ByID(2012951680);
 }
 
 // Private type creation functions

@@ -4,6 +4,7 @@ package gui
 
 import (
 	"github.com/avisi-cloud/acloud-playrooms/backend/config"
+	"github.com/avisi-cloud/acloud-playrooms/backend/local"
 )
 
 // Scope switches update the shared CLI configuration; the frontend then reloads.
@@ -58,4 +59,16 @@ func (app *App) UpdateEphemeralShell(operationID string, value config.EphemeralS
 	app.schedule.run.Lock()
 	defer app.schedule.run.Unlock()
 	return config.UpdateEphemeralShell(app.commandContext(), operationID, value, contextName)
+}
+
+func (app *App) ViewAcloudConfig() (string, error) {
+	operationContext, cancel := app.createReadContext()
+	defer cancel()
+	return config.View(operationContext)
+}
+
+func (app *App) OpenAcloudConfigInEditor() error {
+	operationContext, cancel := app.createReadContext()
+	defer cancel()
+	return local.OpenAcloudConfigInEditor(operationContext)
 }

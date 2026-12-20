@@ -28,6 +28,45 @@ describe('Dummy activity events', () => {
     }
   });
 
+  it('updates and completes the proxy wait line before reporting success', async () => {
+    vi.useFakeTimers();
+    const listener = vi.fn();
+    const off = onDummyActivityEvent(listener);
+    try {
+      const command = ['playroom', 'create', 'proxy-wait-demo'];
+      const result = simulateActivity('demo', command, async () => undefined);
+      const line =
+        '⏳ Waiting for the HTTP proxy of playroom "proxy-wait-demo" to become ready (timeout 6m0s)';
+      await vi.advanceTimersByTimeAsync(500);
+      expect(listener).toHaveBeenLastCalledWith('cli:output', {
+        operationId: 'demo',
+        stream: 'stdout',
+        line,
+        partial: true,
+      });
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(listener).toHaveBeenLastCalledWith('cli:output', {
+        operationId: 'demo',
+        stream: 'stdout',
+        line: line + '.',
+        partial: true,
+      });
+      await vi.advanceTimersByTimeAsync(1000);
+      await result;
+      expect(listener).toHaveBeenNthCalledWith(4, 'cli:output', {
+        operationId: 'demo',
+        stream: 'stdout',
+        line: line + '..',
+      });
+      expect(listener).toHaveBeenLastCalledWith(
+        'cli:done',
+        expect.objectContaining({ exitCode: 0 }),
+      );
+    } finally {
+      off();
+    }
+  });
+
   it('reports a failure and rethrows it without invoking removed subscribers', async () => {
     vi.useFakeTimers();
     const listener = vi.fn();
