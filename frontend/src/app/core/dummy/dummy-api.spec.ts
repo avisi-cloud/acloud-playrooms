@@ -137,7 +137,7 @@ it('simulates app and Homebrew updates while respecting the app check switch', a
 
 it.each([
   ['older', '0.39.0', true, false],
-  ['newer', '0.42.0', false, true],
+  ['newer', '0.43.0', false, true],
 ] as const)(
   'keeps the %s compatibility fixture after navigation',
   async (scenario, version, older, newer) => {
