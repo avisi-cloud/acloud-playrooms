@@ -1,4 +1,5 @@
 import { vi } from 'vitest';
+import { allFeaturesAvailable, featuresNeedingAcloud042 } from '../dummy/fixtures';
 import { TestBed } from '@angular/core/testing';
 import { AcloudSessionService } from './acloud-session';
 import { AcloudCompatibility, wailsApi } from './wails-api';
@@ -71,6 +72,8 @@ describe('AcloudSessionService', () => {
         MinimumVersion: '0.39.0',
         RunningVersionIsNewerThanVerified: false,
         RunningVersionIsOlderThanMinimum: false,
+        ConfigHasCredentialStoreItemsForNewerAcloud: false,
+        Features: allFeaturesAvailable,
         Explanation: '',
         ...compatibility,
       });
@@ -93,6 +96,34 @@ describe('AcloudSessionService', () => {
       expect(session.compatibility()).toBeNull();
     });
 
+    it('shows the credential store warning for an older acloud', async () => {
+      await loadWith({
+        ConfigHasCredentialStoreItemsForNewerAcloud: true,
+        Explanation: 'Your acloud config keeps credentials in the system credential store',
+      });
+      expect(session.compatibility()?.ConfigHasCredentialStoreItemsForNewerAcloud).toBe(true);
+    });
+
+    it('keeps the feature table when there is nothing to warn about', async () => {
+      await loadWith({ Features: featuresNeedingAcloud042 });
+      expect(session.compatibility()).toBeNull();
+      expect(session.featureSupport('HTTPProxy')).toEqual(featuresNeedingAcloud042.HTTPProxy);
+      expect(session.featureSupport('CredentialStore')?.Available).toBe(false);
+    });
+
+    // Unknown is not "cannot": a screen must not claim a missing feature before the read lands.
+    it('knows nothing about features before they are read, or when the read fails', async () => {
+      expect(session.featureSupport('HTTPProxy')).toBeNull();
+      vi.spyOn(wailsApi, 'getAcloudBinaryStatus').mockResolvedValue({
+        Found: true,
+      } as Awaited<ReturnType<typeof wailsApi.getAcloudBinaryStatus>>);
+      vi.spyOn(wailsApi, 'getAcloudVersion').mockResolvedValue('0.41.0');
+      vi.spyOn(wailsApi, 'getToolStatuses').mockResolvedValue([]);
+      vi.spyOn(wailsApi, 'getAcloudCompatibility').mockRejectedValue(new Error('no acloud'));
+      await session.loadInstallationFacts();
+      expect(session.featureSupport('HTTPProxy')).toBeNull();
+    });
+
     // Picking another acloud in Settings can change the version under the notice.
     it('reads the version again when the binary changes', async () => {
       await loadWith({});
@@ -102,6 +133,8 @@ describe('AcloudSessionService', () => {
         MinimumVersion: '0.39.0',
         RunningVersionIsNewerThanVerified: false,
         RunningVersionIsOlderThanMinimum: true,
+        ConfigHasCredentialStoreItemsForNewerAcloud: false,
+        Features: featuresNeedingAcloud042,
         Explanation: 'needs 0.39.0',
       });
 
