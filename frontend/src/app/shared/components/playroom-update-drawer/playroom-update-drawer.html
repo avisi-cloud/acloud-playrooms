@@ -566,7 +566,7 @@
         }
         <p-button
           [label]="updateButtonLabel()"
-          icon="pi pi-sync"
+          [icon]="removesWorkspaceNamespace() ? '' : 'pi pi-sync'"
           styleClass="footer-action"
           [severity]="updateButtonSeverity()"
           [disabled]="
