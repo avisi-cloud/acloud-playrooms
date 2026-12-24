@@ -1,5 +1,6 @@
 import { SimpleChange, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
@@ -9,6 +10,7 @@ import {
   type PlayhouseEntry,
   wailsApi,
 } from '../../../../core/services/wails-api';
+import { Dialog } from 'primeng/dialog';
 import { PlayhouseChooserComponent } from './playhouse-chooser';
 
 function listed(overrides: Partial<PlayhouseEntry>): PlayhouseEntry {
@@ -139,6 +141,62 @@ describe('Playhouse chooser', () => {
     document.body.querySelector<HTMLInputElement>('input[name="chooser-playhouse"]')?.click();
     fixture.componentInstance.openPlayhouse();
     expect(TestBed.inject(PlayroomStateService).playhouse()).toBe('playhouse-demo');
+    fixture.destroy();
+  });
+
+  function escapeKey(target: EventTarget, init: KeyboardEventInit = {}) {
+    target.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true, ...init }),
+    );
+  }
+
+  it('closes on Escape from a focused field and tells its host', async () => {
+    const fixture = await open([listed({})]);
+    const closed = vi.fn();
+    fixture.componentInstance.visibleChange.subscribe(closed);
+    const search = document.body.querySelector<HTMLInputElement>('input[data-initial-focus]')!;
+    search.focus();
+    escapeKey(search);
+    expect(fixture.componentInstance.visible).toBe(false);
+    expect(closed).toHaveBeenCalledExactlyOnceWith(false);
+    fixture.destroy();
+  });
+
+  it('leaves Escape consumed by a child control, such as an open menu, to that control', async () => {
+    const fixture = await open([listed({})]);
+    const closed = vi.fn();
+    fixture.componentInstance.visibleChange.subscribe(closed);
+    const search = document.body.querySelector<HTMLInputElement>('input[data-initial-focus]')!;
+    search.addEventListener('keydown', (event) => event.preventDefault());
+    escapeKey(search);
+    expect(fixture.componentInstance.visible).toBe(true);
+    expect(closed).not.toHaveBeenCalled();
+    fixture.destroy();
+  });
+
+  it('ignores Escape from outside the chooser or while closed', async () => {
+    const fixture = await open([listed({})]);
+    const closed = vi.fn();
+    fixture.componentInstance.visibleChange.subscribe(closed);
+    escapeKey(document.body);
+    expect(fixture.componentInstance.visible).toBe(true);
+    const dialog = fixture.debugElement.query(By.directive(Dialog)).componentInstance as Dialog;
+    const inside = dialog.container()!.querySelector<HTMLElement>('input')!;
+    fixture.componentInstance.visible = false;
+    escapeKey(inside);
+    expect(closed).not.toHaveBeenCalled();
+    fixture.destroy();
+  });
+
+  it('stays open on Escape while the environment is switching', async () => {
+    const fixture = await open([listed({})]);
+    const closed = vi.fn();
+    fixture.componentInstance.visibleChange.subscribe(closed);
+    fixture.componentInstance.changingScope.set(true);
+    const search = document.body.querySelector<HTMLInputElement>('input[data-initial-focus]')!;
+    escapeKey(search);
+    expect(fixture.componentInstance.visible).toBe(true);
+    expect(closed).not.toHaveBeenCalled();
     fixture.destroy();
   });
 });
