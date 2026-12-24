@@ -5,6 +5,7 @@ import { BehaviorSubject, of } from 'rxjs';
 import { By } from '@angular/platform-browser';
 import { PlayroomActionsHostComponent } from '../../../../shared/components';
 import { CliConsoleService } from '../../../../core/services/cli-console';
+import { AcloudSessionService } from '../../../../core/services/acloud-session';
 import { PlayroomLifecycleService } from '../../../../core/services/playroom-lifecycle';
 import { ToastService } from '../../../../core/services/toast';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
@@ -405,6 +406,57 @@ describe('Playroom details', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent?.replace(/\s+/g, ' ');
     expect(text).toContain('Stopped (idle)');
     expect(text).toContain('Stopped for being idle');
+  });
+
+  describe('keep running', () => {
+    const idle = { State: 'on', Timeout: '1h' };
+    const supported = () =>
+      vi
+        .spyOn(TestBed.inject(AcloudSessionService), 'featureSupport')
+        .mockReturnValue({ Available: true, FirstVersion: '0.42.0-beta.3', Hint: '' });
+    const menuLabels = (fixture: ComponentFixture<RoomDetailPageComponent>) =>
+      fixture.componentInstance.moreMenuItems().map((item) => item.label);
+
+    it('offers Keep running… in the more menu and opens the dialog for the room', async () => {
+      supported();
+      const fixture = await render({ Idle: idle });
+      expect(menuLabels(fixture)).toContain('Keep running…');
+      expect(menuLabels(fixture)).not.toContain('Stop keeping running');
+      const open = vi.spyOn(PlayroomActionsHostComponent.prototype, 'openHold');
+      chooseMenuItem(fixture, 'Keep running…');
+      expect(open).toHaveBeenCalledWith(expect.objectContaining({ name: 'demo' }));
+    });
+
+    it('offers Stop keeping running while a hold is active and clears it', async () => {
+      supported();
+      const holdUntil = new Date(Date.now() + 60 * 60_000).toISOString();
+      const fixture = await render({ Idle: { ...idle, HoldUntil: holdUntil, StopsAt: holdUntil } });
+      const hold = vi
+        .spyOn(TestBed.inject(PlayroomLifecycleService), 'hold')
+        .mockResolvedValue(true);
+      chooseMenuItem(fixture, 'Stop keeping running');
+      expect(hold).toHaveBeenCalledWith(expect.objectContaining({ name: 'demo' }), 'off');
+    });
+
+    it('says which acloud it needs when acloud is too old', async () => {
+      vi.spyOn(TestBed.inject(AcloudSessionService), 'featureSupport').mockReturnValue({
+        Available: false,
+        FirstVersion: '0.42.0-beta.3',
+        Hint: 'Needs acloud 0.42.0-beta.3 or later',
+      });
+      const fixture = await render();
+      const item = fixture.componentInstance
+        .moreMenuItems()
+        .find((entry) => entry.label === 'Keep running…');
+      expect(item?.disabled).toBe(true);
+      expect(item?.['title']).toBe('Needs acloud 0.42.0-beta.3 or later');
+    });
+
+    it('has no hold entries on a stopped room', async () => {
+      supported();
+      const fixture = await render({ Status: 'Stopped', Idle: idle });
+      expect(menuLabels(fixture)).not.toContain('Keep running…');
+    });
   });
 
   it('keeps stopped reservations visible without usage meters', async () => {

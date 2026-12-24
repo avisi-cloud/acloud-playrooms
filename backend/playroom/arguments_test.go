@@ -351,6 +351,19 @@ func TestBuildLifecycleArguments(t *testing.T) {
 	})
 }
 
+func TestBuildHoldArguments(t *testing.T) {
+	t.Run("hold with every field set", func(t *testing.T) {
+		assertArguments(t, buildHoldArguments(HoldInput{
+			Name: "demo", Playhouse: "ph", For: "4h", Force: true, ForceInstall: true,
+		}), []string{"playroom", "hold", "demo", "--playhouse", "ph", "--for", "4h", "--force", "--force-install"})
+	})
+
+	t.Run("clearing the hold sends --for off and no other flag", func(t *testing.T) {
+		assertArguments(t, buildHoldArguments(HoldInput{Name: "demo", Playhouse: "ph", For: HoldOff}),
+			[]string{"playroom", "hold", "demo", "--playhouse", "ph", "--for", "off"})
+	})
+}
+
 func TestBuildListArguments(t *testing.T) {
 	t.Run("always asks for json", func(t *testing.T) {
 		assertArguments(t, buildListArguments(ListInput{Playhouse: "ph"}),

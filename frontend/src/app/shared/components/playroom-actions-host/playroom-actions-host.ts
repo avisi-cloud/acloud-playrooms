@@ -17,6 +17,8 @@ import {
 import { ConfirmDeleteDialog } from '../confirm-delete-dialog/confirm-delete-dialog';
 import { PlayroomConnectDialogComponent } from '../playroom-connect-dialog/playroom-connect-dialog';
 import { PlayroomUpdateDrawerComponent } from '../playroom-update-drawer/playroom-update-drawer';
+import { RoomHoldDialogComponent } from '../room-hold-dialog/room-hold-dialog';
+import { HoldRequest } from '../../utils/room-hold';
 
 /**
  * The shared connect/update/delete surfaces for one playroom.
@@ -32,6 +34,7 @@ import { PlayroomUpdateDrawerComponent } from '../playroom-update-drawer/playroo
     PlayroomConnectDialogComponent,
     PlayroomUpdateDrawerComponent,
     ConfirmDeleteDialog,
+    RoomHoldDialogComponent,
   ],
   templateUrl: './playroom-actions-host.html',
 })
@@ -49,6 +52,7 @@ export class PlayroomActionsHostComponent {
   showConnect = false;
   showUpdate = false;
   showDelete = false;
+  showHold = false;
 
   deleteNoWait = false;
   deleteForce = false;
@@ -82,6 +86,13 @@ export class PlayroomActionsHostComponent {
     this.cdr.markForCheck();
   }
 
+  openHold(room: Playroom): void {
+    this.close();
+    this.room = room;
+    this.showHold = true;
+    this.cdr.markForCheck();
+  }
+
   openDelete(room: Playroom): void {
     this.close();
     this.room = room;
@@ -94,7 +105,13 @@ export class PlayroomActionsHostComponent {
   }
 
   isOpen(): boolean {
-    return this.showCreateSimilar || this.showConnect || this.showUpdate || this.showDelete;
+    return (
+      this.showCreateSimilar ||
+      this.showConnect ||
+      this.showUpdate ||
+      this.showDelete ||
+      this.showHold
+    );
   }
 
   close(): void {
@@ -102,6 +119,7 @@ export class PlayroomActionsHostComponent {
     this.showConnect = false;
     this.showUpdate = false;
     this.showDelete = false;
+    this.showHold = false;
     this.cdr.markForCheck();
   }
 
@@ -113,6 +131,11 @@ export class PlayroomActionsHostComponent {
       Force: this.deleteForce,
       WaitTimeout: this.deleteTimeout,
     };
+  }
+
+  async confirmHold(request: HoldRequest): Promise<void> {
+    const room = this.room;
+    if (room) await this.lifecycle.hold(room, request);
   }
 
   async confirmDelete(): Promise<void> {
