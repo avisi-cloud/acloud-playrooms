@@ -124,10 +124,7 @@ describe('Playhouse versions', () => {
     const button = (label: string) =>
       [...hint.querySelectorAll('button')].find((element) => element.textContent?.includes(label))!;
 
-    button('Switch organisation').click();
-    expect(fixture.componentInstance.showPlayhouseChooser).toBe(true);
-    fixture.componentInstance.showPlayhouseChooser = false;
-    button('Switch context').click();
+    button('Switch context or organisation').click();
     expect(fixture.componentInstance.showPlayhouseChooser).toBe(true);
   });
 
@@ -219,11 +216,7 @@ describe('No playhouses in the organisation', () => {
     button('Create a playhouse').click();
     expect(fixture.componentInstance.showCreate).toBe(true);
 
-    button('Switch organisation').click();
-    expect(fixture.componentInstance.showPlayhouseChooser).toBe(true);
-
-    fixture.componentInstance.showPlayhouseChooser = false;
-    button('Switch context').click();
+    button('Switch context or organisation').click();
     expect(fixture.componentInstance.showPlayhouseChooser).toBe(true);
   });
 });

@@ -972,7 +972,8 @@ An empty screen offers one next step. An empty playhouse offers "Create your
 first playroom", which opens the create drawer in Easy mode whatever mode was
 remembered; with a search or filter active it says nothing matches and offers
 Clear filters instead. An organisation without playhouses offers "Create a
-playhouse" and "Switch organisation", which opens the playhouse chooser.
+playhouse" and "Switch context or organisation", which opens the playhouse
+chooser. The hint under the playhouse table offers the same button.
 
 The playroom delete dialog lists what goes with the room, one line each, through
 the dialog's `consequences` input: the home folder with its size, and whether its

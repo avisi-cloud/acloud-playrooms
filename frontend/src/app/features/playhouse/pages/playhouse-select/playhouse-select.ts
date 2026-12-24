@@ -107,7 +107,7 @@ export class PlayhouseSelectPageComponent implements OnDestroy {
   });
 
   showCreate = false;
-  /** Opened by the Switch context and Switch organisation buttons; the chooser is where both are switched. */
+  /** Opened by "Switch context or organisation"; the chooser is where both are switched. */
   showPlayhouseChooser = false;
 
   showDelete = false;

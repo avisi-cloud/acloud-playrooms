@@ -358,11 +358,7 @@ test('explains an organisation without playhouses and offers a way out', async (
     page.getByRole('heading', { name: 'No playhouses in new-team', exact: true }),
   ).toBeVisible();
   await expect(page.getByRole('button', { name: /\bCreate a playhouse$/ })).toBeVisible();
-  await page.getByRole('button', { name: /\bSwitch organisation$/ }).click();
-  await expect(chooser).toBeVisible();
-  await chooser.getByRole('button', { name: 'Close chooser', exact: true }).click();
-  await expect(chooser).toBeHidden();
-  await page.getByRole('button', { name: /\bSwitch context$/ }).click();
+  await page.getByRole('button', { name: /\bSwitch context or organisation$/ }).click();
   await expect(chooser).toBeVisible();
 });
 
@@ -371,12 +367,8 @@ test('links the missing-playhouse hint to the switchers', async ({ page }) => {
   const hint = page.locator('.select-footer-hint');
   await expect(hint).toBeVisible();
   await expect(hint).not.toContainText('context list');
-  await hint.getByRole('button', { name: /\bSwitch context$/ }).click();
-  const chooser = page.getByRole('dialog', { name: 'Choose a playhouse', exact: true });
-  await expect(chooser).toBeVisible();
-  await chooser.getByRole('button', { name: 'Close chooser', exact: true }).click();
-  await hint.getByRole('button', { name: /\bSwitch organisation$/ }).click();
-  await expect(chooser).toBeVisible();
+  await hint.getByRole('button', { name: /\bSwitch context or organisation$/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Choose a playhouse', exact: true })).toBeVisible();
 });
 
 test('remembers the Appearance theme after a reload', async ({ page }) => {
