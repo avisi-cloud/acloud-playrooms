@@ -1,6 +1,6 @@
 import { templateFromCreateForm } from '../../shared/utils/playroom-template';
 import { blankCreateForm } from '../../shared/utils/forms';
-import type { ListingDto } from '../../shared/models';
+import type { IdleStopDto, ListingDto } from '../../shared/models';
 import type {
   AcloudFeatures,
   ClusterDetails,
@@ -18,11 +18,17 @@ export const dummyLoginShellEnvironmentKeys = ['DEMO_API_KEY', 'ANTHROPIC_API_KE
 export const allFeaturesAvailable: AcloudFeatures = {
   HTTPProxy: { Available: true, FirstVersion: '0.42.0', Hint: '' },
   CredentialStore: { Available: true, FirstVersion: '0.42.0', Hint: '' },
+  IdleStop: { Available: true, FirstVersion: '0.42.0-beta.3', Hint: '' },
 };
 
 export const featuresNeedingAcloud042: AcloudFeatures = {
   HTTPProxy: { Available: false, FirstVersion: '0.42.0', Hint: 'Needs acloud 0.42 or later' },
   CredentialStore: { Available: false, FirstVersion: '0.42.0', Hint: 'Needs acloud 0.42 or later' },
+  IdleStop: {
+    Available: false,
+    FirstVersion: '0.42.0-beta.3',
+    Hint: 'Needs acloud 0.42.0-beta.3 or later',
+  },
 };
 
 export const dummyUser = 'alex@example.test';
@@ -52,8 +58,11 @@ export const dummyOrganisations: Record<string, OrganisationEntry[]> = {
   sandbox: [{ Slug: 'sandbox', Name: 'Sandbox' }],
 };
 
-/** Real acloud 0.42 numbers: layout 5 is the first one that can confine a room to an HTTP proxy. */
-export const dummyCurrentLayoutVersion = 5;
+/**
+ * Real acloud 0.42 numbers: layout 5 is the first one that can confine a room to an HTTP proxy,
+ * and layout 6 the first one with the idle reaper.
+ */
+export const dummyCurrentLayoutVersion = 6;
 export const dummyOutdatedLayoutVersion = 4;
 
 function playhouse(
@@ -76,6 +85,7 @@ function playhouse(
       layoutStatus === 'outdated' ? dummyOutdatedLayoutVersion : dummyCurrentLayoutVersion,
     LayoutStatus: layoutStatus,
     HTTPProxySupport: layoutStatus === 'outdated' ? 'needs-layout-update' : 'supported',
+    IdleStopSupport: layoutStatus === 'outdated' ? 'needs-layout-update' : 'supported',
   };
 }
 
@@ -138,6 +148,23 @@ function room(name: string, extra: Partial<ListingDto> = {}): ListingDto {
   };
 }
 
+const minutesFromNow = (minutes: number): string =>
+  new Date(Date.now() + minutes * 60_000).toISOString();
+
+/** One room's idle stop, as acloud 0.42.0-beta.3 lists it; times are relative to now. */
+function idleStop(extra: IdleStopDto): IdleStopDto {
+  return {
+    State: 'on',
+    Timeout: '1h',
+    LastActivity: null,
+    LastReason: '',
+    HoldUntil: null,
+    StopsAt: null,
+    StoppedAt: null,
+    ...extra,
+  };
+}
+
 const platformDev = 'development/platform/playhouse-platform-dev';
 
 const dummyRooms: Record<string, ListingDto[]> = {
@@ -147,6 +174,12 @@ const dummyRooms: Record<string, ListingDto[]> = {
       CPUUsed: '120m',
       MemUsed: '1.1Gi',
       DiskUsed: '3.2Gi',
+      // Stops in 40 minutes.
+      Idle: idleStop({
+        LastActivity: minutesFromNow(-20),
+        LastReason: 'claude',
+        StopsAt: minutesFromNow(40),
+      }),
     }),
     room('frontend-redesign', {
       Image: 'claude-code',
@@ -156,18 +189,30 @@ const dummyRooms: Record<string, ListingDto[]> = {
       DiskUsed: '38Gi',
       Outdated: true,
       SSHHost: 'tunnel',
+      // On hold: kept running for two more hours.
+      Idle: idleStop({
+        Timeout: '2h',
+        LastActivity: minutesFromNow(-5),
+        LastReason: 'ssh',
+        HoldUntil: minutesFromNow(120),
+        StopsAt: minutesFromNow(120),
+      }),
     }),
     room('review-payments', {
       Owner: 'sam@example.test',
       Status: 'Stopped',
       SSHHost: '',
       Ports: [],
+      // Stopped for being idle.
+      Idle: idleStop({ StoppedAt: minutesFromNow(-90) }),
     }),
     room('integration-tests', {
       Status: 'Pending',
       SSHHost: '',
       DiskType: 'ephemeral',
       CapabilityProfile: 'privileged',
+      // An ephemeral room never stops by itself.
+      Idle: idleStop({ State: 'off', Timeout: '' }),
     }),
     room('failed-image-build', {
       Status: 'ImagePullBackOff',
@@ -175,6 +220,8 @@ const dummyRooms: Record<string, ListingDto[]> = {
       SSHHost: '',
       // Never started, so it reports no system files: this room shows the Show more fold.
       System: '',
+      // The playhouse has no working idle reaper yet, or the room just started.
+      Idle: idleStop({ State: 'unknown' }),
     }),
     room('workspace-with-a-long-name-for-layout-experiments', {
       Owner: 'jordan@example.test',
@@ -185,6 +232,8 @@ const dummyRooms: Record<string, ListingDto[]> = {
       MemRequest: '8Gi',
       MemLimit: '16Gi',
       MemUsed: '6400Mi',
+      // An older room that never reported activity, so it does not stop.
+      Idle: idleStop({ State: 'no-reporter' }),
     }),
   ],
   'development/platform/playhouse-platform-shared': [

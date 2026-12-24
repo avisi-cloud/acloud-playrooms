@@ -255,6 +255,10 @@ app-room-keep-running:not(:empty) + .actions-end {
   gap: 6px;
   min-width: 0;
 }
+.ssh-label {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
 .ssh-host {
   font-family: var(--font-mono);
   font-size: 12px;

@@ -219,7 +219,7 @@
           <div class="list-row ssh-row">
             <span>SSH host</span>
             <div class="ssh-value">
-              <strong>{{ connection().label }}</strong>
+              <strong class="ssh-label">{{ connection().label }}</strong>
               @if (connection().copyableHost; as host) {
                 <span aria-hidden="true">·</span>
                 <strong class="ssh-host">{{ host }}</strong>

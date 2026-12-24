@@ -437,6 +437,7 @@ export class PlayroomLifecycleService {
       capabilityProfile: form.capabilities,
       capabilityAdditions: form.capAdd.filter(Boolean),
       outdated: false,
+      idleStop: null,
       playhouse: form.playhouse,
       ephemeral: form.ephemeral,
       env: [],

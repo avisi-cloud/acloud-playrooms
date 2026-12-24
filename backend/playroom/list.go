@@ -41,6 +41,8 @@ type Listing struct {
 	Outdated bool `json:"Outdated"`
 	// Ports is null when only SSH is exposed.
 	Ports []PortForward `json:"Ports"`
+	// Idle is nil when acloud is older than 0.42.0-beta.3 and does not report it.
+	Idle *IdleStop `json:"Idle"`
 }
 
 // UnmarshalJSON reads a room whose date cannot be read as a room with no date,

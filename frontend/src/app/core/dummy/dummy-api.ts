@@ -872,6 +872,7 @@ const simulatedApi: typeof liveApi = {
       LayoutVersion: dummyCurrentLayoutVersion,
       LayoutStatus: 'current',
       HTTPProxySupport: 'supported',
+      IdleStopSupport: 'supported',
     });
   },
   deletePlayhouse: async (_operationId, input) => {
@@ -893,6 +894,7 @@ const simulatedApi: typeof liveApi = {
     entry.LayoutStatus = 'current';
     entry.LayoutVersion = dummyCurrentLayoutVersion;
     entry.HTTPProxySupport = 'supported';
+    entry.IdleStopSupport = 'supported';
   },
   listPlayrooms: async (input) => {
     simulateFailure(input, 'session');

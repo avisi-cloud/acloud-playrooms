@@ -23,6 +23,25 @@ export interface ImageEntry {
   RequiresPrivileged: boolean;
 }
 
+/** What idle stop does for a room; `unknown` also covers a state this app does not know. */
+export type IdleStopState = 'on' | 'off' | 'no-reporter' | 'unknown';
+
+/** Idle stop of one room. A time acloud did not report stays null. */
+export interface IdleStop {
+  state: IdleStopState;
+  /** A duration such as "1h"; empty when there is none to show. */
+  timeout: string;
+  /** ISO time the room was last in use, and what that was: "ssh", an agent name, or "started". */
+  lastActivity: string | null;
+  lastReason: string;
+  /** ISO time until which the room is kept running on purpose. */
+  holdUntil: string | null;
+  /** ISO time the room stops, with the hold already taken into account. */
+  stopsAt: string | null;
+  /** ISO time the room was stopped for being idle. */
+  stoppedAt: string | null;
+}
+
 export interface Playroom {
   name: string;
   owner: string;
@@ -49,6 +68,8 @@ export interface Playroom {
   capabilityAdditions: string[];
   /** Rendered by an older acloud; `playroom update` rolls out the new template. */
   outdated: boolean;
+  /** Null when acloud is older than 0.42.0-beta.3 and does not report it: not "off". */
+  idleStop: IdleStop | null;
   playhouse: string;
   ephemeral: boolean;
   env: string[];
@@ -182,6 +203,18 @@ export interface ListingDto {
   CapabilityAdditions?: string[] | null;
   Outdated?: boolean;
   Ports?: PortForwardDto[] | null;
+  Idle?: IdleStopDto | null;
+}
+
+/** Mirrors the Go IdleStop; every field may be missing from an older acloud. */
+export interface IdleStopDto {
+  State?: string;
+  Timeout?: string;
+  LastActivity?: string | Date | null;
+  LastReason?: string;
+  HoldUntil?: string | Date | null;
+  StopsAt?: string | Date | null;
+  StoppedAt?: string | Date | null;
 }
 
 export interface PortForwardDto {

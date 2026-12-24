@@ -93,17 +93,50 @@ func TestHTTPProxyLayoutVersionMatchesAcloud(t *testing.T) {
 	}
 }
 
+func TestIdleStopSupportOf(t *testing.T) {
+	three, five, six, seven := 3, 5, 6, 7
+	for _, test := range []struct {
+		name     string
+		version  *int
+		status   LayoutStatus
+		expected IdleStopSupport
+	}{
+		{"layout 3 needs the update", &three, LayoutOutdated, IdleStopNeedsLayoutUpdate},
+		{"layout 5 has the proxy but not the idle reaper", &five, LayoutOutdated, IdleStopNeedsLayoutUpdate},
+		{"layout 6 stops idle rooms", &six, LayoutCurrent, IdleStopSupported},
+		{"a layout from a newer acloud stops idle rooms", &seven, LayoutNewer, IdleStopSupported},
+		{"an unstamped playhouse is outdated and needs the update", nil, LayoutOutdated, IdleStopNeedsLayoutUpdate},
+		{"an unreadable layout stays unknown", nil, LayoutUnknown, IdleStopSupportUnknown},
+		{"no status stays unknown", nil, "", IdleStopSupportUnknown},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			if actual := idleStopSupportOf(test.version, test.status); actual != test.expected {
+				t.Fatalf("idleStopSupportOf = %q, want %q", actual, test.expected)
+			}
+		})
+	}
+}
+
+func TestIdleReaperLayoutVersionMatchesAcloud(t *testing.T) {
+	if IdleReaperLayoutVersion != 6 {
+		t.Fatalf("IdleReaperLayoutVersion = %d, acloud 0.42.0-beta.3 ships 6", IdleReaperLayoutVersion)
+	}
+}
+
 // The list is decoded from acloud's JSON, which has no such key, so the field must be filled after.
 func TestListedPlayhousesCarryTheirHTTPProxySupport(t *testing.T) {
 	var entries []PlayhouseEntry
 	if err := json.Unmarshal([]byte(playhouseListJSON), &entries); err != nil {
 		t.Fatal(err)
 	}
-	entries = withHTTPProxySupport(entries)
+	entries = withLayoutSupport(entries)
 	if entries[0].HTTPProxySupport != HTTPProxyNeedsLayoutUpdate {
 		t.Errorf("layout 3 = %q, want %q", entries[0].HTTPProxySupport, HTTPProxyNeedsLayoutUpdate)
 	}
 	if entries[1].HTTPProxySupport != HTTPProxySupportUnknown {
 		t.Errorf("unreadable layout = %q, want %q", entries[1].HTTPProxySupport, HTTPProxySupportUnknown)
+	}
+	if entries[0].IdleStopSupport != IdleStopNeedsLayoutUpdate || entries[1].IdleStopSupport != IdleStopSupportUnknown {
+		t.Errorf("idle stop support = %q / %q, want %q / %q", entries[0].IdleStopSupport, entries[1].IdleStopSupport, IdleStopNeedsLayoutUpdate, IdleStopSupportUnknown)
 	}
 }

@@ -193,6 +193,13 @@ export class AcloudFeatures {
              */
             this["CredentialStore"] = (new AcloudFeatureSupport());
         }
+        if (!("IdleStop" in $$source)) {
+            /**
+             * @member
+             * @type {AcloudFeatureSupport}
+             */
+            this["IdleStop"] = (new AcloudFeatureSupport());
+        }
 
         Object.assign(this, $$source);
     }
@@ -205,12 +212,16 @@ export class AcloudFeatures {
     static createFrom($$source = {}) {
         const $$createField0_0 = $$createType1;
         const $$createField1_0 = $$createType1;
+        const $$createField2_0 = $$createType1;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("HTTPProxy" in $$parsedSource) {
             $$parsedSource["HTTPProxy"] = $$createField0_0($$parsedSource["HTTPProxy"]);
         }
         if ("CredentialStore" in $$parsedSource) {
             $$parsedSource["CredentialStore"] = $$createField1_0($$parsedSource["CredentialStore"]);
+        }
+        if ("IdleStop" in $$parsedSource) {
+            $$parsedSource["IdleStop"] = $$createField2_0($$parsedSource["IdleStop"]);
         }
         return new AcloudFeatures(/** @type {Partial<AcloudFeatures>} */($$parsedSource));
     }

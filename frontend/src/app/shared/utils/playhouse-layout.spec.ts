@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   describeLayout,
   HTTP_PROXY_LAYOUT_BENEFIT,
+  playhouseStopsIdleRooms,
   playhouseSupportsHttpProxy,
 } from './playhouse-layout';
 
@@ -49,5 +50,17 @@ describe('playhouseSupportsHttpProxy', () => {
     ['something-new', null],
   ])('reads %s as %s', (support, expected) => {
     expect(playhouseSupportsHttpProxy({ HTTPProxySupport: support })).toBe(expected);
+  });
+});
+
+describe('playhouseStopsIdleRooms', () => {
+  it.each([
+    ['supported', true],
+    ['needs-layout-update', false],
+    ['unknown', null],
+    ['', null],
+    ['something-new', null],
+  ])('reads %s as %s', (support, expected) => {
+    expect(playhouseStopsIdleRooms({ IdleStopSupport: support })).toBe(expected);
   });
 });

@@ -21,6 +21,7 @@ function listed(overrides: Partial<PlayhouseEntry>): PlayhouseEntry {
     LayoutVersion: 5,
     LayoutStatus: 'current',
     HTTPProxySupport: 'supported',
+    IdleStopSupport: 'supported',
     ...overrides,
   };
 }
