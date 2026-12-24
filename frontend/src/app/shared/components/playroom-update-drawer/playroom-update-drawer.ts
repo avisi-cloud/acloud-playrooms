@@ -89,6 +89,7 @@ const EMPTY_ROOM: Playroom = {
   capabilityProfile: '',
   capabilityAdditions: [],
   outdated: false,
+  idleStop: null,
   playhouse: '',
   ephemeral: false,
   env: [],

@@ -78,6 +78,22 @@ func TestBuildCreateArguments(t *testing.T) {
 			},
 		},
 		{
+			name:  "an idle timeout is forwarded as typed",
+			input: CreateInput{Name: "demo", Playhouse: "ph", IdleTimeout: " 90m "},
+			want: []string{
+				"playroom", "create", "demo", "--playhouse", "ph", "--idle-timeout", "90m",
+				"--read-only=false", "--privileged=false", "--workspace-namespace=false",
+			},
+		},
+		{
+			name:  "turning idle stop off is forwarded",
+			input: CreateInput{Name: "demo", Playhouse: "ph", IdleTimeout: "off"},
+			want: []string{
+				"playroom", "create", "demo", "--playhouse", "ph", "--idle-timeout", "off",
+				"--read-only=false", "--privileged=false", "--workspace-namespace=false",
+			},
+		},
+		{
 			name:  "blank and whitespace-only values are not forwarded",
 			input: CreateInput{Name: "demo", Playhouse: "ph", Image: "   ", EnvVars: []string{"", "  ", "A=B"}},
 			want: []string{
@@ -105,6 +121,21 @@ func TestBuildUpdateArguments(t *testing.T) {
 			input: UpdateInput{Name: "demo", Playhouse: "ph"},
 			// An untouched field must not appear at all.
 			want: []string{"playroom", "update", "demo", "--playhouse", "ph"},
+		},
+		{
+			name:  "an idle timeout is sent when set",
+			input: UpdateInput{Name: "demo", Playhouse: "ph", IdleTimeout: "4h"},
+			want:  []string{"playroom", "update", "demo", "--playhouse", "ph", "--idle-timeout", "4h"},
+		},
+		{
+			name:  "turning idle stop off is sent",
+			input: UpdateInput{Name: "demo", Playhouse: "ph", IdleTimeout: "off"},
+			want:  []string{"playroom", "update", "demo", "--playhouse", "ph", "--idle-timeout", "off"},
+		},
+		{
+			name:  "a blank idle timeout keeps the current one",
+			input: UpdateInput{Name: "demo", Playhouse: "ph", IdleTimeout: "  "},
+			want:  []string{"playroom", "update", "demo", "--playhouse", "ph"},
 		},
 		{
 			name:  "read-only is only sent when the toggle was actually touched",
@@ -389,6 +420,17 @@ func TestPreviewMatchesWhatWouldRun(t *testing.T) {
 	}
 	if !slices.Equal(preview[1:], executed) {
 		t.Errorf("preview arguments = %q, executed arguments = %q — these must never differ", preview[1:], executed)
+	}
+}
+
+func TestPreviewShowsTheIdleTimeout(t *testing.T) {
+	create := PreviewCreate(CreateInput{Name: "demo", Playhouse: "ph", IdleTimeout: "2h"})
+	update := PreviewUpdate(UpdateInput{Name: "demo", Playhouse: "ph", IdleTimeout: "off"})
+	if !slices.Contains(create, "--idle-timeout") || !slices.Contains(create, "2h") {
+		t.Errorf("create preview = %q, want --idle-timeout 2h", create)
+	}
+	if !slices.Contains(update, "--idle-timeout") || !slices.Contains(update, "off") {
+		t.Errorf("update preview = %q, want --idle-timeout off", update)
 	}
 }
 

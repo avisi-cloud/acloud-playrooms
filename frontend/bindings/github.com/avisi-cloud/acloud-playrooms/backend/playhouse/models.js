@@ -722,6 +722,22 @@ export const HTTPProxySupport = {
 };
 
 /**
+ * IdleStopSupport says whether a playhouse's layout stops idle playrooms.
+ * @readonly
+ * @enum {string}
+ */
+export const IdleStopSupport = {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero: "",
+
+    IdleStopSupported: "supported",
+    IdleStopNeedsLayoutUpdate: "needs-layout-update",
+    IdleStopSupportUnknown: "unknown",
+};
+
+/**
  * LayoutStatus compares a playhouse's layout with the one the installed acloud ships.
  * @readonly
  * @enum {string}
@@ -995,6 +1011,14 @@ export class PlayhouseEntry {
              * @type {HTTPProxySupport}
              */
             this["HTTPProxySupport"] = HTTPProxySupport.$zero;
+        }
+        if (!("IdleStopSupport" in $$source)) {
+            /**
+             * IdleStopSupport is worked out the same way, from the idle reaper's layout.
+             * @member
+             * @type {IdleStopSupport}
+             */
+            this["IdleStopSupport"] = IdleStopSupport.$zero;
         }
 
         Object.assign(this, $$source);

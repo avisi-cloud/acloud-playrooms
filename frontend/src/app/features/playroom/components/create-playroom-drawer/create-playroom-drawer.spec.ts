@@ -1010,6 +1010,7 @@ describe('Create playroom capacity hint', () => {
     Context: '',
     CloudAccount: '',
     HTTPProxySupport: 'supported',
+    IdleStopSupport: 'supported',
   };
   const emptyPool = {
     identity: 'pool-1',

@@ -141,8 +141,78 @@ func TestAcloudFeatureTable(t *testing.T) {
 	}
 }
 
+func TestIdleStopFeatureNeedsTheThirdBeta(t *testing.T) {
+	needs := "Needs acloud 0.42.0-beta.3 or later"
+	for _, test := range []struct {
+		name, running string
+		available     bool
+	}{
+		{"0.41 does not have it", "0.41.3", false},
+		{"the first 0.42 beta does not have it", "0.42.0-beta.1", false},
+		{"the second 0.42 beta does not have it", "v0.42.0-beta.2", false},
+		{"the third 0.42 beta has it", "0.42.0-beta.3", true},
+		{"a tagged third beta has it", "v0.42.0-beta.3", true},
+		{"beta 10 is later than beta 3", "0.42.0-beta.10", true},
+		{"a development build of beta 2 does not have it", "0.42.0-beta.2+dev", false},
+		{"0.42 itself has it", "0.42.0", true},
+		{"a later patch of 0.42 has it", "0.42.1", true},
+		{"a beta of a later release has it", "0.43.0-beta.1", true},
+		{"a later acloud has it", "0.43.1", true},
+		{"an unreadable version leaves the screens on", "dirty", true},
+		{"no version leaves the screens on", "", true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			support := describeAcloudCompatibility(test.running).Features.IdleStop
+			if support.Available != test.available {
+				t.Errorf("available = %v, want %v", support.Available, test.available)
+			}
+			wantHint := ""
+			if !test.available {
+				wantHint = needs
+			}
+			if support.Hint != wantHint {
+				t.Errorf("hint = %q, want %q", support.Hint, wantHint)
+			}
+			if support.FirstVersion != FirstAcloudWithIdleStop {
+				t.Errorf("first version = %q, want %q", support.FirstVersion, FirstAcloudWithIdleStop)
+			}
+		})
+	}
+}
+
+// Naming a beta for one feature must not change when the older features count as present.
+func TestEarlierFeaturesStillCountABetaAsItsRelease(t *testing.T) {
+	features := describeAcloudCompatibility("0.42.0-beta.1").Features
+	if !features.HTTPProxy.Available || !features.CredentialStore.Available {
+		t.Errorf("features on 0.42.0-beta.1 = %+v, want both available", features)
+	}
+	if features.IdleStop.Available {
+		t.Error("idle stop must not be available on 0.42.0-beta.1")
+	}
+}
+
+func TestIsVersionAtLeast(t *testing.T) {
+	for _, test := range []struct {
+		name, running, first string
+		expected             bool
+	}{
+		{"a beta counts as its release when the first version names none", "0.42.0-beta.1", "0.42.0", true},
+		{"an earlier beta is too old for a named beta", "0.42.0-beta.2", "0.42.0-beta.3", false},
+		{"the named beta is enough", "0.42.0-beta.3", "0.42.0-beta.3", true},
+		{"the release is later than its betas", "0.42.0", "0.42.0-beta.3", true},
+		{"an unknown suffix counts as the release", "0.42.0-rc1", "0.42.0-beta.3", true},
+		{"an earlier minor is too old", "0.41.9", "0.42.0-beta.3", false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			if actual := isVersionAtLeast(test.running, test.first); actual != test.expected {
+				t.Fatalf("isVersionAtLeast(%q, %q) = %v, want %v", test.running, test.first, actual, test.expected)
+			}
+		})
+	}
+}
+
 func TestFeatureVersionsAreReadable(t *testing.T) {
-	for _, version := range []string{FirstAcloudWithCredentialStore, FirstAcloudWithHTTPProxy} {
+	for _, version := range []string{FirstAcloudWithCredentialStore, FirstAcloudWithHTTPProxy, FirstAcloudWithIdleStop} {
 		if _, readable := releaseNumbers(version); !readable {
 			t.Fatalf("feature version %q is not readable", version)
 		}

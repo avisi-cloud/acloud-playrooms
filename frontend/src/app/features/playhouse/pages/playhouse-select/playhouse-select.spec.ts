@@ -60,6 +60,7 @@ describe('Playhouse versions', () => {
       Context: '',
       CloudAccount: '',
       HTTPProxySupport: 'unknown',
+      IdleStopSupport: 'unknown',
     };
     fixture.componentInstance.playhouses.set([playhouse]);
     fixture.detectChanges();
@@ -147,6 +148,7 @@ describe('Playhouse versions', () => {
         Context: '',
         CloudAccount: '',
         HTTPProxySupport: 'needs-layout-update',
+        IdleStopSupport: 'needs-layout-update',
       },
     ]);
     fixture.detectChanges();
