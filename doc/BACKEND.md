@@ -392,7 +392,9 @@ it. `MinimumAcloudVersion` is the oldest acloud that has every command the
 screens run, and the same function reports a running acloud below it. Both stay
 silent for any version they cannot parse, so a development build never warns its
 own developer. Raise the verified constant when you have re-checked the screens,
-not when the release number moves. The reasoning is in
+not when the release number moves. Re-checking includes the commands the
+screens show as text: run `npm --prefix frontend run check:acloud-commands`
+(see [ARCHITECTURE.md](ARCHITECTURE.md#coverage-and-its-limits)). The reasoning is in
 [DECISIONS.md](DECISIONS.md).
 
 The rule governing what is allowed in here is in
