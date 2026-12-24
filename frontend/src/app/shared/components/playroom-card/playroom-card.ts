@@ -34,6 +34,7 @@ import {
   showsStartupProgress,
   ownerLabel as formatOwnerLabel,
 } from '../../utils';
+import { describeIdleStopOnCard } from '../../utils/idle-stop';
 import { describeSshHost } from '../../utils/playroom-connection';
 
 /** Disk sizes read like the rest of the page (GiB); an unreadable value stays as reported. */
@@ -104,6 +105,11 @@ export class PlayroomCardComponent {
     return this.roomSignal();
   }
 
+  /** The page's clock in milliseconds: the idle line counts down from it, so no card runs a timer. */
+  @Input()
+  set now(value: number) {
+    this.nowSignal.set(value);
+  }
   @Input() pinned = false;
   @Output() pinRoom = new EventEmitter<string>();
   @Input() currentUser = '';
@@ -176,6 +182,11 @@ export class PlayroomCardComponent {
   });
 
   private readonly roomSignal = signal<Playroom>({} as Playroom);
+  private readonly nowSignal = signal(Date.now());
+  /** Why the room will or will not stop for being idle; null when acloud says nothing. */
+  readonly idleStopLine = computed(() =>
+    describeIdleStopOnCard(this.roomSignal(), this.nowSignal()),
+  );
 
   get initial(): string {
     return (this.room.name?.[0] || 'P').toUpperCase();

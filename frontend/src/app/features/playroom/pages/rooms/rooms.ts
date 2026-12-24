@@ -250,6 +250,8 @@ export class RoomsPageComponent implements OnInit, OnDestroy {
   readonly loaded = computed(() => this.state.roomsLoadedFor() === this.state.playhouse());
 
   private readonly now = signal(Date.now());
+  /** Changes once a minute, so the idle countdown on the cards re-renders only then. */
+  readonly minuteClock = computed(() => Math.floor(this.now() / 60_000) * 60_000);
   /** "just now", "8s ago": how old the list on screen is, empty until it has loaded. */
   readonly updatedAgo = computed(() => {
     const refreshedAt = this.state.lastRefreshedAt();

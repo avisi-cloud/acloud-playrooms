@@ -45,6 +45,7 @@ import {
 import { ConnectTab, Playroom } from '../../../../shared/models';
 import { UsageMeterComponent } from '../../../../shared/components/usage-meter/usage-meter';
 import { measurePlayroomUsage } from '../../../../shared/utils/playroom-usage';
+import { describeIdleStopDetails } from '../../../../shared/utils/idle-stop';
 import { repeatWhileTheWindowIsVisible } from '../../../../shared/utils/repeat-while-visible';
 import {
   sshAlias,
@@ -121,6 +122,12 @@ export class RoomDetailPageComponent implements OnDestroy, OnInit {
   readonly sshAlias = sshAlias;
   readonly forwardedPortUrl = forwardedPortUrl;
   readonly hasTailnetHost = hasTailnetHost;
+  /** Moves on the page's own refresh, so the idle times stay current without another timer. */
+  private readonly now = signal(Date.now());
+  readonly idleStopRows = computed(() => {
+    const room = this.room();
+    return room ? describeIdleStopDetails(room, this.now()) : [];
+  });
   readonly sshCopied = signal(false);
   readonly t3CodeFound = signal(false);
   readonly hostCopied = signal(false);
@@ -356,7 +363,10 @@ export class RoomDetailPageComponent implements OnDestroy, OnInit {
     });
     // No read of its own when shown again: the room list service already reads then.
     this.stopPolling = repeatWhileTheWindowIsVisible(
-      () => void this.refreshRooms(true),
+      () => {
+        this.now.set(Date.now());
+        void this.refreshRooms(true);
+      },
       10000,
       false,
     );
