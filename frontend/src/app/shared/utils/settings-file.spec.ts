@@ -24,7 +24,6 @@ function sampleSettings(): SettingsFile {
       preferredAction: 'connect',
       readVariablesFromLoginShell: true,
     },
-    eveningStop: { enabled: true, time: '21:30', days: 'every-day', idleHours: 6 },
     toolPaths: { acloud: '/opt/homebrew/bin/acloud', tailscale: '', t3Code: '' },
     playroomDefaults: { storage: '40Gi', image: 'claude-code' },
   };
@@ -119,6 +118,17 @@ describe('settings file', () => {
     );
   });
 
+  it('ignores the evening stop section of a file from an older app, whatever it holds', () => {
+    const text = withChange(
+      (file) => (file['eveningStop'] = { enabled: true, time: '25:00', days: 'sometimes' }),
+    );
+    expect(readSettingsFile(text, KNOWN_DEFAULT_KEYS)).toEqual(sampleSettings());
+  });
+
+  it('no longer writes the evening stop section', () => {
+    expect(writeSettingsFile(sampleSettings())).not.toContain('eveningStop');
+  });
+
   it('refuses an unknown key inside a section', () => {
     const text = withChange(
       (file) => ((file['appPreferences'] as Record<string, unknown>)['token'] = 'secret'),
@@ -143,16 +153,6 @@ describe('settings file', () => {
     );
     expect(() => readSettingsFile(theme, KNOWN_DEFAULT_KEYS)).toThrow(
       'Setting "appPreferences.theme" must be "light", "dark", "system"',
-    );
-    const time = withChange(
-      (file) => ((file['eveningStop'] as Record<string, unknown>)['time'] = '25:00'),
-    );
-    expect(() => readSettingsFile(time, KNOWN_DEFAULT_KEYS)).toThrow('"eveningStop.time"');
-    const hours = withChange(
-      (file) => ((file['eveningStop'] as Record<string, unknown>)['idleHours'] = 0),
-    );
-    expect(() => readSettingsFile(hours, KNOWN_DEFAULT_KEYS)).toThrow(
-      'a whole number from 1 to 168',
     );
     const toggle = withChange(
       (file) => ((file['appPreferences'] as Record<string, unknown>)['ameRobot'] = 'yes'),
@@ -181,7 +181,6 @@ describe('settings file', () => {
     const next = sampleSettings();
     next.appPreferences.theme = 'light';
     next.appPreferences.backgroundGrain = true;
-    next.eveningStop.days = 'weekdays';
     next.toolPaths.acloud = '';
     next.playroomDefaults = { storage: '80Gi', 'ssh-key': '~/.ssh/id_work.pub' };
     const defaults: PlayroomDefaultState[] = [
@@ -197,7 +196,6 @@ describe('settings file', () => {
     ).toEqual([
       ['App preferences', 'Theme', 'System', 'Light'],
       ['App preferences', 'Background grain', 'Off', 'On'],
-      ['Evening stop', 'On', 'Every day', 'Weekdays'],
       ['Tool paths', 'Acloud command', '/opt/homebrew/bin/acloud', 'Automatic'],
       ['Playroom defaults', 'image', 'claude-code', 'Built-in (opencode)'],
       ['Playroom defaults', 'storage', '40Gi', '80Gi'],

@@ -43,7 +43,6 @@ const WIRED: Record<string, string[]> = {
     'waitTimeout',
     'forceInstall',
   ],
-  'local.ScheduleSettings': ['Enabled', 'Time', 'Days', 'IdleHours'],
   'playroom.CreateInput': [
     'HTTPProxyImage',
     'HTTPProxyEnv',
@@ -220,7 +219,6 @@ const MODELS: Record<string, object> = {
   'auth.ContextOptions': new authModels.ContextOptions({}),
   'local.PlayroomTemplate': new localModels.PlayroomTemplate({}),
   'local.PlayroomTemplateOptions': new localModels.PlayroomTemplateOptions({}),
-  'local.ScheduleSettings': new localModels.ScheduleSettings({}),
   'playroom.CreateInput': new playroomModels.CreateInput({}),
   'playroom.UpdateInput': new playroomModels.UpdateInput({}),
   'playroom.DeleteInput': new playroomModels.DeleteInput({}),

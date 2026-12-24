@@ -1,6 +1,5 @@
 import { PageHeadingDirective } from '../../../../shared/directives/page-heading';
 import { TooltipModule } from 'primeng/tooltip';
-import { RoomKeepRunningComponent } from '../../../../shared/components/room-keep-running/room-keep-running';
 import { roomDeepLink } from '../../../../shared/utils/deep-link';
 import { ShortcutsService } from '../../../../core/services/shortcuts';
 import { CommonModule } from '@angular/common';
@@ -77,7 +76,6 @@ import {
     UsageMeterComponent,
     PageHeadingDirective,
     TooltipModule,
-    RoomKeepRunningComponent,
     CommonModule,
     ButtonModule,
     MenuModule,

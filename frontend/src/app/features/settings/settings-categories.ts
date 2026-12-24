@@ -1,6 +1,6 @@
 export const SETTINGS_CATEGORIES = {
   general: 'General',
-  notifications: 'Notifications & schedule',
+  notifications: 'Notifications',
   playrooms: 'Playrooms',
   tools: 'Tools & environment',
   acloud: 'acloud',

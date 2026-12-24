@@ -198,21 +198,6 @@ for (const theme of ['light', 'dark']) {
       await expect(opener).toBeFocused();
     });
 
-    test('checks the reminder notice', async ({ page }) => {
-      const start = new Date('2026-11-23T12:00:00Z');
-      await page.clock.install({ time: start });
-      await page.clock.pauseAt(new Date(start.getTime() + 1000));
-      await page.goto('/settings/notifications?schedule=fast');
-      await page.clock.runFor(5500);
-      await page.locator('#evening-stop-enabled').check();
-      await page.clock.runFor(50);
-      await expect(page.locator('#evening-stop-enabled')).toBeEnabled();
-      await page.clock.runFor(1000);
-      await expect(page.getByRole('status', { name: 'Playroom reminder' })).toBeVisible();
-      await page.clock.resume();
-      await expectNoAxeViolations(page);
-    });
-
     test('checks the idle stop warning', async ({ page }) => {
       await page.goto('/rooms?idle=warning');
       await expect(page.getByRole('status', { name: /Playroom notice/ })).toBeVisible();

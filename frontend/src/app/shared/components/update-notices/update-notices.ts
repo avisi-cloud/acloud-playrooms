@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { PopoverModule } from 'primeng/popover';
-import { EveningStopService } from '../../../core/services/evening-stop';
+import { IdleStopWarningService } from '../../../core/services/idle-stop-warning';
 import { UpdatesService, UpdateNotice } from '../../../core/services/updates';
 import { wailsApi } from '../../../core/services/wails-api';
 
@@ -216,9 +216,9 @@ export class UpdateNoticesComponent implements OnInit {
 
   readonly placement = input<'sidebar' | 'page'>('sidebar');
   readonly updates = inject(UpdatesService);
-  private readonly schedule = inject(EveningStopService);
+  private readonly idleNotices = inject(IdleStopWarningService);
   readonly whatsNew = computed(() =>
-    this.schedule.notices().length ? undefined : this.updates.whatsNew(),
+    this.idleNotices.notices().length ? undefined : this.updates.whatsNew(),
   );
   readonly copied = signal('');
   readonly error = signal('');

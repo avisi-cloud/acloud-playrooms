@@ -6,7 +6,6 @@ import { vi } from 'vitest';
 import { CACHE_KEY, readCache } from '../../shared/utils/cache';
 import { readSettingsFile } from '../../shared/utils/settings-file';
 import { FavouriteGitRepositoriesService } from './favourite-git-repositories';
-import { EveningStopService } from './evening-stop';
 import { PlayroomStateService } from './playroom-state';
 import { SettingsFileService } from './settings-file';
 import { ToastService } from './toast';
@@ -56,8 +55,6 @@ describe('SettingsFileService', () => {
     });
     vi.spyOn(wailsApi, 'getPlayroomDefaults').mockResolvedValue(structuredClone(DEFAULTS));
     service = TestBed.inject(SettingsFileService);
-    const schedule = TestBed.inject(EveningStopService);
-    await vi.waitFor(() => expect(schedule.settings()).not.toBeNull());
   });
 
   afterEach(() => {
@@ -71,7 +68,7 @@ describe('SettingsFileService', () => {
     return exportSettings.mock.calls[0][0];
   }
 
-  it('exports preferences, schedule, saved tool paths and only configured defaults', async () => {
+  it('exports preferences, saved tool paths and only configured defaults', async () => {
     TestBed.inject(PlayroomStateService).setPreferredAction('connect');
 
     const file = JSON.parse(await exportedText());
@@ -79,12 +76,7 @@ describe('SettingsFileService', () => {
     expect(file.format).toBe('acloud-playrooms-settings');
     expect(file.version).toBe(1);
     expect(file.appPreferences.preferredAction).toBe('connect');
-    expect(file.eveningStop).toEqual({
-      enabled: false,
-      time: '22:00',
-      days: 'weekdays',
-      idleHours: 4,
-    });
+    expect(file).not.toHaveProperty('eveningStop');
     expect(file.toolPaths).toEqual({ acloud: '/usr/local/bin/acloud', tailscale: '', t3Code: '' });
     expect(file.playroomDefaults).toEqual({ image: 'claude-code' });
   });
@@ -188,14 +180,13 @@ describe('SettingsFileService', () => {
   it('applies confirmed changes, running playroom defaults through config set and unset', async () => {
     const file = JSON.parse(await exportedText());
     file.appPreferences.theme = 'light';
-    file.eveningStop.enabled = true;
-    file.eveningStop.time = '21:00';
+    // A file written before the idle stop moved to acloud still carries the section.
+    file.eveningStop = { enabled: true, time: '21:00', days: 'weekdays', idleHours: 4 };
     file.toolPaths.acloud = '';
     file.playroomDefaults = { storage: '40Gi' };
     vi.spyOn(wailsApi, 'readSettingsToImport').mockResolvedValue(JSON.stringify(file));
     const setDefault = vi.spyOn(wailsApi, 'setPlayroomDefault').mockResolvedValue();
     const unsetDefault = vi.spyOn(wailsApi, 'unsetPlayroomDefault').mockResolvedValue();
-    const saveSchedule = vi.spyOn(wailsApi, 'setScheduleSettings').mockResolvedValue();
     const clearAcloud = vi.spyOn(wailsApi, 'clearAcloudBinary').mockResolvedValue({
       Path: '/usr/local/bin/acloud',
       Source: 'path',
@@ -209,8 +200,6 @@ describe('SettingsFileService', () => {
     await service.chooseSettingsToImport();
     expect(service.pendingImport()?.changes.map((change) => change.label)).toEqual([
       'Theme',
-      'Stop my running playrooms',
-      'Stop at',
       'Acloud command',
       'image',
       'storage',
@@ -220,10 +209,6 @@ describe('SettingsFileService', () => {
     await service.applyPendingImport();
 
     expect(readCache().lastTheme).toBe('light');
-    expect(saveSchedule).toHaveBeenCalledTimes(1);
-    expect(saveSchedule).toHaveBeenCalledWith(
-      expect.objectContaining({ Enabled: true, Time: '21:00', Days: 'weekdays', IdleHours: 4 }),
-    );
     expect(clearAcloud).toHaveBeenCalled();
     expect(unsetDefault).toHaveBeenCalledWith(expect.any(String), 'image');
     expect(setDefault).toHaveBeenCalledWith(expect.any(String), 'storage', '40Gi');

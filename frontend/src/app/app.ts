@@ -1,6 +1,6 @@
 import { TooltipModule } from 'primeng/tooltip';
 import { UpdateNoticesComponent } from './shared/components/update-notices/update-notices';
-import { ScheduleNoticesComponent } from './shared/components/schedule-notices/schedule-notices';
+import { IdleStopNoticesComponent } from './shared/components/idle-stop-notices/idle-stop-notices';
 import { DeepLinksService } from './core/services/deep-links';
 import { CommandPaletteComponent } from './shared/components/command-palette/command-palette';
 import { DesktopNotificationsService } from './core/services/desktop-notifications';
@@ -68,7 +68,7 @@ export type CurrentScopeState = 'signed-out' | 'no-playhouse' | 'playhouse-selec
   // The sidebar has its own dark theme boundary, including when the workspace is light.
   imports: [
     TooltipModule,
-    ScheduleNoticesComponent,
+    IdleStopNoticesComponent,
     UpdateNoticesComponent,
     CommandPaletteComponent,
     DialogModule,

@@ -47,20 +47,20 @@ src/app/
 `/` redirects to `/setup` until setup has been completed once, and to `/rooms`
 after that.
 
-| Route                     | Screen                                        |
-| ------------------------- | --------------------------------------------- |
-| `/setup`                  | setup                                         |
-| `/playhouse`              | playhouse selection                           |
-| `/playhouse/:identity`    | playhouse cluster and node pool details       |
-| `/rooms`                  | playroom list (guarded)                       |
-| `/rooms/:name`            | playroom detail (guarded)                     |
-| `/settings/general`       | Appearance, Room cards and Menu bar           |
-| `/settings/notifications` | Notifications, Evening stop and Idle reminder |
-| `/settings/playrooms`     | Playroom templates and Defaults               |
-| `/settings/tools`         | Tool paths and Environment variables          |
-| `/settings/tools/health`  | Health check                                  |
-| `/settings/acloud`        | Ephemeral shell                               |
-| `/settings/about`         | Updates and Settings file                     |
+| Route                     | Screen                                  |
+| ------------------------- | --------------------------------------- |
+| `/setup`                  | setup                                   |
+| `/playhouse`              | playhouse selection                     |
+| `/playhouse/:identity`    | playhouse cluster and node pool details |
+| `/rooms`                  | playroom list (guarded)                 |
+| `/rooms/:name`            | playroom detail (guarded)               |
+| `/settings/general`       | Appearance, Room cards and Menu bar     |
+| `/settings/notifications` | Notifications, Warn before idle stops   |
+| `/settings/playrooms`     | Playroom templates and Defaults         |
+| `/settings/tools`         | Tool paths and Environment variables    |
+| `/settings/tools/health`  | Health check                            |
+| `/settings/acloud`        | Ephemeral shell                         |
+| `/settings/about`         | Updates and Settings file               |
 
 `/settings` opens General, `/defaults` opens Playrooms settings, and
 `/settings/health` opens Health check under Tools & environment. The Settings
@@ -1204,41 +1204,6 @@ native title through `wailsApi`: `demo — Playrooms` for a room,
 It also updates the list title when the playhouse changes without navigation.
 The dummy API sets `document.title` and opens Help links in a browser tab.
 
-## Evening stop and idle reminders
-
-Settings → Evening stop saves a device-local schedule (off by default, 22:00
-on weekdays) and idle reminder threshold (4 hours). Only your own Ready rooms
-in the current playhouse are considered, while the app runs and the Mac is
-awake. Times use the Mac's local timezone. Keep running on room details skips
-automatic evening stops for that room on this Mac; idle reminders still apply.
-
-Ten minutes before the stop, a desktop notification and an in-app reminder name
-the rooms and actual stop time (including snooze). A top-right notice overlays
-the page without shifting its header, separate from bottom-right task toasts. Both offer
-**Snooze 1 hour** and **Keep running tonight**. A missed deadline after sleep
-asks **Evening stop was missed**, with **Stop**, instead of catching up. Native
-notification actions are checked in Go even when the webview reloads. An in-app
-Stop waits for the command and refreshes the current selection through the room
-lifecycle service, so its signal-backed room list redraws immediately. Reminders
-are available in the app when macOS notification permission is denied; task
-completion notification preferences do not suppress these explicit reminders.
-
-An idle reminder counts from the first running observation in this app session,
-or the latest successful Connect/Open handoff. It says **No connection from this
-app for 4 hours**; outside connections and actual SSH activity are unknown.
-Restarting the app starts a fresh observation period. A new connection allows
-another reminder; an unchanged idle period reminds once. Settings and per-room
-opt-outs persist; snooze, tonight's exemption and observations are session-only.
-
-Dummy preview uses simulated stops and localStorage preferences. Add
-`?schedule=fast` to start a Monday clock at 21:49, one minute per second;
-`?schedule=idle` advances an hour per second; `?schedule=missed` advances two hours
-per second. Enable the schedule before its deadline to try warning and missed
-stop actions. Enabling the fast preview resets its clock to 21:49. Editor opens
-are simulated successfully only in these explicit scheduling previews; the normal
-dummy editor-open failure still offers the health check. No native notification
-or real acloud command runs in these modes.
-
 ## Idle stop warning
 
 `core/services/idle-stop-warning.ts` warns before acloud stops one of your idle
@@ -1256,11 +1221,19 @@ set), a notice says **my-room was stopped for being idle at 14:30**, with
 **Start** and **Connect** (the room's connect flow, which starts a stopped room
 itself). A room that was already stopped when the app first read it says
 nothing, so a laptop that wakes up after the stop shows only this notice. The
-notices use `shared/components/schedule-notices/`. The polling delays in
+notices use `shared/components/idle-stop-notices/`. The polling delays in
 `playroom-lifecycle.ts` stay under half the 10-minute lead (a spec checks it).
 
 Settings → Notifications → **Warn before idle stops** (on by default, stored in
-the local cache) turns the warning off; the "was stopped" notice stays.
+the local cache) turns the warning off; the "was stopped" notice stays. With an
+acloud older than 0.42.0-beta.3 the section also says **Update acloud to let
+idle playrooms stop by themselves**; nothing else changes, the room just does
+not stop. Keeping a room running is the hold in the room menu (**Keep
+running…**) or the idle timeout in the edit drawer; the app has no schedule of
+its own.
+
+Settings files from before this change carry an `eveningStop` section: import
+reads and ignores it, and export no longer writes it.
 
 In the dummy preview `?idle=warning` makes api-development stop in 9 minutes;
 `?idle=stopped` does the same and stops it for being idle on the first read
@@ -1295,7 +1268,7 @@ an **Available updates** popover with release notes, a copyable
 `brew upgrade --cask acloud-playrooms`, and Dismiss for each update. acloud updates
 are labelled **according to Homebrew**. **What's new** is the only page-level
 update notice: it floats at the top right without shifting the header or page,
-and waits while an evening-stop reminder is visible.
+and waits while an idle stop notice is visible.
 Settings → Updates → **Check for app updates** defaults to on and saves locally;
 turning it off hides app update notices and prevents GitHub checks. Homebrew
 checks remain local and read-only. `CacheState.lastSeenAppVersion` records the

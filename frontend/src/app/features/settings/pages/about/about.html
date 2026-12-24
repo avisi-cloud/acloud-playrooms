@@ -60,7 +60,7 @@
       severity="secondary"
       [outlined]="true"
       size="small"
-      [disabled]="settingsFileBusy()"
+      [disabled]="settingsFile.busy()"
       (click)="settingsFile.exportSettings()"
     />
     <p-button
@@ -69,7 +69,7 @@
       severity="secondary"
       [outlined]="true"
       size="small"
-      [disabled]="settingsFileBusy()"
+      [disabled]="settingsFile.busy()"
       (click)="settingsFile.chooseSettingsToImport()"
     />
   </div>

@@ -21,7 +21,6 @@ it, update the entry.
 
 - [A settings file replaces, it does not merge](#a-settings-file-replaces-it-does-not-merge)
 - [The GUI knows which API key an image needs](#the-gui-knows-which-api-key-an-image-needs)
-- [Evening stops run inside the app](#evening-stops-run-inside-the-app)
 - [Open at login starts in the menu bar](#open-at-login-starts-in-the-menu-bar)
 
 - [A hidden window refreshes the room list slowly](#a-hidden-window-refreshes-the-room-list-slowly)
@@ -42,6 +41,8 @@ it, update the entry.
 
 **Settled**
 
+- [Idle stops come from acloud](#idle-stops-come-from-acloud--2026-12-24)
+- [Evening stops run inside the app](#evening-stops-run-inside-the-app) (replaced by acloud's idle stop)
 - [Create and Defaults share resource stops](#create-and-defaults-share-resource-stops)
 
 - [`glab` and `gh` are read-only extras](#glab-and-gh-are-read-only-extras--2026-12-12)
@@ -95,7 +96,7 @@ reads the key instead of keeping a copy. Revisit when acloud reports it.
 
 ### A settings file replaces, it does not merge
 
-**Export settings…** writes the Settings screen's preferences, the evening stop,
+**Export settings…** writes the Settings screen's preferences,
 the saved tool paths and only the `playroom config` defaults whose source is
 `config`. Values from `cache` or built-ins are left out, so a new Mac keeps
 following its own built-ins. Credentials, tokens and environment variable values
@@ -139,28 +140,6 @@ applying requires acknowledgement again. Copy paths and repository URLs remain
 as entered, so review them before sharing. Playhouse capabilities are not
 reported by the list command: the CLI owns their validation at create time and
 its refusal is shown through the existing failure path.
-
-### Evening stops run inside the app
-
-The app owns a device-local evening stop schedule and remembers only connections
-and editor opens it handed off itself. This helps with forgotten running rooms
-without claiming to know SSH activity outside the app. Only the current
-playhouse's own Ready rooms are eligible; unknown status or ownership refuses
-an automatic stop. Per-room opt-outs are scoped to context, organisation, user
-and playhouse, so a reused room name cannot inherit another scope's preference.
-
-The Go scheduler survives webview reloads, but runs only while the app runs and
-the Mac is awake. It uses local time and offers a warning ten minutes before the
-deadline, a one-hour snooze, and an exemption for tonight. No launch agent, wake
-request, cloud-side policy or CLI change is involved. Only device preferences
-persist across app restarts; observation periods restart conservatively.
-
-A deadline crossed during sleep is **never executed later automatically**:
-conditions may have changed while the user was away. Instead, a missed-stop
-notification offers an explicit Stop action that rechecks ownership and scope.
-A wall-clock tick gap over 90 seconds also treats a delayed read as missed rather
-than guessing that a late automatic stop is safe. Revisit if the CLI gains a
-server-side scheduler or reliable connection activity.
 
 ### Open at login starts in the menu bar
 
@@ -463,6 +442,51 @@ as the toolkit does, so a release cannot skip the cask without failing.
 cannot write the `app` stanza a Wails `.app` needs. That stanza is a Pro
 feature. Moving to GoReleaser Pro would let
 `homebrew_casks` replace `generate-homebrew-cask.mjs`.
+
+### Idle stops come from acloud — 2026-12-24
+
+acloud 0.42.0-beta.3 stops idle playrooms in the playhouse itself. Its idle
+reaper sees SSH and coding agent activity, and it works when the laptop is
+closed. That was the condition for revisiting [Evening stops run inside the
+app](#evening-stops-run-inside-the-app), so the app's own evening stop, idle
+reminder, per-room "Keep running" switch and the `gui-schedule.json` file are
+gone.
+
+What the app does now: it shows each room's idle stop state from `playroom list`,
+warns ten minutes before a stop of one of your own rooms with **Keep running 2
+hours** (`playroom hold --for 2h`), and says when a room was stopped for being
+idle. It never stops a room by itself. Keeping a room running is the hold (alpha
+in acloud) or the idle timeout, both set through acloud.
+
+Old settings files that still have an `eveningStop` section import without an
+error (the section is ignored); export no longer writes it. An existing
+`gui-schedule.json` is left on disk and no longer read. With an acloud older
+than beta.3 nothing stops a room by itself; Settings → Notifications says to
+update acloud. Revisit the hold wording when acloud's hold leaves alpha.
+
+### Evening stops run inside the app
+
+_Replaced by [Idle stops come from acloud](#idle-stops-come-from-acloud--2026-12-24): the app no longer has a scheduler. The reasoning below is kept as history._
+
+The app owns a device-local evening stop schedule and remembers only connections
+and editor opens it handed off itself. This helps with forgotten running rooms
+without claiming to know SSH activity outside the app. Only the current
+playhouse's own Ready rooms are eligible; unknown status or ownership refuses
+an automatic stop. Per-room opt-outs are scoped to context, organisation, user
+and playhouse, so a reused room name cannot inherit another scope's preference.
+
+The Go scheduler survives webview reloads, but runs only while the app runs and
+the Mac is awake. It uses local time and offers a warning ten minutes before the
+deadline, a one-hour snooze, and an exemption for tonight. No launch agent, wake
+request, cloud-side policy or CLI change is involved. Only device preferences
+persist across app restarts; observation periods restart conservatively.
+
+A deadline crossed during sleep is **never executed later automatically**:
+conditions may have changed while the user was away. Instead, a missed-stop
+notification offers an explicit Stop action that rechecks ownership and scope.
+A wall-clock tick gap over 90 seconds also treats a delayed read as missed rather
+than guessing that a late automatic stop is safe. Revisit if the CLI gains a
+server-side scheduler or reliable connection activity.
 
 ### Checked against acloud 0.42; the minimum stays 0.40 — 2026-12-20
 
