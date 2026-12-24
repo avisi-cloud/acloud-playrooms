@@ -391,7 +391,7 @@ describe('Playroom details', () => {
     const root = fixture.nativeElement as HTMLElement;
     const row = root.querySelector('.ssh-row')!;
     expect(row.querySelector('span')?.textContent).toBe('SSH host');
-    expect(row.querySelector('strong')?.textContent).toBe(label);
+    expect(row.querySelector('.ssh-label')?.textContent).toBe(label);
     expect(row.parentElement?.querySelector('.list-row')).toBe(row);
     expect(root.textContent).not.toContain('Connection type');
     if (SSHHost && SSHHost !== 'tunnel') {
