@@ -160,6 +160,7 @@
         @if (room && !room.ephemeral) {
           <app-idle-stop-field
             inputId="update-idle-timeout"
+            placeholder="Not reported"
             [timeout]="idleTimeout()"
             [disabledHint]="idleTimeoutDisabledHint()"
             (timeoutChange)="form.idleTimeout = $event"
