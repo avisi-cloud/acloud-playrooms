@@ -161,10 +161,10 @@ After each wave, send one short message:
 Workers run as T3 Code delegated tasks, each in its own worktree
 (`delegate_task` with `isolation: "worktree"`):
 
-| Worker | Target                                                                                  |
-| ------ | --------------------------------------------------------------------------------------- |
-| Codex  | provider `codex`, model `gpt-6.2-sol`, `reasoningEffort: high`, `serviceTier: priority` |
-| Claude | provider `claudeAgent`, model `claude-sonnet-5-5`, `effort: high`                       |
+| Worker | Target                                                                                                                                       |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex  | provider `codex`, model `gpt-6.2-sol`, `reasoningEffort: medium`, `serviceTier: default` (higher settings use up the credits within an hour) |
+| Claude | provider `claudeAgent`, model `claude-sonnet-5-5`, `effort: high`                                                                            |
 
 Give every worker this message, with the task filled in:
 
