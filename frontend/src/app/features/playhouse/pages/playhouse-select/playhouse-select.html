@@ -11,7 +11,7 @@
       @if (jobs.isConverging(playhouse.Slug)) {
         <span class="layout-updating" role="status">Updating…</span>
       } @else {
-        @let layout = describeLayout(playhouse.LayoutStatus);
+        @let layout = describeLayout(playhouse);
         @if (layout.opensUpdate && !jobs.canResume(playhouse.Slug) && !isDeleting(playhouse.Slug)) {
           <button
             type="button"
@@ -35,10 +35,7 @@
         }
       }
     </div>
-    @if (
-      !jobs.isConverging(playhouse.Slug) && describeLayout(playhouse.LayoutStatus).benefit;
-      as benefit
-    ) {
+    @if (!jobs.isConverging(playhouse.Slug) && describeLayout(playhouse).benefit; as benefit) {
       <span class="layout-benefit">{{ benefit }}</span>
     }
     @if (facts.version(playhouse); as version) {
@@ -196,7 +193,15 @@
                   severity="secondary"
                   [outlined]="true"
                   size="small"
-                  (click)="showPlayhouseChooser = true"
+                  (click)="openChooser('organisation')"
+                />
+                <p-button
+                  label="Switch context"
+                  icon="pi pi-link"
+                  severity="secondary"
+                  [outlined]="true"
+                  size="small"
+                  (click)="openChooser('context')"
                 />
               </div>
             </div>
@@ -410,93 +415,39 @@
                 </tbody>
               </table>
             </div>
-          }
 
-          <div class="select-footer-hint">
-            <i class="pi pi-info-circle"></i>
-            <span
-              >Missing a playhouse here usually means the CLI organisation context is different.
-              Check <code>acloud context list</code>.</span
-            >
-          </div>
-        </section>
-
-        <!-- Below the table, and side by side until the panel is too narrow for
-             two. The three-column layout put the table in a middle rail that only
-             paid off on a wide window. -->
-        <div class="manager-rail">
-          <aside class="manager-panel">
-            <div class="panel-label">Current playhouse</div>
-            @if (selectedPlayhouse(); as current) {
-              <div class="current-box">
-                <div class="current-head">
-                  <div class="current-icon"><i class="pi pi-home"></i></div>
-                  @if (facts.status(current); as status) {
-                    <p-tag
-                      [value]="status.label"
-                      [severity]="status.severity"
-                      styleClass="ph-tag"
-                    />
-                  }
-                </div>
-                <div class="current-slug">{{ current.Slug }}</div>
-                <div class="current-meta">
-                  <ng-container
-                    *ngTemplateOutlet="playhouseSummary; context: { $implicit: current }"
-                  />
-                  @if (current.Region) {
-                    <span
-                      ><i class="pi pi-map-marker" aria-hidden="true"></i>{{ current.Region }}</span
-                    >
-                  }
-                  <ng-container
-                    *ngTemplateOutlet="playhouseVersions; context: { $implicit: current }"
-                  />
-                </div>
+            <div class="select-footer-hint">
+              <i class="pi pi-info-circle"></i>
+              <span>Don’t see your playhouse? It may be in another organisation or context.</span>
+              <div class="select-footer-actions">
                 <p-button
-                  label="Open playrooms"
-                  icon="pi pi-arrow-right"
+                  label="Switch organisation"
+                  severity="secondary"
+                  [outlined]="true"
                   size="small"
-                  styleClass="w-full"
-                  (click)="selectPlayhouse(current)"
+                  (click)="openChooser('organisation')"
+                />
+                <p-button
+                  label="Switch context"
+                  severity="secondary"
+                  [outlined]="true"
+                  size="small"
+                  (click)="openChooser('context')"
                 />
               </div>
-            } @else {
-              <div class="empty-panel">
-                <div class="empty-panel-icon"><i class="pi pi-home"></i></div>
-                <div class="empty-panel-title">No playhouse selected</div>
-                <div class="empty-panel-text">
-                  Select one from the list or create a new playhouse.
-                </div>
-              </div>
-            }
-          </aside>
-
-          <aside class="manager-panel flow-panel">
-            <div class="panel-label">Create flow</div>
-            <div class="flow-list">
-              <div class="flow-item"><span>1</span>Name the playhouse</div>
-              <div class="flow-item"><span>2</span>Choose how playrooms connect</div>
-              <div class="flow-item"><span>3</span>Use inferred placement or advanced flags</div>
-              <div class="flow-item"><span>4</span>Review the equivalent CLI command</div>
             </div>
-            <p-button
-              label="Start create"
-              icon="pi pi-plus"
-              size="small"
-              [outlined]="true"
-              styleClass="w-full"
-              (click)="openCreate()"
-            />
-          </aside>
-        </div>
+          }
+        </section>
       </section>
     }
   </div>
 </div>
 
 @defer (when showPlayhouseChooser) {
-  <app-playhouse-chooser [(visible)]="showPlayhouseChooser" />
+  <app-playhouse-chooser
+    [(visible)]="showPlayhouseChooser"
+    [initialField]="playhouseChooserField"
+  />
 }
 
 <!-- ── Create wizard ─────────────────────────────────────────────────────── -->

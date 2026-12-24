@@ -1,3 +1,8 @@
+import {
+  changedIdleTimeout,
+  idleTimeoutLabel,
+  reportedIdleTimeout,
+} from '../../utils/idle-timeout';
 import { DEFAULTS } from '../../data/defaults';
 import { PLAYROOM_OPTION_TEXTS } from '../../data';
 import { changesHttpProxyCA, workspaceNamespaceUpdate } from '../../utils/http-proxy';
@@ -44,6 +49,8 @@ export function describeChanges(
   };
   const text = (value: string) => value.trim() || null;
   const namespace = workspaceNamespaceUpdate(form);
+  const currentIdleTimeout = reportedIdleTimeout(current);
+  const proposedIdleTimeout = changedIdleTimeout(current, form.idleTimeout);
   const enabled = (value: boolean) => (value ? 'On' : 'Off');
   return [
     setting('image', 'Image', text(current.image), text(form.image), true),
@@ -53,6 +60,12 @@ export function describeChanges(
     setting('memReq', 'Guaranteed memory', text(current.memReq), text(form.memReq), true),
     setting('memLim', 'Maximum memory', text(current.memLim), text(form.memLim), true),
     setting('ephemeral', 'Ephemeral storage', enabled(current.ephemeral), null),
+    setting(
+      'idleTimeout',
+      PLAYROOM_OPTION_TEXTS['idle-timeout'].label,
+      currentIdleTimeout ? idleTimeoutLabel(currentIdleTimeout) : null,
+      proposedIdleTimeout ? idleTimeoutLabel(proposedIdleTimeout) : null,
+    ),
     setting(
       'readOnly',
       'Read-only system',

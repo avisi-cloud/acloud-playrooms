@@ -11,12 +11,11 @@
   <ng-template pTemplate="header">
     <div class="drawer-head">
       <div class="drawer-title">Create playhouse<span class="punt">.</span></div>
-      <div class="drawer-subtitle">Guided wrapper for <code>acloud playhouse create</code>.</div>
     </div>
   </ng-template>
 
   <div class="wizard-shell">
-    <app-wizard-stepper [steps]="steps" [activeIndex]="step" (stepSelect)="goStep($event)" />
+    <app-wizard-stepper [steps]="stepStates()" [activeIndex]="step" (stepSelect)="goStep($event)" />
 
     <section class="wizard-card">
       @switch (stepKey()) {
@@ -24,36 +23,37 @@
           <div class="step-head">
             <div>
               <div class="step-title">Name the environment</div>
-              <div class="step-sub">
-                The CLI creates or resumes a cluster slug with the <code>playhouse-</code> prefix.
-              </div>
             </div>
           </div>
           <div class="field-group" [class.has-error]="touched && nameError()">
-            <label class="field-label" for="create-playhouse-drawer-name">Playhouse name</label>
+            <div class="label-with-tip">
+              <label class="field-label" for="create-playhouse-drawer-name">Playhouse name</label>
+              <app-info-tip label="Playhouse name" [text]="nameTip" />
+            </div>
             <input
               id="create-playhouse-drawer-name"
               pInputText
               class="w-full"
               [(ngModel)]="form.name"
               (blur)="touched = true"
-              placeholder="demo"
+              placeholder="e.g. demo"
               spellcheck="false"
               autocorrect="off"
               autocapitalize="off"
               autocomplete="off"
-              aria-describedby="create-playhouse-drawer-name-hint-1"
+              [attr.aria-invalid]="touched && nameError() ? true : null"
+              [attr.aria-describedby]="
+                touched && nameError() ? 'create-playhouse-drawer-name-error' : null
+              "
             />
-            <small
-              class="field-hint"
-              [class.error]="touched && nameError()"
-              id="create-playhouse-drawer-name-hint-1"
-              [attr.role]="touched && nameError() ? 'alert' : null"
-              >{{
-                (touched && nameError()) ||
-                  'You can type demo or playhouse-demo; the CLI normalizes it.'
-              }}</small
-            >
+            @if (touched && nameError(); as error) {
+              <small
+                class="field-hint error"
+                id="create-playhouse-drawer-name-error"
+                role="alert"
+                >{{ error }}</small
+              >
+            }
           </div>
           <!-- Dimmed until there is a name; it used to read
                "playhouse-<name>", which looks like a template that failed to
@@ -68,14 +68,10 @@
               >
             }
           </div>
-          <!-- Positive phrasing: the flag is --no-default, but a toggle whose ON
+          <!-- Positive phrasing: the CLI option is negative, but a toggle whose ON
                means "do not" has to be un-negated on every read. -->
           <label class="toggle-line mt-3" for="create-playhouse-drawer-noDefault">
-            <span
-              >Set as the active playhouse after creation<small class="flag-ref"
-                >--no-default</small
-              ></span
-            >
+            <span>Set as the active playhouse after creation</span>
             <p-toggleswitch
               inputId="create-playhouse-drawer-noDefault"
               [ngModel]="!form.noDefault"
@@ -87,13 +83,13 @@
           <div class="step-head">
             <div>
               <div class="step-title">Connectivity</div>
-              <div class="step-sub">
-                How playrooms in this playhouse are reached. This becomes their default exposure.
-              </div>
             </div>
           </div>
           <div class="field-group">
-            <label class="field-label" for="create-playhouse-drawer-exposure">Exposure</label>
+            <div class="label-with-tip">
+              <label class="field-label" for="create-playhouse-drawer-exposure">Exposure</label>
+              <app-info-tip label="Exposure" [text]="exposureTip()" />
+            </div>
             <p-select
               inputId="create-playhouse-drawer-exposure"
               [options]="exposureOptions"
@@ -103,25 +99,6 @@
               (ngModelChange)="onExposureChange($event)"
               [style]="{ width: '100%' }"
               appendTo="body"
-              appFieldDescription="create-playhouse-drawer-exposure-hint-1"
-            />
-            <small class="field-hint" id="create-playhouse-drawer-exposure-hint-1"
-              >{{ selectedExposureHint() }}.</small
-            >
-          </div>
-          <div class="field-group">
-            <label class="field-label" for="create-default-via"
-              >Default connection path<small class="flag-ref">--default-via</small></label
-            >
-            <p-select
-              inputId="create-default-via"
-              [options]="defaultViaOptions"
-              optionLabel="label"
-              optionValue="id"
-              [(ngModel)]="form.defaultVia"
-              [style]="{ width: '100%' }"
-              appendTo="body"
-              appFieldDescription="create-default-via-hint-1"
             >
               <ng-template let-option pTemplate="item">
                 <div class="ca-option">
@@ -130,22 +107,46 @@
                 </div>
               </ng-template>
             </p-select>
-            <small class="field-hint" id="create-default-via-hint-1">{{
-              defaultConnectionPathHint
-            }}</small>
+          </div>
+          <div class="field-group">
+            <div class="label-with-tip">
+              <label class="field-label" for="create-default-via">Default connection path</label>
+              <app-info-tip label="Default connection path" [text]="defaultConnectionPathHint" />
+            </div>
+            <p-select
+              inputId="create-default-via"
+              [options]="defaultViaOptions"
+              optionLabel="label"
+              optionValue="id"
+              [(ngModel)]="form.defaultVia"
+              [style]="{ width: '100%' }"
+              appendTo="body"
+            >
+              <ng-template let-option pTemplate="item">
+                <div class="ca-option">
+                  <span class="ca-name">{{ option.label }}</span>
+                  <span class="ca-meta">{{ option.hint }}</span>
+                </div>
+              </ng-template>
+            </p-select>
           </div>
 
-          <div class="section-label">IP allowlist</div>
-          <small class="field-hint">{{ ipAllowlistHint }}</small>
-          <label class="toggle-line mt-2" for="create-allow-current-ip"
-            ><span>Add my current public IP<small class="flag-ref">--allow-current-ip</small></span
-            ><p-toggleswitch inputId="create-allow-current-ip" [(ngModel)]="form.allowCurrentIP"
-          /></label>
-          @if (form.exposure === 'nodeport') {
-            <small class="field-hint"
-              >Without your IP, NodePort playrooms cannot be reached from your Mac.</small
-            >
-          }
+          <div class="label-with-tip section-label-row">
+            <div class="section-label">IP allowlist</div>
+            <app-info-tip label="IP allowlist" [text]="ipAllowlistHint" />
+          </div>
+          <div class="toggle-line mt-2">
+            <span class="toggle-line-label">
+              <label for="create-allow-current-ip">Add my current public IP</label>
+              @if (form.exposure === 'nodeport') {
+                <app-info-tip
+                  label="Add my current public IP"
+                  text="Without your IP, NodePort playrooms cannot be reached from your Mac."
+                />
+              }
+            </span>
+            <p-toggleswitch inputId="create-allow-current-ip" [(ngModel)]="form.allowCurrentIP" />
+          </div>
           <app-string-list-editor
             label="Other IP addresses or ranges"
             [(values)]="form.allowIPs"
@@ -170,23 +171,34 @@
                 class="w-full"
                 [(ngModel)]="form.tailscaleOAuthClientID"
                 autocomplete="off"
-                aria-describedby="create-playhouse-drawer-tailscaleOAuthClientID-hint-1"
+                [attr.aria-describedby]="
+                  touched && !form.tailscaleOAuthClientID.trim()
+                    ? 'create-playhouse-drawer-tailscaleOAuthClientID-error'
+                    : null
+                "
               />
-              <small
-                class="field-hint"
-                [class.error]="touched && !form.tailscaleOAuthClientID.trim()"
-                id="create-playhouse-drawer-tailscaleOAuthClientID-hint-1"
-                [attr.role]="touched && !form.tailscaleOAuthClientID.trim() ? 'alert' : null"
-                >Required for a brand-new playhouse.</small
-              >
+              @if (touched && !form.tailscaleOAuthClientID.trim()) {
+                <small
+                  class="field-hint error"
+                  id="create-playhouse-drawer-tailscaleOAuthClientID-error"
+                  role="alert"
+                  >Required for a brand-new playhouse.</small
+                >
+              }
             </div>
             <div
               class="field-group"
               [class.has-error]="touched && !form.tailscaleOAuthClientSecret.trim()"
             >
-              <label class="field-label" for="create-playhouse-drawer-tailscaleOAuthClientSecret"
-                >OAuth client secret</label
-              >
+              <div class="label-with-tip">
+                <label class="field-label" for="create-playhouse-drawer-tailscaleOAuthClientSecret"
+                  >OAuth client secret</label
+                >
+                <app-info-tip
+                  label="OAuth client secret"
+                  text="Not persisted in the GUI cache, and masked in the command preview."
+                />
+              </div>
               <input
                 id="create-playhouse-drawer-tailscaleOAuthClientSecret"
                 pInputText
@@ -194,15 +206,20 @@
                 type="password"
                 [(ngModel)]="form.tailscaleOAuthClientSecret"
                 autocomplete="off"
-                aria-describedby="create-playhouse-drawer-tailscaleOAuthClientSecret-hint-1"
+                [attr.aria-describedby]="
+                  touched && !form.tailscaleOAuthClientSecret.trim()
+                    ? 'create-playhouse-drawer-tailscaleOAuthClientSecret-error'
+                    : null
+                "
               />
-              <small
-                class="field-hint"
-                [class.error]="touched && !form.tailscaleOAuthClientSecret.trim()"
-                id="create-playhouse-drawer-tailscaleOAuthClientSecret-hint-1"
-                [attr.role]="touched && !form.tailscaleOAuthClientSecret.trim() ? 'alert' : null"
-                >Not persisted in the GUI cache, and masked in the command preview.</small
-              >
+              @if (touched && !form.tailscaleOAuthClientSecret.trim()) {
+                <small
+                  class="field-hint error"
+                  id="create-playhouse-drawer-tailscaleOAuthClientSecret-error"
+                  role="alert"
+                  >Required for a brand-new playhouse.</small
+                >
+              }
             </div>
           }
         }
@@ -210,16 +227,17 @@
           <div class="step-head">
             <div>
               <div class="step-title">Placement and upgrades</div>
-              <div class="step-sub">
-                Pick the cloud account to provision in. Other fields are inferred unless you set
-                them.
-              </div>
             </div>
           </div>
           <div class="field-group" [class.has-error]="touched && cloudAccountError()">
-            <label class="field-label" for="create-playhouse-drawer-cloudAccount"
-              >Cloud account <span class="req">*</span></label
-            >
+            <div class="label-with-tip">
+              <label class="field-label" for="create-playhouse-drawer-cloudAccount"
+                >Cloud account <span class="req">*</span></label
+              ><app-info-tip
+                label="Cloud account"
+                text="Pick from the list, or type a cloud account identity or name."
+              />
+            </div>
             <p-select
               inputId="create-playhouse-drawer-cloudAccount"
               appTypeToFilter
@@ -229,9 +247,7 @@
               optionLabel="DisplayName"
               [editable]="true"
               [loading]="cloudAccountsLoading"
-              [placeholder]="
-                cloudAccountsLoading ? 'Loading cloud accounts…' : 'Select or type a cloud account'
-              "
+              [placeholder]="cloudAccountsLoading ? 'Loading cloud accounts…' : ''"
               (onBlur)="touched = true"
               appendTo="body"
               filterBy="DisplayName,Provider,RegionSlugs"
@@ -260,21 +276,25 @@
                   >Retry</a
                 ></small
               >
-            } @else {
+            } @else if (touched && cloudAccountError(); as error) {
               <small
-                class="field-hint"
-                [class.error]="touched && cloudAccountError()"
+                class="field-hint error"
                 id="create-playhouse-drawer-cloudAccount-hint-2"
-                [attr.role]="touched && cloudAccountError() ? 'alert' : null"
-                >{{
-                  (touched && cloudAccountError()) ||
-                    'Pick from the list, or type a cloud account identity or name.'
-                }}</small
+                role="alert"
+                >{{ error }}</small
               >
             }
           </div>
           <div class="field-group">
-            <label class="field-label" for="create-playhouse-drawer-environment">Environment</label>
+            <div class="label-with-tip">
+              <label class="field-label" for="create-playhouse-drawer-environment"
+                >Environment</label
+              >
+              <app-info-tip
+                label="Environment"
+                text="Optional. Left empty, acloud infers it when your organization has one."
+              />
+            </div>
             <p-select
               inputId="create-playhouse-drawer-environment"
               appTypeToFilter
@@ -285,13 +305,11 @@
               [editable]="true"
               [showClear]="true"
               [loading]="environmentsLoading"
-              [placeholder]="
-                environmentsLoading ? 'Loading environments…' : 'Inferred if the org has one'
-              "
+              [placeholder]="environmentsLoading ? 'Loading environments…' : ''"
               appendTo="body"
               filterBy="Name,Slug,Description"
               [style]="{ width: '100%' }"
-              appFieldDescription="create-playhouse-drawer-environment-hint-1 create-playhouse-drawer-environment-hint-2"
+              appFieldDescription="create-playhouse-drawer-environment-hint-1"
             >
               <ng-template let-env pTemplate="item">
                 <div class="ca-option">
@@ -312,70 +330,130 @@
                   >Retry</a
                 ></small
               >
-            } @else {
-              <small class="field-hint" id="create-playhouse-drawer-environment-hint-2"
-                >Optional. Pick from the list, type an environment slug, or leave empty to let the
-                CLI infer it.</small
-              >
             }
           </div>
           <label class="toggle-line advanced-toggle" for="create-playhouse-drawer-advancedPlacement"
-            ><span>Show advanced placement flags</span
+            ><span>Show advanced options</span
             ><p-toggleswitch
               inputId="create-playhouse-drawer-advancedPlacement"
               [(ngModel)]="form.advancedPlacement"
           /></label>
           @if (form.advancedPlacement) {
             <div class="field-group">
-              <label class="field-label" for="create-playhouse-drawer-region">Region</label
-              ><input
+              <div class="label-with-tip">
+                <label class="field-label" for="create-playhouse-drawer-region">Region</label
+                ><app-info-tip
+                  label="Region"
+                  text="Left empty, acloud infers it when there is only one."
+                />
+              </div>
+              <input
                 id="create-playhouse-drawer-region"
                 pInputText
                 class="w-full"
                 [(ngModel)]="form.region"
-                placeholder="inferred if only one"
               />
             </div>
             <div class="field-row">
               <div class="field-group">
-                <label class="field-label" for="create-playhouse-drawer-updateChannel"
-                  >Update channel</label
-                ><input
-                  id="create-playhouse-drawer-updateChannel"
-                  pInputText
-                  class="w-full"
-                  [(ngModel)]="form.updateChannel"
+                <div class="label-with-tip">
+                  <label class="field-label" for="create-playhouse-drawer-updateChannel"
+                    >Update channel</label
+                  >
+                  <app-info-tip label="Update channel" [text]="updateChannelTip" />
+                </div>
+                <p-select
+                  inputId="create-playhouse-drawer-updateChannel"
+                  ariaLabel="Update channel"
+                  appTypeToFilter
+                  [options]="updateChannelOptions"
+                  [ngModel]="form.updateChannel"
+                  (ngModelChange)="form.updateChannel = $event ?? ''"
+                  optionValue="name"
+                  optionLabel="name"
+                  [editable]="true"
+                  [loading]="updateChannelsLoading"
                   [disabled]="!!form.version.trim()"
-                  placeholder="regular"
-                />
+                  [placeholder]="updateChannelsLoading ? 'Loading update channels…' : ''"
+                  appendTo="body"
+                  [style]="{ width: '100%' }"
+                  appFieldDescription="create-playhouse-drawer-updateChannel-hint"
+                >
+                  <ng-template let-channel pTemplate="item">
+                    <div class="ca-option">
+                      <span class="ca-name">{{ channel.name }}</span>
+                      <span class="ca-meta">{{ channel.meta }}</span>
+                    </div>
+                  </ng-template>
+                </p-select>
+                @if (updateChannelsError) {
+                  <small
+                    class="field-hint error"
+                    id="create-playhouse-drawer-updateChannel-hint"
+                    role="alert"
+                    >Could not load update channels, type one instead: {{ updateChannelsError }}
+                    <a href="" class="link" (click)="$event.preventDefault(); loadUpdateChannels()"
+                      >Retry</a
+                    ></small
+                  >
+                }
               </div>
               <div class="field-group">
-                <label class="field-label" for="create-playhouse-drawer-version"
-                  >Pinned version</label
-                ><input
-                  id="create-playhouse-drawer-version"
-                  pInputText
-                  class="w-full"
-                  [(ngModel)]="form.version"
-                  (ngModelChange)="form.updateChannel = $event ? '' : 'regular'"
-                  placeholder="leave empty to track channel"
+                <div class="label-with-tip">
+                  <label class="field-label" for="create-playhouse-drawer-version"
+                    >Pinned version</label
+                  >
+                  <app-info-tip label="Pinned version" [text]="pinnedVersionTip" />
+                </div>
+                <p-select
+                  inputId="create-playhouse-drawer-version"
+                  ariaLabel="Pinned version"
+                  appTypeToFilter
+                  [options]="clusterVersions"
+                  [ngModel]="form.version"
+                  (ngModelChange)="onVersionChange($event)"
+                  optionValue="version"
+                  optionLabel="version"
+                  [editable]="true"
+                  [showClear]="true"
+                  [loading]="clusterVersionsLoading"
+                  [placeholder]="clusterVersionsLoading ? 'Loading versions…' : ''"
+                  appendTo="body"
+                  [style]="{ width: '100%' }"
+                  appFieldDescription="create-playhouse-drawer-version-hint"
                 />
+                @if (clusterVersionsError) {
+                  <small
+                    class="field-hint error"
+                    id="create-playhouse-drawer-version-hint"
+                    role="alert"
+                    >Could not load versions, type one instead: {{ clusterVersionsError }}
+                    <a href="" class="link" (click)="$event.preventDefault(); loadClusterVersions()"
+                      >Retry</a
+                    ></small
+                  >
+                }
               </div>
             </div>
             <div class="field-group">
-              <label class="field-label" for="create-playhouse-drawer-maintenanceScheduleIdentity"
-                >Maintenance schedule identity</label
-              ><input
+              <div class="label-with-tip">
+                <label class="field-label" for="create-playhouse-drawer-maintenanceScheduleIdentity"
+                  >Maintenance schedule identity</label
+                ><app-info-tip
+                  label="Maintenance schedule identity"
+                  text="Left empty, the playhouse gets a dedicated schedule."
+                />
+              </div>
+              <input
                 id="create-playhouse-drawer-maintenanceScheduleIdentity"
                 pInputText
                 class="w-full"
                 [(ngModel)]="form.maintenanceScheduleIdentity"
-                placeholder="dedicated schedule if empty"
               />
             </div>
           } @else {
             <div class="review-grid">
-              <div><span>Region</span><strong>CLI inferred</strong></div>
+              <div><span>Region</span><strong>Inferred</strong></div>
               <div><span>Update channel</span><strong>regular</strong></div>
             </div>
           }
@@ -384,23 +462,22 @@
           <div class="step-head">
             <div>
               <div class="step-title">Capacity</div>
-              <div class="step-sub">
-                Defaults match the CLI: one system node and autoscaling playroom capacity up to
-                three nodes.
-              </div>
             </div>
           </div>
           <label class="toggle-line advanced-toggle" for="create-playhouse-drawer-advancedCapacity"
-            ><span>Show advanced node flags</span
+            ><span>Show advanced options</span
             ><p-toggleswitch
               inputId="create-playhouse-drawer-advancedCapacity"
               [(ngModel)]="form.advancedCapacity"
           /></label>
           <div class="field-row">
             <div class="field-group" [class.has-error]="touched && capacityError()">
-              <label class="field-label" for="create-playhouse-drawer-nodeCount"
-                >System nodes</label
-              >
+              <div class="label-with-tip">
+                <label class="field-label" for="create-playhouse-drawer-nodeCount"
+                  >System nodes</label
+                >
+                <app-info-tip label="System nodes" [text]="systemNodesTip" />
+              </div>
               <input
                 aria-describedby="playhouse-capacity-error"
                 id="create-playhouse-drawer-nodeCount"
@@ -412,9 +489,12 @@
               />
             </div>
             <div class="field-group" [class.has-error]="touched && capacityError()">
-              <label class="field-label" for="create-playhouse-drawer-maxPlayroomNodes"
-                >Max playroom nodes</label
-              >
+              <div class="label-with-tip">
+                <label class="field-label" for="create-playhouse-drawer-maxPlayroomNodes"
+                  >Max playroom nodes</label
+                >
+                <app-info-tip label="Max playroom nodes" [text]="maxPlayroomNodesTip" />
+              </div>
               <input
                 aria-describedby="playhouse-capacity-error"
                 id="create-playhouse-drawer-maxPlayroomNodes"
@@ -434,43 +514,62 @@
           @if (form.advancedCapacity) {
             <div class="field-row mt-3">
               <div class="field-group">
-                <label class="field-label" for="create-playhouse-drawer-nodeType">Node type</label
-                ><input
+                <div class="label-with-tip">
+                  <label class="field-label" for="create-playhouse-drawer-nodeType">Node type</label
+                  ><app-info-tip
+                    label="Node type"
+                    text="Left empty, the provider default is used."
+                  />
+                </div>
+                <input
                   id="create-playhouse-drawer-nodeType"
                   pInputText
                   class="w-full"
                   [(ngModel)]="form.nodeType"
-                  placeholder="provider default"
                 />
               </div>
               <div class="field-group">
-                <label class="field-label" for="create-playhouse-drawer-systemNodeType"
-                  >System node type</label
-                ><input
+                <div class="label-with-tip">
+                  <label class="field-label" for="create-playhouse-drawer-systemNodeType"
+                    >System node type</label
+                  ><app-info-tip
+                    label="System node type"
+                    text="Left empty, the provider default is used."
+                  />
+                </div>
+                <input
                   id="create-playhouse-drawer-systemNodeType"
                   pInputText
                   class="w-full"
                   [(ngModel)]="form.systemNodeType"
-                  placeholder="provider default"
                 />
               </div>
             </div>
             <div class="field-row">
               <div class="field-group">
-                <label class="field-label" for="create-playhouse-drawer-playroomNodeType"
-                  >Playroom node type</label
-                ><input
+                <div class="label-with-tip">
+                  <label class="field-label" for="create-playhouse-drawer-playroomNodeType"
+                    >Playroom node type</label
+                  ><app-info-tip
+                    label="Playroom node type"
+                    text="Left empty, the provider default is used."
+                  />
+                </div>
+                <input
                   id="create-playhouse-drawer-playroomNodeType"
                   pInputText
                   class="w-full"
                   [(ngModel)]="form.playroomNodeType"
-                  placeholder="provider default"
                 />
               </div>
               <div class="field-group">
-                <label class="field-label" for="create-playhouse-drawer-waitTimeout"
-                  >Wait timeout</label
-                ><input
+                <div class="label-with-tip">
+                  <label class="field-label" for="create-playhouse-drawer-waitTimeout"
+                    >Wait timeout</label
+                  >
+                  <app-info-tip label="Wait timeout" [text]="waitTimeoutTip" />
+                </div>
+                <input
                   id="create-playhouse-drawer-waitTimeout"
                   pInputText
                   class="w-full"
@@ -482,21 +581,28 @@
                  node type and ceiling. Zero leaves the flag off entirely. -->
             <div class="field-row">
               <div class="field-group">
-                <label class="field-label" for="create-playhouse-drawer-privilegedNodeType"
-                  >Privileged node type</label
-                >
+                <div class="label-with-tip">
+                  <label class="field-label" for="create-playhouse-drawer-privilegedNodeType"
+                    >Privileged node type</label
+                  ><app-info-tip
+                    label="Privileged node type"
+                    text="Left empty, the provider default is used."
+                  />
+                </div>
                 <input
                   id="create-playhouse-drawer-privilegedNodeType"
                   pInputText
                   class="w-full"
                   [(ngModel)]="form.privilegedNodeType"
-                  placeholder="provider default"
                 />
               </div>
               <div class="field-group" [class.has-error]="touched && capacityPrivilegedError()">
-                <label class="field-label" for="create-playhouse-drawer-maxPrivilegedNodes"
-                  >Max privileged nodes</label
-                >
+                <div class="label-with-tip">
+                  <label class="field-label" for="create-playhouse-drawer-maxPrivilegedNodes"
+                    >Max privileged nodes</label
+                  >
+                  <app-info-tip label="Max privileged nodes" [text]="maxPrivilegedNodesTip" />
+                </div>
                 <input
                   id="create-playhouse-drawer-maxPrivilegedNodes"
                   pInputText
@@ -504,16 +610,20 @@
                   type="number"
                   min="0"
                   [(ngModel)]="form.maxPrivilegedNodes"
-                  aria-describedby="create-playhouse-drawer-maxPrivilegedNodes-hint-1"
+                  [attr.aria-describedby]="
+                    touched && capacityPrivilegedError()
+                      ? 'create-playhouse-drawer-maxPrivilegedNodes-error'
+                      : null
+                  "
                 />
-                <small
-                  class="field-hint"
-                  [class.error]="touched && capacityPrivilegedError()"
-                  id="create-playhouse-drawer-maxPrivilegedNodes-hint-1"
-                  [attr.role]="touched && capacityPrivilegedError() ? 'alert' : null"
-                >
-                  {{ capacityPrivilegedError() || '0 leaves the CLI default in place.' }}
-                </small>
+                @if (touched && capacityPrivilegedError(); as error) {
+                  <small
+                    class="field-hint error"
+                    id="create-playhouse-drawer-maxPrivilegedNodes-error"
+                    role="alert"
+                    >{{ error }}</small
+                  >
+                }
               </div>
             </div>
           }
@@ -522,11 +632,18 @@
           <div class="step-head">
             <div>
               <div class="step-title">Review</div>
-              <div class="step-sub">
-                Create waits for the playhouse to run and bootstraps it before returning.
-              </div>
             </div>
           </div>
+          <!-- The steps never block, so what stops Create is said here, each with the step to fix it on. -->
+          @for (blocker of createBlockers(); track blocker.message) {
+            <div class="danger-copy danger-copy--strong create-blocker" role="alert">
+              <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+              <span>{{ blocker.message }}</span>
+              <button type="button" class="create-blocker-fix" (click)="goToStep(blocker.step)">
+                Fix in {{ blocker.stepLabel }}
+              </button>
+            </div>
+          }
           <div class="review-grid">
             <div>
               <span>Name</span><strong>{{ displaySlug() }}</strong>
@@ -539,7 +656,7 @@
               ><strong>{{
                 (form.environment || '').trim()
                   ? environmentLabel((form.environment || '').trim())
-                  : 'CLI inferred'
+                  : 'Inferred'
               }}</strong>
             </div>
             <div>
@@ -576,11 +693,6 @@
               ><strong>{{ form.noDefault ? 'leave unchanged' : 'select after create' }}</strong>
             </div>
           </div>
-          @if (versionError()) {
-            <div class="danger-copy danger-copy--strong" role="alert">
-              <i class="pi pi-exclamation-triangle"></i>{{ versionError() }}
-            </div>
-          }
         }
       }
     </section>

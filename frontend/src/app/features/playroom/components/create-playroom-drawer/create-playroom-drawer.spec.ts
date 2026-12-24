@@ -1,3 +1,5 @@
+import { AcloudSessionService } from '../../../../core/services/acloud-session';
+import { allFeaturesAvailable, featuresNeedingAcloud042 } from '../../../../core/dummy/fixtures';
 import { EnvironmentService } from '../../../../core/services/environment';
 import { templateFromCreateForm } from '../../../../shared/utils/playroom-template';
 import { vi } from 'vitest';
@@ -90,6 +92,48 @@ describe('Create playroom drawer', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it('prefills the configured idle timeout and sends only a different timeout', async () => {
+    vi.spyOn(TestBed.inject(AcloudSessionService), 'featureSupport').mockReturnValue(
+      allFeaturesAvailable.IdleStop,
+    );
+    await configureDefaults({ 'idle-timeout': '90m' });
+    const component = drawer();
+    component.form = { ...blankCreateForm('current'), name: 'new-room' };
+    expect(component.idleTimeout()).toBe('90m');
+    expect(component.toInput()).not.toHaveProperty('IdleTimeout');
+
+    component.form.idleTimeout = '1h30m';
+    expect(component.toInput()).not.toHaveProperty('IdleTimeout');
+    component.form.idleTimeout = ' 2h15m ';
+    expect(component.toInput().IdleTimeout).toBe('2h15m');
+    expect(component.reviewChangedSteps().find(({ key }) => key === 'safety')?.summary).toContain(
+      'Idle stop: 2h15m',
+    );
+
+    component.form.idleTimeout = 'off';
+    expect(component.toInput().IdleTimeout).toBe('off');
+    expect(component.canCreate()).toBe(true);
+    component.form.idleTimeout = '10m';
+    expect(component.canCreate()).toBe(false);
+    expect(component.blockingError()).toContain('at least 15 minutes');
+
+    component.form.ephemeral = true;
+    expect(component.canCreate()).toBe(true);
+    expect(component.toInput()).not.toHaveProperty('IdleTimeout');
+    component.form.ephemeral = false;
+    expect(component.idleTimeout()).toBe('10m');
+  });
+
+  it('leaves idle stop out of the command on an older acloud', () => {
+    const support = featuresNeedingAcloud042.IdleStop;
+    vi.spyOn(TestBed.inject(AcloudSessionService), 'featureSupport').mockReturnValue(support);
+    const component = drawer();
+    component.form = { ...blankCreateForm('current'), name: 'new-room', idleTimeout: 'off' };
+    expect(component.idleTimeoutDisabledHint()).toBe(support.Hint);
+    expect(component.canCreate()).toBe(true);
+    expect(component.toInput()).not.toHaveProperty('IdleTimeout');
   });
 
   it('switches the workspace namespace off and sends only the selected CA mode', () => {

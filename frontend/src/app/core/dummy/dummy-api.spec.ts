@@ -53,6 +53,57 @@ it('simulates a privileged image failure without losing the ability to create', 
   ).toBe(true);
 });
 
+it('lists the idle timeout a new room received from the default or an override', async () => {
+  await api.setPlayroomDefault('default', 'idle-timeout', '4h');
+  await api.createPlayroom('default-create', { Name: 'default-idle', Playhouse: playhouse });
+  await api.createPlayroom('custom-create', {
+    Name: 'custom-idle',
+    Playhouse: playhouse,
+    IdleTimeout: '90m',
+  });
+  await api.createPlayroom('never-create', {
+    Name: 'never-idle',
+    Playhouse: playhouse,
+    IdleTimeout: 'off',
+  });
+  await api.createPlayroom('ephemeral-create', {
+    Name: 'ephemeral-idle',
+    Playhouse: playhouse,
+    Ephemeral: true,
+  });
+  const rooms = await api.listPlayrooms({ Playhouse: playhouse });
+  expect(rooms.find((room) => room.Name === 'default-idle')?.Idle).toMatchObject({
+    State: 'on',
+    Timeout: '4h',
+  });
+  expect(rooms.find((room) => room.Name === 'custom-idle')?.Idle).toMatchObject({
+    State: 'on',
+    Timeout: '90m',
+  });
+  expect(rooms.find((room) => room.Name === 'never-idle')?.Idle).toMatchObject({
+    State: 'off',
+    Timeout: '',
+  });
+  expect(rooms.find((room) => room.Name === 'ephemeral-idle')?.Idle).toBeUndefined();
+});
+
+it('refreshes an updated idle timeout and applies the default to a room that never had one', async () => {
+  const name = 'api-development';
+  await api.updatePlayroom('timeout', { Name: name, Playhouse: playhouse, IdleTimeout: '4h' });
+  const legacy = 'workspace-with-a-long-name-for-layout-experiments';
+  await api.setPlayroomDefault('default', 'idle-timeout', '90m');
+  await api.updatePlayroom('enable', { Name: legacy, Playhouse: playhouse });
+  const rooms = await api.listPlayrooms({ Playhouse: playhouse });
+  expect(rooms.find((room) => room.Name === name)?.Idle).toMatchObject({
+    State: 'on',
+    Timeout: '4h',
+  });
+  expect(rooms.find((room) => room.Name === legacy)?.Idle).toMatchObject({
+    State: 'on',
+    Timeout: '90m',
+  });
+});
+
 it('previews and simulates allow-current-ip without contacting a real backend', async () => {
   const input = { Name: playhouse, AllowCurrentIP: true };
   expect(await api.previewUpdatePlayhouse(input)).toContain('--allow-current-ip');

@@ -24,6 +24,7 @@ const playroomDefaultKeys = [
   'proxy-group',
   'editor',
   'wait-timeout',
+  'idle-timeout',
   'ephemeral',
   'read-only',
   'capabilities',

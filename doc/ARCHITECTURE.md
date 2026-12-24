@@ -119,9 +119,10 @@ absent installation keeps the CLI's normal missing-editor error.
 
 Settings also remembers an optional T3 Code app or command path in
 `gui-t3-code-path`. Desktop apps are found in Applications, including Homebrew's
-Beta and older Alpha bundle names. App metadata is checked without launching it;
-the `t3` command is checked with `--version`. This preference does not yet launch
-T3 Code, change PATH, or affect playroom connections.
+Beta and older Alpha bundle names. Discovery reads app metadata or checks the
+`t3` command with `--version`. Playroom details use the resulting status to show
+the T3 Code row. T3 Code is opened separately and uses the SSH alias acloud
+writes on Connect or Open.
 
 Calls with an `OperationID` stream events to the activity log and can be
 cancelled. Cancellation interrupts the process, allows a five-second cleanup
@@ -230,6 +231,18 @@ This public repository does **not** walk the private CLI's Cobra tree. The
 old parity helpers remain in `backend/cli/clitest`, but no current parity tests
 import the private CLI. Compatibility with a newly released CLI still needs
 verification. Update `VerifiedAgainstAcloudVersion` when that verification is done.
+
+Argument tests cannot see a command that only appears in text, such as
+"`acloud context list`" in a hint. Part of that verification is
+`make check-acloud-commands`: it collects every `acloud …` command written for
+the user in `frontend/src` and in `backend`, plus every command path the backend
+argument builders run. It asks `acloud … --help` whether each command and each
+flag exists, and fails on one the installed acloud does not know
+(`ACLOUD=/path/to/acloud` picks the binary). It needs acloud, so CI does not run
+it; run it locally before raising the constant. Text that looks like a command
+but is not one goes in the exceptions list at the top of the script, with a
+reason. `node scripts/check-acloud-commands.mjs --list` shows what it finds
+without acloud, and `--self-test` tests the script.
 
 No unit test can establish that a screen is reachable or pleasant to use.
 Check the complete path from opening a screen through completing the action.

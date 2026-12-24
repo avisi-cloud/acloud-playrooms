@@ -21,7 +21,11 @@ import { DrawerModule } from 'primeng/drawer';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
-import { CommandPreviewComponent, StringListEditorComponent } from '../../../../shared/components';
+import {
+  CommandPreviewComponent,
+  InfoTipComponent,
+  StringListEditorComponent,
+} from '../../../../shared/components';
 import {
   DEFAULT_CONNECTION_PATH_HINT,
   IP_ALLOWLIST_HINT,
@@ -34,6 +38,8 @@ import {
   PlayhouseUpdateInput,
   wailsApi,
 } from '../../../../core/services/wails-api';
+import { TypeToFilterSelectDirective } from '../../../../shared/directives';
+import { toUpdateChannelOptions, UpdateChannelOption } from '../../../../shared/utils';
 import { missingNodePools, PlayhouseNodePoolKind } from './missing-node-pools';
 
 export interface UpdatePlayhouseForm {
@@ -99,7 +105,9 @@ function blankForm(): UpdatePlayhouseForm {
     SelectModule,
     ToggleSwitchModule,
     CommandPreviewComponent,
+    InfoTipComponent,
     StringListEditorComponent,
+    TypeToFilterSelectDirective,
   ],
   templateUrl: './update-playhouse-drawer.html',
   styleUrl: './update-playhouse-drawer.css',
@@ -114,7 +122,7 @@ export class UpdatePlayhouseDrawerComponent implements OnChanges {
 
   /** What bringing the layout up to date adds, empty when the layout is not outdated. */
   get layoutBenefit(): string {
-    return describeLayout(this.playhouse?.LayoutStatus).benefit;
+    return describeLayout(this.playhouse).benefit;
   }
   @Output() update = new EventEmitter<{ input: Partial<PlayhouseUpdateInput>; slug: string }>();
 
@@ -122,8 +130,12 @@ export class UpdatePlayhouseDrawerComponent implements OnChanges {
   /** Null while unknown: node types are then not offered, since no pool is known to be added. */
   nodePools: NodePoolDetails[] | null = null;
   nodePoolsError = '';
+  updateChannelOptions: UpdateChannelOption[] = [];
+  updateChannelsLoading = false;
+  updateChannelsError = '';
   private readonly changeDetector = inject(ChangeDetectorRef);
   readonly ipAllowlistHint = IP_ALLOWLIST_HINT;
+  readonly maxNodesTip = 'Zero keeps the current maximum of that node pool.';
 
   /** Blank first: an unset exposure leaves the playhouse's own in place. */
   readonly exposureOptions = [
@@ -147,6 +159,22 @@ export class UpdatePlayhouseDrawerComponent implements OnChanges {
     if (changes['visible'] && this.visible) {
       this.form = blankForm();
       void this.loadNodePools();
+      void this.loadUpdateChannels();
+    }
+  }
+
+  /** A failed read leaves the select editable, so the channel can still be typed. */
+  async loadUpdateChannels(): Promise<void> {
+    this.updateChannelsLoading = true;
+    this.updateChannelsError = '';
+    try {
+      this.updateChannelOptions = toUpdateChannelOptions(await wailsApi.listUpdateChannels());
+    } catch (err) {
+      this.updateChannelsError = err instanceof Error ? err.message : String(err);
+      this.updateChannelOptions = [];
+    } finally {
+      this.updateChannelsLoading = false;
+      this.changeDetector.markForCheck();
     }
   }
 

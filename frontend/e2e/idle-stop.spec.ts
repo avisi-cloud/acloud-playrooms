@@ -27,6 +27,7 @@ test('says nothing about idle stop on a room that has not started or is unknown'
 test('says idle stop is off on a running room', async ({ page }) => {
   await page.getByRole('button', { name: /Playhouse playhouse-platform-dev/ }).click();
   const chooser = page.getByRole('dialog', { name: 'Choose a playhouse', exact: true });
+  await chooser.getByRole('option', { name: /Product engineering/ }).click();
   await chooser.getByRole('radio', { name: /playhouse-product-dev/ }).click();
   await chooser.getByRole('button', { name: /\bOpen playhouse$/ }).click();
   await expect(card(page, 'design-system')).toContainText('Idle stop off');
@@ -35,7 +36,9 @@ test('says idle stop is off on a running room', async ({ page }) => {
 test('tells a room stopped for being idle from a manual stop', async ({ page }) => {
   const idleStopped = card(page, 'review-payments');
   await expect(idleStopped).toContainText('Stopped (idle)');
-  await idleStopped.getByText('Stopped (idle)').hover();
+  const statusChip = idleStopped.getByText('Stopped (idle)');
+  await statusChip.scrollIntoViewIfNeeded();
+  await statusChip.hover();
   await expect(page.getByRole('tooltip')).toContainText(/Stopped for being idle at \d\d:\d\d/);
 
   await card(page, 'api-development')

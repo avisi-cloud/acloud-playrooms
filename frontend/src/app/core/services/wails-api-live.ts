@@ -36,6 +36,7 @@ export type PlayhouseEntry = playhouseModels.PlayhouseEntry;
 export type ClusterDetails = playhouseModels.ClusterDetails;
 export type NodePoolDetails = playhouseModels.NodePoolDetails;
 export type ClusterVersionEntry = playhouseModels.ClusterVersionEntry;
+export type UpdateChannelEntry = playhouseModels.UpdateChannelEntry;
 export type CloudAccountEntry = playhouseModels.CloudAccountEntry;
 export type EnvironmentEntry = playhouseModels.EnvironmentEntry;
 export type OrganisationEntry = configModels.OrganisationEntry;
@@ -230,6 +231,7 @@ export const wailsApi = {
   listPlayhouseNodePools: (identity: string): Promise<NodePoolDetails[]> =>
     app.ListPlayhouseNodePools(new playhouseInput.ClusterReadInput({ Identity: identity })),
   listClusterVersions: (): Promise<ClusterVersionEntry[]> => app.ListClusterVersions(),
+  listUpdateChannels: (): Promise<UpdateChannelEntry[]> => app.ListUpdateChannels(),
   listCloudAccounts: (): Promise<CloudAccountEntry[]> => app.ListCloudAccounts(),
   listEnvironments: (): Promise<EnvironmentEntry[]> => app.ListEnvironments(),
   createPlayhouse: (operationID: string, input: Partial<PlayhouseCreateInput>): Promise<void> =>
@@ -279,6 +281,7 @@ export const wailsApi = {
     app.PreviewDeletePlayroom(new playroomInput.DeleteInput(input)),
   previewOpenPlayroomInEditor: (input: Partial<PlayroomOpenInput>): Promise<string[]> =>
     app.PreviewOpenPlayroomInEditor(new playroomInput.OpenInput(input)),
+  busyLocalPorts: (ports: number[]): Promise<number[]> => app.BusyLocalPorts(ports),
   previewConnectPlayroom: (input: Partial<PlayroomConnectInput>): Promise<string[]> =>
     app.PreviewConnectPlayroom(new playroomInput.ConnectInput(input)),
   previewCreatePlayhouse: (input: Partial<PlayhouseCreateInput>): Promise<string[]> =>

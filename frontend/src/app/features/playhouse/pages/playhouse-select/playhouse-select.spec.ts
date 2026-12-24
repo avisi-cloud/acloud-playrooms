@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { BehaviorSubject } from 'rxjs';
 import { MessageService } from 'primeng/api';
 import { dummyClusterDetails, dummyPlayhouses } from '../../../../core/dummy/fixtures';
 import { PlayhouseJobsService } from '../../../../core/services/playhouse-jobs';
@@ -73,11 +74,11 @@ describe('Playhouse versions', () => {
     ['newer', 'Needs newer acloud', false],
     ['unknown', 'Unknown', false],
   ] as const)(
-    'shows %s consistently in the table, folded row and selected panel',
+    'shows %s consistently in the table and the folded row',
     async (status, label, actionable) => {
       const fixture = await renderVersions(status);
       const summaries = (fixture.nativeElement as HTMLElement).querySelectorAll('.version-summary');
-      expect(summaries.length).toBe(3);
+      expect(summaries.length).toBe(2);
       for (const summary of summaries) {
         expect(summary.textContent).toContain('Layout v3');
         expect(summary.textContent).toContain('Kubernetes 1.33.4');
@@ -114,6 +115,27 @@ describe('Playhouse versions', () => {
     expect(rows[1].querySelector('.slug-scope')?.textContent).toContain('staging · hetzner');
     expect(rows[0].classList).not.toContain('selected-row');
     expect(rows[1].classList).toContain('selected-row');
+  });
+
+  it('links the missing-playhouse hint to the context and organisation switchers', async () => {
+    const fixture = await renderVersions('current', 5);
+    const root = fixture.nativeElement as HTMLElement;
+    const hint = root.querySelector('.select-footer-hint')!;
+    expect(hint.textContent).toContain(
+      'Don’t see your playhouse? It may be in another organisation or context.',
+    );
+    expect(hint.textContent).not.toContain('context list');
+    const button = (label: string) =>
+      [...hint.querySelectorAll('button')].find((element) => element.textContent?.includes(label))!;
+
+    button('Switch organisation').click();
+    expect(fixture.componentInstance.showPlayhouseChooser).toBe(true);
+    expect(fixture.componentInstance.playhouseChooserField).toBe('organisation');
+
+    fixture.componentInstance.showPlayhouseChooser = false;
+    button('Switch context').click();
+    expect(fixture.componentInstance.showPlayhouseChooser).toBe(true);
+    expect(fixture.componentInstance.playhouseChooserField).toBe('context');
   });
 
   it('shows no environment line when acloud did not report one', async () => {
@@ -206,6 +228,12 @@ describe('No playhouses in the organisation', () => {
 
     button('Switch organisation').click();
     expect(fixture.componentInstance.showPlayhouseChooser).toBe(true);
+    expect(fixture.componentInstance.playhouseChooserField).toBe('organisation');
+
+    fixture.componentInstance.showPlayhouseChooser = false;
+    button('Switch context').click();
+    expect(fixture.componentInstance.showPlayhouseChooser).toBe(true);
+    expect(fixture.componentInstance.playhouseChooserField).toBe('context');
   });
 });
 
@@ -336,5 +364,55 @@ describe('Playhouse read failures', () => {
     expect(fixture.componentInstance.loaded()).toBe(false);
     expect(root.querySelector('.ph-table')).toBeNull();
     expect(root.querySelector('.state-center')?.textContent).toContain('New scope unavailable');
+  });
+});
+
+describe('Update playhouse link from an idle stop hint', () => {
+  const [, layoutFive] = dummyPlayhouses['development/product'];
+  const queryParams = new BehaviorSubject(convertToParamMap({}));
+
+  async function render(identity: string | null) {
+    queryParams.next(convertToParamMap(identity ? { 'update-playhouse': identity } : {}));
+    vi.spyOn(wailsApi, 'listPlayhouses').mockResolvedValue([layoutFive]);
+    vi.spyOn(wailsApi, 'listClusterVersions').mockResolvedValue([]);
+    vi.spyOn(wailsApi, 'listPlayrooms').mockResolvedValue([]);
+    await TestBed.configureTestingModule({
+      imports: [PlayhouseSelectPageComponent],
+      providers: [
+        MessageService,
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { queryParamMap: queryParams } },
+      ],
+    }).compileComponents();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(PlayhouseSelectPageComponent);
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(fixture.componentInstance.loaded()).toBe(true));
+    fixture.detectChanges();
+    return { component: fixture.componentInstance, navigate };
+  }
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('opens the edit drawer for the playhouse the link names and clears the link', async () => {
+    const { component, navigate } = await render(layoutFive.Identity);
+    expect(component.showUpdate).toBe(true);
+    expect(component.updateTarget?.Slug).toBe(layoutFive.Slug);
+    expect(navigate).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({ queryParams: { 'update-playhouse': null } }),
+    );
+  });
+
+  it('opens nothing for a playhouse that is not listed', async () => {
+    const { component, navigate } = await render('demo-not-listed');
+    expect(component.showUpdate).toBe(false);
+    expect(navigate).toHaveBeenCalled();
+  });
+
+  it('does nothing without the link', async () => {
+    const { component, navigate } = await render(null);
+    expect(component.showUpdate).toBe(false);
+    expect(navigate).not.toHaveBeenCalled();
   });
 });

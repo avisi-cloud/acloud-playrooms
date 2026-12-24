@@ -22,6 +22,32 @@
       </div>
     </div>
     <div class="page-header-right">
+      @if (updating()) {
+        <span class="updating" role="status"
+          ><i class="pi pi-spin pi-spinner" aria-hidden="true"></i>Updating…</span
+        >
+      }
+      @if (actionsAvailable()) {
+        <p-button label="Use" icon="pi pi-arrow-right" size="small" (click)="usePlayhouse()" />
+        <p-button
+          label="Edit"
+          icon="pi pi-sliders-h"
+          size="small"
+          severity="secondary"
+          [outlined]="true"
+          (click)="openUpdate()"
+        />
+        @if (canBringUpToDate()) {
+          <p-button
+            label="Bring up to date"
+            icon="pi pi-sync"
+            size="small"
+            severity="secondary"
+            [outlined]="true"
+            (click)="openUpdate()"
+          />
+        }
+      }
       <p-button
         label="Refresh"
         icon="pi pi-refresh"
@@ -87,6 +113,18 @@
                   </dd>
                 </div>
               }
+              @if (playhouse(); as entry) {
+                @if (needsIdleReaperLayout()) {
+                  <div class="list-row">
+                    <dt>Layout</dt>
+                    <dd>
+                      {{ entry.LayoutVersion === null ? notReported : 'v' + entry.LayoutVersion }}
+                      <div class="upgrade-hint">{{ idleReaperLayoutBenefit }}</div>
+                      <app-idle-stop-layout-hint [playhouse]="entry" />
+                    </dd>
+                  </div>
+                }
+              }
             </dl>
           </section>
 
@@ -142,3 +180,9 @@
     }
   </div>
 </div>
+
+<app-update-playhouse-drawer
+  [(visible)]="showUpdate"
+  [playhouse]="updateTarget()"
+  (update)="onUpdate($event)"
+/>

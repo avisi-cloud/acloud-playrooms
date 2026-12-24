@@ -1,4 +1,5 @@
 import { describeChanges } from './describe-changes';
+import { ChangeDetectorRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MessageService } from 'primeng/api';
 import { UpdatePlayhouseDrawerComponent } from './update-playhouse-drawer';
@@ -315,5 +316,61 @@ describe('describeChanges for a playhouse', () => {
       expect(component.missingPools()).toEqual([]);
       expect(component.nodePoolsError).toBe('no pools');
     });
+  });
+
+  it('offers the update channels acloud reports, with their version and availability', async () => {
+    vi.spyOn(wailsApi, 'listUpdateChannels').mockResolvedValue([
+      { name: 'rapid', available: false, kubernetesClusterVersion: 'v1.36.0' },
+    ]);
+    const component = drawer();
+    await component.loadUpdateChannels();
+    expect(component.updateChannelOptions).toEqual([
+      { name: 'rapid', meta: 'v1.36.0 · not available' },
+    ]);
+    expect(component.updateChannelsError).toBe('');
+  });
+
+  // The select is editable, so a failed read still lets the channel be typed.
+  it('keeps the channel typeable and says why when the list cannot be read', async () => {
+    vi.spyOn(wailsApi, 'listUpdateChannels').mockRejectedValue(new Error('not logged in'));
+    const component = drawer();
+    await component.loadUpdateChannels();
+    expect(component.updateChannelsError).toBe('not logged in');
+    expect(component.updateChannelOptions).toEqual([]);
+    component.form.updateChannel = 'rapid';
+    expect(component.previewInput().UpdateChannel).toBe('rapid');
+  });
+
+  // Round 7 moved explanations behind an ⓘ; the flags stay on the review's command only.
+  it('has no CLI flag names or permanent hint lines, only tips', async () => {
+    vi.spyOn(wailsApi, 'listUpdateChannels').mockResolvedValue([]);
+    vi.spyOn(wailsApi, 'listPlayhouseNodePools').mockResolvedValue([systemPool, playroomsPool]);
+    const fixture = TestBed.createComponent(UpdatePlayhouseDrawerComponent);
+    const component = fixture.componentInstance;
+    component.playhouse = playhouse;
+    fixture.componentRef.setInput('visible', true);
+    component.form.exposure = 'tailscale';
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.debugElement.injector.get(ChangeDetectorRef).markForCheck();
+    fixture.detectChanges();
+
+    const dialog = document.body.querySelector('.ph-update-drawer')!;
+    const labels = [...dialog.querySelectorAll('label, .ph-update-card-head')].map(
+      (label) => label.textContent ?? '',
+    );
+    expect(labels.join(' ')).toContain('Default connection path');
+    expect(labels.join(' ')).toContain('Privileged node type');
+    expect(dialog.textContent).not.toMatch(/--[a-z]/);
+    expect(dialog.querySelector('.flag-ref')).toBeNull();
+    for (const field of dialog.querySelectorAll<HTMLInputElement>('input[placeholder]'))
+      expect(field.placeholder, field.id).toMatch(/^(|e\.g\. .*|\d.*)$/);
+    expect(dialog.querySelector('.drawer-subtitle')?.textContent?.trim()).toBe(playhouse.Slug);
+    expect(dialog.querySelector('.field-hint:not(.error)')).toBeNull();
+    expect(
+      dialog.querySelector('button[aria-label="About Default connection path"]'),
+    ).not.toBeNull();
+    expect(dialog.querySelector('button[aria-label="About IP allowlist"]')).not.toBeNull();
+    fixture.destroy();
   });
 });

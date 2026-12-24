@@ -7,7 +7,9 @@ import {
   ChangeDetectorRef,
   Component,
   DestroyRef,
+  ElementRef,
   OnDestroy,
+  OnInit,
   viewChild,
   computed,
   effect,
@@ -21,6 +23,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { MenuItem } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { MenuModule } from 'primeng/menu';
+import { PopoverModule } from 'primeng/popover';
 import { TagModule } from 'primeng/tag';
 import { AcloudSessionService } from '../../../../core/services/acloud-session';
 import { ToastService } from '../../../../core/services/toast';
@@ -79,6 +82,7 @@ import {
     CommonModule,
     ButtonModule,
     MenuModule,
+    PopoverModule,
     TagModule,
     PlayroomActionsHostComponent,
     PlayroomBreadcrumbComponent,
@@ -87,7 +91,7 @@ import {
   templateUrl: './room-detail.html',
   styleUrl: './room-detail.css',
 })
-export class RoomDetailPageComponent implements OnDestroy {
+export class RoomDetailPageComponent implements OnDestroy, OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   readonly actions = inject(PlayroomLifecycleService);
@@ -98,6 +102,7 @@ export class RoomDetailPageComponent implements OnDestroy {
   readonly state = inject(PlayroomStateService);
   private readonly nodeStart = inject(PlayroomNodeStartService);
   private readonly roomActions = viewChild<PlayroomActionsHostComponent>('roomActions');
+  readonly t3CodeHelpButton = viewChild<ElementRef<HTMLButtonElement>>('t3CodeHelpButton');
   private readonly connectRequested = signal(false);
   private readonly createSimilarRequested = signal(false);
 
@@ -123,6 +128,7 @@ export class RoomDetailPageComponent implements OnDestroy {
     return room ? describeIdleStopDetails(room, this.now()) : [];
   });
   readonly sshCopied = signal(false);
+  readonly t3CodeFound = signal(false);
   readonly hostCopied = signal(false);
   readonly copiedPort = signal<number | null>(null);
 
@@ -131,6 +137,17 @@ export class RoomDetailPageComponent implements OnDestroy {
     if (!room) return;
     await copyToClipboard(sshCommand(room.name));
     this.sshCopied.set(true);
+  }
+
+  async copyT3CodeAlias(): Promise<void> {
+    const room = this.room();
+    if (!room) return;
+    try {
+      await copyToClipboard(sshAlias(room.name));
+      this.notify.toast('Copied the T3 Code SSH alias', 'ok');
+    } catch (error) {
+      this.notify.failure('Could not copy the T3 Code SSH alias', error);
+    }
   }
 
   async copyDetails(): Promise<void> {
@@ -352,6 +369,15 @@ export class RoomDetailPageComponent implements OnDestroy {
       10000,
       false,
     );
+  }
+
+  async ngOnInit(): Promise<void> {
+    try {
+      const status = await wailsApi.getT3CodePathStatus();
+      this.t3CodeFound.set(status.Found);
+    } catch {
+      this.t3CodeFound.set(false);
+    }
   }
 
   ngOnDestroy(): void {

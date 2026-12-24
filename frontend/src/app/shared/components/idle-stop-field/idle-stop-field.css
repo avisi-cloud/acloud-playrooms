@@ -1,0 +1,10 @@
+.idle-stop-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.idle-stop-controls > * {
+  flex: 1 1 9rem;
+  min-width: 0;
+}

@@ -7,6 +7,7 @@ import {
   OnDestroy,
   Output,
   SimpleChanges,
+  ViewChild,
   afterNextRender,
   computed,
   inject,
@@ -14,7 +15,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { DialogModule } from 'primeng/dialog';
+import { Dialog, DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
@@ -43,8 +44,17 @@ import {
 } from '../../../../shared/utils/playhouse-reference';
 import { PlayhouseFactsService } from './playhouse-facts';
 
+/** The field of the chooser that gets focus when it opens. */
+export type PlayhouseChooserField = 'context' | 'organisation';
+
+const FIELD_FOCUS_SELECTORS: Record<PlayhouseChooserField, string> = {
+  context: '#chooser-context',
+  organisation: '#chooser-organisations [role="listbox"]',
+};
+
 @Component({
   selector: 'app-playhouse-chooser',
+  host: { '(document:keydown.escape)': 'closeFromEscape($event)' },
   imports: [
     FormsModule,
     RouterLink,
@@ -72,8 +82,15 @@ export class PlayhouseChooserComponent implements OnChanges, OnDestroy {
   readonly session = inject(AcloudSessionService);
   private readonly router = inject(Router);
 
+  @ViewChild(Dialog) private dialog?: Dialog;
+
   @Input() visible = false;
+  @Input() initialField: PlayhouseChooserField = 'context';
   @Output() visibleChange = new EventEmitter<boolean>();
+
+  get initialFieldSelector(): string {
+    return FIELD_FOCUS_SELECTORS[this.initialField];
+  }
 
   readonly contexts = signal<ContextEntry[]>([]);
   readonly organisations = signal<OrganisationEntry[]>([]);
@@ -140,7 +157,7 @@ export class PlayhouseChooserComponent implements OnChanges, OnDestroy {
       this.query.set('');
       this.selectedReference.set(this.state.playhouse());
       this.switchFailure.set('');
-      void this.loadScopeChoices();
+      void this.loadScopeChoices().then(() => this.focusInitialField());
       void this.refreshPlayhouses();
     } else {
       this.listSequence++;
@@ -152,6 +169,14 @@ export class PlayhouseChooserComponent implements OnChanges, OnDestroy {
     this.destroyed = true;
     this.listSequence++;
     this.scopeSequence++;
+  }
+
+  /** The fields only exist once the choices are loaded, so the dialog's own first-field focus can miss them. */
+  private focusInitialField(): void {
+    if (this.destroyed || !this.visible) return;
+    afterNextRender(() => document.querySelector<HTMLElement>(this.initialFieldSelector)?.focus(), {
+      injector: this.injector,
+    });
   }
 
   async loadScopeChoices(): Promise<void> {
@@ -270,6 +295,20 @@ export class PlayhouseChooserComponent implements OnChanges, OnDestroy {
         this.loadingScopes.set(false);
       }
     }
+  }
+
+  closeFromEscape(event: Event): void {
+    // PrimeNG omits its Escape listener when a custom header hides its close button.
+    if (
+      !this.visible ||
+      event.defaultPrevented ||
+      !(event.target instanceof Node) ||
+      !this.dialog?.container()?.contains(event.target)
+    )
+      return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.close();
   }
 
   close(): void {

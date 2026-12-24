@@ -584,7 +584,7 @@ describe('keeping a room running', () => {
     vi.spyOn(wailsApi, 'holdPlayroom').mockResolvedValue();
     await actions.hold(demo('off'), '2h');
     expect(toast).toHaveBeenCalledWith(
-      'Idle stop is off for "demo"; the hold is saved but changes nothing in the playhouse.',
+      'Idle stop is off for "demo", so the hold is saved but changes nothing in the playhouse.',
       'warn',
       'op',
     );

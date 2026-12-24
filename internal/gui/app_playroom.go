@@ -89,6 +89,11 @@ func (app *App) PreviewOpenPlayroomInEditor(input playroom.OpenInput) []string {
 	return playroom.PreviewOpen(input)
 }
 
+// BusyLocalPorts names which of the ports are already in use on this machine.
+func (app *App) BusyLocalPorts(ports []int) ([]int, error) {
+	return playroom.BusyLocalPorts(ports)
+}
+
 func (app *App) PreviewConnectPlayroom(input playroom.ConnectInput) []string {
 	return playroom.PreviewConnect(input)
 }

@@ -65,6 +65,7 @@ test('keeps a room running from its details', async ({ page }) => {
 test('says a hold changes nothing while idle stop is off', async ({ page }) => {
   await page.getByRole('button', { name: /Playhouse playhouse-platform-dev/ }).click();
   const chooser = page.getByRole('dialog', { name: 'Choose a playhouse', exact: true });
+  await chooser.getByRole('option', { name: /Product engineering/ }).click();
   await chooser.getByRole('radio', { name: /playhouse-product-dev/ }).click();
   await chooser.getByRole('button', { name: /\bOpen playhouse$/ }).click();
   await expect(card(page, 'design-system')).toContainText('Idle stop off');
@@ -76,7 +77,7 @@ test('says a hold changes nothing while idle stop is off', async ({ page }) => {
     .click();
   await expect(
     page.getByText(
-      'Idle stop is off for "design-system"; the hold is saved but changes nothing in the playhouse.',
+      'Idle stop is off for "design-system", so the hold is saved but changes nothing in the playhouse.',
     ),
   ).toBeVisible();
 });
@@ -85,4 +86,39 @@ test('has no Keep running on a room that is not running', async ({ page }) => {
   await openMoreMenu(page, 'review-payments');
   await expect(page.getByRole('menuitem', { name: /Open details/ })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: /Keep running…/ })).toHaveCount(0);
+});
+
+test.describe('in the list view', () => {
+  const openRowMenu = async (page: Page, name: string) => {
+    await page.getByRole('button', { name: 'List', exact: true }).click();
+    await page.getByRole('button', { name: `More actions for playroom ${name}` }).click();
+  };
+
+  test('keeps a room running from its row and clears the hold again', async ({ page }) => {
+    await openRowMenu(page, 'api-development');
+    await expect(page.getByRole('menuitem', { name: /Stop keeping running/ })).toHaveCount(0);
+    await page.getByRole('menuitem', { name: /Keep running…/ }).click();
+    await dialog(page).locator('.segmented button').filter({ hasText: '4 hours' }).click();
+    await dialog(page)
+      .getByRole('button', { name: /Keep running$/ })
+      .click();
+    await expect(page.getByText(/Holding "api-development" until/)).toBeVisible();
+
+    await page.getByRole('button', { name: 'More actions for playroom api-development' }).click();
+    await page.getByRole('menuitem', { name: /Stop keeping running/ }).click();
+    await expect(page.getByText('Cleared the hold on "api-development".')).toBeVisible();
+  });
+
+  test('offers Stop keeping running on a held row and nothing on a room that is not running', async ({
+    page,
+  }) => {
+    await openRowMenu(page, 'frontend-redesign');
+    await expect(page.getByRole('menuitem', { name: /Keep running…/ })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: /Stop keeping running/ })).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    await page.getByRole('button', { name: 'More actions for playroom review-payments' }).click();
+    await expect(page.getByRole('menuitem', { name: /Open details/ })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: /Keep running…/ })).toHaveCount(0);
+  });
 });

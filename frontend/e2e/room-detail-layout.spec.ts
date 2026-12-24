@@ -37,14 +37,31 @@ for (const width of [760, 1024, 1280, 1440]) {
   });
 }
 
+test('keeps the SSH connection label on one line at 760px', async ({ page }) => {
+  await page.setViewportSize({ width: 760, height: 800 });
+  await page.goto('/rooms/api-development');
+
+  const reachPanel = page.getByRole('region', { name: 'How to reach it' });
+  const label = reachPanel.getByText('Tailscale', { exact: true });
+  await expect(label).toBeVisible();
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  const renderedLines = await label.evaluate((element) => {
+    const text = document.createRange();
+    text.selectNodeContents(element);
+    return text.getClientRects().length;
+  });
+  expect(renderedLines).toBe(1);
+});
+
 test('stacks the panels in two columns without a large gap at 1280px', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/rooms/api-development');
   const panel = (title: string) =>
     page.locator('.list-section').filter({ has: page.getByRole('heading', { name: title }) });
   await expect(panel('Resources')).toBeVisible();
-  const [connection, resources, storage, metadata] = await Promise.all(
-    ['Connection', 'Resources', 'Storage & security', 'Metadata'].map((title) =>
+  await expect(panel('Idle stop')).toBeVisible();
+  const [connection, resources, storage, idleStop, metadata] = await Promise.all(
+    ['Connection', 'Resources', 'Storage & security', 'Idle stop', 'Metadata'].map((title) =>
       panel(title).evaluate((element) => {
         const bounds = element.getBoundingClientRect();
         return { top: bounds.top, bottom: bounds.bottom };
@@ -52,7 +69,8 @@ test('stacks the panels in two columns without a large gap at 1280px', async ({ 
     ),
   );
   expect(resources.top - connection.bottom).toBeLessThanOrEqual(16);
-  expect(metadata.top - storage.bottom).toBeLessThanOrEqual(16);
+  expect(idleStop.top - storage.bottom).toBeLessThanOrEqual(16);
+  expect(metadata.top - idleStop.bottom).toBeLessThanOrEqual(16);
 
   const resourcesPanel = panel('Resources');
   await expect(resourcesPanel).not.toContainText('opencode');

@@ -102,6 +102,16 @@ The Playhouses screen and chooser both link to playhouse details. Opening detail
 preserves the current playhouse selection. The detail page shows configured cluster
 capacity and node pool settings.
 
+The Playhouses screen is the table and nothing else below it: the table row
+already says which playhouse is selected, and Create Playhouse sits in the header.
+The detail header has **Use**, **Edit** and **Bring up to date** next to
+Refresh. They run the same handlers as the table row: Use chooses the playhouse and
+opens its playrooms, Edit and Bring up to date open the edit drawer (Bring up to date
+only while the layout is outdated and no unfinished create can be resumed). While the
+playhouse is being updated or deleted the actions give way to "Updating…", as the
+row's actions give way to a spinner, and the page reads the playhouse again when the
+update finishes.
+
 ## Talking to the backend
 
 Everything goes through `core/services/wails-api.ts`, the one file that touches
@@ -203,6 +213,17 @@ It shows the backend preview, then requires confirmation before running
 `playhouse update <name> --allow-current-ip`. Success offers **Connect again**.
 The app cannot inspect SSH errors in an external terminal or infer a room's
 unreported exposure; select NodePort explicitly when its path is otherwise unknown.
+
+When the room reports forwarded ports, the Connect tab has a **Bring ports to this
+Mac** group: one switch per reported port, labelled `localhost:<port> to <target>
+inside`, all off by default, with "Works while this connection stays open." There
+is no free-text entry. A switched-on port adds `-- -L <port>:localhost:<target>` to
+the command preview and the hand-off. When something on this Mac already listens
+on a switched-on port (`BusyLocalPorts`, checked when the dialog opens and on each
+switch), the row says so; Connect stays possible. A room without reported ports
+has no group, and the Open tab never has one. `PortForwardSessionService` keeps the
+switches per room for the session only; nothing is written to disk. Port chips in
+the room details stay as they were: links only on a reported tailnet host.
 
 Dummy mode supports `?failure=session` on the room list, `?failure=outdated`
 then starting a stopped room, and `?failure=privileged` then creating a room.
@@ -329,6 +350,32 @@ and appear by name in the summary when used. Playroom spec changes (image, CPU, 
 outdated room layout, warn that the playroom may restart and disconnect SSH.
 Storage, forwarded ports and connectivity changes alone do not show that warning.
 Ephemeral storage cannot be changed here.
+
+### Create and Edit playhouse
+
+Both playhouse drawers follow the same quiet pattern as the playroom drawers
+([DESIGN.md](DESIGN.md)). The header is the title (Edit adds the slug under it); there
+is no "wrapper for acloud ..." subtitle and no step subtitles. Labels are plain: no
+CLI flag names (the review step and the command preview are where flags show).
+Explanations sit behind an ⓘ (`app-info-tip`, "About <label>") beside the label:
+the playhouse name, the exposure (its text follows the chosen exposure), the
+default connection path, the IP allowlist, the update channel, the pinned version,
+the node counts and the wait timeout. Format examples are placeholders ("e.g. demo").
+What stays printed is state: an error under its field, and the "Currently X → Y"
+comparison in Edit.
+
+Create playhouse names the playhouse as a name, not a slug: `demo` and
+`playhouse-demo` mean the same, and **create refuses a name that already exists**
+(an existing playhouse is brought up to date with Edit, which runs
+`acloud playhouse update`). The name field shows a placeholder ("e.g. demo") and starts
+empty. The steps never block: the step list, Next and Back move freely, so a form can
+be looked through half-filled. **Create playhouse** stays disabled until nothing is
+missing, and the Review step lists each problem with a **Fix in <step>** button that
+goes back to the step. In the step list a visited step ticks when nothing is left to fix
+and shows a warning ("<step>, needs attention") when something is; a step not visited yet keeps its own
+icon. Placeholders are examples only ("e.g. demo", an IP range); what an empty field
+means is in its ⓘ tip. Advanced placement and capacity options sit behind one
+**Show advanced options** switch per step.
 
 ### Easy and Advanced create
 
@@ -629,9 +676,10 @@ a typed path, a native file picker, checking again, and returning to automatic
 lookup. The Tailscale choice is remembered across launches and applies to acloud
 subprocesses and terminal connections. Saving or clearing it refreshes the sidebar
 tool status. The cards live in `features/settings/components` and use
-`shared/styles/_binary-card.css`; setup reuses the Acloud card. T3 Code is optional:
-the saved app or CLI path is reserved for future integration and is not launched
-or added to the command environment. Defaults remains dedicated to playroom defaults.
+`shared/styles/_binary-card.css`. Setup reuses the Acloud card. The optional
+T3 Code path is used to detect whether to show the T3 Code row in room details.
+Users open T3 Code separately to add the SSH environment. Defaults remains
+dedicated to playroom defaults.
 
 Settings → **Settings file** exports and imports one JSON file
 (`acloud-playrooms-settings.json`). The schema, its validation and the change list
@@ -819,6 +867,11 @@ is inferred from the CLI's `Outdated` flag.
 Room details open with a full-width How to reach it block (SSH host with
 its connection path, SSH command and forwarded ports as chips), then separate
 Connection, Resources, Storage & security, and Metadata.
+When Settings → Tools finds T3 Code, How to reach it shows the copyable
+`playroom-<room>` SSH alias and steps for adding it to T3 Code. Acloud writes
+the SSH configuration on Connect or Open. T3 Code uses the path recorded by
+the most recent connection from the app. In the dummy preview, append
+`?t3-code=missing` to see the panel without T3 Code.
 The header has icon-only Refresh and Pin buttons with tooltips; the actions row
 has one filled status action, outlined secondary actions and a ⋯ menu. They
 retain the reported creation time and individual port mappings, show CLI
@@ -972,7 +1025,10 @@ An empty screen offers one next step. An empty playhouse offers "Create your
 first playroom", which opens the create drawer in Easy mode whatever mode was
 remembered; with a search or filter active it says nothing matches and offers
 Clear filters instead. An organisation without playhouses offers "Create a
-playhouse" and "Switch organisation", which opens the playhouse chooser.
+playhouse", "Switch organisation" and "Switch context". Each opens the playhouse
+chooser with its own field focused, through the chooser's `initialField` input.
+The hint under the playhouse table ("Don’t see your playhouse? It may be in
+another organisation or context.") offers the same two switch buttons.
 
 The playroom delete dialog lists what goes with the room, one line each, through
 the dialog's `consequences` input: the home folder with its size, and whether its

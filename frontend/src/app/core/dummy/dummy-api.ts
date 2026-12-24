@@ -1,10 +1,12 @@
+import { IDLE_TIMEOUT_OFF } from '../../shared/data/playroom-options';
+import { idleTimeoutNanoseconds, idleTimeoutProblem } from '../../shared/utils/idle-timeout';
 import {
   decodePlayroomTemplates,
   validatePlayroomTemplates,
 } from '../../shared/utils/playroom-template';
 
 import { simulateActivity } from './activity-events';
-import type { ListingDto, OpenAtLoginState } from '../../shared/models';
+import type { IdleStopDto, ListingDto, OpenAtLoginState } from '../../shared/models';
 import type {
   wailsApi as liveApi,
   CredentialStorageKind,
@@ -32,6 +34,7 @@ import {
   dummyPlayhouses,
   dummyClusterDetails,
   dummyClusterVersions,
+  dummyUpdateChannels,
   dummyNodePools,
   applyIdleStopPreview,
   dummyRoomsForPreview,
@@ -49,6 +52,7 @@ let context = 'development';
 let organisation = 'platform';
 const initialQuery = new URLSearchParams(location.search);
 const dummyEmailUnknown = initialQuery.get('account') === 'unknown-email';
+const dummyT3CodeFound = initialQuery.get('t3-code') !== 'missing';
 let signedIn = initialQuery.get('failure') !== 'credential-store-login';
 let plainTextCredentials = false;
 // The desktop app asks macOS; the preview keeps it in memory.
@@ -260,6 +264,7 @@ async function preview(action: string, input: object): Promise<string[]> {
         );
       continue;
     }
+    if (key === 'Forwards') continue;
     if (value === '' || value === undefined || value === false || value === null) continue;
     args.push(
       `--${key
@@ -275,6 +280,10 @@ async function preview(action: string, input: object): Promise<string[]> {
           : JSON.stringify(value),
     );
   }
+  // Like the backend, forwards go to ssh after `--`.
+  const forwards = (input as { Forwards?: { LocalPort: number; RemotePort: number }[] }).Forwards;
+  if (action === 'playroom connect' && forwards?.length)
+    args.push('--', ...forwards.flatMap((f) => ['-L', `${f.LocalPort}:localhost:${f.RemotePort}`]));
   return read(args);
 }
 
@@ -391,6 +400,37 @@ const compatibilityWarning =
                 'Your acloud config keeps credentials in the system credential store, and acloud 0.41.0 does not know it: it removes those items from the config when it saves, and you would have to sign in again. Upgrade it with: brew upgrade --cask acloud',
             }
           : null;
+
+const idleStopAvailable = (compatibilityWarning?.Features ?? allFeaturesAvailable).IdleStop
+  .Available;
+
+function dummyDefaultIdleTimeout(): string | undefined {
+  return defaults.find((entry) => entry.Key === 'idle-timeout')?.Value;
+}
+
+function dummyIdleStopForTimeout(timeout: string, previous?: IdleStopDto | null): IdleStopDto {
+  const duration = idleTimeoutNanoseconds(timeout);
+  const lastActivity = previous?.LastActivity ?? new Date().toISOString();
+  const holdUntil = previous?.HoldUntil ?? null;
+  const deadline =
+    duration === undefined
+      ? null
+      : new Date(
+          Math.max(
+            new Date(lastActivity).getTime() + Number(duration / 1_000_000n),
+            holdUntil ? new Date(holdUntil).getTime() : 0,
+          ),
+        ).toISOString();
+  return {
+    State: timeout === IDLE_TIMEOUT_OFF ? 'off' : 'on',
+    Timeout: timeout === IDLE_TIMEOUT_OFF ? '' : timeout,
+    LastActivity: duration === undefined ? null : lastActivity,
+    LastReason: duration === undefined ? '' : (previous?.LastReason ?? ''),
+    HoldUntil: holdUntil,
+    StopsAt: previous?.StoppedAt ? null : deadline,
+    StoppedAt: previous?.StoppedAt ?? null,
+  };
+}
 
 // One result per check, like local.CheckHealth; the editor check fails so the preview shows a fix.
 function simulateHealthChecks(input: Partial<HealthCheckInput>): HealthCheck[] {
@@ -645,15 +685,27 @@ const simulatedApi: typeof liveApi = {
   clearTailscaleBinary: unavailable,
   browseForTailscaleBinary: unavailable,
   getT3CodePathStatus: () =>
-    read({
-      Path: '',
-      Source: 'none',
-      Found: false,
-      Version: '',
-      Message: 'Not installed in this sample environment.',
-      ConfiguredPath: '',
-      IsApplication: false,
-    }),
+    read(
+      dummyT3CodeFound
+        ? {
+            Path: '/Applications/T3 Code (Beta).app',
+            Source: 'known-location',
+            Found: true,
+            Version: '0.1.2',
+            Message: 'Simulated installation',
+            ConfiguredPath: '',
+            IsApplication: true,
+          }
+        : {
+            Path: '',
+            Source: 'none',
+            Found: false,
+            Version: '',
+            Message: 'Not installed in this sample environment.',
+            ConfiguredPath: '',
+            IsApplication: false,
+          },
+    ),
   setT3CodePath: unavailable,
   clearT3CodePath: unavailable,
   browseForT3CodePath: unavailable,
@@ -828,6 +880,7 @@ const simulatedApi: typeof liveApi = {
     return read(dummyNodePools[identity] ?? []);
   },
   listClusterVersions: () => read(dummyClusterVersions),
+  listUpdateChannels: () => read(dummyUpdateChannels),
   listCloudAccounts: () =>
     read([
       {
@@ -906,6 +959,14 @@ const simulatedApi: typeof liveApi = {
     simulateFailure(input, 'privileged');
     if (!input.Name || !input.Playhouse) throw new Error('Choose a name and a playhouse.');
     refuseInvalidHttpProxy(input, Boolean(input.WorkspaceNamespace));
+    if (input.Ephemeral && input.IdleTimeout)
+      throw new Error('An ephemeral playroom never stops by itself because that would wipe it.');
+    const idleTimeout =
+      idleStopAvailable && !input.Ephemeral
+        ? input.IdleTimeout || dummyDefaultIdleTimeout()
+        : undefined;
+    const timeoutProblem = idleTimeoutProblem(idleTimeout);
+    if (timeoutProblem) throw new Error(timeoutProblem);
     const entries = (rooms[roomKey(input.Playhouse)] ??= []);
     if (entries.some((entry) => entry.Name === input.Name))
       throw new Error('A dummy playroom with this name already exists.');
@@ -918,6 +979,7 @@ const simulatedApi: typeof liveApi = {
       CreatedAt: new Date().toISOString(),
       DiskSize: '20Gi',
       DiskType: input.Ephemeral ? 'ephemeral' : 'persistent',
+      ...(idleTimeout ? { Idle: dummyIdleStopForTimeout(idleTimeout) } : {}),
       CPURequest: '250m',
       CPULimit: '4',
       MemRequest: '2Gi',
@@ -936,6 +998,13 @@ const simulatedApi: typeof liveApi = {
   },
   updatePlayroom: async (_operationId, input) => {
     const room = findRoom(input);
+    const legacy = room.Idle?.State === 'no-reporter' && !room.Idle.Timeout;
+    const idleTimeout =
+      idleStopAvailable && room.DiskType !== 'ephemeral'
+        ? input.IdleTimeout || (legacy ? dummyDefaultIdleTimeout() : undefined)
+        : undefined;
+    const timeoutProblem = idleTimeoutProblem(idleTimeout);
+    if (timeoutProblem) throw new Error(timeoutProblem);
     const key = proxyStateKey(input.Playhouse ?? '', input.Name ?? '');
     const proxy = proxyStates.get(key);
     const image = input.RemoveHTTPProxy ? '' : input.HTTPProxyImage || proxy?.image;
@@ -956,6 +1025,10 @@ const simulatedApi: typeof liveApi = {
     if (image) proxyStates.set(key, { image });
     else proxyStates.delete(key);
     applyRoomSettings(room, input);
+    if (idleTimeout) {
+      room.Idle = dummyIdleStopForTimeout(idleTimeout, room.Idle);
+      if (room.Status === 'Stopped') room.Idle.StopsAt = null;
+    }
     if (input.ChangeCapAdd) room.CapabilityAdditions = input.CapAdd ?? [];
     room.Outdated = false;
   },
@@ -982,8 +1055,13 @@ const simulatedApi: typeof liveApi = {
     simulateFailure(input, 'session');
     findRoom(input);
   },
-  getPlayroomDefaults: () => read(defaults),
+  getPlayroomDefaults: () =>
+    read(idleStopAvailable ? defaults : defaults.filter((entry) => entry.Key !== 'idle-timeout')),
   setPlayroomDefault: async (_operationId, key, value) => {
+    if (key === 'idle-timeout') {
+      const problem = idleTimeoutProblem(value);
+      if (problem) throw new Error(problem);
+    }
     const entry = defaults.find((entry) => entry.Key === key);
     if (entry) {
       entry.Value = value;
@@ -1007,6 +1085,8 @@ const simulatedApi: typeof liveApi = {
   previewUpdatePlayroom: (input) => preview('playroom update', input),
   previewDeletePlayroom: (input) => preview('playroom delete', input),
   previewOpenPlayroomInEditor: (input) => preview('playroom open', input),
+  // Port 8080 is "taken" so the preview shows the warning.
+  busyLocalPorts: async (ports) => ports.filter((port) => port === 8080),
   previewConnectPlayroom: (input) => preview('playroom connect', input),
   previewCreatePlayhouse: (input) => preview('playhouse create', input),
   previewDeletePlayhouse: (input) => preview('playhouse delete', input),

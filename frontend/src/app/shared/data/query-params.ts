@@ -8,3 +8,6 @@ export const CONNECT_PLAYROOM_QUERY_PARAM = 'connect';
 
 /** Opens the Create similar drawer for the room; the details screen clears it once read. */
 export const CREATE_SIMILAR_QUERY_PARAM = 'create-similar';
+
+/** Opens the playhouse list with the Edit playhouse drawer open for the playhouse with this identity; the list clears it once read. */
+export const UPDATE_PLAYHOUSE_QUERY_PARAM = 'update-playhouse';

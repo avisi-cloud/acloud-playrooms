@@ -1,3 +1,4 @@
+import { sameIdleTimeout } from '../../shared/utils/idle-timeout';
 import {
   createHttpProxyCAMode,
   createHttpProxyEnabled,
@@ -827,9 +828,13 @@ export class PlayroomLifecycleService {
 }
 
 // The preview and execution share this mapping so they cannot send different flags.
-export function createInputFor(form: CreateForm): Partial<PlayroomCreateInput> {
+export function createInputFor(
+  form: CreateForm,
+  defaultIdleTimeout = '',
+): Partial<PlayroomCreateInput> {
   const proxyEnabled = createHttpProxyEnabled(form);
   const caMode = createHttpProxyCAMode(form);
+  const idleTimeout = form.idleTimeout?.trim();
   return {
     Name: form.name,
     Playhouse: form.playhouse,
@@ -851,6 +856,9 @@ export function createInputFor(form: CreateForm): Partial<PlayroomCreateInput> {
     Capabilities: form.capabilities,
     CapAdd: form.capAdd.filter(Boolean),
     Ephemeral: form.ephemeral,
+    ...(!form.ephemeral && idleTimeout && !sameIdleTimeout(idleTimeout, defaultIdleTimeout)
+      ? { IdleTimeout: idleTimeout }
+      : {}),
     ReadOnly: form.readOnly,
     Privileged: form.privileged && form.acknowledgePrivileged,
     WorkspaceNamespace: !proxyEnabled && form.workspaceNamespace,
@@ -886,6 +894,7 @@ export function updateInputFor(form: UpdateForm): Partial<PlayroomUpdateInput> {
     MemoryRequest: form.memReq,
     MemoryLimit: form.memLim,
     Storage: form.storage,
+    ...(form.idleTimeout ? { IdleTimeout: form.idleTimeout } : {}),
     Capabilities: form.capabilities,
     ChangeReadOnly: form.changeReadOnly,
     ReadOnly: form.readOnly,

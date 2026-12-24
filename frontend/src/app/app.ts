@@ -28,7 +28,7 @@ import { ButtonModule } from 'primeng/button';
 import { OverlayFocusDirective } from './shared/directives';
 import { ToastExpiryDirective } from './shared/directives/toast-expiry';
 import { RELEASE_STAGE, SETUP_STEP_QUERY_PARAM } from './shared/data';
-import { CliConsoleComponent } from './shared/components';
+import { CliConsoleComponent } from './shared/components/cli-console/cli-console';
 import { CredentialStoreHelpComponent } from './shared/components/credential-store-help/credential-store-help';
 import { ContextLoginComponent } from './features/settings/components/context-login/context-login';
 import { ContextLoginDialogService } from './core/services/context-login-dialog';

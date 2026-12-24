@@ -1,3 +1,4 @@
+import { IDLE_TIMEOUT_DEFAULT } from '../../shared/data/playroom-options';
 import { templateFromCreateForm } from '../../shared/utils/playroom-template';
 import { blankCreateForm } from '../../shared/utils/forms';
 import type { IdleStopDto, ListingDto } from '../../shared/models';
@@ -5,6 +6,7 @@ import type {
   AcloudFeatures,
   ClusterDetails,
   ClusterVersionEntry,
+  UpdateChannelEntry,
   ContextEntry,
   NodePoolDetails,
   OrganisationEntry,
@@ -98,7 +100,11 @@ const dummyPlayhousesByScope: Record<string, PlayhouseEntry[]> = {
   ],
   'development/product': [
     playhouse('playhouse-product-dev'),
-    playhouse('playhouse-product-preview'),
+    {
+      ...playhouse('playhouse-product-preview', 'eu-west-1', 'outdated'),
+      LayoutVersion: 5,
+      HTTPProxySupport: 'supported',
+    },
     playhouse('playhouse-product-integration', 'eu-central-1'),
     { ...playhouse('playhouse-product-load-test', 'eu-central-1'), Status: 'stopped' },
     { ...playhouse('playhouse-product-release'), Status: 'starting' },
@@ -155,7 +161,7 @@ const minutesFromNow = (minutes: number): string =>
 function idleStop(extra: IdleStopDto): IdleStopDto {
   return {
     State: 'on',
-    Timeout: '1h',
+    Timeout: IDLE_TIMEOUT_DEFAULT,
     LastActivity: null,
     LastReason: '',
     HoldUntil: null,
@@ -233,7 +239,7 @@ const dummyRooms: Record<string, ListingDto[]> = {
       MemLimit: '16Gi',
       MemUsed: '6400Mi',
       // An older room that never reported activity, so it does not stop.
-      Idle: idleStop({ State: 'no-reporter' }),
+      Idle: idleStop({ State: 'no-reporter', Timeout: '' }),
     }),
   ],
   'development/platform/playhouse-platform-shared': [
@@ -351,6 +357,7 @@ export const dummyDefaults: PlayroomDefaultEntry[] = Object.entries({
   'ssh-key': '',
   'forward-agent': 'false',
   'wait-timeout': '10m',
+  'idle-timeout': IDLE_TIMEOUT_DEFAULT,
   exposure: 'tailscale',
   via: '',
   'proxy-group': '',
@@ -473,6 +480,12 @@ const demoUpgradeClusterIdentity = 'demo-playhouse-platform-shared';
 export const dummyClusterVersions: ClusterVersionEntry[] = [
   { version: 'v1.34.1' },
   { version: 'v1.35.0' },
+];
+
+export const dummyUpdateChannels: UpdateChannelEntry[] = [
+  { name: 'regular', available: true, kubernetesClusterVersion: 'v1.34.1' },
+  { name: 'stable', available: true, kubernetesClusterVersion: 'v1.35.0' },
+  { name: 'rapid', available: false, kubernetesClusterVersion: 'v1.36.0' },
 ];
 
 function playroomPool(

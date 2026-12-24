@@ -333,6 +333,17 @@ only launches the GUI from Finder.
 The emulator choice is a GUI concept and is never passed to acloud.
 `TestTerminalChoiceIsNeverSentToTheCLI` asserts that.
 
+**Port forwards** (`ConnectInput.Forwards`, `LocalForward{LocalPort, RemotePort}`)
+become `-- -L <local>:localhost:<remote>` per forward, appended by
+`buildConnectArguments`, so the preview matches the command. acloud passes
+everything after `--` to `ssh`. The values are integers from 1 to 65535 and a
+local port may appear once; `Connect` refuses anything else before a terminal
+opens. No free-form ssh argument can get through. The forward lasts as long as
+the session in the terminal does, because `ssh` is the process the terminal
+runs. `ssh` only warns when it cannot bind a local port and keeps the session,
+so `BusyLocalPorts` lets the GUI warn first: it tries to listen on
+`127.0.0.1:<port>` (where `ssh -L` binds) and closes again.
+
 ## `local` — the documented exceptions
 
 The only code here that does not go through a command. It is small on purpose,
@@ -392,7 +403,9 @@ it. `MinimumAcloudVersion` is the oldest acloud that has every command the
 screens run, and the same function reports a running acloud below it. Both stay
 silent for any version they cannot parse, so a development build never warns its
 own developer. Raise the verified constant when you have re-checked the screens,
-not when the release number moves. The reasoning is in
+not when the release number moves. Re-checking includes the commands the
+screens show as text: run `make check-acloud-commands`
+(see [ARCHITECTURE.md](ARCHITECTURE.md#coverage-and-its-limits)). The reasoning is in
 [DECISIONS.md](DECISIONS.md).
 
 The rule governing what is allowed in here is in

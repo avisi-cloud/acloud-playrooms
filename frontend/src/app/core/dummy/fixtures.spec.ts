@@ -54,6 +54,11 @@ describe('idle stop in the dummy data', () => {
     const entries = Object.values(dummyPlayhouses).flat();
     expect(entries.some((entry) => entry.IdleStopSupport === 'supported')).toBe(true);
     expect(entries.some((entry) => entry.IdleStopSupport === 'needs-layout-update')).toBe(true);
+    expect(entries.find((entry) => entry.LayoutVersion === 5)).toMatchObject({
+      LayoutStatus: 'outdated',
+      HTTPProxySupport: 'supported',
+      IdleStopSupport: 'needs-layout-update',
+    });
     expect(allFeaturesAvailable.IdleStop.Available).toBe(true);
     expect(featuresNeedingAcloud042.IdleStop.Available).toBe(false);
   });

@@ -1,5 +1,6 @@
 <p-dialog
   appOverlayFocus="Choose a playhouse"
+  [appOverlayInitialFocus]="initialFieldSelector"
   [appOverlayVisible]="visible"
   [visible]="visible"
   (visibleChange)="close()"
@@ -7,7 +8,6 @@
   [draggable]="false"
   [resizable]="false"
   [closable]="false"
-  [closeOnEscape]="!changingScope()"
   [dismissableMask]="false"
   [style]="{ width: '860px', maxWidth: 'calc(100vw - 32px)', maxHeight: 'calc(100dvh - 32px)' }"
   [contentStyle]="{ padding: '0', overflow: 'auto' }"
@@ -82,7 +82,7 @@
         }
       </section>
 
-      <section class="organisations-section">
+      <section class="organisations-section" id="chooser-organisations">
         <h3 class="field-label">Organisations</h3>
         <p class="support-copy">The team whose playhouses you can use.</p>
         @if (loadingScopes()) {

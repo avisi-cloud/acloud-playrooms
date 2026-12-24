@@ -30,6 +30,7 @@ export const FIELDS_OF_UPDATE_STEP: Record<UpdateStepWithSettings, PlayroomUpdat
     'capAdd',
     'readOnly',
     'ephemeral',
+    'idleTimeout',
     'workspaceNamespace',
     'httpProxyImage',
     'httpProxyEnv',
