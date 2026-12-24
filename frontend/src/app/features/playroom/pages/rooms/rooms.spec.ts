@@ -13,7 +13,11 @@ import { RoomsPageComponent } from './rooms';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
 import { listingToRoom, updateCache } from '../../../../shared/utils';
 import { ListingDto } from '../../../../shared/models';
-import { wailsApi } from '../../../../core/services/wails-api';
+import { AcloudFeatureSupport, wailsApi } from '../../../../core/services/wails-api';
+import { AcloudSessionService } from '../../../../core/services/acloud-session';
+import { PlayroomLifecycleService } from '../../../../core/services/playroom-lifecycle';
+import { PlayroomRowComponent } from '../../../../shared/components';
+import { HOLD_OFF } from '../../../../shared/utils/room-hold';
 
 /**
  * The rooms on screen must always belong to the playhouse in the sidebar, in
@@ -530,6 +534,117 @@ describe('RoomsPageComponent', () => {
     const restarted = TestBed.runInInjectionContext(() => new UiSessionService());
     expect(restarted.playroomView()).toBe('list');
     expect(restarted.groupByOwner()).toBe(true);
+  });
+
+  describe('Keep running in the list view', () => {
+    const holdUntil = new Date(Date.now() + 60 * 60_000).toISOString();
+    const supported: AcloudFeatureSupport = {
+      Available: true,
+      FirstVersion: '0.42.0-beta.3',
+      Hint: '',
+    };
+
+    async function renderList(support: AcloudFeatureSupport | null) {
+      const state = TestBed.inject(PlayroomStateService);
+      state.selectPlayhouse('playhouse-a');
+      vi.spyOn(TestBed.inject(AcloudSessionService), 'featureSupport').mockReturnValue(support);
+      const fixture = TestBed.createComponent(RoomsPageComponent);
+      await fixture.whenStable();
+      state.setUser('developer@example.test');
+      state.setRooms([
+        listingToRoom(
+          {
+            Name: 'plain',
+            Owner: 'developer@example.test',
+            Status: 'Ready',
+            Idle: { State: 'on', Timeout: '1h' },
+          },
+          'playhouse-a',
+        ),
+        listingToRoom(
+          {
+            Name: 'held',
+            Owner: 'developer@example.test',
+            Status: 'Ready',
+            Idle: { State: 'on', Timeout: '1h', HoldUntil: holdUntil, StopsAt: holdUntil },
+          },
+          'playhouse-a',
+        ),
+        listingToRoom(
+          { Name: 'asleep', Owner: 'developer@example.test', Status: 'Stopped' },
+          'playhouse-a',
+        ),
+      ]);
+      fixture.componentInstance.session.playroomView.set('list');
+      await fixture.whenStable();
+      fixture.detectChanges();
+      return fixture;
+    }
+
+    const rowOf = (fixture: Awaited<ReturnType<typeof renderList>>, name: string) =>
+      fixture.debugElement
+        .queryAll(By.directive(PlayroomRowComponent))
+        .find((debug) => debug.componentInstance.room.name === name)!
+        .componentInstance as PlayroomRowComponent;
+
+    const rowMenuLabels = (fixture: Awaited<ReturnType<typeof renderList>>, name: string) =>
+      rowOf(fixture, name)
+        .menuItems()
+        .map((item) => item.label)
+        .filter(Boolean);
+
+    it('offers Keep running… on a running row and Stop keeping running while it is held', async () => {
+      const fixture = await renderList(supported);
+      expect(rowMenuLabels(fixture, 'plain')).toContain('Keep running…');
+      expect(rowMenuLabels(fixture, 'plain')).not.toContain('Stop keeping running');
+      expect(rowMenuLabels(fixture, 'held')).toEqual(
+        expect.arrayContaining(['Keep running…', 'Stop keeping running']),
+      );
+      expect(rowMenuLabels(fixture, 'asleep')).not.toContain('Keep running…');
+    });
+
+    it('shows Keep running… disabled, with the acloud it needs, when acloud is too old', async () => {
+      const fixture = await renderList({
+        Available: false,
+        FirstVersion: '0.42.0-beta.3',
+        Hint: 'Needs acloud 0.42.0-beta.3',
+      });
+      const entry = rowOf(fixture, 'plain')
+        .menuItems()
+        .find((item) => item.label === 'Keep running…');
+      expect(entry?.disabled).toBe(true);
+      expect(entry?.['title']).toBe('Needs acloud 0.42.0-beta.3');
+    });
+
+    it('has no hold entries before the acloud features are known', async () => {
+      const fixture = await renderList(null);
+      expect(rowMenuLabels(fixture, 'plain')).not.toContain('Keep running…');
+    });
+
+    it('opens the hold dialog for the row and clears a hold through the same actions as cards', async () => {
+      const fixture = await renderList(supported);
+      const host = fixture.debugElement.query(By.directive(PlayroomActionsHostComponent))
+        .componentInstance as PlayroomActionsHostComponent;
+      const openHold = vi.spyOn(host, 'openHold');
+      const hold = vi
+        .spyOn(TestBed.inject(PlayroomLifecycleService), 'hold')
+        .mockResolvedValue(true);
+
+      rowOf(fixture, 'plain')
+        .menuItems()
+        .find((item) => item.label === 'Keep running…')
+        ?.command?.({});
+      expect(openHold).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ name: 'plain' }));
+
+      rowOf(fixture, 'held')
+        .menuItems()
+        .find((item) => item.label === 'Stop keeping running')
+        ?.command?.({});
+      expect(hold).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ name: 'held' }),
+        HOLD_OFF,
+      );
+    });
   });
 
   it('keeps filters, pins and selection across both views and counts only matching rooms in groups', async () => {
