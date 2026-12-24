@@ -24,6 +24,7 @@ export type PlayroomUpdateInput = playroomModels.UpdateInput;
 export type PlayroomDeleteInput = playroomModels.DeleteInput;
 export type PlayroomStartInput = playroomModels.StartInput;
 export type PlayroomStopInput = playroomModels.StopInput;
+export type PlayroomHoldInput = playroomModels.HoldInput;
 export type PlayroomOpenInput = playroomModels.OpenInput;
 export type PlayroomConnectInput = playroomModels.ConnectInput;
 export type PlayroomListInput = playroomModels.ListInput;
@@ -268,6 +269,8 @@ export const wailsApi = {
     app.StartPlayroom(operationID, new playroomInput.StartInput(input)),
   stopPlayroom: (operationID: string, input: Partial<PlayroomStopInput>): Promise<void> =>
     app.StopPlayroom(operationID, new playroomInput.StopInput(input)),
+  holdPlayroom: (operationID: string, input: Partial<PlayroomHoldInput>): Promise<void> =>
+    app.HoldPlayroom(operationID, new playroomInput.HoldInput(input)),
   openPlayroomInEditor: (operationID: string, input: Partial<PlayroomOpenInput>): Promise<void> =>
     app.OpenPlayroomInEditor(operationID, new playroomInput.OpenInput(input)),
   /** Hands the SSH session to the user's terminal; needs a real TTY. */

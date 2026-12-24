@@ -118,6 +118,7 @@ const WIRED: Record<string, string[]> = {
   'playroom.DeleteInput': ['ForceInstall', 'Name', 'Playhouse', 'Force', 'NoWait', 'WaitTimeout'],
   'playroom.StartInput': ['ForceInstall', 'Name', 'Playhouse', 'NoWait'],
   'playroom.StopInput': ['ForceInstall', 'Name', 'Playhouse'],
+  'playroom.HoldInput': ['ForceInstall', 'Name', 'Playhouse', 'For'],
   'playroom.OpenInput': ['Name', 'Playhouse', 'Editor', 'Via'],
   'playroom.ConnectInput': [
     'ForceInstall',
@@ -199,6 +200,9 @@ const UNWIRED: Record<string, Record<string, string>> = {
   'playroom.StopInput': {
     Force: 'Stopping a room you do not own is not a flow the GUI offers.',
   },
+  'playroom.HoldInput': {
+    Force: 'Holding a room you do not own is not a flow the GUI offers, like stopping it.',
+  },
   'playroom.OpenInput': {},
   'playroom.ConnectInput': {},
   'playroom.ListInput': {
@@ -222,6 +226,7 @@ const MODELS: Record<string, object> = {
   'playroom.DeleteInput': new playroomModels.DeleteInput({}),
   'playroom.StartInput': new playroomModels.StartInput({}),
   'playroom.StopInput': new playroomModels.StopInput({}),
+  'playroom.HoldInput': new playroomModels.HoldInput({}),
   'playroom.OpenInput': new playroomModels.OpenInput({}),
   'playroom.ConnectInput': new playroomModels.ConnectInput({}),
   'playroom.ListInput': new playroomModels.ListInput({}),

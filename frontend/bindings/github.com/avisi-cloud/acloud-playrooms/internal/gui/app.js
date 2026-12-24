@@ -403,6 +403,15 @@ export function HTTPProxyFileSizes(paths) {
 }
 
 /**
+ * @param {string} operationID
+ * @param {playroom$0.HoldInput} input
+ * @returns {$CancellablePromise<void>}
+ */
+export function HoldPlayroom(operationID, input) {
+    return $Call.ByID(562337791, operationID, input);
+}
+
+/**
  * @returns {$CancellablePromise<local$0.PlayroomTemplate[]>}
  */
 export function ImportPlayroomTemplates() {

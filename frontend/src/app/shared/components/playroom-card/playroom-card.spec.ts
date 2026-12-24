@@ -604,6 +604,70 @@ describe('Create similar card action', () => {
   });
 });
 
+describe('Keep running card actions', () => {
+  const available = { Available: true, Hint: '' };
+  const idleStop = (extra: Partial<IdleStop> = {}): IdleStop => ({
+    state: 'on',
+    timeout: '1h',
+    lastActivity: null,
+    lastReason: '',
+    holdUntil: null,
+    stopsAt: null,
+    stoppedAt: null,
+    ...extra,
+  });
+  const labels = (component: PlayroomCardComponent) =>
+    component.menuItems().map((item) => item.label);
+
+  function render(extra: Partial<Playroom>, support: typeof available | null = available) {
+    const fixture = TestBed.createComponent(PlayroomCardComponent);
+    fixture.componentRef.setInput('room', { ...room, idleStop: idleStop(), ...extra });
+    fixture.componentRef.setInput('holdSupport', support);
+    fixture.detectChanges();
+    return fixture.componentInstance;
+  }
+
+  it('offers Keep running… and emits the room name', () => {
+    const component = render({});
+    const emitted = vi.fn();
+    component.keepRoomRunning.subscribe(emitted);
+    expect(labels(component)).toContain('Keep running…');
+    expect(labels(component)).not.toContain('Stop keeping running');
+    component
+      .menuItems()
+      .find((item) => item.label === 'Keep running…')
+      ?.command?.({});
+    expect(emitted).toHaveBeenCalledWith('demo');
+  });
+
+  it('offers Stop keeping running while a hold is active', () => {
+    const holdUntil = new Date(Date.now() + 60 * 60_000).toISOString();
+    const component = render({ idleStop: idleStop({ holdUntil, stopsAt: holdUntil }) });
+    const emitted = vi.fn();
+    component.stopKeepingRoomRunning.subscribe(emitted);
+    component
+      .menuItems()
+      .find((item) => item.label === 'Stop keeping running')
+      ?.command?.({});
+    expect(emitted).toHaveBeenCalledWith('demo');
+  });
+
+  it('shows it disabled with the acloud it needs when acloud is too old', () => {
+    const component = render(
+      { idleStop: null },
+      { Available: false, Hint: 'Needs acloud 0.42.0-beta.3 or later' },
+    );
+    const item = component.menuItems().find((entry) => entry.label === 'Keep running…');
+    expect(item?.disabled).toBe(true);
+    expect(item?.['title']).toBe('Needs acloud 0.42.0-beta.3 or later');
+  });
+
+  it('has no hold entries on a stopped room or before the acloud features are known', () => {
+    expect(labels(render({ status: 'stopped' }))).not.toContain('Keep running…');
+    expect(labels(render({}, null))).not.toContain('Keep running…');
+  });
+});
+
 describe('Card selection', () => {
   it('selects on Command-click, Shift-click and keyboard without opening details', async () => {
     vi.useFakeTimers();

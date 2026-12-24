@@ -302,3 +302,33 @@ it('requires both replacement sets to recover a missing proxy configuration', as
   });
   await expect(dummyApi.updatePlayroom('update', room)).resolves.toBeUndefined();
 });
+
+describe('Dummy playroom hold', () => {
+  const holdOf = async (name: string) =>
+    (await api.listPlayrooms({ Playhouse: playhouse })).find((room) => room.Name === name)?.Idle;
+
+  it('keeps a running room until the hold ends, and clears it again', async () => {
+    const before = await holdOf('api-development');
+    expect(before?.HoldUntil).toBeNull();
+
+    await api.holdPlayroom('hold', { Name: 'api-development', Playhouse: playhouse, For: '4h' });
+    const held = await holdOf('api-development');
+    const hours = (Date.parse(String(held?.HoldUntil)) - Date.now()) / 3_600_000;
+    expect(hours).toBeGreaterThan(3.9);
+    expect(hours).toBeLessThanOrEqual(4);
+    expect(held?.StopsAt).toBe(held?.HoldUntil);
+
+    await api.holdPlayroom('clear', { Name: 'api-development', Playhouse: playhouse, For: 'off' });
+    const cleared = await holdOf('api-development');
+    expect(cleared?.HoldUntil).toBeNull();
+    expect(Date.parse(String(cleared?.StopsAt))).toBeGreaterThan(Date.now());
+  });
+
+  it('saves a hold on a room with idle stop off without moving its stop time', async () => {
+    await api.holdPlayroom('hold', { Name: 'integration-tests', Playhouse: playhouse, For: '2h' });
+    const idle = await holdOf('integration-tests');
+    expect(idle?.State).toBe('off');
+    expect(idle?.HoldUntil).not.toBeNull();
+    expect(idle?.StopsAt).toBeNull();
+  });
+});

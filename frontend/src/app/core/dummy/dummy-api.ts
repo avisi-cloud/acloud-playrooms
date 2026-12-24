@@ -123,6 +123,35 @@ function findRoom(input: { Name?: string; Playhouse?: string }): ListingDto {
   return room;
 }
 
+const dummyHoldOff = 'off';
+
+/** The hold as acloud lists it: set until a time, or cleared so the idle timeout decides again. */
+function holdDummyRoom(room: ListingDto, duration: string): void {
+  const idle = room.Idle;
+  if (!idle) throw new Error('This dummy playroom reports no idle stop.');
+  const now = Date.now();
+  if (duration === dummyHoldOff) {
+    const timeoutMinutes = durationInMinutes(idle.Timeout ?? '');
+    const lastActivity = idle.LastActivity ? new Date(idle.LastActivity).getTime() : now;
+    idle.HoldUntil = null;
+    idle.StopsAt =
+      idle.State === 'on' && timeoutMinutes
+        ? new Date(lastActivity + timeoutMinutes * 60_000).toISOString()
+        : null;
+    return;
+  }
+  const holdUntil = new Date(now + (durationInMinutes(duration) ?? 0) * 60_000).toISOString();
+  idle.HoldUntil = holdUntil;
+  if (idle.State === 'on') idle.StopsAt = holdUntil;
+}
+
+/** Whole hours and minutes only, like the fixtures use ("1h", "90m"). */
+function durationInMinutes(duration: string): number | null {
+  const match = /^(?:(\d+)h)?(?:(\d+)m)?$/.exec(duration);
+  if (!match || !duration) return null;
+  return Number(match[1] ?? 0) * 60 + Number(match[2] ?? 0);
+}
+
 /** The two rules of the real command that need no files, so the screens can show their errors. */
 function refuseInvalidHttpProxy(
   input: Partial<PlayroomCreateInput | PlayroomUpdateInput>,
@@ -961,6 +990,9 @@ const simulatedApi: typeof liveApi = {
   stopPlayroom: async (_operationId, input) => {
     findRoom(input).Status = 'Stopped';
   },
+  holdPlayroom: async (_operationId, input) => {
+    holdDummyRoom(findRoom(input), input.For ?? '');
+  },
   openPlayroomInEditor: async (_operationId, input) => {
     if (
       !['fast', 'idle', 'missed'].includes(
@@ -1090,6 +1122,12 @@ export const dummyApi: typeof liveApi = {
   stopPlayroom: (operationId, input) =>
     simulateActivity(operationId, ['playroom', 'stop', input.Name ?? ''], () =>
       simulatedApi.stopPlayroom(operationId, input),
+    ),
+  holdPlayroom: (operationId, input) =>
+    simulateActivity(
+      operationId,
+      ['playroom', 'hold', input.Name ?? '', '--for', input.For ?? ''],
+      () => simulatedApi.holdPlayroom(operationId, input),
     ),
   openPlayroomInEditor: (operationId, input) =>
     simulateActivity(operationId, ['playroom', 'open', input.Name ?? ''], () =>

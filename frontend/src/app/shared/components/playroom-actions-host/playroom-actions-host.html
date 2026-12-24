@@ -9,6 +9,8 @@
 
 <app-playroom-update-drawer [(visible)]="showUpdate" [room]="room" />
 
+<app-room-hold-dialog [(visible)]="showHold" [room]="room" (confirm)="confirmHold($event)" />
+
 <app-confirm-delete-dialog
   [(visible)]="showDelete"
   [title]="'Delete ' + (room?.name ?? '')"

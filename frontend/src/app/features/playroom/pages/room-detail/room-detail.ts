@@ -43,6 +43,7 @@ import { ConnectTab, Playroom } from '../../../../shared/models';
 import { UsageMeterComponent } from '../../../../shared/components/usage-meter/usage-meter';
 import { measurePlayroomUsage } from '../../../../shared/utils/playroom-usage';
 import { describeIdleStopDetails } from '../../../../shared/utils/idle-stop';
+import { HOLD_OFF, describeHoldMenu } from '../../../../shared/utils/room-hold';
 import { repeatWhileTheWindowIsVisible } from '../../../../shared/utils/repeat-while-visible';
 import {
   sshAlias,
@@ -373,10 +374,32 @@ export class RoomDetailPageComponent implements OnDestroy {
     return STATUS[this.room()?.status ?? 'creating']?.tone ?? 'busy';
   }
 
+  /** Keep running and its undo, from the same rules as the card's menu. */
+  private holdMenuItems(): MenuItem[] {
+    const room = this.room();
+    if (!room) return [];
+    const entries = describeHoldMenu(room, this.session.featureSupport('IdleStop'), this.now());
+    if (!entries.length) return [];
+    return [
+      { separator: true },
+      ...entries.map((entry) => ({
+        label: entry.label,
+        icon: entry.action === 'choose' ? 'pi pi-clock' : 'pi pi-history',
+        disabled: entry.disabled || !!this.actions.pendingOperation(room.name),
+        title: entry.hint,
+        command: () =>
+          entry.action === 'choose'
+            ? this.roomActions()?.openHold(room)
+            : void this.actions.hold(room, HOLD_OFF),
+      })),
+    ];
+  }
+
   /** Everything besides the status actions; copying stays available while an operation runs. */
   readonly moreMenuItems = computed<MenuItem[]>(() => [
     { label: 'Copy link', icon: 'pi pi-link', command: () => void this.copyLink() },
     { label: 'Copy details', icon: 'pi pi-copy', command: () => void this.copyDetails() },
+    ...this.holdMenuItems(),
     { separator: true },
     {
       label: 'Create similar',
