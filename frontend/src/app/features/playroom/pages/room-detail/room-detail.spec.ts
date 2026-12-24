@@ -305,6 +305,53 @@ describe('Playroom details', () => {
     }
   });
 
+  it('shows an Idle stop section with the timeout, the last activity and the hold', async () => {
+    const minute = 60_000;
+    const holdUntil = new Date(Date.now() + 120 * minute).toISOString();
+    const fixture = await render({
+      Idle: {
+        State: 'on',
+        Timeout: '2h',
+        LastActivity: new Date(Date.now() - 12 * minute).toISOString(),
+        LastReason: 'ssh',
+        HoldUntil: holdUntil,
+        StopsAt: holdUntil,
+      },
+    });
+    const section = [...fixture.nativeElement.querySelectorAll('.list-section')].find(
+      (candidate) => candidate.querySelector('.section-title')?.textContent === 'Idle stop',
+    );
+    const rows = [...section.querySelectorAll('.list-row')].map((row) => [
+      row.querySelector('span')?.textContent,
+      row.querySelector('strong')?.textContent,
+    ]);
+    expect(rows).toEqual([
+      ['Idle stop', 'Stops after 2h without activity'],
+      ['Last activity', '12m ago, SSH'],
+      ['Kept running until', expect.stringMatching(/^\d\d:\d\d/)],
+    ]);
+  });
+
+  it('shows no Idle stop section for an acloud that reports no idle stop', async () => {
+    const fixture = await render();
+    const titles = [...fixture.nativeElement.querySelectorAll('.section-title')].map(
+      (title) => title.textContent,
+    );
+    expect(titles).not.toContain('Idle stop');
+  });
+
+  it('says a room was stopped for being idle in the status chip and the details', async () => {
+    const stoppedAt = new Date(2026, 11, 24, 2, 13).toISOString();
+    const fixture = await render({
+      Status: 'Stopped',
+      SSHHost: '',
+      Idle: { State: 'on', Timeout: '1h', StoppedAt: stoppedAt },
+    });
+    const text = (fixture.nativeElement as HTMLElement).textContent?.replace(/\s+/g, ' ');
+    expect(text).toContain('Stopped (idle)');
+    expect(text).toContain('Stopped for being idle');
+  });
+
   it('keeps stopped reservations visible without usage meters', async () => {
     const fixture = await render({ Status: 'Stopped', CPUUsed: '1', MemUsed: '1Gi' });
     const root = fixture.nativeElement as HTMLElement;

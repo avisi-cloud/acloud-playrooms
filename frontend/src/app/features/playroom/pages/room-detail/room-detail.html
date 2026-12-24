@@ -431,6 +431,20 @@
               }
             </div>
 
+            @if (idleStopRows().length) {
+              <div class="list-section">
+                <div class="list-section-head">
+                  <div class="card-icon-wrap"><i class="pi pi-moon card-icon"></i></div>
+                  <h2 class="section-title">Idle stop</h2>
+                </div>
+                @for (row of idleStopRows(); track row.label) {
+                  <div class="list-row">
+                    <span>{{ row.label }}</span><strong>{{ row.value }}</strong>
+                  </div>
+                }
+              </div>
+            }
+
             <div class="list-section">
               <div class="list-section-head">
                 <div class="card-icon-wrap"><i class="pi pi-info-circle card-icon"></i></div>

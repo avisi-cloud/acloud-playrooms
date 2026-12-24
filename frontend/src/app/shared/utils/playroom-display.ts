@@ -1,5 +1,6 @@
 import { STATUS } from '../data/status';
 import { Playroom, StatusKey } from '../models/playroom';
+import { STOPPED_IDLE_STATUS_LABEL, describeIdleStop, wasStoppedForBeingIdle } from './idle-stop';
 
 export type Severity = 'success' | 'info' | 'warn' | 'danger' | 'secondary';
 
@@ -30,6 +31,7 @@ export function statusSeverity(status: StatusKey): Severity {
 }
 
 export function statusLabel(room: Playroom): string {
+  if (wasStoppedForBeingIdle(room)) return STOPPED_IDLE_STATUS_LABEL;
   return room.status === 'unknown'
     ? room.rawStatus || STATUS.unknown.label
     : STATUS[room.status]?.label || room.status;
@@ -50,7 +52,9 @@ export function statusIconClass(status: StatusKey): string {
 }
 
 /** The raw CLI status goes here, so the visible label stays short and scannable. */
-export function statusTooltip(room: Playroom): string {
+export function statusTooltip(room: Playroom, now = Date.now()): string {
+  const stoppedForBeingIdle = describeIdleStop(room, now);
+  if (stoppedForBeingIdle) return stoppedForBeingIdle;
   const reportedStatus =
     room.rawStatus && room.rawStatus.toLowerCase() !== statusLabel(room).toLowerCase()
       ? `Reported status: ${room.rawStatus}`
