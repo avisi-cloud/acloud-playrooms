@@ -336,7 +336,7 @@ describe('Create playroom drawer', () => {
       expect(drawerText()).toContain('in playhouse-demo');
       expect(drawerText()).not.toContain('Guided wrapper');
       expect(drawerText()).not.toContain('Show advanced options');
-      expect(drawerText()).toContain('Network, safety and everything else use your defaults.');
+      expect(drawerText()).toContain('Network, safety and the rest use your defaults.');
       expect(modeButton('Easy').getAttribute('aria-pressed')).toBe('true');
       expect(document.body.querySelector('button[aria-label="About Name"]')).not.toBeNull();
       expect(document.body.querySelector('app-step-tabs')).toBeNull();
@@ -350,6 +350,49 @@ describe('Create playroom drawer', () => {
       modeButton('Easy').click();
       fixture.detectChanges();
       expect(fixture.componentInstance.mode).toBe('easy');
+      fixture.destroy();
+    });
+
+    it('opens Advanced on Review from Show them in the defaults line', () => {
+      const component = drawer();
+      component.form.name = 'my-room';
+      component.showSettingsOutsideEasy();
+      expect(component.mode).toBe('advanced');
+      expect(component.stepKey()).toBe('review');
+    });
+
+    it('stays on the Inside step when Show them is pressed with a name that is not valid yet', () => {
+      const component = drawer();
+      component.form.name = '';
+      component.showSettingsOutsideEasy();
+      expect(component.mode).toBe('advanced');
+      expect(component.stepKey()).toBe('inside');
+    });
+
+    it('shows the coding tool, repositories, size and name in that order, as tiles', async () => {
+      vi.spyOn(wailsApi, 'listPlayroomImages').mockResolvedValue([DIND_IMAGE]);
+      vi.spyOn(wailsApi, 'getPlayroomDefaults').mockResolvedValue([]);
+      vi.spyOn(wailsApi, 'getPlayroomTemplates').mockResolvedValue([]);
+      const fixture = TestBed.createComponent(CreatePlayroomDrawerComponent);
+      fixture.componentRef.setInput('playhouse', 'playhouse-demo');
+      fixture.componentRef.setInput('visible', true);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const headings = [...document.body.querySelectorAll('.easy-form .easy-section-heading')].map(
+        (heading) => heading.textContent?.trim(),
+      );
+      expect(headings).toEqual(['Coding tool', 'Repositories', 'Size', 'Name']);
+      expect(document.body.querySelector('app-coding-tool-chip')).toBeNull();
+      expect(
+        document.body.querySelectorAll(
+          '[role="radiogroup"][aria-labelledby="create-size-label"] [role="radio"]',
+        ),
+      ).toHaveLength(5);
+      // The line about the machine moved into the ⓘ next to Size.
+      expect(document.body.querySelector('.size-meta')).toBeNull();
+      expect(document.body.querySelector('button[aria-label="About size"]')).not.toBeNull();
       fixture.destroy();
     });
 
@@ -644,9 +687,6 @@ describe('Create playroom drawer', () => {
 
       expect(component.form).toMatchObject({ cpuLim: 'none', memLim: 'none' });
       expect(component.selectedSize()).toBe('max');
-      expect(component.describeSize('max')).toBe(
-        'The whole machine, no cap · 1 CPU and 4 GiB memory reserved',
-      );
     });
 
     it('restores the values the form was seeded with when Your defaults is chosen', async () => {

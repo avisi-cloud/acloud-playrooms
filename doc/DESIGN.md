@@ -14,10 +14,13 @@ screen quiet: no text that only repeats a label, no setting that is never change
 
 Order a form by what the user thinks about, not by how the CLI groups its flags.
 
-- **Create playroom:** what's inside first (repositories and image), then size, then the
-  name. Network, safety and behaviour have defaults and stay out of the way.
-- A section heading names the user's question ("What's inside"), not the data type
-  ("Git repositories").
+- **Create playroom:** Start from, then the **Coding tool** (it decides what the room is),
+  the **Repositories**, the **Size**, and the **Name**. Network, safety and behaviour have
+  defaults and stay out of the way.
+- A section heading names the user's question ("Coding tool", "Size"), not the data type
+  ("Image", "Resources").
+- The choice that decides the most is never a small control in a corner: show it as
+  tiles with a heading of its own (section 4).
 - The most used control is the largest one on screen. In Create, that is the repository
   search.
 
@@ -29,8 +32,8 @@ A long form gets **Easy** and **Advanced**, never two forms.
   drops a value. The switch is a small `Easy | Advanced` segmented control in the drawer
   header.
 - Easy shows the few fields that matter (section 1) and one line about the rest:
-  "Network, safety and everything else use your defaults.", or "2 advanced settings
-  changed from your defaults." when they differ.
+  "Network, safety and the rest use your defaults.", or "2 advanced settings changed from
+  your defaults." when they differ. **Show them** on that line opens Advanced on Review.
 - Advanced is a short row of step tabs grouped by what the user thinks about. For Create:
   **Inside · Resources · Access · Safety · Review**. A tab shows a dot when something on
   that step differs from the defaults.
@@ -43,7 +46,10 @@ A long form gets **Easy** and **Advanced**, never two forms.
 
 - **No permanent hint lines.** A field has a label and a control. An explanation lives in
   an ⓘ button next to the label: a focusable button named "About <label>", showing a
-  tooltip on hover and on focus.
+  tooltip on hover and on focus. For Size that is "Sizes are parts of one playroom
+  machine. Max can use all of it.", not a line under the tiles.
+- **One style for headings and labels** in a drawer: a section heading and a field label
+  look the same, so a label never reads as a different kind of text.
 - **Format examples go in the placeholder** ("e.g. 3000 or 8080:3000"), not in a hint.
 - **Errors appear inline,** directly under the field, in the error colour, in one line. When
   there is an obvious fix, offer it as a button right there ("Use api-service", "Use HTTPS
@@ -56,8 +62,20 @@ A long form gets **Easy** and **Advanced**, never two forms.
 
 ## 4. Pick, don't type
 
-- A fixed set of up to five values is a **segmented control** (Size: Your default · Small ·
-  Medium · Large · Custom). Longer sets use a select.
+- A fixed set of up to five values is a **segmented control** (Easy | Advanced). Longer
+  sets use a select.
+- A choice whose options differ in ways the user must compare shows each option as a
+  **tile** that carries its own facts, so nothing has to be clicked to find out:
+  - **Coding tool:** up to three images of the catalog (your default first), then
+    **Other image…**, which opens the whole catalog and the registry field. A tile says
+    "Your default" and, in the warning colour, "Needs privileged".
+  - **Size:** Your default · Small · Medium · Max · Custom, each with its values from
+    `describeSizeInPlainWords`. Max says "Whole machine". A value that is unknown stays
+    unknown ("CPU not set"), never a number made up for the tile.
+  - Tiles are one radio group: one tab stop, arrow keys and Home/End move and choose, a
+    visible focus ring, and a checked state that is not only a colour. They are the shared
+    `app-coding-tool-tiles` and `app-size-tiles` components (built on `app-choice-tiles`),
+    so Create and Edit look and behave the same.
 - A number with a unit is a **slider plus −/+ stepper** with the unit always shown. Its
   stops come from the supported settings list (the same list the Defaults screen uses),
   so a value can never be typed in the wrong unit.

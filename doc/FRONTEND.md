@@ -407,8 +407,8 @@ Advanced, and Create. The command is built while the panel is folded away. A sli
 **draft bar** ("Picked up where you left off." with **Start fresh**) shows only when
 the drawer opened from a restored draft that holds more than the suggested name; it
 hides after Start fresh or Discard draft. Easy ends with one line: "Network, safety
-and everything else use your defaults.", or "N advanced settings changed from your
-defaults."
+and the rest use your defaults.", or "N advanced settings changed from your
+defaults.", with **Show them**, which opens Advanced on Review.
 
 Advanced has five steps, `CreateStepKey` in `create-steps.ts`, as horizontal tabs
 under the header (`app-step-tabs`: number circle, label, cyan underline on the active
@@ -463,14 +463,19 @@ setting in it differs from the room.
 Footer: Copy command with the show-command arrow, a ⋯ menu with **Discard draft**, Back,
 **Next: <step>** and Update. The header's close button cancels and keeps the draft.
 
-Easy leads with what is inside the playroom. Top to bottom: the template row, the
-**What's inside** section, **Size** and **Name**. What's inside holds the
-repository search and cards (`app-git-repository-editor`), an **image chip** at
-the right of the heading, and the API key line. The chip is the same editable
-select as Advanced Inside, in its small size, named "Image". The image error
-("needs privileged mode") and its **Go to Safety** button sit under the section.
+Easy leads with the coding tool. Top to bottom: the template row, **Coding tool**,
+**Repositories**, **Size** and **Name**, all with one heading style. Coding tool is
+`app-coding-tool-tiles`: up to three catalog images (your default first, with "Your
+default" and, in the warning colour, "Needs privileged"), then **Other image…**, which
+opens the whole catalog and the registry field (id `create-image`, named "Image"). Under
+the tiles come the API key line, the image error ("needs privileged mode") and its
+**Go to Safety** button. The same tool section is on Advanced Inside, above the
+repositories (`app-git-repository-editor`). The tiles are built on `app-choice-tiles`, one
+radio group (arrow keys, Home and End move and choose).
 
-**Size** offers Your default, Small, Medium, Max and Custom. Small and Medium are
+**Size** is `app-size-tiles`: Your default, Small, Medium, Max and Custom, each tile
+showing its values (`sizeTileLines`, from `describeSizeInPlainWords`; Max says "Whole
+machine"). A ⓘ next to the heading holds the line about the machine. Small and Medium are
 parts of the playroom machine; Max sets no CPU or memory cap, so it can use the
 whole machine, and reserves 1 CPU and 4 GiB. The presets set
 CPU and memory together; disk keeps its current value. Custom in Easy opens

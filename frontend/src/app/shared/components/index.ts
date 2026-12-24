@@ -15,3 +15,6 @@ export * from './step-tabs/step-tabs';
 export * from './coding-tool-chip/coding-tool-chip';
 export * from './resource-slider/resource-slider';
 export * from './needs-acloud-hint/needs-acloud-hint';
+export * from './choice-tiles/choice-tiles';
+export * from './coding-tool-tiles/coding-tool-tiles';
+export * from './size-tiles/size-tiles';

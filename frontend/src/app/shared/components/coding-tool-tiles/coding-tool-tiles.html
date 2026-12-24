@@ -1,0 +1,55 @@
+<app-choice-tiles
+  [tiles]="tiles()"
+  [checked]="checked()"
+  [labelledBy]="labelledBy()"
+  [describedBy]="describedBy()"
+  (choose)="chooseTile($event)"
+/>
+
+@if (panelShown()) {
+  <div class="other-panel" [id]="otherPanelId">
+    @if (images().length) {
+      <div class="other-list" role="listbox" aria-label="All images">
+        @for (entry of images(); track entry.Name) {
+          <button
+            type="button"
+            role="option"
+            class="other-option"
+            [class.other-option--selected]="entry.Name === image()"
+            [attr.aria-selected]="entry.Name === image()"
+            (click)="chooseFromCatalog(entry.Name)"
+          >
+            <span class="other-option-text">
+              <span class="other-option-name">{{ entry.Name }}</span>
+              <span class="other-option-reference">{{ entry.Reference }}</span>
+            </span>
+            @if (entry.IsDefault) {
+              <span class="other-tag">Your default</span>
+            }
+            @if (entry.RequiresPrivileged) {
+              <span class="other-tag other-tag--warning">
+                <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>Needs privileged
+              </span>
+            }
+            @if (entry.Name === image()) {
+              <i class="pi pi-check other-option-check" aria-hidden="true"></i>
+            }
+          </button>
+        }
+      </div>
+    }
+    <label class="other-registry" [for]="registryInputId()">
+      <input
+        [id]="registryInputId()"
+        aria-label="Image"
+        type="text"
+        placeholder="Registry path"
+        spellcheck="false"
+        autocomplete="off"
+        autocapitalize="off"
+        [value]="image()"
+        (input)="typeRegistryPath($any($event.target).value)"
+      />
+    </label>
+  </div>
+}

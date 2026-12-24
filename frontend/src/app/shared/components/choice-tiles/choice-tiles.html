@@ -1,0 +1,31 @@
+<div
+  class="tiles"
+  role="radiogroup"
+  [attr.aria-labelledby]="labelledBy()"
+  [attr.aria-describedby]="describedBy()"
+>
+  @for (tile of tiles(); track tile.value; let index = $index) {
+    <button
+      #tileButton
+      type="button"
+      role="radio"
+      class="tile"
+      [class.tile--checked]="tile.value === checked()"
+      [attr.aria-checked]="tile.value === checked()"
+      [attr.aria-controls]="tile.controls ?? null"
+      [attr.tabindex]="tile.value === tabStopValue() ? 0 : -1"
+      (click)="choose.emit(tile.value)"
+      (keydown)="moveWithArrowKeys($event, index)"
+    >
+      <span class="tile-title">{{ tile.title }}</span>
+      @for (detail of tile.details; track $index) {
+        <span
+          class="tile-detail"
+          [class.tile-detail--warning]="detail.tone === 'warning'"
+          [class.tile-detail--truncated]="detail.truncate"
+          >{{ detail.text }}</span
+        >
+      }
+    </button>
+  }
+</div>

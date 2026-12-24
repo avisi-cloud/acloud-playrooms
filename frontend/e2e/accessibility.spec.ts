@@ -209,7 +209,9 @@ for (const theme of ['light', 'dark']) {
       await page.getByRole('button', { name: /Create Playroom$/ }).click();
       const dialog = page.getByRole('dialog', { name: 'Create playroom', exact: true });
       await expect(dialog).toBeVisible();
-      await expect(dialog.getByRole('button', { name: /^Coding tool: / })).toBeVisible();
+      await expect(
+        dialog.getByRole('radiogroup', { name: 'Coding tool', exact: true }),
+      ).toBeVisible();
       await expectNoAxeViolations(page);
     });
 

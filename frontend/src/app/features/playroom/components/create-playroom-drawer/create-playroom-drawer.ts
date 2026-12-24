@@ -89,7 +89,8 @@ import { describeWaitTimeout, steppedWaitTimeout } from '../../../../shared/util
 import type { PlayhouseEntry } from '../../../../shared/models/playhouse';
 import { findPlayhouse } from '../../../../shared/utils/playhouse-reference';
 import { CommandPreviewComponent } from '../../../../shared/components/command-preview/command-preview';
-import { CodingToolChipComponent } from '../../../../shared/components/coding-tool-chip/coding-tool-chip';
+import { CodingToolTilesComponent } from '../../../../shared/components/coding-tool-tiles/coding-tool-tiles';
+import { SizeTilesComponent } from '../../../../shared/components/size-tiles/size-tiles';
 import { InfoTipComponent } from '../../../../shared/components/info-tip/info-tip';
 import { SwitchRowComponent } from '../../../../shared/components/switch-row/switch-row';
 import { StringListEditorComponent } from '../../../../shared/components/string-list-editor/string-list-editor';
@@ -117,8 +118,6 @@ import {
   blankCreateForm,
   CapacityHint,
   describePlayroomCapacity,
-  describeResourcesInPlainWords,
-  describeSizeInPlainWords,
   findImageEntry,
   firstFreePlayroomName,
   gitRepositoryHostAndPath,
@@ -198,7 +197,8 @@ const INPUT_FIELDS_SHOWN_IN_EASY_MODE: (keyof PlayroomCreateInput)[] = [
     MenuModule,
     InfoTipComponent,
     IdleStopFieldComponent,
-    CodingToolChipComponent,
+    CodingToolTilesComponent,
+    SizeTilesComponent,
     SwitchRowComponent,
     EnvironmentListComponent,
     EnvironmentEditorComponent,
@@ -648,6 +648,12 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
     this.step = 0;
   }
 
+  /** Easy hides the other settings, so this opens Advanced on Review, which lists them. */
+  showSettingsOutsideEasy(): void {
+    this.switchToAdvancedMode();
+    this.goStep(this.stepKeys.indexOf('review'));
+  }
+
   switchToEasyMode(): void {
     if (this.mode === 'easy') return;
     this.rememberMode('easy');
@@ -965,9 +971,8 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
     return 'Guaranteed is reserved. Maximum caps usage.';
   }
 
-  describeSize(size: PlayroomSize): string {
-    if (size === 'custom') return describeResourcesInPlainWords(this.form);
-    return describeSizeInPlainWords(size, resourcesOfSize(size, this.formFilledWithYourDefaults()));
+  sizeChoice(): PlayroomSize {
+    return this.customSizeOpen ? 'custom' : this.selectedSize();
   }
 
   // ── Step navigation ────────────────────────────────────────────────────────

@@ -1,0 +1,100 @@
+:host {
+  display: block;
+}
+.other-panel {
+  margin-top: 8px;
+  padding: 6px;
+  border: 1px solid var(--border-2);
+  border-radius: 12px;
+  background: var(--surf-2);
+}
+.other-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--tx);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.other-option:hover {
+  background: var(--surf-3);
+}
+.other-option--selected,
+.other-option--selected:hover {
+  background: color-mix(in srgb, var(--cyan) 14%, transparent);
+  color: var(--link);
+}
+.other-option:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: -2px;
+}
+.other-option-text {
+  flex: 1;
+  min-width: 0;
+}
+.other-option-name,
+.other-option-reference {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.other-option-name {
+  font-size: 13px;
+  font-weight: 500;
+}
+.other-option--selected .other-option-name {
+  font-weight: 600;
+}
+.other-option-reference {
+  font: 11.5px var(--font-mono);
+  color: var(--tx-3);
+}
+.other-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--surf-3);
+  font-size: 11px;
+  white-space: nowrap;
+  color: var(--tx-3);
+}
+.other-tag--warning {
+  background: color-mix(in srgb, var(--warn) 16%, transparent);
+  color: var(--warn);
+}
+.other-registry {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  margin: 4px;
+  padding: 0 12px;
+  border: 1px solid var(--border-2);
+  border-radius: 8px;
+}
+.other-list + .other-registry {
+  margin-top: 6px;
+}
+.other-registry:focus-within {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cyan) 18%, transparent);
+}
+.other-registry input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: 13px inherit;
+  color: var(--tx);
+}
