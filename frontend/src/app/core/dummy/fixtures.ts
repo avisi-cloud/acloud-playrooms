@@ -242,7 +242,8 @@ const dummyRooms: Record<string, ListingDto[]> = {
   ],
   'development/product/playhouse-product-dev': [
     room('product-api'),
-    room('design-system', { Image: 'claude-code' }),
+    // A running room whose owner turned idle stop off.
+    room('design-system', { Image: 'claude-code', Idle: idleStop({ State: 'off', Timeout: '' }) }),
     // Older acloud listing: details it did not report fold behind Show more.
     room('legacy-sandbox', {
       CreatedAt: null,
