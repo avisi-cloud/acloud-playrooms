@@ -629,9 +629,10 @@ a typed path, a native file picker, checking again, and returning to automatic
 lookup. The Tailscale choice is remembered across launches and applies to acloud
 subprocesses and terminal connections. Saving or clearing it refreshes the sidebar
 tool status. The cards live in `features/settings/components` and use
-`shared/styles/_binary-card.css`; setup reuses the Acloud card. T3 Code is optional:
-the saved app or CLI path is reserved for future integration and is not launched
-or added to the command environment. Defaults remains dedicated to playroom defaults.
+`shared/styles/_binary-card.css`. Setup reuses the Acloud card. The optional
+T3 Code path is used to detect whether to show the T3 Code row in room details.
+Users open T3 Code separately to add the SSH environment. Defaults remains
+dedicated to playroom defaults.
 
 Settings → **Settings file** exports and imports one JSON file
 (`acloud-playrooms-settings.json`). The schema, its validation and the change list
@@ -819,6 +820,11 @@ is inferred from the CLI's `Outdated` flag.
 Room details open with a full-width How to reach it block (SSH host with
 its connection path, SSH command and forwarded ports as chips), then separate
 Connection, Resources, Storage & security, and Metadata.
+When Settings → Tools finds T3 Code, How to reach it shows the copyable
+`playroom-<room>` SSH alias and steps for adding it to T3 Code. Acloud writes
+the SSH configuration on Connect or Open. T3 Code uses the path recorded by
+the most recent connection from the app. In the dummy preview, append
+`?t3-code=missing` to see the panel without T3 Code.
 The header has icon-only Refresh and Pin buttons with tooltips; the actions row
 has one filled status action, outlined secondary actions and a ⋯ menu. They
 retain the reported creation time and individual port mappings, show CLI
