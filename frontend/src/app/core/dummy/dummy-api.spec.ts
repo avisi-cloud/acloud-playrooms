@@ -87,6 +87,23 @@ it('lists the idle timeout a new room received from the default or an override',
   expect(rooms.find((room) => room.Name === 'ephemeral-idle')?.Idle).toBeUndefined();
 });
 
+it('refreshes an updated idle timeout and applies the default to a room that never had one', async () => {
+  const name = 'api-development';
+  await api.updatePlayroom('timeout', { Name: name, Playhouse: playhouse, IdleTimeout: '4h' });
+  const legacy = 'workspace-with-a-long-name-for-layout-experiments';
+  await api.setPlayroomDefault('default', 'idle-timeout', '90m');
+  await api.updatePlayroom('enable', { Name: legacy, Playhouse: playhouse });
+  const rooms = await api.listPlayrooms({ Playhouse: playhouse });
+  expect(rooms.find((room) => room.Name === name)?.Idle).toMatchObject({
+    State: 'on',
+    Timeout: '4h',
+  });
+  expect(rooms.find((room) => room.Name === legacy)?.Idle).toMatchObject({
+    State: 'on',
+    Timeout: '90m',
+  });
+});
+
 it('previews and simulates allow-current-ip without contacting a real backend', async () => {
   const input = { Name: playhouse, AllowCurrentIP: true };
   expect(await api.previewUpdatePlayhouse(input)).toContain('--allow-current-ip');

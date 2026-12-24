@@ -1,3 +1,6 @@
+import { allFeaturesAvailable, featuresNeedingAcloud042 } from '../../../core/dummy/fixtures';
+import { PlayroomDefaultsService } from '../../../core/services/playroom-defaults';
+import type { IdleStop } from '../../models/playroom';
 import { AcloudSessionService } from '../../../core/services/acloud-session';
 import { SimpleChange } from '@angular/core';
 import { describeHttpProxyImpact, describeChanges } from './describe-changes';
@@ -48,6 +51,18 @@ function drawerFor(disk: string) {
   return component;
 }
 
+function idleStop(state: IdleStop['state'], timeout: string): IdleStop {
+  return {
+    state,
+    timeout,
+    stopsAt: null,
+    stoppedAt: null,
+    holdUntil: null,
+    lastActivity: null,
+    lastReason: '',
+  };
+}
+
 describe('Update playroom drawer', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -57,6 +72,100 @@ describe('Update playroom drawer', () => {
   });
 
   afterEach(() => vi.restoreAllMocks());
+
+  it('sends an idle-timeout-only edit through preview and Update without a restart notice', () => {
+    vi.spyOn(TestBed.inject(AcloudSessionService), 'featureSupport').mockReturnValue(
+      allFeaturesAvailable.IdleStop,
+    );
+    const component = drawerFor('20Gi');
+    component.room!.idleStop = idleStop('on', '60m');
+    const startUpdate = vi
+      .spyOn(TestBed.inject(PlayroomLifecycleService), 'startUpdate')
+      .mockReturnValue(true);
+    expect(component.idleTimeout()).toBe('60m');
+
+    component.form.idleTimeout = '1h';
+    expect(component.previewInput()).not.toHaveProperty('IdleTimeout');
+    expect(component.reviewRows()).toHaveLength(0);
+
+    component.form.idleTimeout = '4h';
+    expect(component.previewInput().IdleTimeout).toBe('4h');
+    expect(component.reviewRows()).toEqual([
+      { field: 'idleTimeout', step: 'safety', label: 'Idle stop', summary: '1 hour → 4 hours' },
+    ]);
+    expect(component.needsNewSpec()).toBe(false);
+    expect(component.idleTimeoutAppliesWithoutRestart()).toBe(true);
+    component.form.cpuLim = '2';
+    expect(component.idleTimeoutAppliesWithoutRestart()).toBe(false);
+    component.form.cpuLim = component.room!.cpuLim;
+    component.save();
+    expect(startUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ idleTimeout: '4h' }),
+      false,
+      [],
+    );
+  });
+
+  it('explains the configured default and lets a room without a timeout opt out', async () => {
+    vi.spyOn(TestBed.inject(AcloudSessionService), 'featureSupport').mockReturnValue(
+      allFeaturesAvailable.IdleStop,
+    );
+    const component = drawerFor('20Gi');
+    component.room!.idleStop = idleStop('no-reporter', '');
+    vi.spyOn(wailsApi, 'getPlayroomDefaults').mockResolvedValue([
+      { Key: 'idle-timeout', Value: '4h', Builtin: '1h', Source: 'config' },
+    ]);
+    await TestBed.inject(PlayroomDefaultsService).loadConfiguredDefaultsOnce();
+    expect(component.idleTimeout()).toBeUndefined();
+    expect(component.idleTimeoutMigrationNotice()).toBe(
+      'This update turns on idle stop (after 4 hours) and restarts the room once. Choose Never to keep it running.',
+    );
+    expect(component.previewInput()).not.toHaveProperty('IdleTimeout');
+
+    component.form.idleTimeout = 'off';
+    expect(component.previewInput().IdleTimeout).toBe('off');
+    expect(component.idleTimeoutMigrationNotice()).toContain('Idle stop stays off');
+    expect(component.idleTimeoutAppliesWithoutRestart()).toBe(false);
+    component.room!.idleStop = idleStop('no-reporter', '1h');
+    expect(component.idleTimeoutMigrationNotice()).toBe('');
+    expect(component.idleTimeoutAppliesWithoutRestart()).toBe(true);
+  });
+
+  it('qualifies the restart message when an outdated room reports off without a timeout', () => {
+    vi.spyOn(TestBed.inject(AcloudSessionService), 'featureSupport').mockReturnValue(
+      allFeaturesAvailable.IdleStop,
+    );
+    const component = drawerFor('20Gi');
+    component.room!.idleStop = idleStop('off', '');
+    expect(component.idleTimeout()).toBe('off');
+    expect(component.idleTimeoutMigrationNotice()).toBe('');
+
+    component.room!.outdated = true;
+    expect(component.idleTimeout()).toBeUndefined();
+    expect(component.idleTimeoutMigrationNotice()).toContain(
+      'If this room has never had an idle timeout',
+    );
+    component.form.idleTimeout = 'off';
+    expect(component.previewInput().IdleTimeout).toBe('off');
+  });
+
+  it('blocks invalid durations and omits the idle timeout for ephemeral rooms or an older acloud', () => {
+    const featureSupport = vi
+      .spyOn(TestBed.inject(AcloudSessionService), 'featureSupport')
+      .mockReturnValue(allFeaturesAvailable.IdleStop);
+    const component = drawerFor('20Gi');
+    component.form.idleTimeout = '10m';
+    expect(component.blockingError()).toContain('at least 15 minutes');
+
+    component.form.idleTimeout = '4h';
+    component.room!.ephemeral = true;
+    expect(component.previewInput()).not.toHaveProperty('IdleTimeout');
+    component.room!.ephemeral = false;
+    featureSupport.mockReturnValue(featuresNeedingAcloud042.IdleStop);
+    expect(component.idleTimeoutDisabledHint()).toBe(featuresNeedingAcloud042.IdleStop.Hint);
+    expect(component.previewInput()).not.toHaveProperty('IdleTimeout');
+    expect(component.reviewRows()).toHaveLength(0);
+  });
 
   // "3" is on its way to "30Gi"; calling it too small while it is typed would
   // flash an error at every keystroke.
