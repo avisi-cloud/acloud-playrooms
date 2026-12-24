@@ -32,9 +32,14 @@ for (const [scenario, explanation] of [
 ]) {
   test(`explains the ${scenario} acloud compatibility warning in About`, async ({ page }) => {
     await page.goto(`/rooms?compatibility=${scenario}`);
+    // Startup is done once the list says when it was read; the tooltip can close while it still loads.
+    await expect(page.getByText(/^Updated /).first()).toBeVisible();
     const warning = page.getByRole('link', { name: 'acloud compatibility warning' });
-    await warning.focus();
-    await expect(page.getByRole('tooltip')).toContainText(explanation);
+    await expect(async () => {
+      await warning.blur();
+      await warning.focus();
+      await expect(page.getByRole('tooltip')).toContainText(explanation, { timeout: 1000 });
+    }).toPass();
     await warning.press('Enter');
     await expect(page).toHaveURL('/settings/about');
     await expect(page.getByRole('heading', { name: 'Version information' })).toBeFocused();
