@@ -14,6 +14,7 @@ export {
     IdleStopState,
     ListInput,
     Listing,
+    LocalForward,
     OpenInput,
     PortForward,
     StartInput,

@@ -130,6 +130,7 @@ const WIRED: Record<string, string[]> = {
     'ForwardAgent',
     'Via',
     'Terminal',
+    'Forwards',
   ],
   'playroom.ListInput': ['ForceInstall', 'Playhouse'],
   'playhouse.CreateInput': [

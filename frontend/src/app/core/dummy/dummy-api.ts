@@ -260,6 +260,7 @@ async function preview(action: string, input: object): Promise<string[]> {
         );
       continue;
     }
+    if (key === 'Forwards') continue;
     if (value === '' || value === undefined || value === false || value === null) continue;
     args.push(
       `--${key
@@ -275,6 +276,10 @@ async function preview(action: string, input: object): Promise<string[]> {
           : JSON.stringify(value),
     );
   }
+  // Like the backend, forwards go to ssh after `--`.
+  const forwards = (input as { Forwards?: { LocalPort: number; RemotePort: number }[] }).Forwards;
+  if (action === 'playroom connect' && forwards?.length)
+    args.push('--', ...forwards.flatMap((f) => ['-L', `${f.LocalPort}:localhost:${f.RemotePort}`]));
   return read(args);
 }
 
@@ -1086,6 +1091,8 @@ const simulatedApi: typeof liveApi = {
   previewUpdatePlayroom: (input) => preview('playroom update', input),
   previewDeletePlayroom: (input) => preview('playroom delete', input),
   previewOpenPlayroomInEditor: (input) => preview('playroom open', input),
+  // Port 8080 is "taken" so the preview shows the warning.
+  busyLocalPorts: async (ports) => ports.filter((port) => port === 8080),
   previewConnectPlayroom: (input) => preview('playroom connect', input),
   previewCreatePlayhouse: (input) => preview('playhouse create', input),
   previewDeletePlayhouse: (input) => preview('playhouse delete', input),
