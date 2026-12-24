@@ -114,7 +114,7 @@ export class UpdatePlayhouseDrawerComponent implements OnChanges {
 
   /** What bringing the layout up to date adds, empty when the layout is not outdated. */
   get layoutBenefit(): string {
-    return describeLayout(this.playhouse?.LayoutStatus).benefit;
+    return describeLayout(this.playhouse).benefit;
   }
   @Output() update = new EventEmitter<{ input: Partial<PlayhouseUpdateInput>; slug: string }>();
 

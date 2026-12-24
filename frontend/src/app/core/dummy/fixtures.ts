@@ -99,7 +99,11 @@ const dummyPlayhousesByScope: Record<string, PlayhouseEntry[]> = {
   ],
   'development/product': [
     playhouse('playhouse-product-dev'),
-    playhouse('playhouse-product-preview'),
+    {
+      ...playhouse('playhouse-product-preview', 'eu-west-1', 'outdated'),
+      LayoutVersion: 5,
+      HTTPProxySupport: 'supported',
+    },
     playhouse('playhouse-product-integration', 'eu-central-1'),
     { ...playhouse('playhouse-product-load-test', 'eu-central-1'), Status: 'stopped' },
     { ...playhouse('playhouse-product-release'), Status: 'starting' },

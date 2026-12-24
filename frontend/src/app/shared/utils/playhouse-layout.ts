@@ -1,7 +1,8 @@
-import type { HTTPProxySupport, IdleStopSupport } from '../models/playhouse';
+import type { HTTPProxySupport, IdleStopSupport, PlayhouseEntry } from '../models/playhouse';
 
 /** What the update to layout 5 brings, said wherever an outdated layout is shown. */
 export const HTTP_PROXY_LAYOUT_BENEFIT = 'Needed for HTTP proxies on playrooms';
+export const IDLE_REAPER_LAYOUT_BENEFIT = 'Layout 6 adds the idle reaper';
 
 export interface LayoutBadge {
   label: string;
@@ -13,8 +14,10 @@ export interface LayoutBadge {
   benefit: string;
 }
 
-export function describeLayout(status: string | undefined): LayoutBadge {
-  switch (status) {
+export function describeLayout(
+  playhouse: Pick<PlayhouseEntry, 'LayoutStatus' | 'HTTPProxySupport' | 'IdleStopSupport'> | null,
+): LayoutBadge {
+  switch (playhouse?.LayoutStatus) {
     case 'current':
       return {
         label: 'Up to date',
@@ -23,14 +26,27 @@ export function describeLayout(status: string | undefined): LayoutBadge {
         opensUpdate: false,
         benefit: '',
       };
-    case 'outdated':
+    case 'outdated': {
+      const benefit = [
+        playhouseSupportsHttpProxy(playhouse) === false ? HTTP_PROXY_LAYOUT_BENEFIT : '',
+        playhouseStopsIdleRooms(playhouse) === false ? IDLE_REAPER_LAYOUT_BENEFIT : '',
+      ]
+        .filter(Boolean)
+        .join('. ');
       return {
         label: 'Update available',
         severity: 'info',
-        hint: `This acloud ships a newer playhouse layout. ${HTTP_PROXY_LAYOUT_BENEFIT}. Edit the playhouse and choose Bring up to date.`,
+        hint: [
+          'This acloud ships a newer playhouse layout',
+          benefit,
+          'Edit the playhouse and choose Bring up to date.',
+        ]
+          .filter(Boolean)
+          .join('. '),
         opensUpdate: true,
-        benefit: HTTP_PROXY_LAYOUT_BENEFIT,
+        benefit,
       };
+    }
     case 'newer':
       return {
         label: 'Needs newer acloud',

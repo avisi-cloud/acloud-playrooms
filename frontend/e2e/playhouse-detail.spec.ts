@@ -83,7 +83,9 @@ test('names the HTTP proxy benefit where an outdated layout is shown, and in the
   await expect(row.getByText('Layout v4', { exact: true }).filter({ visible: true })).toBeVisible();
   await expect(
     row
-      .getByText('Needed for HTTP proxies on playrooms', { exact: true })
+      .getByText('Needed for HTTP proxies on playrooms. Layout 6 adds the idle reaper', {
+        exact: true,
+      })
       .filter({ visible: true }),
   ).toBeVisible();
 
@@ -114,4 +116,24 @@ test('shows the environment and cloud account of each playhouse in the chooser a
     has: page.getByRole('link', { name: 'View details for playhouse-platform-dev' }),
   });
   await expect(row).toContainText('development · Demo AWS account (aws)');
+});
+
+test('explains what layout 6 adds and offers the update on an older playhouse', async ({
+  page,
+}) => {
+  await page.goto('/playhouse/demo-playhouse-platform-shared');
+  const overview = page.getByRole('region', { name: 'Overview' });
+  await expect(overview).toContainText('Layout 6 adds the idle reaper');
+  await expect(overview).toContainText('Idle stop works after the playhouse is updated.');
+
+  await overview.getByRole('link', { name: 'Update playhouse playhouse-platform-shared' }).click();
+  await expect(page.getByRole('dialog', { name: 'Edit playhouse', exact: true })).toBeVisible();
+  await expect(page).toHaveURL('/playhouse');
+});
+
+test('shows no layout explanation on a playhouse with the idle reaper', async ({ page }) => {
+  await page.goto('/playhouse/demo-playhouse-platform-dev');
+  const overview = page.getByRole('region', { name: 'Overview' });
+  await expect(overview).toContainText('Environment');
+  await expect(overview).not.toContainText('idle reaper');
 });

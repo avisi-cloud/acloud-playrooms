@@ -15,7 +15,12 @@ import {
   wailsApi,
 } from '../../../../core/services/wails-api';
 import { PageHeadingDirective } from '../../../../shared/directives/page-heading';
+import { IdleStopLayoutHintComponent } from '../../../../shared/components/idle-stop-layout-hint/idle-stop-layout-hint';
 import { describeError, describePlayhouseUpgrade } from '../../../../shared/utils';
+import {
+  IDLE_REAPER_LAYOUT_BENEFIT,
+  playhouseStopsIdleRooms,
+} from '../../../../shared/utils/playhouse-layout';
 import { repeatWhileTheWindowIsVisible } from '../../../../shared/utils/repeat-while-visible';
 import { describePlayhouseStatus } from '../../../../shared/utils/playhouse-status';
 
@@ -59,7 +64,7 @@ export function nodePoolSize(pool: NodePoolDetails): string {
 
 @Component({
   selector: 'app-playhouse-detail-page',
-  imports: [ButtonModule, PageHeadingDirective, RouterLink, TagModule],
+  imports: [ButtonModule, PageHeadingDirective, RouterLink, TagModule, IdleStopLayoutHintComponent],
   templateUrl: './playhouse-detail.html',
   styleUrl: './playhouse-detail.css',
 })
@@ -90,6 +95,11 @@ export class PlayhouseDetailPageComponent {
   readonly nodePools = signal<NodePoolDetails[] | null>(null);
   private readonly clusterVersions = signal<string[] | null>(null);
   readonly notReported = NOT_REPORTED;
+  readonly idleReaperLayoutBenefit = IDLE_REAPER_LAYOUT_BENEFIT;
+  readonly needsIdleReaperLayout = computed(() => {
+    const playhouse = this.playhouse();
+    return playhouse ? playhouseStopsIdleRooms(playhouse) === false : false;
+  });
 
   readonly overview = computed(() => {
     const cluster = this.cluster();

@@ -1,0 +1,13 @@
+@if (visibleFor(); as playhouse) {
+  <p class="idle-stop-layout-hint">
+    <i class="pi pi-info-circle" aria-hidden="true"></i>
+    <span>Idle stop works after the playhouse is updated.</span>
+    <a
+      class="idle-stop-layout-hint-link"
+      routerLink="/playhouse"
+      [queryParams]="updateQueryParams()"
+      [attr.aria-label]="'Update playhouse ' + playhouse.Slug"
+      >Update playhouse</a
+    >
+  </p>
+}

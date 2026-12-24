@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { BehaviorSubject } from 'rxjs';
 import { MessageService } from 'primeng/api';
 import { dummyClusterDetails, dummyPlayhouses } from '../../../../core/dummy/fixtures';
 import { PlayhouseJobsService } from '../../../../core/services/playhouse-jobs';
@@ -336,5 +337,55 @@ describe('Playhouse read failures', () => {
     expect(fixture.componentInstance.loaded()).toBe(false);
     expect(root.querySelector('.ph-table')).toBeNull();
     expect(root.querySelector('.state-center')?.textContent).toContain('New scope unavailable');
+  });
+});
+
+describe('Update playhouse link from an idle stop hint', () => {
+  const [, layoutFive] = dummyPlayhouses['development/product'];
+  const queryParams = new BehaviorSubject(convertToParamMap({}));
+
+  async function render(identity: string | null) {
+    queryParams.next(convertToParamMap(identity ? { 'update-playhouse': identity } : {}));
+    vi.spyOn(wailsApi, 'listPlayhouses').mockResolvedValue([layoutFive]);
+    vi.spyOn(wailsApi, 'listClusterVersions').mockResolvedValue([]);
+    vi.spyOn(wailsApi, 'listPlayrooms').mockResolvedValue([]);
+    await TestBed.configureTestingModule({
+      imports: [PlayhouseSelectPageComponent],
+      providers: [
+        MessageService,
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { queryParamMap: queryParams } },
+      ],
+    }).compileComponents();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(PlayhouseSelectPageComponent);
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(fixture.componentInstance.loaded()).toBe(true));
+    fixture.detectChanges();
+    return { component: fixture.componentInstance, navigate };
+  }
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('opens the edit drawer for the playhouse the link names and clears the link', async () => {
+    const { component, navigate } = await render(layoutFive.Identity);
+    expect(component.showUpdate).toBe(true);
+    expect(component.updateTarget?.Slug).toBe(layoutFive.Slug);
+    expect(navigate).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({ queryParams: { 'update-playhouse': null } }),
+    );
+  });
+
+  it('opens nothing for a playhouse that is not listed', async () => {
+    const { component, navigate } = await render('demo-not-listed');
+    expect(component.showUpdate).toBe(false);
+    expect(navigate).toHaveBeenCalled();
+  });
+
+  it('does nothing without the link', async () => {
+    const { component, navigate } = await render(null);
+    expect(component.showUpdate).toBe(false);
+    expect(navigate).not.toHaveBeenCalled();
   });
 });

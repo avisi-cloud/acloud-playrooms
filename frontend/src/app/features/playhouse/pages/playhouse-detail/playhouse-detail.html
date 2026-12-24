@@ -87,6 +87,18 @@
                   </dd>
                 </div>
               }
+              @if (playhouse(); as entry) {
+                @if (needsIdleReaperLayout()) {
+                  <div class="list-row">
+                    <dt>Layout</dt>
+                    <dd>
+                      {{ entry.LayoutVersion === null ? notReported : 'v' + entry.LayoutVersion }}
+                      <div class="upgrade-hint">{{ idleReaperLayoutBenefit }}</div>
+                      <app-idle-stop-layout-hint [playhouse]="entry" />
+                    </dd>
+                  </div>
+                }
+              }
             </dl>
           </section>
 

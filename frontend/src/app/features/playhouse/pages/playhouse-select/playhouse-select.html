@@ -11,7 +11,7 @@
       @if (jobs.isConverging(playhouse.Slug)) {
         <span class="layout-updating" role="status">Updating…</span>
       } @else {
-        @let layout = describeLayout(playhouse.LayoutStatus);
+        @let layout = describeLayout(playhouse);
         @if (layout.opensUpdate && !jobs.canResume(playhouse.Slug) && !isDeleting(playhouse.Slug)) {
           <button
             type="button"
@@ -35,10 +35,7 @@
         }
       }
     </div>
-    @if (
-      !jobs.isConverging(playhouse.Slug) && describeLayout(playhouse.LayoutStatus).benefit;
-      as benefit
-    ) {
+    @if (!jobs.isConverging(playhouse.Slug) && describeLayout(playhouse).benefit; as benefit) {
       <span class="layout-benefit">{{ benefit }}</span>
     }
     @if (facts.version(playhouse); as version) {
