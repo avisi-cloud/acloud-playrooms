@@ -414,6 +414,15 @@ export function HTTPProxyFileSizes(paths) {
 }
 
 /**
+ * @param {string} operationID
+ * @param {playroom$0.HoldInput} input
+ * @returns {$CancellablePromise<void>}
+ */
+export function HoldPlayroom(operationID, input) {
+    return $Call.ByID(562337791, operationID, input);
+}
+
+/**
  * @returns {$CancellablePromise<local$0.PlayroomTemplate[]>}
  */
 export function ImportPlayroomTemplates() {
@@ -525,6 +534,15 @@ export function ListPlayrooms(input) {
 }
 
 /**
+ * @returns {$CancellablePromise<playhouse$0.UpdateChannelEntry[]>}
+ */
+export function ListUpdateChannels() {
+    return $Call.ByID(4137635170).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType43($result);
+    }));
+}
+
+/**
  * LoginWithTerminal waits for the interactive CLI login in the chosen terminal.
  * @param {string} terminalName
  * @param {auth$0.LoginOptions} options
@@ -558,7 +576,7 @@ export function Logout(operationID) {
  */
 export function MoveCredentialsToSystemStore(operationID) {
     return $Call.ByID(4183315509, operationID).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType42($result);
+        return $$createType44($result);
     }));
 }
 
@@ -592,7 +610,7 @@ export function PickHTTPProxyFile(certificate) {
  */
 export function PreviewConnectPlayroom(input) {
     return $Call.ByID(656019008, input).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType42($result);
+        return $$createType44($result);
     }));
 }
 
@@ -602,7 +620,7 @@ export function PreviewConnectPlayroom(input) {
  */
 export function PreviewCreatePlayhouse(input) {
     return $Call.ByID(1513766685, input).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType42($result);
+        return $$createType44($result);
     }));
 }
 
@@ -612,7 +630,7 @@ export function PreviewCreatePlayhouse(input) {
  */
 export function PreviewCreatePlayroom(input) {
     return $Call.ByID(991045620, input).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType42($result);
+        return $$createType44($result);
     }));
 }
 
@@ -622,7 +640,7 @@ export function PreviewCreatePlayroom(input) {
  */
 export function PreviewDeletePlayhouse(input) {
     return $Call.ByID(2927049872, input).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType42($result);
+        return $$createType44($result);
     }));
 }
 
@@ -632,7 +650,7 @@ export function PreviewDeletePlayhouse(input) {
  */
 export function PreviewDeletePlayroom(input) {
     return $Call.ByID(3431633399, input).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType42($result);
+        return $$createType44($result);
     }));
 }
 
@@ -642,7 +660,7 @@ export function PreviewDeletePlayroom(input) {
  */
 export function PreviewOpenPlayroomInEditor(input) {
     return $Call.ByID(2016003810, input).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType42($result);
+        return $$createType44($result);
     }));
 }
 
@@ -652,7 +670,7 @@ export function PreviewOpenPlayroomInEditor(input) {
  */
 export function PreviewUpdatePlayhouse(input) {
     return $Call.ByID(1563732086, input).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType42($result);
+        return $$createType44($result);
     }));
 }
 
@@ -662,7 +680,7 @@ export function PreviewUpdatePlayhouse(input) {
  */
 export function PreviewUpdatePlayroom(input) {
     return $Call.ByID(1792071725, input).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType42($result);
+        return $$createType44($result);
     }));
 }
 
@@ -698,7 +716,7 @@ export function SavePlayroomTemplates(templates) {
  */
 export function SearchGitHubRepositories(text) {
     return $Call.ByID(2554796280, text).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType43($result);
+        return $$createType45($result);
     }));
 }
 
@@ -709,7 +727,7 @@ export function SearchGitHubRepositories(text) {
  */
 export function SearchGitLabRepositories(text) {
     return $Call.ByID(2332059120, text).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType44($result);
+        return $$createType46($result);
     }));
 }
 
@@ -984,6 +1002,8 @@ const $$createType38 = local$0.ImageEntry.createFrom;
 const $$createType39 = $Create.Array($$createType38);
 const $$createType40 = playroom$0.Listing.createFrom;
 const $$createType41 = $Create.Array($$createType40);
-const $$createType42 = $Create.Array($Create.Any);
-const $$createType43 = tools$0.GitHubSearch.createFrom;
-const $$createType44 = tools$0.GitLabSearch.createFrom;
+const $$createType42 = playhouse$0.UpdateChannelEntry.createFrom;
+const $$createType43 = $Create.Array($$createType42);
+const $$createType44 = $Create.Array($Create.Any);
+const $$createType45 = tools$0.GitHubSearch.createFrom;
+const $$createType46 = tools$0.GitLabSearch.createFrom;

@@ -42,6 +42,10 @@ func (app *App) StopPlayroom(operationID string, input playroom.StopInput) error
 	return playroom.Stop(app.commandContext(), operationID, input)
 }
 
+func (app *App) HoldPlayroom(operationID string, input playroom.HoldInput) error {
+	return playroom.Hold(app.commandContext(), operationID, input)
+}
+
 func (app *App) OpenPlayroomInEditor(operationID string, input playroom.OpenInput) error {
 	err := playroom.Open(app.commandContext(), operationID, input)
 	if err == nil {

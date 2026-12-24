@@ -1,3 +1,4 @@
+import { IDLE_TIMEOUT_DEFAULT } from '../../shared/data/playroom-options';
 import { templateFromCreateForm } from '../../shared/utils/playroom-template';
 import { blankCreateForm } from '../../shared/utils/forms';
 import type { IdleStopDto, ListingDto } from '../../shared/models';
@@ -5,6 +6,7 @@ import type {
   AcloudFeatures,
   ClusterDetails,
   ClusterVersionEntry,
+  UpdateChannelEntry,
   ContextEntry,
   NodePoolDetails,
   OrganisationEntry,
@@ -155,7 +157,7 @@ const minutesFromNow = (minutes: number): string =>
 function idleStop(extra: IdleStopDto): IdleStopDto {
   return {
     State: 'on',
-    Timeout: '1h',
+    Timeout: IDLE_TIMEOUT_DEFAULT,
     LastActivity: null,
     LastReason: '',
     HoldUntil: null,
@@ -326,6 +328,7 @@ export const dummyDefaults: PlayroomDefaultEntry[] = Object.entries({
   'ssh-key': '',
   'forward-agent': 'false',
   'wait-timeout': '10m',
+  'idle-timeout': IDLE_TIMEOUT_DEFAULT,
   exposure: 'tailscale',
   via: '',
   'proxy-group': '',
@@ -448,6 +451,12 @@ const demoUpgradeClusterIdentity = 'demo-playhouse-platform-shared';
 export const dummyClusterVersions: ClusterVersionEntry[] = [
   { version: 'v1.34.1' },
   { version: 'v1.35.0' },
+];
+
+export const dummyUpdateChannels: UpdateChannelEntry[] = [
+  { name: 'regular', available: true, kubernetesClusterVersion: 'v1.34.1' },
+  { name: 'stable', available: true, kubernetesClusterVersion: 'v1.35.0' },
+  { name: 'rapid', available: false, kubernetesClusterVersion: 'v1.36.0' },
 ];
 
 function playroomPool(

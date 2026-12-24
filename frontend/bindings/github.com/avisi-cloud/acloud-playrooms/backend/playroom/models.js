@@ -550,6 +550,66 @@ export const Exposure = {
 };
 
 /**
+ * HoldInput is what the GUI sends for `acloud playroom hold` (alpha in acloud).
+ */
+export class HoldInput {
+    /**
+     * Creates a new HoldInput instance.
+     * @param {Partial<HoldInput>} [$$source = {}] - The source object to create the HoldInput.
+     */
+    constructor($$source = {}) {
+        if (!("Name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["Name"] = "";
+        }
+        if (!("Playhouse" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["Playhouse"] = "";
+        }
+        if (!("For" in $$source)) {
+            /**
+             * For is how long to keep the room running, such as "4h", or HoldOff to clear the hold.
+             * @member
+             * @type {string}
+             */
+            this["For"] = "";
+        }
+        if (!("Force" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["Force"] = false;
+        }
+        if (!("ForceInstall" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["ForceInstall"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new HoldInput instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {HoldInput}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new HoldInput(/** @type {Partial<HoldInput>} */($$parsedSource));
+    }
+}
+
+/**
  * IdleStop is the idle stop part of a room in `acloud playroom list -o json` (acloud 0.42.0-beta.3).
  * A time that is missing or unreadable stays nil.
  */

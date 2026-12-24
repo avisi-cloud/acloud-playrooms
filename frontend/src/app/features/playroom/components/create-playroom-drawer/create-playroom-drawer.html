@@ -486,6 +486,19 @@
             </small>
           }
 
+          @if (form.ephemeral) {
+            <p class="field-hint">
+              An ephemeral playroom never stops by itself because that would wipe it.
+            </p>
+          } @else {
+            <app-idle-stop-field
+              inputId="create-idle-timeout"
+              [timeout]="idleTimeout()"
+              [disabledHint]="idleTimeoutDisabledHint()"
+              (timeoutChange)="form.idleTimeout = $event"
+            />
+          }
+
           <details class="fold-row" [open]="httpProxyEnabled()">
             <summary>
               <i class="pi pi-globe" aria-hidden="true"></i>
@@ -1001,6 +1014,9 @@
     <small class="field-hint" id="save-template-name-hint-1"
       >Saves environment keys only, without the room name, playhouse or SSH key.</small
     >
+    @if (idleTimeoutError(); as problem) {
+      <p class="field-hint error" role="alert">{{ problem }}</p>
+    }
     @if (templates.error()) {
       <p class="field-hint error" role="alert" id="save-template-name-hint-3">
         {{ templates.error() }}
@@ -1023,7 +1039,8 @@
         !templateName.trim() ||
         templates.busy() ||
         !templates.loaded() ||
-        !!httpProxyFieldsProblem()
+        !!httpProxyFieldsProblem() ||
+        !!idleTimeoutError()
       "
       (click)="saveTemplate()"
     />

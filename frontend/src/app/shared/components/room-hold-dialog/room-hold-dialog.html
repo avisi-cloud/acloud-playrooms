@@ -1,0 +1,82 @@
+<p-dialog
+  [appOverlayFocus]="'Keep ' + roomName + ' running'"
+  [appOverlayVisible]="visible"
+  [visible]="visible"
+  (visibleChange)="onVisibleChange($event)"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="false"
+  [style]="{ width: 'var(--overlay-sm)' }"
+  styleClass="av-dialog"
+  appendTo="body"
+>
+  <ng-template pTemplate="header">
+    <div class="dialog-head-content">
+      <div class="dialog-head-text">
+        <div class="dialog-title">
+          Keep running
+          <span
+            class="hold-alpha"
+            [attr.title]="alphaHint"
+            tabindex="0"
+            [attr.aria-label]="alphaHint"
+            >Alpha</span
+          >
+        </div>
+        <div class="dialog-subtitle">{{ roomName }}</div>
+      </div>
+      <p-button
+        ariaLabel="Close"
+        icon="pi pi-times"
+        severity="secondary"
+        [text]="true"
+        size="small"
+        (click)="close()"
+      />
+    </div>
+  </ng-template>
+
+  <p class="hold-intro">
+    Keeps the playroom from stopping for being idle. If it is idle when the time is up, it stops
+    right away.
+  </p>
+  @if (currentHold(); as current) {
+    <p class="hold-current" role="status">{{ current }}</p>
+  }
+  <div class="field-group">
+    <span class="field-label" id="hold-length-label">For how long</span>
+    <div class="segmented" role="group" aria-labelledby="hold-length-label">
+      @for (choice of choices; track choice.duration) {
+        <button
+          type="button"
+          [attr.aria-pressed]="selected() === choice.duration"
+          (click)="select(choice.duration)"
+        >
+          {{ choice.label }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    @if (currentHold()) {
+      <p-button
+        class="hold-stop"
+        label="Stop keeping running"
+        severity="secondary"
+        [text]="true"
+        size="small"
+        (click)="stopKeepingRunning()"
+      />
+    }
+    <p-button
+      label="Cancel"
+      severity="secondary"
+      [outlined]="true"
+      size="small"
+      (click)="close()"
+    />
+    <p-button label="Keep running" icon="pi pi-clock" size="small" (click)="keepRunning()" />
+  </ng-template>
+</p-dialog>

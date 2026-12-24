@@ -518,6 +518,105 @@ describe('room task desktop notifications', () => {
   });
 });
 
+describe('keeping a room running', () => {
+  let state: PlayroomStateService;
+  let actions: PlayroomLifecycleService;
+  let toast: ReturnType<typeof vi.spyOn>;
+  let failure: ReturnType<typeof vi.spyOn>;
+  beforeEach(() => {
+    localStorage.clear();
+    TestBed.configureTestingModule({ providers: [MessageService] });
+    state = TestBed.inject(PlayroomStateService);
+    state.selectPlayhouse('ph');
+    actions = TestBed.inject(PlayroomLifecycleService);
+    toast = vi.spyOn(TestBed.inject(ToastService), 'toast');
+    failure = vi.spyOn(TestBed.inject(ToastService), 'failure');
+    vi.spyOn(TestBed.inject(CliConsoleService), 'run').mockImplementation(async (_title, run) =>
+      run('op'),
+    );
+    vi.spyOn(wailsApi, 'listPlayrooms').mockResolvedValue([{ Name: 'demo', Status: 'Ready' }]);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+  const idle = (state: 'on' | 'off' = 'on') => ({ State: state, Timeout: '1h' }) as const;
+  const demo = (state: 'on' | 'off' = 'on') =>
+    listingToRoom({ Name: 'demo', Status: 'Ready', Idle: idle(state) }, 'ph');
+
+  it('sends the chosen length and says until when the room is kept running', async () => {
+    const hold = vi.spyOn(wailsApi, 'holdPlayroom').mockResolvedValue();
+    const holdUntil = new Date(2030, 0, 2, 18, 0).toISOString();
+    vi.mocked(wailsApi.listPlayrooms).mockResolvedValue([
+      {
+        Name: 'demo',
+        Status: 'Ready',
+        Idle: { ...idle(), HoldUntil: holdUntil, StopsAt: holdUntil },
+      },
+    ]);
+    expect(await actions.hold(demo(), '4h')).toBe(true);
+    expect(hold).toHaveBeenCalledExactlyOnceWith('op', {
+      Name: 'demo',
+      Playhouse: 'ph',
+      For: '4h',
+    });
+    expect(toast).toHaveBeenCalledWith(
+      'Holding "demo" until 18:00 on Jan 2. If it is idle then, it stops right away.',
+      'ok',
+      'op',
+    );
+    expect(state.rooms()[0].idleStop?.holdUntil).toBe(holdUntil);
+    expect(actions.pendingOperation('demo')).toBe('');
+  });
+
+  it('clears the hold with off', async () => {
+    const hold = vi.spyOn(wailsApi, 'holdPlayroom').mockResolvedValue();
+    expect(await actions.hold(demo(), 'off')).toBe(true);
+    expect(hold).toHaveBeenCalledExactlyOnceWith('op', {
+      Name: 'demo',
+      Playhouse: 'ph',
+      For: 'off',
+    });
+    expect(toast).toHaveBeenCalledWith('Cleared the hold on "demo".', 'ok', 'op');
+  });
+
+  it('explains that a hold is saved but changes nothing while idle stop is off', async () => {
+    vi.spyOn(wailsApi, 'holdPlayroom').mockResolvedValue();
+    await actions.hold(demo('off'), '2h');
+    expect(toast).toHaveBeenCalledWith(
+      'Idle stop is off for "demo", so the hold is saved but changes nothing in the playhouse.',
+      'warn',
+      'op',
+    );
+  });
+
+  it('reports a failed hold, keeps no success toast, and frees the room again', async () => {
+    vi.spyOn(wailsApi, 'holdPlayroom').mockRejectedValue(new Error('owned by someone else'));
+    expect(await actions.hold(demo(), '8h')).toBe(false);
+    expect(failure).toHaveBeenCalledWith(
+      'Could not keep "demo" running',
+      expect.any(Error),
+      'op',
+      undefined,
+    );
+    expect(toast).not.toHaveBeenCalled();
+    expect(actions.pendingOperation('demo')).toBe('');
+  });
+
+  it('does not start a second hold while one is running', async () => {
+    let finishHold = () => {};
+    const hold = vi
+      .spyOn(wailsApi, 'holdPlayroom')
+      .mockImplementation(() => new Promise<void>((resolve) => (finishHold = resolve)));
+    const first = actions.hold(demo(), '2h');
+    expect(actions.pendingOperation('demo')).toBe('Keeping running');
+    expect(await actions.hold(demo(), '4h')).toBe(false);
+    finishHold();
+    await first;
+    expect(hold).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('nextRefreshDelay', () => {
   const visible = { windowVisible: true, roomChanging: false, failedReadsInARow: 0 };
 

@@ -36,6 +36,7 @@ const WIRED: Record<string, string[]> = {
     'capabilities',
     'capAdd',
     'ephemeral',
+    'idleTimeout',
     'readOnly',
     'privileged',
     'workspaceNamespace',
@@ -72,6 +73,7 @@ const WIRED: Record<string, string[]> = {
     'Capabilities',
     'CapAdd',
     'Ephemeral',
+    'IdleTimeout',
     'ReadOnly',
     'Privileged',
     'WorkspaceNamespace',
@@ -118,6 +120,7 @@ const WIRED: Record<string, string[]> = {
   'playroom.DeleteInput': ['ForceInstall', 'Name', 'Playhouse', 'Force', 'NoWait', 'WaitTimeout'],
   'playroom.StartInput': ['ForceInstall', 'Name', 'Playhouse', 'NoWait'],
   'playroom.StopInput': ['ForceInstall', 'Name', 'Playhouse'],
+  'playroom.HoldInput': ['ForceInstall', 'Name', 'Playhouse', 'For'],
   'playroom.OpenInput': ['Name', 'Playhouse', 'Editor', 'Via'],
   'playroom.ConnectInput': [
     'ForceInstall',
@@ -185,9 +188,6 @@ const WIRED: Record<string, string[]> = {
  */
 
 const UNWIRED: Record<string, Record<string, string>> = {
-  'playroom.CreateInput': {
-    IdleTimeout: 'The idle timeout control in the create drawer comes with issue #368.',
-  },
   'playroom.UpdateInput': {
     Force: 'Update targets a room the user is looking at; the owner guard is wanted here.',
     IdleTimeout: 'The idle timeout control in the edit drawer comes with issue #369.',
@@ -199,6 +199,9 @@ const UNWIRED: Record<string, Record<string, string>> = {
   },
   'playroom.StopInput': {
     Force: 'Stopping a room you do not own is not a flow the GUI offers.',
+  },
+  'playroom.HoldInput': {
+    Force: 'Holding a room you do not own is not a flow the GUI offers, like stopping it.',
   },
   'playroom.OpenInput': {},
   'playroom.ConnectInput': {},
@@ -223,6 +226,7 @@ const MODELS: Record<string, object> = {
   'playroom.DeleteInput': new playroomModels.DeleteInput({}),
   'playroom.StartInput': new playroomModels.StartInput({}),
   'playroom.StopInput': new playroomModels.StopInput({}),
+  'playroom.HoldInput': new playroomModels.HoldInput({}),
   'playroom.OpenInput': new playroomModels.OpenInput({}),
   'playroom.ConnectInput': new playroomModels.ConnectInput({}),
   'playroom.ListInput': new playroomModels.ListInput({}),

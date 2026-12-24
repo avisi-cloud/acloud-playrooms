@@ -53,6 +53,40 @@ it('simulates a privileged image failure without losing the ability to create', 
   ).toBe(true);
 });
 
+it('lists the idle timeout a new room received from the default or an override', async () => {
+  await api.setPlayroomDefault('default', 'idle-timeout', '4h');
+  await api.createPlayroom('default-create', { Name: 'default-idle', Playhouse: playhouse });
+  await api.createPlayroom('custom-create', {
+    Name: 'custom-idle',
+    Playhouse: playhouse,
+    IdleTimeout: '90m',
+  });
+  await api.createPlayroom('never-create', {
+    Name: 'never-idle',
+    Playhouse: playhouse,
+    IdleTimeout: 'off',
+  });
+  await api.createPlayroom('ephemeral-create', {
+    Name: 'ephemeral-idle',
+    Playhouse: playhouse,
+    Ephemeral: true,
+  });
+  const rooms = await api.listPlayrooms({ Playhouse: playhouse });
+  expect(rooms.find((room) => room.Name === 'default-idle')?.Idle).toMatchObject({
+    State: 'on',
+    Timeout: '4h',
+  });
+  expect(rooms.find((room) => room.Name === 'custom-idle')?.Idle).toMatchObject({
+    State: 'on',
+    Timeout: '90m',
+  });
+  expect(rooms.find((room) => room.Name === 'never-idle')?.Idle).toMatchObject({
+    State: 'off',
+    Timeout: '',
+  });
+  expect(rooms.find((room) => room.Name === 'ephemeral-idle')?.Idle).toBeUndefined();
+});
+
 it('previews and simulates allow-current-ip without contacting a real backend', async () => {
   const input = { Name: playhouse, AllowCurrentIP: true };
   expect(await api.previewUpdatePlayhouse(input)).toContain('--allow-current-ip');
@@ -301,4 +335,34 @@ it('requires both replacement sets to recover a missing proxy configuration', as
     ChangeHTTPProxyFiles: true,
   });
   await expect(dummyApi.updatePlayroom('update', room)).resolves.toBeUndefined();
+});
+
+describe('Dummy playroom hold', () => {
+  const holdOf = async (name: string) =>
+    (await api.listPlayrooms({ Playhouse: playhouse })).find((room) => room.Name === name)?.Idle;
+
+  it('keeps a running room until the hold ends, and clears it again', async () => {
+    const before = await holdOf('api-development');
+    expect(before?.HoldUntil).toBeNull();
+
+    await api.holdPlayroom('hold', { Name: 'api-development', Playhouse: playhouse, For: '4h' });
+    const held = await holdOf('api-development');
+    const hours = (Date.parse(String(held?.HoldUntil)) - Date.now()) / 3_600_000;
+    expect(hours).toBeGreaterThan(3.9);
+    expect(hours).toBeLessThanOrEqual(4);
+    expect(held?.StopsAt).toBe(held?.HoldUntil);
+
+    await api.holdPlayroom('clear', { Name: 'api-development', Playhouse: playhouse, For: 'off' });
+    const cleared = await holdOf('api-development');
+    expect(cleared?.HoldUntil).toBeNull();
+    expect(Date.parse(String(cleared?.StopsAt))).toBeGreaterThan(Date.now());
+  });
+
+  it('saves a hold on a room with idle stop off without moving its stop time', async () => {
+    await api.holdPlayroom('hold', { Name: 'integration-tests', Playhouse: playhouse, For: '2h' });
+    const idle = await holdOf('integration-tests');
+    expect(idle?.State).toBe('off');
+    expect(idle?.HoldUntil).not.toBeNull();
+    expect(idle?.StopsAt).toBeNull();
+  });
 });

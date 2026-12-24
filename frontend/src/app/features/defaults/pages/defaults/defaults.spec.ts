@@ -1,3 +1,5 @@
+import { AcloudSessionService } from '../../../../core/services/acloud-session';
+import { allFeaturesAvailable, featuresNeedingAcloud042 } from '../../../../core/dummy/fixtures';
 import { PLAYROOM_RESOURCE_SETTINGS } from '../../../../shared/data/playroom-resource-settings';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
@@ -119,11 +121,44 @@ describe('Defaults sliders', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     const labels = (fixture.nativeElement as HTMLElement).querySelectorAll('.row-label');
-    expect(labels.length).toBe(2);
+    expect(labels.length).toBe(3);
     for (const label of Array.from(labels)) {
       const parts = Array.from(label.children);
       expect(parts.map((part) => part.className)).toEqual(['row-title', 'flag-ref']);
     }
+  });
+
+  it('validates and saves a changed idle timeout through playroom config', async () => {
+    vi.spyOn(TestBed.inject(AcloudSessionService), 'featureSupport').mockReturnValue(
+      allFeaturesAvailable.IdleStop,
+    );
+    vi.mocked(wailsApi.getPlayroomDefaults).mockResolvedValue([
+      { Key: 'idle-timeout', Value: '1h', Builtin: '1h', Source: 'built-in' },
+    ]);
+    const setDefault = vi.spyOn(wailsApi, 'setPlayroomDefault').mockResolvedValue();
+    const fixture = TestBed.createComponent(DefaultsPageComponent);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.markDirty('idle-timeout', '5m');
+    expect(component.hasInvalidIdleTimeout()).toBe(true);
+    await component.saveDefaults();
+    expect(setDefault).not.toHaveBeenCalled();
+    component.markDirty('idle-timeout', 'off');
+    expect(component.hasInvalidIdleTimeout()).toBe(false);
+    await component.saveDefaults();
+    expect(setDefault).toHaveBeenCalledWith(expect.any(String), 'idle-timeout', 'off');
+  });
+
+  it('shows the compatibility hint when acloud does not report the setting', async () => {
+    const support = featuresNeedingAcloud042.IdleStop;
+    vi.spyOn(TestBed.inject(AcloudSessionService), 'featureSupport').mockReturnValue(support);
+    const fixture = TestBed.createComponent(DefaultsPageComponent);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const field = fixture.nativeElement.querySelector('app-idle-stop-field') as HTMLElement;
+    expect(field.textContent).toContain(support.Hint);
+    expect(field.querySelector('[role="combobox"]')?.getAttribute('aria-disabled')).toBe('true');
   });
 
   function sliderFor(key = 'storage') {
