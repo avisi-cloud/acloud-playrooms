@@ -47,6 +47,8 @@ export function resolveOpener(
 export class OverlayFocusDirective implements OnChanges, OnDestroy {
   @Input() appOverlayFocus = '';
   @Input() appOverlayVisible = false;
+  /** A CSS selector for the control that gets focus first; the generic first field when it matches nothing. */
+  @Input() appOverlayInitialFocus = '';
   private readonly drawer = inject(Drawer, { optional: true });
   private readonly dialog = inject(Dialog, { optional: true });
   private opener: HTMLElement | null = null;
@@ -60,7 +62,10 @@ export class OverlayFocusDirective implements OnChanges, OnDestroy {
       panel.setAttribute('aria-label', this.appOverlayFocus);
       panel.removeAttribute('aria-labelledby');
       const content: HTMLElement = this.dialog?.contentViewChild?.nativeElement ?? panel;
-      const field = content.querySelector<HTMLElement>(initialFocusSelector);
+      const field =
+        (this.appOverlayInitialFocus
+          ? content.querySelector<HTMLElement>(this.appOverlayInitialFocus)
+          : null) ?? content.querySelector<HTMLElement>(initialFocusSelector);
       (field ?? panel.querySelector<HTMLElement>(initialFocusSelector) ?? panel).focus();
     });
   });
