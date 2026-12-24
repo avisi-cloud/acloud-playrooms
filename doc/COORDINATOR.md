@@ -30,12 +30,12 @@ foundations and follow-up fixes, so your context lasts the whole session.
 
 ## Settings
 
-| Setting          | Default            | Meaning                                                                                                                                                                                                                                  |
-| ---------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Workers          | `auto`             | `codex`: Codex workers. `claude`: Claude Sonnet workers. `auto`: up to 3 Codex and 1 Claude Sonnet at once. When Codex is out of credits, use Claude Sonnet without asking. How to launch them: [Launching workers](#launching-workers). |
-| Scope            | `all`              | Which open issues you work on.                                                                                                                                                                                                           |
-| Parallel workers | 4                  | At most this many running at once.                                                                                                                                                                                                       |
-| Merging          | `development`: you | You merge into `development` after review, the full local check and green CI. **Never merge into `main`.** One open `development` → `main` pull request is the owner's last human review; they merge it.                                 |
+| Setting          | Default            | Meaning                                                                                                                                                                                                                |
+| ---------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Workers          | `auto`             | `codex`: Codex workers. `claude`: Claude Sonnet workers. `auto`: Codex, or Claude Sonnet. When Codex is out of credits, use Claude Sonnet without asking. How to launch them: [Launching workers](#launching-workers). |
+| Scope            | `all`              | Which open issues you work on.                                                                                                                                                                                         |
+| Parallel workers | 2                  | Keep this many running at once; 3 at most.                                                                                                                                                                             |
+| Merging          | `development`: you | You merge into `development` after review, the full local check and green CI. **Never merge into `main`.** One open `development` → `main` pull request is the owner's last human review; they merge it.               |
 
 ## Branches
 
@@ -161,10 +161,10 @@ After each wave, send one short message:
 Workers run as T3 Code delegated tasks, each in its own worktree
 (`delegate_task` with `isolation: "worktree"`):
 
-| Worker | Target                                                                                  |
-| ------ | --------------------------------------------------------------------------------------- |
-| Codex  | provider `codex`, model `gpt-6.2-sol`, `reasoningEffort: high`, `serviceTier: priority` |
-| Claude | provider `claudeAgent`, model `claude-sonnet-5-5`, `effort: high`                       |
+| Worker | Target                                                                                                                                       |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex  | provider `codex`, model `gpt-6.2-sol`, `reasoningEffort: medium`, `serviceTier: default` (higher settings use up the credits within an hour) |
+| Claude | provider `claudeAgent`, model `claude-sonnet-5-5`, `effort: high`                                                                            |
 
 Give every worker this message, with the task filled in:
 
