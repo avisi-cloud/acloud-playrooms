@@ -64,12 +64,27 @@ import { UiSessionService } from '../../../core/services/ui-session';
 import { ToastService } from '../../../core/services/toast';
 import { PlayroomUpdateInput, wailsApi } from '../../../core/services/wails-api';
 import { CAPABILITIES, PLAYROOM_OPTION_TEXTS } from '../../data';
-import { Capabilities, ImageEntry, Playroom, UpdateForm } from '../../models';
-import { blankUpdateForm, findImageEntry, storageDoesNotGrow } from '../../utils';
+import {
+  Capabilities,
+  ImageEntry,
+  Playroom,
+  PlayroomResources,
+  PlayroomSize,
+  UpdateForm,
+} from '../../models';
+import {
+  blankCreateForm,
+  blankUpdateForm,
+  findImageEntry,
+  resourcesOfSize,
+  sizeMatchingResources,
+  storageDoesNotGrow,
+} from '../../utils';
 import { TokenListEditorComponent } from '../token-list-editor/token-list-editor';
 import { CommandPreviewComponent } from '../command-preview/command-preview';
 import { StringListEditorComponent } from '../string-list-editor/string-list-editor';
-import { CodingToolChipComponent } from '../coding-tool-chip/coding-tool-chip';
+import { CodingToolTilesComponent } from '../coding-tool-tiles/coding-tool-tiles';
+import { SizeTilesComponent } from '../size-tiles/size-tiles';
 import { InfoTipComponent } from '../info-tip/info-tip';
 import { ResourceSliderComponent } from '../resource-slider/resource-slider';
 import { StepTab, StepTabsComponent } from '../step-tabs/step-tabs';
@@ -125,7 +140,8 @@ const EMPTY_ROOM: Playroom = {
     CommandPreviewComponent,
     StringListEditorComponent,
     TokenListEditorComponent,
-    CodingToolChipComponent,
+    CodingToolTilesComponent,
+    SizeTilesComponent,
     InfoTipComponent,
     IdleStopFieldComponent,
     ResourceSliderComponent,
@@ -200,8 +216,9 @@ export class PlayroomUpdateDrawerComponent implements OnChanges, OnDestroy {
       this.resetEnvironmentCheck();
       this.commandShown = false;
       void this.loadImages();
-      if (this.idleTimeoutMigration())
-        void this.defaults.loadConfiguredDefaultsOnce().catch(() => undefined);
+      this.customSizeOpen = false;
+      // The size tiles say what Your default stands for, so the defaults are read on every open.
+      void this.defaults.loadConfiguredDefaultsOnce().catch(() => undefined);
     }
   }
 
@@ -215,6 +232,31 @@ export class PlayroomUpdateDrawerComponent implements OnChanges, OnDestroy {
     } catch {
       this.images = [];
     }
+  }
+
+  /** Custom stays chosen while its sliders are used; otherwise the size is read from the four values. */
+  customSizeOpen = false;
+
+  /** The values Your default stands for: the same seed Create starts from. */
+  yourDefaultResources(): PlayroomResources {
+    return blankCreateForm(this.form.playhouse, this.defaults);
+  }
+
+  sizeChoice(): PlayroomSize {
+    return this.customSizeOpen
+      ? 'custom'
+      : sizeMatchingResources(this.form, this.yourDefaultResources());
+  }
+
+  chooseSize(size: PlayroomSize): void {
+    this.customSizeOpen = size === 'custom';
+    if (size !== 'custom')
+      Object.assign(this.form, resourcesOfSize(size, this.yourDefaultResources()));
+  }
+
+  changeResource(field: 'cpuReq' | 'cpuLim' | 'memReq' | 'memLim', value: string): void {
+    this.form[field] = value;
+    this.customSizeOpen = false;
   }
 
   readonly capabilitiesOptions: { id: Capabilities; label: string; hint: string }[] = [

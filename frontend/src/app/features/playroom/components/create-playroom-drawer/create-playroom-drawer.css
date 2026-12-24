@@ -13,6 +13,22 @@
   margin-top: 0;
 }
 
+/* One style for section headings and field labels in this drawer, so a label never looks like a different kind of text. */
+.easy-section-heading,
+.field-label {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.4;
+  text-transform: none;
+  color: var(--tx);
+}
+.has-error .field-label,
+.has-error .easy-section-heading {
+  color: var(--bad);
+}
+
 /* Easy has no steps and no card: sections sit on the drawer, 22px apart, and take the free height. */
 .easy-form,
 .easy-body {
@@ -151,38 +167,6 @@
   font-size: 12px;
   line-height: 1.45;
   color: var(--tx-2);
-}
-
-.size-options {
-  display: grid;
-  grid-template-columns: minmax(84px, 1.15fr) repeat(4, minmax(0, 1fr));
-  padding: 3px;
-  border-radius: 10px;
-  background: var(--surf-3);
-}
-
-.size-options button {
-  min-height: 34px;
-  padding: 3px 4px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--tx-2);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.size-options button[aria-pressed='true'] {
-  background: var(--surf-2);
-  color: var(--tx);
-  font-weight: 600;
-  box-shadow: var(--shadow-sm);
-}
-
-.size-options button:focus-visible {
-  outline: 2px solid var(--cyan);
-  outline-offset: -2px;
 }
 
 /* The panel belongs to the Size section: 10px under it instead of the 22px between sections. */
@@ -327,6 +311,21 @@
   font-size: 12px;
   line-height: 1.45;
   color: var(--tx-2);
+}
+.easy-bottom-action {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--link);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.easy-bottom-action:focus-visible {
+  border-radius: 3px;
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
 }
 .easy-bottom-check {
   font-size: 13px;

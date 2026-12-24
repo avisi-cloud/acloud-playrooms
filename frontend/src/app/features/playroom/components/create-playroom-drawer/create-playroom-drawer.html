@@ -156,51 +156,36 @@
   <!-- Which size is selected is read from the four values, never stored. -->
   <ng-template #sizeField let-capacityBelow="capacityBelow">
     <div class="field-group">
-      <span class="easy-section-heading" id="create-size-label">Size</span>
-      @let sizeChoice = customSizeOpen ? 'custom' : selectedSize();
-      <div
-        class="size-options"
-        role="group"
-        aria-labelledby="create-size-label"
-        [attr.aria-describedby]="
-          sizeChoice === 'custom' ? 'create-size-hint-2' : 'create-size-hint-1 create-size-hint-2'
-        "
-      >
-        @for (size of sizeOptions; track size) {
-          <button
-            type="button"
-            [attr.aria-pressed]="size === sizeChoice"
-            (click)="chooseSize(size)"
-          >
-            {{ sizeLabels[size] }}
-          </button>
-        }
+      <div class="label-with-tip">
+        <span class="easy-section-heading" id="create-size-label">Size</span>
+        <app-info-tip
+          label="size"
+          text="Sizes are parts of one playroom machine. Max can use all of it."
+        />
       </div>
-      @if (sizeChoice !== 'custom') {
-        <small class="size-meta" id="create-size-hint-1">{{ describeSize(sizeChoice) }}</small>
-      }
-      <small class="size-meta" id="create-size-hint-2">
-        Sizes are parts of one playroom machine. Max can use all of it.
-      </small>
+      <app-size-tiles
+        [size]="sizeChoice()"
+        [yourDefaults]="formFilledWithYourDefaults()"
+        [current]="form"
+        labelledBy="create-size-label"
+        (sizeChange)="chooseSize($event)"
+      />
       @if (!capacityBelow) {
         <ng-container *ngTemplateOutlet="capacityLine" />
       }
     </div>
   </ng-template>
 
-  <!-- What is inside, the same in Easy and in Advanced step 1. -->
-  <ng-template #insideSection let-heading="heading">
-    <section class="easy-section" aria-labelledby="create-inside-heading">
-      <div class="easy-section-head">
-        <h2 class="easy-section-heading" id="create-inside-heading">
-          {{ heading || "What's inside" }}
-        </h2>
-        <app-coding-tool-chip [images]="images" [(image)]="form.image" />
-      </div>
-      <app-git-repository-editor
-        [values]="form.git"
-        (valuesChange)="changeRepositories($event)"
-        [environmentVariables]="form.env"
+  <!-- The coding tool decides what the room is, so it comes first, the same in Easy and in Advanced step 1. -->
+  <ng-template #toolSection>
+    <section class="easy-section" aria-labelledby="create-tool-heading">
+      <h2 class="easy-section-heading" id="create-tool-heading">Coding tool</h2>
+      <app-coding-tool-tiles
+        [images]="images"
+        [(image)]="form.image"
+        labelledBy="create-tool-heading"
+        registryInputId="create-image"
+        [describedBy]="imageErrorShown() ? 'create-image-error' : null"
       />
       @if (mode === 'easy' && apiKeyLine(); as line) {
         <p
@@ -259,6 +244,18 @@
     </section>
   </ng-template>
 
+  <!-- The repositories, the same in Easy and in Advanced step 1. -->
+  <ng-template #insideSection>
+    <section class="easy-section" aria-labelledby="create-inside-heading">
+      <h2 class="easy-section-heading" id="create-inside-heading">Repositories</h2>
+      <app-git-repository-editor
+        [values]="form.git"
+        (valuesChange)="changeRepositories($event)"
+        [environmentVariables]="form.env"
+      />
+    </section>
+  </ng-template>
+
   @if (mode === 'advanced') {
     <app-step-tabs
       class="drawer-step-tabs"
@@ -287,7 +284,8 @@
     <section class="wizard-card step-card">
       @switch (stepKey()) {
         @case ('inside') {
-          <ng-container *ngTemplateOutlet="insideSection; context: { heading: 'Repositories' }" />
+          <ng-container *ngTemplateOutlet="toolSection" />
+          <ng-container *ngTemplateOutlet="insideSection" />
           <app-environment-list
             [(values)]="form.env"
             [imageApiKey]="imageApiKey()"
@@ -788,6 +786,7 @@
     <div class="easy-form">
       <ng-container *ngTemplateOutlet="startFromRow" />
       <div class="easy-body">
+        <ng-container *ngTemplateOutlet="toolSection" />
         <ng-container *ngTemplateOutlet="insideSection" />
         <ng-container *ngTemplateOutlet="sizeField" />
         @if (customSizeOpen || selectedSize() === 'custom') {
@@ -829,8 +828,11 @@
             defaults.
           } @else {
             <i class="pi pi-check easy-bottom-check" aria-hidden="true"></i>
-            Network, safety and everything else use your defaults.
+            Network, safety and the rest use your defaults.
           }
+          <button type="button" class="easy-bottom-action" (click)="showSettingsOutsideEasy()">
+            Show them
+          </button>
         </p>
       </div>
     </div>

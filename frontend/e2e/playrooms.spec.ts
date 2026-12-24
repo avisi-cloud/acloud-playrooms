@@ -190,11 +190,11 @@ test('creates a simulated playroom in Easy mode', async ({ page }) => {
 test('chooses a size preset and adjusts supported resources', async ({ page }) => {
   await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
   const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
-  const sizes = drawer.getByRole('group', { name: 'Size', exact: true });
-  await sizes.getByRole('button', { name: 'Medium', exact: true }).click();
-  await expect(sizes.getByRole('button', { name: 'Medium', pressed: true })).toBeVisible();
+  const sizes = drawer.getByRole('radiogroup', { name: 'Size', exact: true });
+  await sizes.getByRole('radio', { name: /^Medium/ }).click();
+  await expect(sizes.getByRole('radio', { name: /^Medium/, checked: true })).toBeVisible();
 
-  await sizes.getByRole('button', { name: 'Custom', exact: true }).click();
+  await sizes.getByRole('radio', { name: /^Custom/ }).click();
   await drawer.getByRole('button', { name: 'Decrease CPU maximum', exact: true }).click();
   await expect(drawer.getByRole('slider', { name: 'CPU maximum', exact: true })).toHaveAttribute(
     'aria-valuetext',
@@ -217,17 +217,22 @@ test('chooses a size preset and adjusts supported resources', async ({ page }) =
   await expect(guaranteed).toHaveAttribute('aria-valuetext', 'None');
 });
 
-test('puts what is inside first in Easy mode and suggests a name', async ({ page }) => {
+test('puts the coding tool and the repositories first in Easy mode and suggests a name', async ({
+  page,
+}) => {
   await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
   const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
-  const inside = drawer.getByRole('heading', { name: "What's inside", exact: true });
+  const tool = drawer.getByRole('heading', { name: 'Coding tool', exact: true });
+  const inside = drawer.getByRole('heading', { name: 'Repositories', exact: true });
   const name = drawer.getByRole('textbox', { name: 'Name', exact: true });
   const nameSource = drawer.locator('#create-name-source');
   await expect(inside).toBeVisible();
   await expect(drawer.getByRole('heading', { name: 'Name, image and size' })).toHaveCount(0);
+  const toolBox = await tool.boundingBox();
   const insideBox = await inside.boundingBox();
   const sizeBox = await drawer.getByText('Size', { exact: true }).first().boundingBox();
   const nameBox = await name.boundingBox();
+  expect(toolBox!.y).toBeLessThan(insideBox!.y);
   expect(insideBox!.y).toBeLessThan(sizeBox!.y);
   expect(sizeBox!.y).toBeLessThan(nameBox!.y);
 
@@ -256,16 +261,73 @@ test('shows what Easy create does with the API key of a Claude Code image', asyn
   const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
   const keyLine = drawer.locator('.key-line');
   await expect(keyLine).toHaveCount(0);
-  await drawer.getByRole('button', { name: /^Coding tool: / }).click();
-  await page.locator('#create-image').fill('claude-code');
-  // Escape closes the tool choices first, so the key line under them can be reached.
-  await page.locator('#create-image').press('Escape');
+  const tools = drawer.getByRole('radiogroup', { name: 'Coding tool', exact: true });
+  await tools.getByRole('radio', { name: /^claude-code(?!-)/ }).click();
   await expect(keyLine).toContainText('ANTHROPIC_API_KEY is not passed');
   await drawer.getByRole('button', { name: 'Pass it from your Mac', exact: true }).click();
   await expect(keyLine).toContainText('ANTHROPIC_API_KEY passed from your Mac');
-  await drawer.getByRole('button', { name: /^Coding tool: / }).click();
-  await page.locator('#create-image').fill('opencode');
+  await tools.getByRole('radio', { name: /^opencode/ }).click();
   await expect(keyLine).toHaveCount(0);
+});
+
+test('shows the tools and the sizes as tiles that can be compared without clicking', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
+  const tools = drawer.getByRole('radiogroup', { name: 'Coding tool', exact: true });
+  await expect(tools.getByRole('radio', { name: /^opencode.*Your default/ })).toBeChecked();
+  await expect(
+    tools.getByRole('radio', { name: /^claude-code-dind.*Needs privileged/ }),
+  ).toBeVisible();
+  const sizes = drawer.getByRole('radiogroup', { name: 'Size', exact: true });
+  await expect(
+    sizes.getByRole('radio', { name: /^Small.*0\.25–2 CPU.*2 GiB memory/ }),
+  ).toBeVisible();
+  await expect(sizes.getByRole('radio', { name: /^Max.*Whole machine/ })).toBeVisible();
+  // The line about the machine is behind the ⓘ next to Size, not a fixed line under the tiles.
+  await expect(drawer.locator('.size-meta')).toHaveCount(0);
+  await expect(drawer.getByRole('button', { name: 'About size', exact: true })).toBeVisible();
+});
+
+test('moves between tiles with the arrow keys like a radio group', async ({ page }) => {
+  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
+  const sizes = drawer.getByRole('radiogroup', { name: 'Size', exact: true });
+  await sizes.getByRole('radio', { name: /^Your default/ }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(sizes.getByRole('radio', { name: /^Small/ })).toBeFocused();
+  await expect(sizes.getByRole('radio', { name: /^Small/ })).toBeChecked();
+  await page.keyboard.press('End');
+  await expect(sizes.getByRole('radio', { name: /^Custom/ })).toBeChecked();
+  await page.keyboard.press('ArrowRight');
+  await expect(sizes.getByRole('radio', { name: /^Your default/ })).toBeChecked();
+});
+
+test('still creates with an image outside the catalog through Other image', async ({ page }) => {
+  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
+  const tools = drawer.getByRole('radiogroup', { name: 'Coding tool', exact: true });
+  await tools.getByRole('radio', { name: /^Other image/ }).click();
+  await drawer.getByRole('textbox', { name: 'Image', exact: true }).fill('ghcr.io/example/tool:1');
+  await expect(
+    tools.getByRole('radio', { name: /^Other image.*ghcr\.io\/example\/tool:1/ }),
+  ).toBeChecked();
+  await tools.getByRole('radio', { name: /^opencode/ }).click();
+  await expect(drawer.getByRole('textbox', { name: 'Image', exact: true })).toHaveCount(0);
+});
+
+test('opens Advanced on Review from the defaults line in Easy', async ({ page }) => {
+  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
+  await expect(drawer.getByText('Network, safety and the rest use your defaults.')).toBeVisible();
+  await drawer.getByRole('button', { name: 'Show them', exact: true }).click();
+  await expect(drawer.getByRole('button', { name: 'Advanced', pressed: true })).toBeVisible();
+  await expect(
+    drawer
+      .getByRole('navigation', { name: 'Wizard steps' })
+      .getByRole('button', { name: /Review/ }),
+  ).toHaveAttribute('aria-current', 'step');
 });
 
 test('stops and starts a playroom', async ({ page }) => {
@@ -506,7 +568,7 @@ for (const entry of ['card', 'details'] as const) {
       /^[a-z]+-[a-z]+$/,
     );
     await expect(drawer.getByText(/Not copied:/)).toBeVisible();
-    await expect(drawer.getByRole('button', { name: 'Coding tool: opencode' })).toBeVisible();
+    await expect(drawer.getByRole('radio', { name: /^opencode/, checked: true })).toBeVisible();
     await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill(`similar-${entry}`);
     await drawer.getByRole('button', { name: /\bNext: / }).click();
     await expect(

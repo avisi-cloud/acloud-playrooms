@@ -32,13 +32,34 @@
     @switch (stepKey()) {
       @case ('resources') {
         <section class="easy-section" aria-labelledby="update-image-heading">
-          <div class="easy-section-head">
-            <h2 class="easy-section-heading" id="update-image-heading">Coding tool</h2>
-            <app-coding-tool-chip [images]="images" [(image)]="form.image" />
-          </div>
+          <h2 class="easy-section-heading" id="update-image-heading">Coding tool</h2>
+          <app-coding-tool-tiles
+            [images]="images"
+            [(image)]="form.image"
+            [inUseImage]="room?.image ?? null"
+            [markDefault]="false"
+            labelledBy="update-image-heading"
+            registryInputId="update-image"
+          />
           @if (imageHint(); as hint) {
             <small class="field-hint">{{ hint }}</small>
           }
+        </section>
+        <section class="easy-section" aria-labelledby="update-size-heading">
+          <div class="label-with-tip">
+            <h2 class="easy-section-heading" id="update-size-heading">Size</h2>
+            <app-info-tip
+              label="size"
+              text="Sizes are parts of one playroom machine. Max can use all of it."
+            />
+          </div>
+          <app-size-tiles
+            [size]="sizeChoice()"
+            [yourDefaults]="yourDefaultResources()"
+            [current]="form"
+            labelledBy="update-size-heading"
+            (sizeChange)="chooseSize($event)"
+          />
         </section>
         <section class="resource-sliders" aria-labelledby="update-guaranteed-heading">
           <div class="label-with-tip resource-sliders-head">
@@ -52,13 +73,17 @@
           </div>
           <app-resource-slider
             resource="CPU"
-            [(maximum)]="form.cpuLim"
-            [(guaranteed)]="form.cpuReq"
+            [maximum]="form.cpuLim"
+            (maximumChange)="changeResource('cpuLim', $event)"
+            [guaranteed]="form.cpuReq"
+            (guaranteedChange)="changeResource('cpuReq', $event)"
           />
           <app-resource-slider
             resource="Memory"
-            [(maximum)]="form.memLim"
-            [(guaranteed)]="form.memReq"
+            [maximum]="form.memLim"
+            (maximumChange)="changeResource('memLim', $event)"
+            [guaranteed]="form.memReq"
+            (guaranteedChange)="changeResource('memReq', $event)"
           />
           <app-resource-slider
             resource="Disk"

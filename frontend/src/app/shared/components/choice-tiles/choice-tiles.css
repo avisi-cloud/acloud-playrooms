@@ -1,0 +1,74 @@
+:host {
+  display: block;
+  container-type: inline-size;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(var(--tile-count), minmax(0, 1fr));
+  gap: 8px;
+}
+/* Narrow drawers wrap to two columns instead of squeezing the values. */
+@container (max-width: 440px) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+  min-height: 64px;
+  padding: 10px;
+  border: 1px solid var(--border-2);
+  border-radius: 10px;
+  background: var(--surf-2);
+  color: var(--tx);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tile:hover {
+  background: var(--surf-3);
+}
+.tile--checked,
+.tile--checked:hover {
+  border-color: var(--cyan);
+  background: color-mix(in srgb, var(--cyan) 14%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cyan) 18%, transparent);
+}
+.tile:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+.tile-title,
+.tile-detail {
+  display: block;
+  max-width: 100%;
+}
+/* A long image name wraps instead of being cut: the name is what the tile is for. */
+.tile-title {
+  overflow-wrap: anywhere;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.tile-detail {
+  overflow-wrap: anywhere;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--tx-3);
+}
+/* A long registry path is cut instead of growing the tile. */
+.tile .tile-detail--truncated {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tile--checked .tile-detail {
+  color: var(--tx-2);
+}
+.tile .tile-detail--warning {
+  color: var(--warn);
+}

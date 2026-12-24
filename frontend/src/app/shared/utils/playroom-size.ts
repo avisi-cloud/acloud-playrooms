@@ -92,3 +92,11 @@ export function describeResourcesInPlainWords(resources: PlayroomResources): str
     rangeInPlainWords(resources.memReq, resources.memLim, memoryInPlainWords, 'memory'),
   ].join(' · ');
 }
+
+/** What a size tile shows, one value per line; Max without a cap says "Whole machine" and no number is made up. */
+export function sizeTileLines(size: PlayroomSize, resources: PlayroomResources): string[] {
+  if (size === 'max' && isNone(resources.cpuLim) && isNone(resources.memLim)) {
+    return ['Whole machine'];
+  }
+  return describeSizeInPlainWords(size, resources).split(' · ');
+}
