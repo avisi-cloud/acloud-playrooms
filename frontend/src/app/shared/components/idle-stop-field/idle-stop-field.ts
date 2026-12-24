@@ -21,6 +21,8 @@ export class IdleStopFieldComponent {
   readonly timeout = input<string>();
   readonly disabledHint = input('');
   readonly showLabel = input(true);
+  /** Shown while nothing is chosen: acloud then uses the configured default, or its own 1 hour. */
+  readonly placeholder = input('Default (1 hour)');
   readonly timeoutChange = output<string>();
 
   readonly optionText = PLAYROOM_OPTION_TEXTS['idle-timeout'];
