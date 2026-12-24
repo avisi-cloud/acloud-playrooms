@@ -107,7 +107,7 @@ const EMPTY_ROOM: Playroom = {
 };
 
 /**
- * The "update playroom" drawer, seeded from [room] each time it opens. The save
+ * The "Edit playroom" drawer, seeded from [room] each time it opens. The save
  * goes to PlayroomLifecycleService.
  */
 @Component({
@@ -320,11 +320,11 @@ export class PlayroomUpdateDrawerComponent implements OnChanges, OnDestroy {
   }
 
   /** Removing the namespace deletes what is in it, so the button says so. */
-  updateButtonLabel(): string {
-    return this.removesWorkspaceNamespace() ? 'Update and delete namespace' : 'Update';
+  saveButtonLabel(): string {
+    return this.removesWorkspaceNamespace() ? 'Save and delete namespace' : 'Save changes';
   }
 
-  updateButtonSeverity(): 'danger' | null {
+  saveButtonSeverity(): 'danger' | null {
     return this.removesWorkspaceNamespace() ? 'danger' : null;
   }
 
@@ -395,7 +395,7 @@ export class PlayroomUpdateDrawerComponent implements OnChanges, OnDestroy {
     };
   }
 
-  /** Whatever is stopping Update, said next to the disabled button. */
+  /** Whatever is stopping Save changes, said next to the disabled button. */
   blockingError(): string {
     if (this.removesWorkspaceNamespace() && !this.form.acknowledgeWorkspaceNamespaceRemoval) {
       return 'Confirm that the namespace and everything in it may be deleted.';
@@ -418,7 +418,7 @@ export class PlayroomUpdateDrawerComponent implements OnChanges, OnDestroy {
   // ── Steps ──────────────────────────────────────────────────────────────────
 
   stepKey(): UpdateStepKey {
-    return this.stepKeys[this.step] ?? 'inside';
+    return this.stepKeys[this.step] ?? 'resources';
   }
 
   /** The tabs, each with a dot while a setting in it differs from the room. */
