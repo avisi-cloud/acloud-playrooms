@@ -385,6 +385,8 @@
                     <tr
                       app-playroom-row
                       [room]="room"
+                      [now]="minuteClock()"
+                      [holdSupport]="idleStopSupport()"
                       [selectMode]="selectMode()"
                       [selected]="canSelect(room) && selectedNames().includes(room.name)"
                       [selectionDisabled]="bulkRunning() || !canSelect(room)"
@@ -400,6 +402,8 @@
                       (stopRoom)="stopRoom($event)"
                       (createSimilarRoom)="openCreateSimilar($event)"
                       (editRoom)="openUpdate($event)"
+                      (keepRoomRunning)="openHold($event)"
+                      (stopKeepingRoomRunning)="stopKeepingRunning($event)"
                       (deleteRoom)="askDelete($event)"
                     ></tr>
                   }
