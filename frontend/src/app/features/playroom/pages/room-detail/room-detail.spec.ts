@@ -8,7 +8,7 @@ import { CliConsoleService } from '../../../../core/services/cli-console';
 import { PlayroomLifecycleService } from '../../../../core/services/playroom-lifecycle';
 import { ToastService } from '../../../../core/services/toast';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
-import { wailsApi } from '../../../../core/services/wails-api';
+import { T3CodePathStatus, wailsApi } from '../../../../core/services/wails-api';
 import { ListingDto } from '../../../../shared/models';
 import { RoomDetailPageComponent } from './room-detail';
 
@@ -34,10 +34,20 @@ describe('Playroom details', () => {
       { Port: 3000, TargetPort: 3000 },
     ],
   };
+  const missingT3Code: T3CodePathStatus = {
+    Path: '',
+    Source: 'none',
+    Found: false,
+    Version: '',
+    Message: 'T3 Code is optional.',
+    ConfiguredPath: '',
+    IsApplication: false,
+  };
 
   beforeEach(async () => {
     localStorage.clear();
     vi.spyOn(wailsApi, 'listPlayrooms').mockResolvedValue([]);
+    vi.spyOn(wailsApi, 'getT3CodePathStatus').mockResolvedValue(missingT3Code);
     vi.spyOn(wailsApi, 'previewConnectPlayroom').mockResolvedValue([
       'acloud',
       'playroom',
@@ -85,6 +95,51 @@ describe('Playroom details', () => {
       .find((entry) => entry.label === label)
       ?.command?.({});
   }
+
+  it('shows and copies the bare SSH alias when T3 Code is found', async () => {
+    vi.mocked(wailsApi.getT3CodePathStatus).mockResolvedValue({
+      ...missingT3Code,
+      Path: '/Applications/T3 Code (Beta).app',
+      Source: 'known-location',
+      Found: true,
+      IsApplication: true,
+    });
+    const copy = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { userAgent: navigator.userAgent, clipboard: { writeText: copy } });
+    try {
+      const fixture = await render();
+      const root = fixture.nativeElement as HTMLElement;
+      const reachPanel = root.querySelector('[aria-labelledby="reach-title"]');
+      expect(reachPanel?.querySelector('.t3-code-row code')?.textContent).toBe('playroom-demo');
+      reachPanel
+        ?.querySelector<HTMLButtonElement>('[aria-label="Copy T3 Code SSH alias"]')
+        ?.click();
+      expect(copy).toHaveBeenCalledExactlyOnceWith('playroom-demo');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('hides the T3 Code row when the saved path is unavailable', async () => {
+    const path = '/missing/T3 Code.app';
+    vi.mocked(wailsApi.getT3CodePathStatus).mockResolvedValue({
+      ...missingT3Code,
+      Path: path,
+      Source: 'configured',
+      ConfiguredPath: path,
+    });
+    const fixture = await render();
+    expect(fixture.nativeElement.querySelector('.t3-code-row')).toBeNull();
+  });
+
+  it('keeps room details usable when the T3 Code check fails', async () => {
+    vi.mocked(wailsApi.getT3CodePathStatus).mockRejectedValue(new Error('Status unavailable'));
+    const fixture = await render();
+    expect(fixture.nativeElement.querySelector('.t3-code-row')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.reach-title')?.textContent).toBe(
+      'How to reach it',
+    );
+  });
 
   it('copies a link from the more menu and confirms it with a toast', async () => {
     const copy = vi.fn().mockResolvedValue(undefined);

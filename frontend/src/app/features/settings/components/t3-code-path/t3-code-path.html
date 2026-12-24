@@ -23,7 +23,7 @@
     @if (found() && status()?.Path) {
       <code class="binary-path-inline">{{ status()?.Path }}</code>
     } @else if (!hasSavedPath()) {
-      <span class="binary-path-inline">Reserved for future integration</span>
+      <span class="binary-path-inline">Show SSH aliases in playroom details</span>
     }
   </button>
   @if (expanded()) {
@@ -95,8 +95,7 @@
         }
       </div>
       <p class="binary-hint">
-        Saved locally for future integration. Saving this path does not launch T3 Code or change
-        playroom connections.
+        When T3 Code is found, playroom details show its SSH alias and setup steps.
       </p>
       <p class="binary-hint">
         Homebrew desktop apps and the <code>t3</code> command are detected automatically.
