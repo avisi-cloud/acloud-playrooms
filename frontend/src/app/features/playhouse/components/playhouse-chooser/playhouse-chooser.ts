@@ -7,6 +7,7 @@ import {
   OnDestroy,
   Output,
   SimpleChanges,
+  ViewChild,
   afterNextRender,
   computed,
   inject,
@@ -14,7 +15,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { DialogModule } from 'primeng/dialog';
+import { Dialog, DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
@@ -53,6 +54,7 @@ const FIELD_FOCUS_SELECTORS: Record<PlayhouseChooserField, string> = {
 
 @Component({
   selector: 'app-playhouse-chooser',
+  host: { '(document:keydown.escape)': 'closeFromEscape($event)' },
   imports: [
     FormsModule,
     RouterLink,
@@ -79,6 +81,8 @@ export class PlayhouseChooserComponent implements OnChanges, OnDestroy {
   private readonly contextLogin = inject(ContextLoginDialogService);
   readonly session = inject(AcloudSessionService);
   private readonly router = inject(Router);
+
+  @ViewChild(Dialog) private dialog?: Dialog;
 
   @Input() visible = false;
   @Input() initialField: PlayhouseChooserField = 'context';
@@ -291,6 +295,20 @@ export class PlayhouseChooserComponent implements OnChanges, OnDestroy {
         this.loadingScopes.set(false);
       }
     }
+  }
+
+  closeFromEscape(event: Event): void {
+    // PrimeNG omits its Escape listener when a custom header hides its close button.
+    if (
+      !this.visible ||
+      event.defaultPrevented ||
+      !(event.target instanceof Node) ||
+      !this.dialog?.container()?.contains(event.target)
+    )
+      return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.close();
   }
 
   close(): void {
