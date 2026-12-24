@@ -11,6 +11,8 @@ import (
 	"reflect"
 	"regexp"
 	"strings"
+
+	"github.com/avisi-cloud/acloud-playrooms/backend/internal/idletimeout"
 )
 
 type TemplateExposure string
@@ -47,6 +49,7 @@ type PlayroomTemplateOptions struct {
 	Capabilities       TemplateCapabilities `json:"capabilities"`
 	CapAdd             []string             `json:"capAdd"`
 	Ephemeral          bool                 `json:"ephemeral"`
+	IdleTimeout        string               `json:"idleTimeout"`
 	ReadOnly           bool                 `json:"readOnly"`
 	Privileged         bool                 `json:"privileged"`
 	WorkspaceNamespace bool                 `json:"workspaceNamespace"`
@@ -63,6 +66,7 @@ type PlayroomTemplateOptions struct {
 
 // optionsAddedAfterVersionOne may be missing from an older file; they import as empty.
 var optionsAddedAfterVersionOne = map[string]bool{
+	"idleTimeout":    true,
 	"httpProxyImage": true, "httpProxyEnv": true, "httpProxyFiles": true, "httpProxyCAFile": true, "httpProxyGenerateCADir": true,
 }
 
@@ -88,6 +92,9 @@ func ValidatePlayroomTemplates(templates []PlayroomTemplate) error {
 			return fmt.Errorf("template %q already exists; rename it before importing", template.Name)
 		}
 		names[template.Name] = true
+		if err := idletimeout.Validate(template.Options.IdleTimeout); err != nil {
+			return fmt.Errorf("template %q: %w", template.Name, err)
+		}
 		for _, key := range template.Options.Env {
 			if !templateEnvironmentKey.MatchString(key) {
 				return fmt.Errorf("template %q: environment entries must be keys, never values", template.Name)

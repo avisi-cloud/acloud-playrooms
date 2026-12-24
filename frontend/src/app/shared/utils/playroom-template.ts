@@ -1,6 +1,7 @@
 import type { CreateForm } from '../models';
 import type { PlayroomTemplate, PlayroomTemplateFile } from '../models/playroom-template';
 import { blankCreateForm } from './forms';
+import { idleTimeoutProblem } from './idle-timeout';
 
 export function templateFromCreateForm(name: string, form: CreateForm): PlayroomTemplate {
   const {
@@ -18,6 +19,7 @@ export function templateFromCreateForm(name: string, form: CreateForm): Playroom
   void acknowledgePrivileged;
   void httpProxyEnabled;
   void httpProxyCAMode;
+  options.idleTimeout = options.ephemeral ? '' : (options.idleTimeout?.trim() ?? '');
   options.httpProxyImage = options.httpProxyImage.trim();
   options.httpProxyCAFile = options.httpProxyCAFile.trim();
   options.httpProxyGenerateCADir = options.httpProxyGenerateCADir.trim();
@@ -36,6 +38,7 @@ export function createFormFromTemplate(template: PlayroomTemplate, form: CreateF
   const applied = {
     ...form,
     ...options,
+    idleTimeout: options.idleTimeout || undefined,
     httpProxyImage: options.httpProxyImage ?? '',
     httpProxyEnv: options.httpProxyEnv ?? [''],
     httpProxyFiles: options.httpProxyFiles ?? [''],
@@ -66,6 +69,8 @@ export function validatePlayroomTemplates(templates: PlayroomTemplate[]): void {
     if (names.has(template.name))
       throw new Error(`Template "${template.name}" already exists; rename it before importing.`);
     names.add(template.name);
+    const timeoutProblem = idleTimeoutProblem(template.options.idleTimeout || undefined);
+    if (timeoutProblem) throw new Error(`Template "${template.name}": ${timeoutProblem}`);
     if (
       [...template.options.env, ...template.options.httpProxyEnv].some(
         (key) => !/^[A-Za-z_][A-Za-z0-9_]*$/.test(key),
@@ -86,6 +91,7 @@ export function decodePlayroomTemplates(content: string): PlayroomTemplate[] {
   const options = templateFromCreateForm('Validation', blankCreateForm('')).options;
   /** Options an older file does not have yet; they import as blank. */
   const addedLater = new Set([
+    'idleTimeout',
     'httpProxyImage',
     'httpProxyEnv',
     'httpProxyFiles',
