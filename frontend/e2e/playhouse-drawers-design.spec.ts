@@ -17,6 +17,15 @@ test('create playhouse: placeholder name, free steps, and Create says what is mi
   // An empty name does not lock the step list.
   await drawer.locator('.wizard-step', { hasText: 'Connection' }).click();
   await expect(drawer.getByText('Default connection path')).toBeVisible();
+
+  // The visited Basics step has a problem, so it warns instead of ticking; unvisited steps stay neutral.
+  const basics = drawer.getByRole('button', { name: 'Basics, needs attention' });
+  await expect(basics).toBeVisible();
+  await expect(basics.locator('.pi-exclamation-triangle')).toBeVisible();
+  await expect(basics.locator('.pi-check')).toHaveCount(0);
+  await expect(
+    drawer.locator('.wizard-step', { hasText: 'Capacity' }).locator('.pi-check'),
+  ).toHaveCount(0);
   await expect(drawer.getByText('--default-via')).toHaveCount(0);
   await expect(drawer.getByText('--allow-current-ip')).toHaveCount(0);
   await drawer.locator('.wizard-step', { hasText: 'Review' }).click();
@@ -30,6 +39,10 @@ test('create playhouse: placeholder name, free steps, and Create says what is mi
   await drawer.getByLabel('Playhouse name', { exact: true }).fill('demo');
   await drawer.locator('.wizard-step', { hasText: 'Review' }).click();
   await expect(drawer.getByText('Playhouse name is required.')).toHaveCount(0);
+  await expect(drawer.getByRole('button', { name: 'Basics, needs attention' })).toHaveCount(0);
+  await expect(
+    drawer.locator('.wizard-step', { hasText: 'Basics' }).locator('.pi-check'),
+  ).toBeVisible();
 });
 
 test('edit playhouse: plain labels with tips instead of flags and hint lines', async ({ page }) => {

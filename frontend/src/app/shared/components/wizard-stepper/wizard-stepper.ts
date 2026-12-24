@@ -6,6 +6,8 @@ export interface WizardStep {
   icon: string;
   /** Set when the step's own state decides its tick; left out, a step is ticked once passed. */
   done?: boolean;
+  /** A visited step that still has something to fix: shown in the error colour instead of a tick. */
+  attention?: boolean;
 }
 
 /**
@@ -27,6 +29,11 @@ export class WizardStepper {
 
   /** The active step keeps its own marker, so the tick never hides where the user is. */
   showsAsDone(step: WizardStep, index: number): boolean {
-    return index !== this.activeIndex && (step.done ?? index < this.activeIndex);
+    return index !== this.activeIndex && !step.attention && (step.done ?? index < this.activeIndex);
+  }
+
+  /** Like the tick, never on the active step: the marker there says where the user is. */
+  showsAttention(step: WizardStep, index: number): boolean {
+    return index !== this.activeIndex && !!step.attention;
   }
 }

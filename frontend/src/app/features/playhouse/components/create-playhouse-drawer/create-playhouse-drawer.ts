@@ -154,6 +154,8 @@ export class CreatePlayhouseDrawerComponent implements OnChanges {
   form: CreatePlayhouseForm = blankForm();
   step = 0;
   touched = false;
+  /** Steps the user has been on; only those can show a tick or a warning. */
+  private visited = new Set<CreateStepKey>();
 
   readonly exposureOptions = [...PLAYHOUSE_EXPOSURES];
   readonly defaultViaOptions = [
@@ -196,6 +198,7 @@ export class CreatePlayhouseDrawerComponent implements OnChanges {
       this.form = blankForm();
       this.step = 0;
       this.touched = false;
+      this.visited = new Set();
       void this.loadCloudAccounts();
       void this.loadEnvironments();
       void this.loadUpdateChannels();
@@ -300,8 +303,22 @@ export class CreatePlayhouseDrawerComponent implements OnChanges {
 
   /** Steps never block: a half-filled form can still be looked through, and Create says what is missing. */
   goStep(index: number): void {
+    this.visited.add(this.stepKey());
     this.step = Math.max(0, Math.min(index, this.steps.length - 1));
     this.touched = false;
+  }
+
+  /**
+   * The step list with its marks: a visited step ticks when nothing is left to fix
+   * and warns when something is; a step not visited yet keeps its own icon.
+   */
+  stepStates(): (WizardStep & { key: CreateStepKey })[] {
+    const needFixing = new Set(this.createBlockers().map((blocker) => blocker.step));
+    return this.steps.map((step) => ({
+      ...step,
+      done: this.visited.has(step.key) && !needFixing.has(step.key),
+      attention: this.visited.has(step.key) && needFixing.has(step.key),
+    }));
   }
 
   goToStep(key: CreateStepKey): void {

@@ -27,4 +27,16 @@ describe('WizardStepper', () => {
 
     expect(stepper.showsAsDone(step('b', true), 1)).toBe(false);
   });
+
+  // A step with something to fix must not look finished.
+  it('shows a step that needs attention in place of its tick, except the active one', () => {
+    const stepper = new WizardStepper();
+    stepper.activeIndex = 1;
+    const needsFixing: WizardStep = { ...step('a', true), attention: true };
+
+    expect(stepper.showsAttention(needsFixing, 0)).toBe(true);
+    expect(stepper.showsAsDone(needsFixing, 0)).toBe(false);
+    expect(stepper.showsAttention(needsFixing, 1)).toBe(false);
+    expect(stepper.showsAttention(step('a'), 0)).toBe(false);
+  });
 });

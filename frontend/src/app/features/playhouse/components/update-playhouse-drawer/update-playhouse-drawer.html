@@ -186,7 +186,7 @@
         <label class="field-label" for="ph-update-channel">Update channel</label>
         <app-info-tip
           label="Update channel"
-          text="The Kubernetes release track this playhouse follows."
+          text="The Kubernetes release track this playhouse follows. Empty keeps the current channel."
         />
       </div>
       <p-select
@@ -201,9 +201,7 @@
         [editable]="true"
         [showClear]="true"
         [loading]="updateChannelsLoading"
-        [placeholder]="
-          updateChannelsLoading ? 'Loading update channels…' : 'keep the current channel'
-        "
+        [placeholder]="updateChannelsLoading ? 'Loading update channels…' : ''"
         appendTo="body"
         [style]="{ width: '100%' }"
         appFieldDescription="ph-update-channel-hint-1 ph-update-channel-hint-2"
@@ -300,7 +298,7 @@
             <label class="field-label" for="update-playhouse-drawer-nodeType">Node type</label>
             <app-info-tip
               label="Node type"
-              text="For every added pool that has no node type of its own."
+              text="For every added pool that has no node type of its own. Blank uses the provider default."
             />
           </div>
           <input
@@ -308,7 +306,6 @@
             pInputText
             class="w-full"
             [(ngModel)]="form.nodeType"
-            placeholder="provider default"
             spellcheck="false"
             autocomplete="off"
           />
@@ -317,15 +314,16 @@
       @if (addsPool('system')) {
         <div class="field-row">
           <div class="field-group">
-            <label class="field-label" for="update-playhouse-drawer-systemNodeType"
-              >System node type</label
-            >
+            <div class="label-with-tip">
+              <label class="field-label" for="update-playhouse-drawer-systemNodeType"
+                >System node type</label
+              ><app-info-tip label="System node type" text="Blank uses the provider default." />
+            </div>
             <input
               id="update-playhouse-drawer-systemNodeType"
               pInputText
               class="w-full"
               [(ngModel)]="form.systemNodeType"
-              placeholder="provider default"
               spellcheck="false"
               autocomplete="off"
             />
@@ -350,15 +348,16 @@
       }
       @if (addsPool('playrooms')) {
         <div class="field-group">
-          <label class="field-label" for="update-playhouse-drawer-playroomNodeType"
-            >Playroom node type</label
-          >
+          <div class="label-with-tip">
+            <label class="field-label" for="update-playhouse-drawer-playroomNodeType"
+              >Playroom node type</label
+            ><app-info-tip label="Playroom node type" text="Blank uses the provider default." />
+          </div>
           <input
             id="update-playhouse-drawer-playroomNodeType"
             pInputText
             class="w-full"
             [(ngModel)]="form.playroomNodeType"
-            placeholder="provider default"
             spellcheck="false"
             autocomplete="off"
           />
@@ -377,7 +376,6 @@
             pInputText
             class="w-full"
             [(ngModel)]="form.privilegedNodeType"
-            placeholder="provider default"
             spellcheck="false"
             autocomplete="off"
           />

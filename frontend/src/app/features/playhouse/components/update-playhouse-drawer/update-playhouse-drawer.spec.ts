@@ -363,6 +363,8 @@ describe('describeChanges for a playhouse', () => {
     expect(labels.join(' ')).toContain('Privileged node type');
     expect(dialog.textContent).not.toMatch(/--[a-z]/);
     expect(dialog.querySelector('.flag-ref')).toBeNull();
+    for (const field of dialog.querySelectorAll<HTMLInputElement>('input[placeholder]'))
+      expect(field.placeholder, field.id).toMatch(/^(|e\.g\. .*|\d.*)$/);
     expect(dialog.querySelector('.drawer-subtitle')?.textContent?.trim()).toBe(playhouse.Slug);
     expect(dialog.querySelector('.field-hint:not(.error)')).toBeNull();
     expect(

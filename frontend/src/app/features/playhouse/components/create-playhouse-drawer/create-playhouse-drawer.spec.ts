@@ -118,6 +118,29 @@ describe('Create playhouse drawer', () => {
       expect(component.stepKey()).toBe('basics');
     });
 
+    // A tick on a step that still has a problem told you it was finished.
+    it('warns on a visited step that needs fixing, ticks one that is fine, and leaves unvisited ones alone', () => {
+      const component = TestBed.createComponent(CreatePlayhouseDrawerComponent).componentInstance;
+      const marks = () =>
+        Object.fromEntries(component.stepStates().map((s) => [s.key, [s.done, s.attention]]));
+      expect(marks()['basics']).toEqual([false, false]);
+
+      component.goStep(1);
+      component.goStep(4);
+      expect(marks()).toEqual({
+        basics: [false, true],
+        tailscale: [false, true],
+        placement: [false, false],
+        capacity: [false, false],
+        review: [false, false],
+      });
+
+      component.form.name = 'demo';
+      component.form.exposure = 'nodeport';
+      expect(marks()['basics']).toEqual([true, false]);
+      expect(marks()['tailscale']).toEqual([true, false]);
+    });
+
     it('lists what blocks Create in step order, each with its step', () => {
       const component = TestBed.createComponent(CreatePlayhouseDrawerComponent).componentInstance;
       component.form.name = 'demo';
@@ -154,6 +177,9 @@ describe('Create playhouse drawer', () => {
         changeDetector.markForCheck();
         fixture.detectChanges();
         expect(document.body.querySelector('.flag-ref')).toBeNull();
+        // A placeholder is an example, not an explanation: that goes behind the ⓘ.
+        for (const field of document.body.querySelectorAll<HTMLInputElement>('input[placeholder]'))
+          expect(field.placeholder, field.id).toMatch(/^(|e\.g\. .*|\d.*)$/);
         expect(text()).not.toMatch(/--[a-z]/);
         expect(document.body.querySelector('.field-hint:not(.error)')).toBeNull();
       }

@@ -15,7 +15,7 @@
   </ng-template>
 
   <div class="wizard-shell">
-    <app-wizard-stepper [steps]="steps" [activeIndex]="step" (stepSelect)="goStep($event)" />
+    <app-wizard-stepper [steps]="stepStates()" [activeIndex]="step" (stepSelect)="goStep($event)" />
 
     <section class="wizard-card">
       @switch (stepKey()) {
@@ -230,9 +230,14 @@
             </div>
           </div>
           <div class="field-group" [class.has-error]="touched && cloudAccountError()">
-            <label class="field-label" for="create-playhouse-drawer-cloudAccount"
-              >Cloud account <span class="req">*</span></label
-            >
+            <div class="label-with-tip">
+              <label class="field-label" for="create-playhouse-drawer-cloudAccount"
+                >Cloud account <span class="req">*</span></label
+              ><app-info-tip
+                label="Cloud account"
+                text="Pick from the list, or type a cloud account identity or name."
+              />
+            </div>
             <p-select
               inputId="create-playhouse-drawer-cloudAccount"
               appTypeToFilter
@@ -242,9 +247,7 @@
               optionLabel="DisplayName"
               [editable]="true"
               [loading]="cloudAccountsLoading"
-              [placeholder]="
-                cloudAccountsLoading ? 'Loading cloud accounts…' : 'Select or type a cloud account'
-              "
+              [placeholder]="cloudAccountsLoading ? 'Loading cloud accounts…' : ''"
               (onBlur)="touched = true"
               appendTo="body"
               filterBy="DisplayName,Provider,RegionSlugs"
@@ -302,9 +305,7 @@
               [editable]="true"
               [showClear]="true"
               [loading]="environmentsLoading"
-              [placeholder]="
-                environmentsLoading ? 'Loading environments…' : 'Inferred if the org has one'
-              "
+              [placeholder]="environmentsLoading ? 'Loading environments…' : ''"
               appendTo="body"
               filterBy="Name,Slug,Description"
               [style]="{ width: '100%' }"
@@ -339,13 +340,18 @@
           /></label>
           @if (form.advancedPlacement) {
             <div class="field-group">
-              <label class="field-label" for="create-playhouse-drawer-region">Region</label
-              ><input
+              <div class="label-with-tip">
+                <label class="field-label" for="create-playhouse-drawer-region">Region</label
+                ><app-info-tip
+                  label="Region"
+                  text="Left empty, acloud infers it when there is only one."
+                />
+              </div>
+              <input
                 id="create-playhouse-drawer-region"
                 pInputText
                 class="w-full"
                 [(ngModel)]="form.region"
-                placeholder="inferred if only one"
               />
             </div>
             <div class="field-row">
@@ -368,7 +374,7 @@
                   [editable]="true"
                   [loading]="updateChannelsLoading"
                   [disabled]="!!form.version.trim()"
-                  [placeholder]="updateChannelsLoading ? 'Loading update channels…' : 'regular'"
+                  [placeholder]="updateChannelsLoading ? 'Loading update channels…' : ''"
                   appendTo="body"
                   [style]="{ width: '100%' }"
                   appFieldDescription="create-playhouse-drawer-updateChannel-hint"
@@ -411,9 +417,7 @@
                   [editable]="true"
                   [showClear]="true"
                   [loading]="clusterVersionsLoading"
-                  [placeholder]="
-                    clusterVersionsLoading ? 'Loading versions…' : 'leave empty to track channel'
-                  "
+                  [placeholder]="clusterVersionsLoading ? 'Loading versions…' : ''"
                   appendTo="body"
                   [style]="{ width: '100%' }"
                   appFieldDescription="create-playhouse-drawer-version-hint"
@@ -432,14 +436,19 @@
               </div>
             </div>
             <div class="field-group">
-              <label class="field-label" for="create-playhouse-drawer-maintenanceScheduleIdentity"
-                >Maintenance schedule identity</label
-              ><input
+              <div class="label-with-tip">
+                <label class="field-label" for="create-playhouse-drawer-maintenanceScheduleIdentity"
+                  >Maintenance schedule identity</label
+                ><app-info-tip
+                  label="Maintenance schedule identity"
+                  text="Left empty, the playhouse gets a dedicated schedule."
+                />
+              </div>
+              <input
                 id="create-playhouse-drawer-maintenanceScheduleIdentity"
                 pInputText
                 class="w-full"
                 [(ngModel)]="form.maintenanceScheduleIdentity"
-                placeholder="dedicated schedule if empty"
               />
             </div>
           } @else {
@@ -505,37 +514,52 @@
           @if (form.advancedCapacity) {
             <div class="field-row mt-3">
               <div class="field-group">
-                <label class="field-label" for="create-playhouse-drawer-nodeType">Node type</label
-                ><input
+                <div class="label-with-tip">
+                  <label class="field-label" for="create-playhouse-drawer-nodeType">Node type</label
+                  ><app-info-tip
+                    label="Node type"
+                    text="Left empty, the provider default is used."
+                  />
+                </div>
+                <input
                   id="create-playhouse-drawer-nodeType"
                   pInputText
                   class="w-full"
                   [(ngModel)]="form.nodeType"
-                  placeholder="provider default"
                 />
               </div>
               <div class="field-group">
-                <label class="field-label" for="create-playhouse-drawer-systemNodeType"
-                  >System node type</label
-                ><input
+                <div class="label-with-tip">
+                  <label class="field-label" for="create-playhouse-drawer-systemNodeType"
+                    >System node type</label
+                  ><app-info-tip
+                    label="System node type"
+                    text="Left empty, the provider default is used."
+                  />
+                </div>
+                <input
                   id="create-playhouse-drawer-systemNodeType"
                   pInputText
                   class="w-full"
                   [(ngModel)]="form.systemNodeType"
-                  placeholder="provider default"
                 />
               </div>
             </div>
             <div class="field-row">
               <div class="field-group">
-                <label class="field-label" for="create-playhouse-drawer-playroomNodeType"
-                  >Playroom node type</label
-                ><input
+                <div class="label-with-tip">
+                  <label class="field-label" for="create-playhouse-drawer-playroomNodeType"
+                    >Playroom node type</label
+                  ><app-info-tip
+                    label="Playroom node type"
+                    text="Left empty, the provider default is used."
+                  />
+                </div>
+                <input
                   id="create-playhouse-drawer-playroomNodeType"
                   pInputText
                   class="w-full"
                   [(ngModel)]="form.playroomNodeType"
-                  placeholder="provider default"
                 />
               </div>
               <div class="field-group">
@@ -557,15 +581,19 @@
                  node type and ceiling. Zero leaves the flag off entirely. -->
             <div class="field-row">
               <div class="field-group">
-                <label class="field-label" for="create-playhouse-drawer-privilegedNodeType"
-                  >Privileged node type</label
-                >
+                <div class="label-with-tip">
+                  <label class="field-label" for="create-playhouse-drawer-privilegedNodeType"
+                    >Privileged node type</label
+                  ><app-info-tip
+                    label="Privileged node type"
+                    text="Left empty, the provider default is used."
+                  />
+                </div>
                 <input
                   id="create-playhouse-drawer-privilegedNodeType"
                   pInputText
                   class="w-full"
                   [(ngModel)]="form.privilegedNodeType"
-                  placeholder="provider default"
                 />
               </div>
               <div class="field-group" [class.has-error]="touched && capacityPrivilegedError()">

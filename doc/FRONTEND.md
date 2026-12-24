@@ -350,7 +350,10 @@ Create playhouse names the playhouse as a name, not a slug: `demo` and
 empty. The steps never block: the step list, Next and Back move freely, so a form can
 be looked through half-filled. **Create playhouse** stays disabled until nothing is
 missing, and the Review step lists each problem with a **Fix in <step>** button that
-goes back to the step. Advanced placement and capacity options sit behind one
+goes back to the step. In the step list a visited step ticks when nothing is left to fix
+and shows a warning ("<step>, needs attention") when something is; a step not visited yet keeps its own
+icon. Placeholders are examples only ("e.g. demo", an IP range); what an empty field
+means is in its ⓘ tip. Advanced placement and capacity options sit behind one
 **Show advanced options** switch per step.
 
 ### Easy and Advanced create
