@@ -119,7 +119,7 @@ export class PlayhouseDetailPageComponent {
     return (
       !!playhouse &&
       this.actionsAvailable() &&
-      describeLayout(playhouse.LayoutStatus).opensUpdate &&
+      describeLayout(playhouse).opensUpdate &&
       !this.jobs.canResume(playhouse.Slug)
     );
   });
