@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { EveningStopService } from '../../../core/services/evening-stop';
+import { IdleStopNotice, IdleStopWarningService } from '../../../core/services/idle-stop-warning';
 import { ScheduleEvent } from '../../../core/services/wails-api';
 import { ScheduleNoticesComponent } from './schedule-notices';
 
@@ -22,13 +23,55 @@ describe('ScheduleNoticesComponent', () => {
   const act = vi.fn();
   const dismiss = vi.fn((id: string) => notices.update((all) => all.filter((n) => n.ID !== id)));
 
+  const idleNotices = signal<IdleStopNotice[]>([]);
+  const idleBusy = signal(false);
+  const keepRunning = vi.fn();
+  const start = vi.fn();
+  const connect = vi.fn();
+  const idleDismiss = vi.fn((id: string) =>
+    idleNotices.update((all) => all.filter((n) => n.id !== id)),
+  );
+  const idleWarning: IdleStopNotice = {
+    id: 'warning:ph/my-room:t',
+    kind: 'warning',
+    at: 't',
+    name: 'my-room',
+    playhouse: 'ph',
+    title: 'my-room stops at 14:30 if it stays idle',
+  };
+  const idleStopped: IdleStopNotice = {
+    ...idleWarning,
+    id: 'stopped:ph/my-room:t',
+    kind: 'stopped',
+    title: 'my-room was stopped for being idle at 14:30',
+  };
+
   beforeEach(() => {
+    idleNotices.set([]);
+    idleBusy.set(false);
+    keepRunning.mockClear();
+    start.mockClear();
+    connect.mockClear();
+    idleDismiss.mockClear();
     notices.set([]);
     busy.set(false);
     act.mockClear();
     dismiss.mockClear();
     TestBed.configureTestingModule({
-      providers: [{ provide: EveningStopService, useValue: { notices, busy, act, dismiss } }],
+      providers: [
+        { provide: EveningStopService, useValue: { notices, busy, act, dismiss } },
+        {
+          provide: IdleStopWarningService,
+          useValue: {
+            notices: idleNotices,
+            busy: idleBusy,
+            keepRunning,
+            start,
+            connect,
+            dismiss: idleDismiss,
+          },
+        },
+      ],
     });
   });
 
@@ -97,5 +140,36 @@ describe('ScheduleNoticesComponent', () => {
     expect(root.textContent).not.toContain('Stopping at 18:00');
     expect(document.activeElement).toBe(root.querySelector('section'));
     root.remove();
+  });
+
+  it('offers Keep running 2 hours and Dismiss on an idle stop warning', () => {
+    idleNotices.set([idleWarning]);
+    const root = render().nativeElement as HTMLElement;
+    expect(labels(root)).toEqual(['Keep running 2 hours', 'Dismiss']);
+    expect(root.querySelector('section')?.getAttribute('aria-label')).toBe(
+      'Playroom notice: my-room stops at 14:30 if it stays idle',
+    );
+    button(root, 'Keep running 2 hours').click();
+    expect(keepRunning).toHaveBeenCalledWith(idleWarning);
+    button(root, 'Dismiss').click();
+    expect(idleDismiss).toHaveBeenCalledWith(idleWarning.id);
+  });
+
+  it('offers Start and Connect after acloud stopped a room for being idle', () => {
+    idleNotices.set([idleStopped]);
+    const root = render().nativeElement as HTMLElement;
+    expect(labels(root)).toEqual(['Start', 'Connect', 'Dismiss']);
+    button(root, 'Start').click();
+    button(root, 'Connect').click();
+    expect(start).toHaveBeenCalledWith(idleStopped);
+    expect(connect).toHaveBeenCalledWith(idleStopped);
+  });
+
+  it('disables Keep running while it runs', () => {
+    idleNotices.set([idleWarning]);
+    idleBusy.set(true);
+    const root = render().nativeElement as HTMLElement;
+    expect(button(root, 'Keep running 2 hours').disabled).toBe(true);
+    expect(button(root, 'Dismiss').disabled).toBe(false);
   });
 });

@@ -82,6 +82,11 @@ export class DesktopNotificationsService {
     this.send(`${name} ${failed ? `failed to ${task}` : result[task]}`, name, selection);
   }
 
+  /** The idle stop warning and "was stopped" notice; they ride on the same Desktop notifications setting. */
+  idleStopNotice(title: string, name: string, selection: PlayroomSelection): void {
+    this.send(title, name, selection);
+  }
+
   playhouseFinished(
     task: 'create' | 'update',
     slug: string,

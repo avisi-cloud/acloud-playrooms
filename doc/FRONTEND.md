@@ -1239,6 +1239,33 @@ are simulated successfully only in these explicit scheduling previews; the norma
 dummy editor-open failure still offers the health check. No native notification
 or real acloud command runs in these modes.
 
+## Idle stop warning
+
+`core/services/idle-stop-warning.ts` warns before acloud stops one of your idle
+playrooms. It reads the room list the app already polls (`PlayroomStateService`)
+and checks the clock every 30 seconds in between. For your own Ready rooms with
+`idleStop.state = on` and a `stopsAt` less than 10 minutes away it shows one
+notice per room and `stopsAt`, and a desktop notification: **my-room stops at
+14:30 if it stays idle**, with **Keep running 2 hours** (`playroom hold --for 2h`
+through `PlayroomLifecycleService.hold`) and **Dismiss**. A warning disappears
+when the stop moves (a hold, new activity) or passes. Rooms of other users and
+the states `off`, `no-reporter` and `unknown` never warn.
+
+When a room changes to Stopped (idle) between two reads (`idleStop.stoppedAt`
+set), a notice says **my-room was stopped for being idle at 14:30**, with
+**Start** and **Connect** (the room's connect flow, which starts a stopped room
+itself). A room that was already stopped when the app first read it says
+nothing, so a laptop that wakes up after the stop shows only this notice. The
+notices use `shared/components/schedule-notices/`. The polling delays in
+`playroom-lifecycle.ts` stay under half the 10-minute lead (a spec checks it).
+
+Settings → Notifications → **Warn before idle stops** (on by default, stored in
+the local cache) turns the warning off; the "was stopped" notice stays.
+
+In the dummy preview `?idle=warning` makes api-development stop in 9 minutes;
+`?idle=stopped` does the same and stops it for being idle on the first read
+more than 3 seconds after the first one.
+
 ### Command palette
 
 ⌘K opens `shared/components/command-palette/`. It searches screen and action

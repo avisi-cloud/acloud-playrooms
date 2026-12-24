@@ -34,6 +34,22 @@
       address.
     </p>
   </div>
+  <div class="field-group">
+    <label class="field-label" for="warn-before-idle-stop">Warn before idle stops</label>
+    <div class="appearance-toggle">
+      <p-toggleswitch
+        inputId="warn-before-idle-stop"
+        [ngModel]="idleStopWarning.warnBeforeIdleStop()"
+        (ngModelChange)="idleStopWarning.setWarnBeforeIdleStop($event)"
+        aria-describedby="warn-before-idle-stop-hint"
+      />
+      <span>{{ idleStopWarning.warnBeforeIdleStop() ? 'On' : 'Off' }}</span>
+    </div>
+    <p class="field-hint" id="warn-before-idle-stop-hint">
+      Ten minutes before acloud stops one of your idle playrooms, with a button to keep it running.
+      A notice after a stop shows either way.
+    </p>
+  </div>
 </section>
 <section class="notification-settings" aria-labelledby="evening-stop-title">
   <h2 class="settings-section-title" id="evening-stop-title">Evening stop</h2>

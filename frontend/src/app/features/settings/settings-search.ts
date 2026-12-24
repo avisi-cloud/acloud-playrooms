@@ -42,6 +42,7 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
   { label: 'Notifications', path: 'notifications', id: 'notifications-title' },
   { label: 'Desktop notifications', path: 'notifications', id: 'desktop-notifications' },
   { label: 'Dock badge', path: 'notifications', id: 'dock-badge' },
+  { label: 'Warn before idle stops', path: 'notifications', id: 'warn-before-idle-stop' },
   { label: 'Evening stop', path: 'notifications', id: 'evening-stop-title' },
   {
     label: 'Stop my running playrooms',

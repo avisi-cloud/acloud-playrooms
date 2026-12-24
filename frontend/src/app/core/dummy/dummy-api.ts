@@ -35,7 +35,9 @@ import {
   dummyClusterDetails,
   dummyClusterVersions,
   dummyNodePools,
+  applyIdleStopPreview,
   dummyRoomsForPreview,
+  idleStoppedRoom,
   dummyUser,
 } from './fixtures';
 
@@ -57,6 +59,10 @@ const playhouses = structuredClone(dummyPlayhouses);
 const rooms = structuredClone(
   dummyRoomsForPreview(new URLSearchParams(location.search).get('rooms')),
 );
+applyIdleStopPreview(rooms, initialQuery.get('idle'));
+const idleStopDelayMs = 3000;
+let firstIdleStopRead = 0;
+let idleStopDone = false;
 const defaults = structuredClone(dummyDefaults);
 const scopeKey = () => `${context}/${organisation}`;
 // Stands in for the default playhouse in ~/.acloud.yaml, which a terminal can change.
@@ -916,7 +922,20 @@ const simulatedApi: typeof liveApi = {
     simulateFailure(input, 'session');
     if (simulatedFailureScenario === 'credential-store' && !credentialStoreAvoided)
       throw credentialStoreFailure();
-    return read(rooms[roomKey(input.Playhouse ?? '')] ?? []);
+    const listed = rooms[roomKey(input.Playhouse ?? '')] ?? [];
+    const idleStopping = listed.find((entry) => entry.Name === 'api-development');
+    if (
+      initialQuery.get('idle') === 'stopped' &&
+      !idleStopDone &&
+      idleStopping?.Status === 'Ready'
+    ) {
+      firstIdleStopRead ||= Date.now();
+      if (Date.now() - firstIdleStopRead >= idleStopDelayMs) {
+        idleStoppedRoom(idleStopping);
+        idleStopDone = true;
+      }
+    }
+    return read(listed);
   },
   createPlayroom: async (_operationId, input) => {
     simulateFailure(input, 'privileged');
