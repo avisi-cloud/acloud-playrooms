@@ -26,6 +26,8 @@ import { InputIconModule } from 'primeng/inputicon';
 import { InputTextModule } from 'primeng/inputtext';
 import { PopoverModule } from 'primeng/popover';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
+import { AcloudSessionService } from '../../../../core/services/acloud-session';
+import { HOLD_OFF } from '../../../../shared/utils/room-hold';
 import { ToastService } from '../../../../core/services/toast';
 import {
   BulkOperation,
@@ -98,6 +100,8 @@ export class RoomsPageComponent implements OnInit, OnDestroy {
   @ViewChild('roomActions') private roomActions?: PlayroomActionsHostComponent;
 
   readonly session = inject(UiSessionService);
+  private readonly acloud = inject(AcloudSessionService);
+  readonly idleStopSupport = computed(() => this.acloud.featureSupport('IdleStop'));
   readonly query = this.session.query;
   readonly mineOnly = this.session.mineOnly;
   readonly statusFilter = this.session.status;
@@ -250,6 +254,8 @@ export class RoomsPageComponent implements OnInit, OnDestroy {
   readonly loaded = computed(() => this.state.roomsLoadedFor() === this.state.playhouse());
 
   private readonly now = signal(Date.now());
+  /** Changes once a minute, so the idle countdown on the cards re-renders only then. */
+  readonly minuteClock = computed(() => Math.floor(this.now() / 60_000) * 60_000);
   /** "just now", "8s ago": how old the list on screen is, empty until it has loaded. */
   readonly updatedAgo = computed(() => {
     const refreshedAt = this.state.lastRefreshedAt();
@@ -470,6 +476,16 @@ export class RoomsPageComponent implements OnInit, OnDestroy {
   stopRoom(name: string): void {
     const room = this.findRoomByName(name);
     if (room) void this.actions.stop(room);
+  }
+
+  openHold(name: string): void {
+    const room = this.findRoomByName(name);
+    if (room) this.roomActions?.openHold(room);
+  }
+
+  stopKeepingRunning(name: string): void {
+    const room = this.findRoomByName(name);
+    if (room) void this.actions.hold(room, HOLD_OFF);
   }
 
   // ── Delete ─────────────────────────────────────────────────────────────────

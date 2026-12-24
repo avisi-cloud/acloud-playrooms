@@ -34,6 +34,8 @@ import {
   showsStartupProgress,
   ownerLabel as formatOwnerLabel,
 } from '../../utils';
+import { describeIdleStopOnCard } from '../../utils/idle-stop';
+import { HoldSupport, describeHoldMenu } from '../../utils/room-hold';
 import { describeSshHost } from '../../utils/playroom-connection';
 
 /** Disk sizes read like the rest of the page (GiB); an unreadable value stays as reported. */
@@ -104,6 +106,16 @@ export class PlayroomCardComponent {
     return this.roomSignal();
   }
 
+  /** The page's clock in milliseconds: the idle line counts down from it, so no card runs a timer. */
+  @Input()
+  set now(value: number) {
+    this.nowSignal.set(value);
+  }
+  /** What the running acloud says about playroom hold; null until that is known. */
+  @Input()
+  set holdSupport(value: HoldSupport | null) {
+    this.holdSupportSignal.set(value);
+  }
   @Input() pinned = false;
   @Output() pinRoom = new EventEmitter<string>();
   @Input() currentUser = '';
@@ -117,6 +129,8 @@ export class PlayroomCardComponent {
   @Output() stopRoom = new EventEmitter<string>();
   @Output() createSimilarRoom = new EventEmitter<string>();
   @Output() editRoom = new EventEmitter<string>();
+  @Output() keepRoomRunning = new EventEmitter<string>();
+  @Output() stopKeepingRoomRunning = new EventEmitter<string>();
   @Output() deleteRoom = new EventEmitter<string>();
 
   readonly statusMap = STATUS;
@@ -176,6 +190,12 @@ export class PlayroomCardComponent {
   });
 
   private readonly roomSignal = signal<Playroom>({} as Playroom);
+  private readonly nowSignal = signal(Date.now());
+  private readonly holdSupportSignal = signal<HoldSupport | null>(null);
+  /** Why the room will or will not stop for being idle; null when acloud says nothing. */
+  readonly idleStopLine = computed(() =>
+    describeIdleStopOnCard(this.roomSignal(), this.nowSignal()),
+  );
 
   get initial(): string {
     return (this.room.name?.[0] || 'P').toUpperCase();
@@ -249,6 +269,18 @@ export class PlayroomCardComponent {
       });
     }
 
+    for (const entry of describeHoldMenu(room, this.holdSupportSignal(), this.nowSignal())) {
+      items.push({
+        label: entry.label,
+        icon: entry.action === 'choose' ? 'pi pi-clock' : 'pi pi-history',
+        disabled: entry.disabled,
+        title: entry.hint,
+        command: () =>
+          (entry.action === 'choose' ? this.keepRoomRunning : this.stopKeepingRoomRunning).emit(
+            room.name,
+          ),
+      });
+    }
     items.push({
       label: 'Create similar',
       icon: 'pi pi-plus',

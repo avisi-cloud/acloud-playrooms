@@ -48,7 +48,10 @@ import {
   playhouseReference,
 } from '../../../../shared/utils/playhouse-reference';
 import { CreatePlayhouseDrawerComponent } from '../../components/create-playhouse-drawer/create-playhouse-drawer';
-import { PlayhouseChooserComponent } from '../../components/playhouse-chooser/playhouse-chooser';
+import {
+  PlayhouseChooserComponent,
+  PlayhouseChooserField,
+} from '../../components/playhouse-chooser/playhouse-chooser';
 import { PlayhouseFactsService } from '../../components/playhouse-chooser/playhouse-facts';
 import { UpdatePlayhouseDrawerComponent } from '../../components/update-playhouse-drawer/update-playhouse-drawer';
 
@@ -114,8 +117,14 @@ export class PlayhouseSelectPageComponent implements OnDestroy {
   });
 
   showCreate = false;
-  /** Opened by "Switch organisation" in the empty state; the chooser is where organisations are switched. */
+  /** Opened by the Switch organisation and Switch context buttons; the chooser is where both are switched. */
   showPlayhouseChooser = false;
+  playhouseChooserField: PlayhouseChooserField = 'context';
+
+  openChooser(field: PlayhouseChooserField): void {
+    this.playhouseChooserField = field;
+    this.showPlayhouseChooser = true;
+  }
 
   showDelete = false;
   readonly deleteTarget = signal<PlayhouseEntry | null>(null);

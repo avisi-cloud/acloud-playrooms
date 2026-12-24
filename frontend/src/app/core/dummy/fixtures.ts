@@ -6,6 +6,7 @@ import type {
   AcloudFeatures,
   ClusterDetails,
   ClusterVersionEntry,
+  UpdateChannelEntry,
   ContextEntry,
   NodePoolDetails,
   OrganisationEntry,
@@ -246,7 +247,8 @@ const dummyRooms: Record<string, ListingDto[]> = {
   ],
   'development/product/playhouse-product-dev': [
     room('product-api'),
-    room('design-system', { Image: 'claude-code' }),
+    // A running room whose owner turned idle stop off.
+    room('design-system', { Image: 'claude-code', Idle: idleStop({ State: 'off', Timeout: '' }) }),
     // Older acloud listing: details it did not report fold behind Show more.
     room('legacy-sandbox', {
       CreatedAt: null,
@@ -453,6 +455,12 @@ const demoUpgradeClusterIdentity = 'demo-playhouse-platform-shared';
 export const dummyClusterVersions: ClusterVersionEntry[] = [
   { version: 'v1.34.1' },
   { version: 'v1.35.0' },
+];
+
+export const dummyUpdateChannels: UpdateChannelEntry[] = [
+  { name: 'regular', available: true, kubernetesClusterVersion: 'v1.34.1' },
+  { name: 'stable', available: true, kubernetesClusterVersion: 'v1.35.0' },
+  { name: 'rapid', available: false, kubernetesClusterVersion: 'v1.36.0' },
 ];
 
 function playroomPool(

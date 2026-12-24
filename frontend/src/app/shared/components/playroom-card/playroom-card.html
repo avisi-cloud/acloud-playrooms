@@ -142,6 +142,9 @@
       <!-- Keeps the divider where the meters would start, so it lines up across cards. -->
       <div class="card-usage card-usage-none" aria-hidden="true"></div>
     }
+    @if (idleStopLine(); as idleLine) {
+      <p class="card-note card-idle-stop">{{ idleLine }}</p>
+    }
     <div class="card-actions">
       @if (pendingOperation) {
         <span role="status">{{ pendingOperation }}…</span>
@@ -166,7 +169,7 @@
           tooltipEvent="both"
         />
         <p-button
-          icon="pi pi-stop"
+          icon="pi pi-stop-circle"
           size="small"
           severity="secondary"
           [outlined]="true"

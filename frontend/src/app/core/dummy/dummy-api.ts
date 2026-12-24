@@ -36,6 +36,7 @@ import {
   dummyPlayhouses,
   dummyClusterDetails,
   dummyClusterVersions,
+  dummyUpdateChannels,
   dummyNodePools,
   dummyRoomsForPreview,
   dummyUser,
@@ -51,6 +52,7 @@ let context = 'development';
 let organisation = 'platform';
 const initialQuery = new URLSearchParams(location.search);
 const dummyEmailUnknown = initialQuery.get('account') === 'unknown-email';
+const dummyT3CodeFound = initialQuery.get('t3-code') !== 'missing';
 let signedIn = initialQuery.get('failure') !== 'credential-store-login';
 let plainTextCredentials = false;
 // The desktop app asks macOS; the preview keeps it in memory.
@@ -123,6 +125,35 @@ function findRoom(input: { Name?: string; Playhouse?: string }): ListingDto {
   );
   if (!room) throw new Error('Dummy playroom not found in this playhouse.');
   return room;
+}
+
+const dummyHoldOff = 'off';
+
+/** The hold as acloud lists it: set until a time, or cleared so the idle timeout decides again. */
+function holdDummyRoom(room: ListingDto, duration: string): void {
+  const idle = room.Idle;
+  if (!idle) throw new Error('This dummy playroom reports no idle stop.');
+  const now = Date.now();
+  if (duration === dummyHoldOff) {
+    const timeoutMinutes = durationInMinutes(idle.Timeout ?? '');
+    const lastActivity = idle.LastActivity ? new Date(idle.LastActivity).getTime() : now;
+    idle.HoldUntil = null;
+    idle.StopsAt =
+      idle.State === 'on' && timeoutMinutes
+        ? new Date(lastActivity + timeoutMinutes * 60_000).toISOString()
+        : null;
+    return;
+  }
+  const holdUntil = new Date(now + (durationInMinutes(duration) ?? 0) * 60_000).toISOString();
+  idle.HoldUntil = holdUntil;
+  if (idle.State === 'on') idle.StopsAt = holdUntil;
+}
+
+/** Whole hours and minutes only, like the fixtures use ("1h", "90m"). */
+function durationInMinutes(duration: string): number | null {
+  const match = /^(?:(\d+)h)?(?:(\d+)m)?$/.exec(duration);
+  if (!match || !duration) return null;
+  return Number(match[1] ?? 0) * 60 + Number(match[2] ?? 0);
 }
 
 /** The two rules of the real command that need no files, so the screens can show their errors. */
@@ -669,15 +700,27 @@ const simulatedApi: typeof liveApi = {
   clearTailscaleBinary: unavailable,
   browseForTailscaleBinary: unavailable,
   getT3CodePathStatus: () =>
-    read({
-      Path: '',
-      Source: 'none',
-      Found: false,
-      Version: '',
-      Message: 'Not installed in this sample environment.',
-      ConfiguredPath: '',
-      IsApplication: false,
-    }),
+    read(
+      dummyT3CodeFound
+        ? {
+            Path: '/Applications/T3 Code (Beta).app',
+            Source: 'known-location',
+            Found: true,
+            Version: '0.1.2',
+            Message: 'Simulated installation',
+            ConfiguredPath: '',
+            IsApplication: true,
+          }
+        : {
+            Path: '',
+            Source: 'none',
+            Found: false,
+            Version: '',
+            Message: 'Not installed in this sample environment.',
+            ConfiguredPath: '',
+            IsApplication: false,
+          },
+    ),
   setT3CodePath: unavailable,
   clearT3CodePath: unavailable,
   browseForT3CodePath: unavailable,
@@ -852,6 +895,7 @@ const simulatedApi: typeof liveApi = {
     return read(dummyNodePools[identity] ?? []);
   },
   listClusterVersions: () => read(dummyClusterVersions),
+  listUpdateChannels: () => read(dummyUpdateChannels),
   listCloudAccounts: () =>
     read([
       {
@@ -994,6 +1038,9 @@ const simulatedApi: typeof liveApi = {
   stopPlayroom: async (_operationId, input) => {
     findRoom(input).Status = 'Stopped';
   },
+  holdPlayroom: async (_operationId, input) => {
+    holdDummyRoom(findRoom(input), input.For ?? '');
+  },
   openPlayroomInEditor: async (_operationId, input) => {
     if (
       !['fast', 'idle', 'missed'].includes(
@@ -1128,6 +1175,12 @@ export const dummyApi: typeof liveApi = {
   stopPlayroom: (operationId, input) =>
     simulateActivity(operationId, ['playroom', 'stop', input.Name ?? ''], () =>
       simulatedApi.stopPlayroom(operationId, input),
+    ),
+  holdPlayroom: (operationId, input) =>
+    simulateActivity(
+      operationId,
+      ['playroom', 'hold', input.Name ?? '', '--for', input.For ?? ''],
+      () => simulatedApi.holdPlayroom(operationId, input),
     ),
   openPlayroomInEditor: (operationId, input) =>
     simulateActivity(operationId, ['playroom', 'open', input.Name ?? ''], () =>

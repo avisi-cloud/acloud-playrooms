@@ -1,0 +1,27 @@
+.hold-intro {
+  margin: 0 0 12px;
+  color: var(--tx-2);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.hold-current {
+  margin: 0 0 12px;
+  color: var(--tx);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.hold-alpha {
+  margin-left: 8px;
+  padding: 1px 7px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 999px;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+.hold-stop {
+  margin-right: auto;
+}

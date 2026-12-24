@@ -43,6 +43,14 @@ import {
 } from '../../../../shared/utils/playhouse-reference';
 import { PlayhouseFactsService } from './playhouse-facts';
 
+/** The field of the chooser that gets focus when it opens. */
+export type PlayhouseChooserField = 'context' | 'organisation';
+
+const FIELD_FOCUS_SELECTORS: Record<PlayhouseChooserField, string> = {
+  context: '#chooser-context',
+  organisation: '#chooser-organisations [role="listbox"]',
+};
+
 @Component({
   selector: 'app-playhouse-chooser',
   imports: [
@@ -73,7 +81,12 @@ export class PlayhouseChooserComponent implements OnChanges, OnDestroy {
   private readonly router = inject(Router);
 
   @Input() visible = false;
+  @Input() initialField: PlayhouseChooserField = 'context';
   @Output() visibleChange = new EventEmitter<boolean>();
+
+  get initialFieldSelector(): string {
+    return FIELD_FOCUS_SELECTORS[this.initialField];
+  }
 
   readonly contexts = signal<ContextEntry[]>([]);
   readonly organisations = signal<OrganisationEntry[]>([]);
@@ -140,7 +153,7 @@ export class PlayhouseChooserComponent implements OnChanges, OnDestroy {
       this.query.set('');
       this.selectedReference.set(this.state.playhouse());
       this.switchFailure.set('');
-      void this.loadScopeChoices();
+      void this.loadScopeChoices().then(() => this.focusInitialField());
       void this.refreshPlayhouses();
     } else {
       this.listSequence++;
@@ -152,6 +165,14 @@ export class PlayhouseChooserComponent implements OnChanges, OnDestroy {
     this.destroyed = true;
     this.listSequence++;
     this.scopeSequence++;
+  }
+
+  /** The fields only exist once the choices are loaded, so the dialog's own first-field focus can miss them. */
+  private focusInitialField(): void {
+    if (this.destroyed || !this.visible) return;
+    afterNextRender(() => document.querySelector<HTMLElement>(this.initialFieldSelector)?.focus(), {
+      injector: this.injector,
+    });
   }
 
   async loadScopeChoices(): Promise<void> {

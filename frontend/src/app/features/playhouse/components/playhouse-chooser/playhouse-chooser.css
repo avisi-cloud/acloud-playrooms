@@ -321,3 +321,9 @@
     margin-left: auto;
   }
 }
+
+/* The list is one tab stop, so show where the keyboard is, as the focused context select does. */
+.organisations-section .p-listbox:has(.p-listbox-list:focus) {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: 2px;
+}

@@ -5,10 +5,11 @@ import { BehaviorSubject, of } from 'rxjs';
 import { By } from '@angular/platform-browser';
 import { PlayroomActionsHostComponent } from '../../../../shared/components';
 import { CliConsoleService } from '../../../../core/services/cli-console';
+import { AcloudSessionService } from '../../../../core/services/acloud-session';
 import { PlayroomLifecycleService } from '../../../../core/services/playroom-lifecycle';
 import { ToastService } from '../../../../core/services/toast';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
-import { wailsApi } from '../../../../core/services/wails-api';
+import { T3CodePathStatus, wailsApi } from '../../../../core/services/wails-api';
 import { ListingDto } from '../../../../shared/models';
 import { RoomDetailPageComponent } from './room-detail';
 
@@ -34,10 +35,20 @@ describe('Playroom details', () => {
       { Port: 3000, TargetPort: 3000 },
     ],
   };
+  const missingT3Code: T3CodePathStatus = {
+    Path: '',
+    Source: 'none',
+    Found: false,
+    Version: '',
+    Message: 'T3 Code is optional.',
+    ConfiguredPath: '',
+    IsApplication: false,
+  };
 
   beforeEach(async () => {
     localStorage.clear();
     vi.spyOn(wailsApi, 'listPlayrooms').mockResolvedValue([]);
+    vi.spyOn(wailsApi, 'getT3CodePathStatus').mockResolvedValue(missingT3Code);
     vi.spyOn(wailsApi, 'previewConnectPlayroom').mockResolvedValue([
       'acloud',
       'playroom',
@@ -85,6 +96,51 @@ describe('Playroom details', () => {
       .find((entry) => entry.label === label)
       ?.command?.({});
   }
+
+  it('shows and copies the bare SSH alias when T3 Code is found', async () => {
+    vi.mocked(wailsApi.getT3CodePathStatus).mockResolvedValue({
+      ...missingT3Code,
+      Path: '/Applications/T3 Code (Beta).app',
+      Source: 'known-location',
+      Found: true,
+      IsApplication: true,
+    });
+    const copy = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { userAgent: navigator.userAgent, clipboard: { writeText: copy } });
+    try {
+      const fixture = await render();
+      const root = fixture.nativeElement as HTMLElement;
+      const reachPanel = root.querySelector('[aria-labelledby="reach-title"]');
+      expect(reachPanel?.querySelector('.t3-code-row code')?.textContent).toBe('playroom-demo');
+      reachPanel
+        ?.querySelector<HTMLButtonElement>('[aria-label="Copy T3 Code SSH alias"]')
+        ?.click();
+      expect(copy).toHaveBeenCalledExactlyOnceWith('playroom-demo');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('hides the T3 Code row when the saved path is unavailable', async () => {
+    const path = '/missing/T3 Code.app';
+    vi.mocked(wailsApi.getT3CodePathStatus).mockResolvedValue({
+      ...missingT3Code,
+      Path: path,
+      Source: 'configured',
+      ConfiguredPath: path,
+    });
+    const fixture = await render();
+    expect(fixture.nativeElement.querySelector('.t3-code-row')).toBeNull();
+  });
+
+  it('keeps room details usable when the T3 Code check fails', async () => {
+    vi.mocked(wailsApi.getT3CodePathStatus).mockRejectedValue(new Error('Status unavailable'));
+    const fixture = await render();
+    expect(fixture.nativeElement.querySelector('.t3-code-row')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.reach-title')?.textContent).toBe(
+      'How to reach it',
+    );
+  });
 
   it('copies a link from the more menu and confirms it with a toast', async () => {
     const copy = vi.fn().mockResolvedValue(undefined);
@@ -305,6 +361,104 @@ describe('Playroom details', () => {
     }
   });
 
+  it('shows an Idle stop section with the timeout, the last activity and the hold', async () => {
+    const minute = 60_000;
+    const holdUntil = new Date(Date.now() + 120 * minute).toISOString();
+    const fixture = await render({
+      Idle: {
+        State: 'on',
+        Timeout: '2h',
+        LastActivity: new Date(Date.now() - 12 * minute).toISOString(),
+        LastReason: 'ssh',
+        HoldUntil: holdUntil,
+        StopsAt: holdUntil,
+      },
+    });
+    const section = [...fixture.nativeElement.querySelectorAll('.list-section')].find(
+      (candidate) => candidate.querySelector('.section-title')?.textContent === 'Idle stop',
+    );
+    const rows = [...section.querySelectorAll('.list-row')].map((row) => [
+      row.querySelector('span')?.textContent,
+      row.querySelector('strong')?.textContent,
+    ]);
+    expect(rows).toEqual([
+      ['Idle stop', 'Stops after 2h without activity'],
+      ['Last activity', '12m ago, SSH'],
+      ['Kept running until', expect.stringMatching(/^\d\d:\d\d/)],
+    ]);
+  });
+
+  it('shows no Idle stop section for an acloud that reports no idle stop', async () => {
+    const fixture = await render();
+    const titles = [...fixture.nativeElement.querySelectorAll('.section-title')].map(
+      (title) => title.textContent,
+    );
+    expect(titles).not.toContain('Idle stop');
+  });
+
+  it('says a room was stopped for being idle in the status chip and the details', async () => {
+    const stoppedAt = new Date(2026, 11, 24, 2, 13).toISOString();
+    const fixture = await render({
+      Status: 'Stopped',
+      SSHHost: '',
+      Idle: { State: 'on', Timeout: '1h', StoppedAt: stoppedAt },
+    });
+    const text = (fixture.nativeElement as HTMLElement).textContent?.replace(/\s+/g, ' ');
+    expect(text).toContain('Stopped (idle)');
+    expect(text).toContain('Stopped for being idle');
+  });
+
+  describe('keep running', () => {
+    const idle = { State: 'on', Timeout: '1h' };
+    const supported = () =>
+      vi
+        .spyOn(TestBed.inject(AcloudSessionService), 'featureSupport')
+        .mockReturnValue({ Available: true, FirstVersion: '0.42.0-beta.3', Hint: '' });
+    const menuLabels = (fixture: ComponentFixture<RoomDetailPageComponent>) =>
+      fixture.componentInstance.moreMenuItems().map((item) => item.label);
+
+    it('offers Keep running… in the more menu and opens the dialog for the room', async () => {
+      supported();
+      const fixture = await render({ Idle: idle });
+      expect(menuLabels(fixture)).toContain('Keep running…');
+      expect(menuLabels(fixture)).not.toContain('Stop keeping running');
+      const open = vi.spyOn(PlayroomActionsHostComponent.prototype, 'openHold');
+      chooseMenuItem(fixture, 'Keep running…');
+      expect(open).toHaveBeenCalledWith(expect.objectContaining({ name: 'demo' }));
+    });
+
+    it('offers Stop keeping running while a hold is active and clears it', async () => {
+      supported();
+      const holdUntil = new Date(Date.now() + 60 * 60_000).toISOString();
+      const fixture = await render({ Idle: { ...idle, HoldUntil: holdUntil, StopsAt: holdUntil } });
+      const hold = vi
+        .spyOn(TestBed.inject(PlayroomLifecycleService), 'hold')
+        .mockResolvedValue(true);
+      chooseMenuItem(fixture, 'Stop keeping running');
+      expect(hold).toHaveBeenCalledWith(expect.objectContaining({ name: 'demo' }), 'off');
+    });
+
+    it('says which acloud it needs when acloud is too old', async () => {
+      vi.spyOn(TestBed.inject(AcloudSessionService), 'featureSupport').mockReturnValue({
+        Available: false,
+        FirstVersion: '0.42.0-beta.3',
+        Hint: 'Needs acloud 0.42.0-beta.3 or later',
+      });
+      const fixture = await render();
+      const item = fixture.componentInstance
+        .moreMenuItems()
+        .find((entry) => entry.label === 'Keep running…');
+      expect(item?.disabled).toBe(true);
+      expect(item?.['title']).toBe('Needs acloud 0.42.0-beta.3 or later');
+    });
+
+    it('has no hold entries on a stopped room', async () => {
+      supported();
+      const fixture = await render({ Status: 'Stopped', Idle: idle });
+      expect(menuLabels(fixture)).not.toContain('Keep running…');
+    });
+  });
+
   it('keeps stopped reservations visible without usage meters', async () => {
     const fixture = await render({ Status: 'Stopped', CPUUsed: '1', MemUsed: '1Gi' });
     const root = fixture.nativeElement as HTMLElement;
@@ -344,7 +498,7 @@ describe('Playroom details', () => {
     const root = fixture.nativeElement as HTMLElement;
     const row = root.querySelector('.ssh-row')!;
     expect(row.querySelector('span')?.textContent).toBe('SSH host');
-    expect(row.querySelector('strong')?.textContent).toBe(label);
+    expect(row.querySelector('.ssh-label')?.textContent).toBe(label);
     expect(row.parentElement?.querySelector('.list-row')).toBe(row);
     expect(root.textContent).not.toContain('Connection type');
     if (SSHHost && SSHHost !== 'tunnel') {

@@ -34,6 +34,12 @@ describe('idle stop in the dummy data', () => {
     expect(idleOf('failed-image-build')?.state).toBe('unknown');
   });
 
+  it('has a running room with idle stop off, which the card can say so for', () => {
+    const room = rooms.find((candidate) => candidate.name === 'design-system');
+    expect(room?.status).toBe('ready');
+    expect(room?.idleStop?.state).toBe('off');
+  });
+
   it('has a room that was stopped for being idle', () => {
     const idle = idleOf('review-payments');
     expect(idle?.stoppedAt).not.toBeNull();

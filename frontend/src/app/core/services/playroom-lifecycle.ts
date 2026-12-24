@@ -23,6 +23,7 @@ import { PlayroomSelection, PlayroomStateService } from './playroom-state';
 import { PlayroomCreateInput, PlayroomUpdateInput, wailsApi } from './wails-api';
 import { CommandFixService, FailureAction } from './command-fix';
 import { UiSessionService } from './ui-session';
+import { HOLD_OFF, HoldRequest, describeHoldOutcome } from '../../shared/utils/room-hold';
 
 export const REFRESH_DELAY_WHILE_A_ROOM_CHANGES_MS = 10_000;
 export const REFRESH_DELAY_MS = 60_000;
@@ -554,6 +555,60 @@ export class PlayroomLifecycleService {
       await this.reloadAfterMutation(selection);
       finish();
     }
+  }
+
+  /** Keeps a running room from stopping for being idle for a while, or clears that with `off`. */
+  async hold(room: Playroom, request: HoldRequest, forceInstall = false): Promise<boolean> {
+    const selection = this.state.captureSelection();
+    const clearing = request === HOLD_OFF;
+    const finish = this.beginOperation(
+      room.name,
+      room.playhouse,
+      clearing ? 'Clearing the hold' : 'Keeping running',
+    );
+    if (!finish) return false;
+    let startedOperationId = '';
+    let held = false;
+    try {
+      await this.console.run(
+        clearing ? `Clearing the hold on "${room.name}"` : `Keeping "${room.name}" running`,
+        (operationId) => {
+          startedOperationId = operationId;
+          this.console.associatePlayroom(operationId, {
+            name: room.name,
+            playhouse: room.playhouse,
+            scopeRevision: selection.scopeRevision,
+          });
+          return wailsApi.holdPlayroom(operationId, {
+            Name: room.name,
+            Playhouse: room.playhouse,
+            For: request,
+            ...(forceInstall ? { ForceInstall: true } : {}),
+          });
+        },
+      );
+      held = true;
+    } catch (error) {
+      this.notify.failure(
+        clearing
+          ? `Could not clear the hold on "${room.name}"`
+          : `Could not keep "${room.name}" running`,
+        error,
+        startedOperationId,
+        this.fixes.action(error, { signIn: () => this.hold(room, request, true) }, selection),
+      );
+    } finally {
+      await this.reloadAfterMutation(selection);
+      if (held) {
+        const roomAfter = this.state
+          .rooms()
+          .find((entry) => entry.name === room.name && entry.playhouse === room.playhouse);
+        const outcome = describeHoldOutcome(request, room, roomAfter ?? null, Date.now());
+        this.notify.toast(outcome.message, outcome.tone, startedOperationId);
+      }
+      finish();
+    }
+    return held;
   }
 
   async start(

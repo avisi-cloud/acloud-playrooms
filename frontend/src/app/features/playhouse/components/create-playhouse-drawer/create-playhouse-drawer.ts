@@ -21,7 +21,12 @@ import {
   WizardStepper,
 } from '../../../../shared/components';
 import { TypeToFilterSelectDirective } from '../../../../shared/directives';
-import { PlayhouseCreateInput, wailsApi } from '../../../../core/services/wails-api';
+import {
+  ClusterVersionEntry,
+  PlayhouseCreateInput,
+  wailsApi,
+} from '../../../../core/services/wails-api';
+import { toUpdateChannelOptions, UpdateChannelOption } from '../../../../shared/utils';
 import { CloudAccountEntry, EnvironmentEntry } from '../../../../shared/models';
 
 type CreateStepKey = 'basics' | 'tailscale' | 'placement' | 'capacity' | 'review';
@@ -157,6 +162,14 @@ export class CreatePlayhouseDrawerComponent implements OnChanges {
   environmentsLoading = false;
   environmentsError = '';
 
+  updateChannelOptions: UpdateChannelOption[] = [];
+  updateChannelsLoading = false;
+  updateChannelsError = '';
+
+  clusterVersions: ClusterVersionEntry[] = [];
+  clusterVersionsLoading = false;
+  clusterVersionsError = '';
+
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['visible'] && this.visible) {
       this.form = blankForm();
@@ -164,7 +177,42 @@ export class CreatePlayhouseDrawerComponent implements OnChanges {
       this.touched = false;
       void this.loadCloudAccounts();
       void this.loadEnvironments();
+      void this.loadUpdateChannels();
+      void this.loadClusterVersions();
     }
+  }
+
+  /** A failed read leaves the selects editable, so the value can still be typed. */
+  async loadUpdateChannels(): Promise<void> {
+    this.updateChannelsLoading = true;
+    this.updateChannelsError = '';
+    try {
+      this.updateChannelOptions = toUpdateChannelOptions(await wailsApi.listUpdateChannels());
+    } catch (err) {
+      this.updateChannelsError = err instanceof Error ? err.message : String(err);
+      this.updateChannelOptions = [];
+    } finally {
+      this.updateChannelsLoading = false;
+    }
+  }
+
+  async loadClusterVersions(): Promise<void> {
+    this.clusterVersionsLoading = true;
+    this.clusterVersionsError = '';
+    try {
+      this.clusterVersions = await wailsApi.listClusterVersions();
+    } catch (err) {
+      this.clusterVersionsError = err instanceof Error ? err.message : String(err);
+      this.clusterVersions = [];
+    } finally {
+      this.clusterVersionsLoading = false;
+    }
+  }
+
+  /** A pinned version replaces the channel; clearing it goes back to the default channel. */
+  onVersionChange(version: string | null): void {
+    this.form.version = version ?? '';
+    this.form.updateChannel = this.form.version ? '' : 'regular';
   }
 
   /**

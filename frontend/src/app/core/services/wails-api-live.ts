@@ -24,6 +24,7 @@ export type PlayroomUpdateInput = playroomModels.UpdateInput;
 export type PlayroomDeleteInput = playroomModels.DeleteInput;
 export type PlayroomStartInput = playroomModels.StartInput;
 export type PlayroomStopInput = playroomModels.StopInput;
+export type PlayroomHoldInput = playroomModels.HoldInput;
 export type PlayroomOpenInput = playroomModels.OpenInput;
 export type PlayroomConnectInput = playroomModels.ConnectInput;
 export type PlayroomListInput = playroomModels.ListInput;
@@ -35,6 +36,7 @@ export type PlayhouseEntry = playhouseModels.PlayhouseEntry;
 export type ClusterDetails = playhouseModels.ClusterDetails;
 export type NodePoolDetails = playhouseModels.NodePoolDetails;
 export type ClusterVersionEntry = playhouseModels.ClusterVersionEntry;
+export type UpdateChannelEntry = playhouseModels.UpdateChannelEntry;
 export type CloudAccountEntry = playhouseModels.CloudAccountEntry;
 export type EnvironmentEntry = playhouseModels.EnvironmentEntry;
 export type OrganisationEntry = configModels.OrganisationEntry;
@@ -245,6 +247,7 @@ export const wailsApi = {
   listPlayhouseNodePools: (identity: string): Promise<NodePoolDetails[]> =>
     app.ListPlayhouseNodePools(new playhouseInput.ClusterReadInput({ Identity: identity })),
   listClusterVersions: (): Promise<ClusterVersionEntry[]> => app.ListClusterVersions(),
+  listUpdateChannels: (): Promise<UpdateChannelEntry[]> => app.ListUpdateChannels(),
   listCloudAccounts: (): Promise<CloudAccountEntry[]> => app.ListCloudAccounts(),
   listEnvironments: (): Promise<EnvironmentEntry[]> => app.ListEnvironments(),
   createPlayhouse: (operationID: string, input: Partial<PlayhouseCreateInput>): Promise<void> =>
@@ -268,6 +271,8 @@ export const wailsApi = {
     app.StartPlayroom(operationID, new playroomInput.StartInput(input)),
   stopPlayroom: (operationID: string, input: Partial<PlayroomStopInput>): Promise<void> =>
     app.StopPlayroom(operationID, new playroomInput.StopInput(input)),
+  holdPlayroom: (operationID: string, input: Partial<PlayroomHoldInput>): Promise<void> =>
+    app.HoldPlayroom(operationID, new playroomInput.HoldInput(input)),
   openPlayroomInEditor: (operationID: string, input: Partial<PlayroomOpenInput>): Promise<void> =>
     app.OpenPlayroomInEditor(operationID, new playroomInput.OpenInput(input)),
   /** Hands the SSH session to the user's terminal; needs a real TTY. */

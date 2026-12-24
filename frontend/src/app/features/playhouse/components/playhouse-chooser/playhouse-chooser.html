@@ -1,5 +1,6 @@
 <p-dialog
   appOverlayFocus="Choose a playhouse"
+  [appOverlayInitialFocus]="initialFieldSelector"
   [appOverlayVisible]="visible"
   [visible]="visible"
   (visibleChange)="close()"
@@ -82,7 +83,7 @@
         }
       </section>
 
-      <section class="organisations-section">
+      <section class="organisations-section" id="chooser-organisations">
         <h3 class="field-label">Organisations</h3>
         <p class="support-copy">The team whose playhouses you can use.</p>
         @if (loadingScopes()) {

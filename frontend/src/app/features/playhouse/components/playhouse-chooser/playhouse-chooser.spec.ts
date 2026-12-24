@@ -4,7 +4,11 @@ import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
 import { ScopeService } from '../../../../core/services/scope';
-import { type PlayhouseEntry, wailsApi } from '../../../../core/services/wails-api';
+import {
+  type OrganisationEntry,
+  type PlayhouseEntry,
+  wailsApi,
+} from '../../../../core/services/wails-api';
 import { PlayhouseChooserComponent } from './playhouse-chooser';
 
 function listed(overrides: Partial<PlayhouseEntry>): PlayhouseEntry {
@@ -65,6 +69,27 @@ describe('Playhouse chooser', () => {
     fixture.detectChanges();
     return fixture;
   }
+
+  it.each([
+    ['context', '#chooser-context'],
+    ['organisation', '#chooser-organisations [role="listbox"]'],
+  ] as const)('focuses the %s field when asked to', async (field, selector) => {
+    vi.spyOn(wailsApi, 'listPlayhouses').mockResolvedValue([]);
+    vi.mocked(wailsApi.listOrganisations).mockResolvedValue([
+      { Slug: 'example', Name: 'Example' } as OrganisationEntry,
+    ]);
+    const fixture = TestBed.createComponent(PlayhouseChooserComponent);
+    fixture.componentInstance.initialField = field;
+    fixture.componentInstance.visible = true;
+    fixture.componentInstance.ngOnChanges({ visible: new SimpleChange(false, true, true) });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const target = document.body.querySelector<HTMLElement>(selector);
+    expect(target).not.toBeNull();
+    expect(document.activeElement).toBe(target);
+  });
 
   const options = () =>
     [...document.body.querySelectorAll('.playhouse-option')].map((option) =>

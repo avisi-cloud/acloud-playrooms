@@ -316,4 +316,27 @@ describe('describeChanges for a playhouse', () => {
       expect(component.nodePoolsError).toBe('no pools');
     });
   });
+
+  it('offers the update channels acloud reports, with their version and availability', async () => {
+    vi.spyOn(wailsApi, 'listUpdateChannels').mockResolvedValue([
+      { name: 'rapid', available: false, kubernetesClusterVersion: 'v1.36.0' },
+    ]);
+    const component = drawer();
+    await component.loadUpdateChannels();
+    expect(component.updateChannelOptions).toEqual([
+      { name: 'rapid', meta: 'v1.36.0 · not available' },
+    ]);
+    expect(component.updateChannelsError).toBe('');
+  });
+
+  // The select is editable, so a failed read still lets the channel be typed.
+  it('keeps the channel typeable and says why when the list cannot be read', async () => {
+    vi.spyOn(wailsApi, 'listUpdateChannels').mockRejectedValue(new Error('not logged in'));
+    const component = drawer();
+    await component.loadUpdateChannels();
+    expect(component.updateChannelsError).toBe('not logged in');
+    expect(component.updateChannelOptions).toEqual([]);
+    component.form.updateChannel = 'rapid';
+    expect(component.previewInput().UpdateChannel).toBe('rapid');
+  });
 });

@@ -329,6 +329,8 @@
               @for (room of group.rooms; track room.name) {
                 <app-playroom-card
                   [room]="room"
+                  [now]="minuteClock()"
+                  [holdSupport]="idleStopSupport()"
                   [nodeStartHint]="nodeStart.hintFor(room)"
                   [selectMode]="selectMode()"
                   [selected]="canSelect(room) && selectedNames().includes(room.name)"
@@ -345,6 +347,8 @@
                   (stopRoom)="stopRoom($event)"
                   (createSimilarRoom)="openCreateSimilar($event)"
                   (editRoom)="openUpdate($event)"
+                  (keepRoomRunning)="openHold($event)"
+                  (stopKeepingRoomRunning)="stopKeepingRunning($event)"
                   (deleteRoom)="askDelete($event)"
                 />
               }
