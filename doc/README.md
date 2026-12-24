@@ -12,6 +12,8 @@ and the development quick start.
 | Why earlier choices were made                | [Decisions](DECISIONS.md)          |
 | GitHub setup, releases, Homebrew and signing | [Releasing](RELEASING.md)          |
 | Local checks and pull request conventions    | [Contributing](../CONTRIBUTING.md) |
+| Running agents: the coordinator              | [Coordinator](COORDINATOR.md)      |
+| Running agents: a worker's rules             | [Workers](WORKERS.md)              |
 
 ## What runs in GitHub
 
