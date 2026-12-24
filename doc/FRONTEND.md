@@ -102,6 +102,16 @@ The Playhouses screen and chooser both link to playhouse details. Opening detail
 preserves the current playhouse selection. The detail page shows configured cluster
 capacity and node pool settings.
 
+The Playhouses screen is the table and nothing else below it: the table row
+already says which playhouse is selected, and Create Playhouse sits in the header.
+The detail header has **Use**, **Edit** and **Bring up to date** next to
+Refresh. They run the same handlers as the table row: Use chooses the playhouse and
+opens its playrooms, Edit and Bring up to date open the edit drawer (Bring up to date
+only while the layout is outdated and no unfinished create can be resumed). While the
+playhouse is being updated or deleted the actions give way to "Updating…", as the
+row's actions give way to a spinner, and the page reads the playhouse again when the
+update finishes.
+
 ## Talking to the backend
 
 Everything goes through `core/services/wails-api.ts`, the one file that touches

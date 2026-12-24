@@ -1,23 +1,28 @@
 import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
 import { EMPTY, Subject, catchError, exhaustMap, from } from 'rxjs';
 import { PageLoadingService } from '../../../../core/services/page-loading';
+import { PlayhouseJobsService } from '../../../../core/services/playhouse-jobs';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
 import { ScopeService } from '../../../../core/services/scope';
 import { ShortcutsService } from '../../../../core/services/shortcuts';
+import { TerminalPlayhouseService } from '../../../../core/services/terminal-playhouse';
 import {
   type ClusterDetails,
   type NodePoolDetails,
   type PlayhouseEntry,
+  type PlayhouseUpdateInput,
   wailsApi,
 } from '../../../../core/services/wails-api';
 import { PageHeadingDirective } from '../../../../shared/directives/page-heading';
-import { describeError, describePlayhouseUpgrade } from '../../../../shared/utils';
+import { describeError, describeLayout, describePlayhouseUpgrade } from '../../../../shared/utils';
 import { repeatWhileTheWindowIsVisible } from '../../../../shared/utils/repeat-while-visible';
+import { playhouseReference } from '../../../../shared/utils/playhouse-reference';
 import { describePlayhouseStatus } from '../../../../shared/utils/playhouse-status';
+import { UpdatePlayhouseDrawerComponent } from '../../components/update-playhouse-drawer/update-playhouse-drawer';
 
 const NOT_REPORTED = 'Not reported';
 const STATUS_POLL_MS = 10000;
@@ -59,12 +64,21 @@ export function nodePoolSize(pool: NodePoolDetails): string {
 
 @Component({
   selector: 'app-playhouse-detail-page',
-  imports: [ButtonModule, PageHeadingDirective, RouterLink, TagModule],
+  imports: [
+    ButtonModule,
+    PageHeadingDirective,
+    RouterLink,
+    TagModule,
+    UpdatePlayhouseDrawerComponent,
+  ],
   templateUrl: './playhouse-detail.html',
   styleUrl: './playhouse-detail.css',
 })
 export class PlayhouseDetailPageComponent {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly terminalPlayhouse = inject(TerminalPlayhouseService);
+  private readonly jobs = inject(PlayhouseJobsService);
   private readonly state = inject(PlayroomStateService);
   private readonly scope = inject(ScopeService);
   private readonly pageLoading = inject(PageLoadingService);
@@ -80,6 +94,29 @@ export class PlayhouseDetailPageComponent {
   readonly statusStale = signal(false);
   readonly nodePoolsFailure = signal('');
   readonly playhouse = signal<PlayhouseEntry | null>(null);
+  /** The whole list, because a playhouse is referred to by `<environment>/<slug>` when its slug is not unique. */
+  private readonly listedPlayhouses = signal<PlayhouseEntry[]>([]);
+  readonly showUpdate = signal(false);
+  /** Kept while the drawer is open, so a refresh does not reset what was typed. */
+  readonly updateTarget = signal<PlayhouseEntry | null>(null);
+  /** The same rule as the table row: no action while the playhouse is being updated or deleted. */
+  readonly actionsAvailable = computed(() => {
+    const slug = this.playhouse()?.Slug;
+    return !!slug && !this.jobs.isConverging(slug) && !this.jobs.isDeleting(slug);
+  });
+  readonly updating = computed(() => {
+    const slug = this.playhouse()?.Slug;
+    return !!slug && this.jobs.isConverging(slug);
+  });
+  readonly canBringUpToDate = computed(() => {
+    const playhouse = this.playhouse();
+    return (
+      !!playhouse &&
+      this.actionsAvailable() &&
+      describeLayout(playhouse.LayoutStatus).opensUpdate &&
+      !this.jobs.canResume(playhouse.Slug)
+    );
+  });
   readonly cluster = signal<ClusterDetails | null>(null);
   readonly playhouseStatus = computed(() =>
     describePlayhouseStatus(this.cluster() ?? { status: this.playhouse()?.Status ?? '' }),
@@ -145,6 +182,14 @@ export class PlayhouseDetailPageComponent {
       { refresh: () => void this.refresh() },
       this.destroyRef,
     );
+    // A finished update changes what this page shows; the first run is the page opening.
+    let seenCompleted = this.jobs.completed();
+    effect(() => {
+      const completed = this.jobs.completed();
+      if (completed === seenCompleted) return;
+      seenCompleted = completed;
+      untracked(() => void this.refresh());
+    });
     effect(() => {
       this.params();
       this.state.scopeRevision();
@@ -152,6 +197,8 @@ export class PlayhouseDetailPageComponent {
       untracked(() => {
         this.request++;
         this.playhouse.set(null);
+        this.listedPlayhouses.set([]);
+        this.showUpdate.set(false);
         this.cluster.set(null);
         this.nodePools.set(null);
         this.clusterVersions.set(null);
@@ -232,6 +279,7 @@ export class PlayhouseDetailPageComponent {
       await this.pageLoading.runAndShowIndicatorIf(this.loading(), async () => {
         const playhouses = await wailsApi.listPlayhouses();
         if (!isCurrent()) return;
+        this.listedPlayhouses.set(playhouses);
 
         const playhouse = playhouses.find((entry) => entry.Identity === identity) ?? null;
         if (!playhouse) {
@@ -270,6 +318,24 @@ export class PlayhouseDetailPageComponent {
         this.refreshing.set(false);
       }
     }
+  }
+
+  /** The same as "Use playhouse" in the table: choose it and open its playrooms. */
+  usePlayhouse(): void {
+    const playhouse = this.playhouse();
+    if (!playhouse) return;
+    void this.terminalPlayhouse.choose(playhouseReference(playhouse, this.listedPlayhouses()));
+    void this.router.navigate(['/rooms']);
+  }
+
+  /** Edit and Bring up to date both open the update drawer, as the table does. */
+  openUpdate(): void {
+    this.updateTarget.set(this.playhouse());
+    this.showUpdate.set(true);
+  }
+
+  onUpdate(event: { input: Partial<PlayhouseUpdateInput>; slug: string }): void {
+    this.jobs.update(event.slug, event.input);
   }
 
   private isCurrentRequest(

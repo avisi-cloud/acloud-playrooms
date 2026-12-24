@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { BehaviorSubject } from 'rxjs';
 import {
@@ -8,7 +8,9 @@ import {
   dummyNodePools,
   dummyPlayhouses,
 } from '../../../../core/dummy/fixtures';
+import { PlayhouseJobsService } from '../../../../core/services/playhouse-jobs';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
+import { TerminalPlayhouseService } from '../../../../core/services/terminal-playhouse';
 import { type ClusterDetails, wailsApi } from '../../../../core/services/wails-api';
 import { PlayhouseDetailPageComponent, nodePoolSize } from './playhouse-detail';
 
@@ -263,5 +265,102 @@ describe('Playhouse details', () => {
     expect(nodePoolSize(fixed)).toBe('1');
     expect(nodePoolSize({ ...auto, maxSize: null })).toBe('Min 0 · Max Not reported');
     expect(nodePoolSize({ ...auto, autoScaling: null })).toBe('Not reported');
+  });
+
+  describe('header actions', () => {
+    function headerButton(root: HTMLElement, label: string): HTMLButtonElement | undefined {
+      return [...root.querySelectorAll<HTMLButtonElement>('header button')].find(
+        (button) => button.textContent?.trim() === label,
+      );
+    }
+
+    it('offers Use and Edit next to Refresh, and no update on an up-to-date layout', async () => {
+      const fixture = await render();
+      const root: HTMLElement = fixture.nativeElement;
+      expect(headerButton(root, 'Use')).toBeDefined();
+      expect(headerButton(root, 'Edit')).toBeDefined();
+      expect(headerButton(root, 'Refresh')).toBeDefined();
+      expect(headerButton(root, 'Bring up to date')).toBeUndefined();
+    });
+
+    it('chooses this playhouse and opens its playrooms with Use', async () => {
+      const choose = vi
+        .spyOn(TestBed.inject(TerminalPlayhouseService), 'choose')
+        .mockResolvedValue();
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      const fixture = await render();
+      headerButton(fixture.nativeElement, 'Use')!.click();
+      expect(choose).toHaveBeenCalledWith(playhouse.Slug);
+      expect(navigate).toHaveBeenCalledWith(['/rooms']);
+    });
+
+    it('opens the edit drawer for this playhouse with Edit', async () => {
+      const fixture = await render();
+      headerButton(fixture.nativeElement, 'Edit')!.click();
+      expect(fixture.componentInstance.showUpdate()).toBe(true);
+      expect(fixture.componentInstance.updateTarget()?.Identity).toBe(playhouse.Identity);
+    });
+
+    it('offers Bring up to date only on an outdated layout and opens the same drawer', async () => {
+      vi.mocked(wailsApi.getPlayhouseCluster).mockResolvedValue(
+        dummyClusterDetails(otherPlayhouse),
+      );
+      params.next(convertToParamMap({ identity: otherPlayhouse.Identity }));
+      const fixture = await render();
+      const button = headerButton(fixture.nativeElement, 'Bring up to date');
+      expect(button).toBeDefined();
+      button!.click();
+      expect(fixture.componentInstance.showUpdate()).toBe(true);
+      expect(fixture.componentInstance.updateTarget()?.Slug).toBe(otherPlayhouse.Slug);
+    });
+
+    it('starts the update through the jobs service', async () => {
+      const update = vi
+        .spyOn(TestBed.inject(PlayhouseJobsService), 'update')
+        .mockImplementation(() => {});
+      const fixture = await render();
+      fixture.componentInstance.onUpdate({
+        slug: playhouse.Slug,
+        input: { UpdateChannel: 'rapid' },
+      });
+      expect(update).toHaveBeenCalledWith(playhouse.Slug, { UpdateChannel: 'rapid' });
+    });
+
+    it('reads the playhouse again when its update finishes', async () => {
+      vi.spyOn(wailsApi, 'updatePlayhouse').mockResolvedValue();
+      const fixture = await render();
+      expect(wailsApi.listPlayhouses).toHaveBeenCalledTimes(1);
+      TestBed.inject(PlayhouseJobsService).update(playhouse.Slug, {});
+      await vi.waitFor(() => expect(wailsApi.listPlayhouses).toHaveBeenCalledTimes(2));
+      fixture.detectChanges();
+    });
+
+    it('hides the actions and says Updating while this playhouse is being updated', async () => {
+      params.next(convertToParamMap({ identity: otherPlayhouse.Identity }));
+      const jobs = TestBed.inject(PlayhouseJobsService);
+      vi.spyOn(jobs, 'isConverging').mockImplementation((slug) => slug === otherPlayhouse.Slug);
+      const fixture = await render();
+      const root: HTMLElement = fixture.nativeElement;
+      expect(headerButton(root, 'Use')).toBeUndefined();
+      expect(headerButton(root, 'Edit')).toBeUndefined();
+      expect(headerButton(root, 'Bring up to date')).toBeUndefined();
+      expect(root.querySelector('header .updating')?.textContent).toContain('Updating');
+      expect(headerButton(root, 'Refresh')).toBeDefined();
+    });
+
+    it('does not offer Bring up to date while an unfinished create can be resumed', async () => {
+      params.next(convertToParamMap({ identity: otherPlayhouse.Identity }));
+      vi.spyOn(TestBed.inject(PlayhouseJobsService), 'canResume').mockReturnValue(true);
+      const fixture = await render();
+      expect(headerButton(fixture.nativeElement, 'Bring up to date')).toBeUndefined();
+      expect(headerButton(fixture.nativeElement, 'Edit')).toBeDefined();
+    });
+
+    it('shows no actions when the playhouse is unavailable', async () => {
+      vi.mocked(wailsApi.listPlayhouses).mockResolvedValue([otherPlayhouse]);
+      const fixture = await render();
+      expect(headerButton(fixture.nativeElement, 'Use')).toBeUndefined();
+      expect(headerButton(fixture.nativeElement, 'Edit')).toBeUndefined();
+    });
   });
 });
