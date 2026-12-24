@@ -393,7 +393,7 @@ screens run, and the same function reports a running acloud below it. Both stay
 silent for any version they cannot parse, so a development build never warns its
 own developer. Raise the verified constant when you have re-checked the screens,
 not when the release number moves. Re-checking includes the commands the
-screens show as text: run `npm --prefix frontend run check:acloud-commands`
+screens show as text: run `make check-acloud-commands`
 (see [ARCHITECTURE.md](ARCHITECTURE.md#coverage-and-its-limits)). The reasoning is in
 [DECISIONS.md](DECISIONS.md).
 
