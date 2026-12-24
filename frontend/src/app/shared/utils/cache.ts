@@ -24,6 +24,7 @@ export const defaultCache: CacheState = {
   lastPlayroom: '',
   lastEditor: 'vscode',
   lastTerminal: 'terminal',
+  connectChoices: null,
   lastTheme: 'dark',
   backgroundGrain: true,
   ameRobot: true,

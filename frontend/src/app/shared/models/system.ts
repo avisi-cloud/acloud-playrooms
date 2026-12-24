@@ -1,3 +1,4 @@
+import type { ConnectionPath } from './playroom';
 import type { PlayroomTemplateOptions } from './playroom-template';
 
 export type Theme = 'dark' | 'light';
@@ -8,6 +9,13 @@ export type ThemePreference = Theme | 'system';
 export type CreatePlayroomMode = 'easy' | 'advanced';
 
 export type PlayroomView = 'grid' | 'list';
+
+/** What Connect uses without asking, once "Use these choices next time" was on. Kept on this Mac only. */
+export interface RememberedConnectChoices {
+  user: string;
+  via: ConnectionPath;
+  forwardAgent: boolean;
+}
 
 export type PreferredAction = 'connect' | 'open' | 'nothing';
 
@@ -33,6 +41,8 @@ export interface CacheState {
   lastPlayroom: string;
   lastEditor: string;
   lastTerminal: string;
+  /** Null until the Connect dialog was used with "Use these choices next time" on. */
+  connectChoices: RememberedConnectChoices | null;
   lastTheme: ThemePreference;
   backgroundGrain: boolean;
   ameRobot: boolean;

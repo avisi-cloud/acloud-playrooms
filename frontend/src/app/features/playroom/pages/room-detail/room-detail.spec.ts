@@ -316,7 +316,14 @@ describe('Playroom details', () => {
       [...root.querySelectorAll('.actions-row button')].map(
         (button) => button.textContent?.trim() || button.getAttribute('aria-label'),
       ),
-    ).toEqual(['Connect', 'Open in editor', 'Stop', 'Edit', 'More actions for playroom demo']);
+    ).toEqual([
+      'Connect',
+      'More ways to connect',
+      'Open in editor',
+      'Stop',
+      'Edit',
+      'More actions for playroom demo',
+    ]);
     expect(root.querySelectorAll('.port-chip')).toHaveLength(2);
     expect(root.querySelector('.port-chip')?.textContent).toContain('8080');
     expect(root.querySelector('time')?.getAttribute('datetime')).toBe('2026-10-23T09:00:00.000Z');

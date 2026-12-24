@@ -21,4 +21,5 @@ export * from './port-forward';
 export * from './wait-timeout';
 export * from './operation-progress';
 export * from './local-forward';
+export * from './connect-choices';
 export * from './update-channel-options';

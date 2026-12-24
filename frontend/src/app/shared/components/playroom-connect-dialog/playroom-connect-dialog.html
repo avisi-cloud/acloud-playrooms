@@ -15,7 +15,13 @@
     <div class="dialog-head-content">
       <div class="dialog-head-text">
         <div class="dialog-title">{{ room?.name }}</div>
-        <div class="dialog-subtitle">{{ room?.host || 'Host not assigned yet' }}</div>
+        <div class="dialog-subtitle">
+          @if (stopped) {
+            Stopped. {{ tab === 'connect' ? 'Connecting' : 'Opening' }} starts it first.
+          } @else {
+            {{ room?.host || 'Host not assigned yet' }}
+          }
+        </div>
       </div>
       <p-button
         ariaLabel="Close"
@@ -128,6 +134,17 @@
             <small class="field-hint">Works while this connection stays open.</small>
           </div>
         }
+        <label class="toggle-line" for="playroom-connect-dialog-remember">
+          <span
+            >Use these choices next time<small class="flag-ref"
+              >Connect then skips this dialog</small
+            ></span
+          >
+          <p-toggleswitch
+            inputId="playroom-connect-dialog-remember"
+            [(ngModel)]="rememberChoices"
+          />
+        </label>
       } @else {
         <div class="field-group">
           <label class="field-label" for="connect-editor">Editor</label>

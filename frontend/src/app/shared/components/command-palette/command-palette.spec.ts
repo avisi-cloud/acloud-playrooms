@@ -1,8 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { MessageService } from 'primeng/api';
 import { vi } from 'vitest';
 import { CommandPaletteComponent } from './command-palette';
 import { PlayroomStateService } from '../../../core/services/playroom-state';
+import { PlayroomConnectService } from '../../../core/services/playroom-connect';
 import { PlayroomLifecycleService } from '../../../core/services/playroom-lifecycle';
 import { ShortcutsService } from '../../../core/services/shortcuts';
 import { PlayhouseEntry, wailsApi } from '../../../core/services/wails-api';
@@ -30,7 +32,11 @@ describe('CommandPaletteComponent', () => {
     vi.spyOn(wailsApi, 'onMenuAction').mockReturnValue(() => {});
     vi.spyOn(wailsApi, 'listPlayhouses').mockResolvedValue([]);
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: PlayroomLifecycleService, useValue: lifecycle }],
+      providers: [
+        provideRouter([]),
+        MessageService,
+        { provide: PlayroomLifecycleService, useValue: lifecycle },
+      ],
     });
     TestBed.overrideComponent(CommandPaletteComponent, { set: { template: '', imports: [] } });
     await TestBed.compileComponents();
@@ -88,6 +94,9 @@ describe('CommandPaletteComponent', () => {
     fixture.detectChanges();
     const palette = fixture.componentInstance;
     const connect = vi.spyOn(palette.connectRequest, 'set');
+    const connectDirectly = vi
+      .spyOn(TestBed.inject(PlayroomConnectService), 'connectDirectly')
+      .mockResolvedValue();
     const labels = palette.commands().map((command) => command.label);
     expect(labels).toContain('Start sleeping');
     expect(labels).not.toContain('Stop sleeping');
@@ -95,13 +104,16 @@ describe('CommandPaletteComponent', () => {
     expect(labels.some((label) => label.includes('other'))).toBe(false);
     for (const label of [
       'Connect workspace',
+      'Connect with options workspace',
       'Open workspace',
       'Stop workspace',
+      'Start and connect sleeping',
       'Start sleeping',
     ]) {
       palette.chooseCommand(palette.commands().find((command) => command.label === label)!);
       palette.runPendingCommand();
     }
+    expect(connectDirectly).toHaveBeenCalledWith(expect.objectContaining({ name: 'workspace' }));
     expect(connect).toHaveBeenCalledWith({
       room: expect.objectContaining({ name: 'workspace' }),
       tab: 'connect',
@@ -111,6 +123,7 @@ describe('CommandPaletteComponent', () => {
       tab: 'open',
     });
     expect(lifecycle.stop).toHaveBeenCalledWith(expect.objectContaining({ name: 'workspace' }));
+    expect(connectDirectly).toHaveBeenCalledWith(expect.objectContaining({ name: 'sleeping' }));
     expect(lifecycle.start).toHaveBeenCalledWith(expect.objectContaining({ name: 'sleeping' }));
   });
 

@@ -22,6 +22,7 @@ import { PlayroomStatusChipComponent } from '../playroom-status-chip/playroom-st
 })
 export class PlayroomRowComponent extends PlayroomCardComponent {
   protected override readonly createSimilarButtonOnFailedRoom = false;
+  protected override readonly connectArrow = false;
 
   /** One entry per mapping, so a mapping like "8080 → 80" never splits across lines. */
   portMappings(): string[] {

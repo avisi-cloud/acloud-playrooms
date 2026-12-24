@@ -167,14 +167,30 @@
       @if (pendingOperation) {
         <span role="status">{{ pendingOperation }}…</span>
       } @else if (room.status === 'ready') {
-        <p-button
-          label="Connect"
-          icon="pi pi-desktop"
-          size="small"
-          styleClass="card-primary-btn"
-          [ariaLabel]="'Connect to playroom ' + room.name"
-          (click)="$event.stopPropagation(); connectRoom.emit(room.name)"
-        />
+        @if (connectArrow) {
+          <span class="card-connect" (click)="$event.stopPropagation()">
+            <p-splitbutton
+              label="Connect"
+              icon="pi pi-desktop"
+              size="small"
+              styleClass="card-primary-btn card-connect-split"
+              appendTo="body"
+              [model]="connectMenuItems()"
+              [buttonProps]="{ ariaLabel: 'Connect to playroom ' + room.name }"
+              [menuButtonProps]="{ ariaLabel: 'More ways to connect to playroom ' + room.name }"
+              (onClick)="connectRoom.emit(room.name)"
+            />
+          </span>
+        } @else {
+          <p-button
+            label="Connect"
+            icon="pi pi-desktop"
+            size="small"
+            styleClass="card-primary-btn"
+            [ariaLabel]="'Connect to playroom ' + room.name"
+            (click)="$event.stopPropagation(); connectRoom.emit(room.name)"
+          />
+        }
         <p-button
           icon="pi pi-code"
           size="small"
@@ -223,14 +239,31 @@
           />
         }
       } @else if (room.status === 'stopped') {
-        <p-button
-          label="Start"
-          icon="pi pi-power-off"
-          size="small"
-          styleClass="card-primary-btn"
-          [ariaLabel]="'Start playroom ' + room.name"
-          (click)="$event.stopPropagation(); startRoom.emit(room.name)"
-        />
+        <!-- acloud starts a stopped room as part of the connect; Start stays in the ⋯ menu. -->
+        @if (connectArrow) {
+          <span class="card-connect" (click)="$event.stopPropagation()">
+            <p-splitbutton
+              label="Start and connect"
+              icon="pi pi-desktop"
+              size="small"
+              styleClass="card-primary-btn card-connect-split"
+              appendTo="body"
+              [model]="connectMenuItems()"
+              [buttonProps]="{ ariaLabel: 'Start and connect to playroom ' + room.name }"
+              [menuButtonProps]="{ ariaLabel: 'More ways to connect to playroom ' + room.name }"
+              (onClick)="connectRoom.emit(room.name)"
+            />
+          </span>
+        } @else {
+          <p-button
+            label="Start and connect"
+            icon="pi pi-desktop"
+            size="small"
+            styleClass="card-primary-btn"
+            [ariaLabel]="'Start and connect to playroom ' + room.name"
+            (click)="$event.stopPropagation(); connectRoom.emit(room.name)"
+          />
+        }
       } @else if (room.status === 'failed') {
         <!-- Edit, not Retry. A failed room usually failed for a reason you can
              change — the image, the resource requests — and `playroom update`

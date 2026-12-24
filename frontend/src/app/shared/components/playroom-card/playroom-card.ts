@@ -12,6 +12,7 @@ import {
 import { MenuItem } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { MenuModule } from 'primeng/menu';
+import { SplitButtonModule } from 'primeng/splitbutton';
 import { STATUS } from '../../data';
 import { Playroom } from '../../models';
 import {
@@ -62,6 +63,7 @@ interface UsageItem {
     CommonModule,
     ButtonModule,
     MenuModule,
+    SplitButtonModule,
     UsageMeterComponent,
     PlayroomStatusChipComponent,
   ],
@@ -132,6 +134,7 @@ export class PlayroomCardComponent {
 
   @Output() openRoom = new EventEmitter<string>();
   @Output() connectRoom = new EventEmitter<string>();
+  @Output() connectWithOptions = new EventEmitter<string>();
   @Output() openInEditor = new EventEmitter<string>();
   @Output() startRoom = new EventEmitter<string>();
   @Output() stopRoom = new EventEmitter<string>();
@@ -192,6 +195,35 @@ export class PlayroomCardComponent {
   });
 
   readonly imagePullFailure = computed(() => failsToPullImage(this.roomSignal()));
+
+  /** Whether Connect has an arrow with the rest; the list row keeps those in its ⋯ menu. */
+  protected readonly connectArrow: boolean = true;
+
+  /** What sits behind the arrow next to Connect, from the same pieces as the ⋯ menu. */
+  readonly connectMenuItems = computed<MenuItem[]>(() => {
+    const room = this.roomSignal();
+    const items: MenuItem[] = [];
+    if (room.status === 'ready') {
+      items.push({
+        label: this.sshCopied() ? 'Copied' : 'Copy SSH command',
+        icon: 'pi pi-copy',
+        command: () => void this.copySshCommand(),
+      });
+      if (this.connection().copyableHost) {
+        items.push({
+          label: this.hostCopied() ? 'Copied' : 'Copy host',
+          icon: 'pi pi-copy',
+          command: () => void this.copyHost(),
+        });
+      }
+    }
+    items.push({
+      label: 'Connect with other options…',
+      icon: 'pi pi-sliders-h',
+      command: () => this.connectWithOptions.emit(room.name),
+    });
+    return items;
+  });
 
   /** Whether Create similar is a button on a failed room, so its menu entry would only repeat it. */
   protected readonly createSimilarButtonOnFailedRoom: boolean = true;
@@ -284,6 +316,21 @@ export class PlayroomCardComponent {
       title: 'Works after the first Connect or Open.',
       command: () => void this.copySshCommand(),
     });
+
+    if (room.status === 'stopped') {
+      items.push({
+        label: 'Start',
+        icon: 'pi pi-power-off',
+        command: () => this.startRoom.emit(room.name),
+      });
+    }
+    if (!this.connectArrow && (room.status === 'ready' || room.status === 'stopped')) {
+      items.push({
+        label: 'Connect with other options…',
+        icon: 'pi pi-sliders-h',
+        command: () => this.connectWithOptions.emit(room.name),
+      });
+    }
 
     if (room.status !== 'failed') {
       items.push({
