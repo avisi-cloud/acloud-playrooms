@@ -36,6 +36,7 @@ const WIRED: Record<string, string[]> = {
     'capabilities',
     'capAdd',
     'ephemeral',
+    'idleTimeout',
     'readOnly',
     'privileged',
     'workspaceNamespace',
@@ -72,6 +73,7 @@ const WIRED: Record<string, string[]> = {
     'Capabilities',
     'CapAdd',
     'Ephemeral',
+    'IdleTimeout',
     'ReadOnly',
     'Privileged',
     'WorkspaceNamespace',
@@ -184,9 +186,6 @@ const WIRED: Record<string, string[]> = {
  */
 
 const UNWIRED: Record<string, Record<string, string>> = {
-  'playroom.CreateInput': {
-    IdleTimeout: 'The idle timeout control in the create drawer comes with issue #368.',
-  },
   'playroom.UpdateInput': {
     Force: 'Update targets a room the user is looking at; the owner guard is wanted here.',
     IdleTimeout: 'The idle timeout control in the edit drawer comes with issue #369.',

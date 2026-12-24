@@ -28,6 +28,7 @@ describe('Playroom templates', () => {
       ...blankCreateForm('old'),
       image: 'base',
       storage: '40Gi',
+      idleTimeout: '90m',
       cpuReq: '2',
       cpuLim: '4',
       memReq: '4Gi',
@@ -121,6 +122,29 @@ describe('Playroom templates', () => {
       JSON.stringify({ version: 1, templates: [{ name: 'Old', options: older }] }),
     );
     expect(imported).toEqual(template);
+  });
+
+  it('applies the current default when a saved template predates idle stop', () => {
+    const template = templateFromCreateForm('Old', blankCreateForm(''));
+    delete template.options.idleTimeout;
+    const [imported] = decodePlayroomTemplates(
+      JSON.stringify({ version: 1, templates: [template] }),
+    );
+    const applied = createFormFromTemplate(imported, {
+      ...blankCreateForm(''),
+      idleTimeout: 'off',
+    });
+    expect(applied.idleTimeout).toBeUndefined();
+  });
+
+  it('rejects invalid idle timeouts and leaves them out of ephemeral templates', () => {
+    const form = { ...blankCreateForm(''), idleTimeout: '5m' };
+    const template = templateFromCreateForm('Invalid', form);
+    const json = JSON.stringify({ version: 1, templates: [template] });
+    expect(() => decodePlayroomTemplates(json)).toThrow('at least 15 minutes');
+    expect(
+      templateFromCreateForm('Disposable', { ...form, ephemeral: true }).options.idleTimeout,
+    ).toBe('');
   });
 
   it('refuses HTTP proxy variables with a value', () => {

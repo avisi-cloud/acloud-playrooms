@@ -1,3 +1,4 @@
+import { idleTimeoutLabel } from '../../../../shared/utils/idle-timeout';
 import type { PlayroomCreateInput } from '../../../../core/services/wails-api';
 import { EXPOSURES } from '../../../../shared/data';
 import type { CreateForm } from '../../../../shared/models';
@@ -25,6 +26,7 @@ export const INPUT_FIELDS_OF_STEP: Record<CreateStepWithSettings, (keyof Playroo
     'CapAdd',
     'ReadOnly',
     'Ephemeral',
+    'IdleTimeout',
     'Privileged',
     'WorkspaceNamespace',
     'HTTPProxyImage',
@@ -109,6 +111,7 @@ export function describeStepChanges(
           changed('Capabilities'),
           form.capabilities ? `${form.capabilities} capabilities` : 'your default capabilities',
         ],
+        [changed('IdleTimeout'), `Idle stop: ${idleTimeoutLabel(form.idleTimeout ?? '')}`],
         [changed('CapAdd'), `${filledCapAdd.length} added capabilities`],
         [changed('ReadOnly'), form.readOnly ? 'read-only system files' : 'writable system files'],
         [

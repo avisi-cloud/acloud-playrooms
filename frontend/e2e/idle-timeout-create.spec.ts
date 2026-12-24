@@ -1,0 +1,85 @@
+import { expect, test, type Page } from '@playwright/test';
+
+async function openCreateSafety(page: Page, name: string) {
+  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
+  await drawer.getByRole('button', { name: 'Advanced', exact: true }).click();
+  await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill(name);
+  await drawer
+    .getByRole('navigation', { name: 'Wizard steps' })
+    .getByRole('button', { name: /Safety/ })
+    .click();
+  return drawer;
+}
+
+test('saves the idle stop default, uses it for create and sends a custom override', async ({
+  page,
+}) => {
+  await page.goto('/settings/playrooms');
+  const defaults = page.getByRole('region', { name: 'Defaults', exact: true });
+  const defaultIdleStop = defaults.getByRole('combobox', { name: 'Idle stop', exact: true });
+  await expect(defaultIdleStop).toHaveText('1 hour');
+  await defaultIdleStop.click();
+  await page.getByRole('option', { name: '4 hours', exact: true }).click();
+  await defaults.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Defaults saved', { exact: true })).toBeVisible();
+
+  await page
+    .getByRole('navigation', { name: 'Workspace', exact: true })
+    .getByRole('link', { name: /Playrooms/ })
+    .click();
+  const drawer = await openCreateSafety(page, 'custom-idle-room');
+  const idleStop = drawer.getByRole('combobox', { name: 'Idle stop', exact: true });
+  await expect(idleStop).toHaveText('4 hours');
+  await drawer.getByRole('button', { name: 'Show command', exact: true }).click();
+  const command = drawer.locator('app-command-preview');
+  await expect(command).toContainText('dummy-preview');
+  await expect(command).not.toContainText('--idle-timeout');
+
+  await idleStop.click();
+  await page.getByRole('option', { name: 'Custom', exact: true }).click();
+  const custom = drawer.getByRole('textbox', { name: 'Custom idle timeout', exact: true });
+  await custom.fill('10m');
+  await expect(drawer.getByText('Choose at least 15 minutes, or choose Never.')).toBeVisible();
+  const create = drawer.getByRole('button', { name: /\bCreate playroom$/ });
+  await expect(create).toBeDisabled();
+  await custom.fill('90m');
+  await expect(command).toContainText('--idle-timeout 90m');
+  await create.click();
+  await expect(drawer).toBeHidden();
+  await expect(
+    page.getByRole('link', { name: 'Open playroom custom-idle-room', exact: true }),
+  ).toBeVisible();
+});
+
+test('hides idle stop for ephemeral rooms and preserves the Never choice', async ({ page }) => {
+  await page.goto('/rooms');
+  const drawer = await openCreateSafety(page, 'never-idle-room');
+  const idleStop = drawer.getByRole('combobox', { name: 'Idle stop', exact: true });
+  await idleStop.click();
+  await page.getByRole('option', { name: 'Never', exact: true }).click();
+  await drawer.getByRole('button', { name: 'Show command', exact: true }).click();
+  const command = drawer.locator('app-command-preview');
+  await expect(command).toContainText('--idle-timeout off');
+
+  const ephemeral = drawer.getByRole('switch', { name: 'Disposable home folder', exact: true });
+  await ephemeral.click();
+  await expect(idleStop).toHaveCount(0);
+  await expect(drawer.getByText(/An ephemeral playroom never stops by itself/)).toBeVisible();
+  await expect(command).not.toContainText('--idle-timeout');
+  await ephemeral.click();
+  await expect(idleStop).toHaveText('Never');
+
+  await drawer.getByRole('button', { name: /\bCreate playroom$/ }).click();
+  await expect(drawer).toBeHidden();
+  await expect(
+    page.getByRole('link', { name: 'Open playroom never-idle-room', exact: true }),
+  ).toBeVisible();
+});
+
+test('disables the idle stop setting on older acloud versions', async ({ page }) => {
+  await page.goto('/settings/playrooms?compatibility=before-042');
+  const defaults = page.getByRole('region', { name: 'Defaults', exact: true });
+  await expect(defaults.getByRole('combobox', { name: 'Idle stop', exact: true })).toBeDisabled();
+  await expect(defaults.getByText(/0\.42\.0-beta\.3/)).toBeVisible();
+});

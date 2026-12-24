@@ -1,3 +1,7 @@
+import { AcloudSessionService } from '../../../../core/services/acloud-session';
+import { IdleStopFieldComponent } from '../../../../shared/components/idle-stop-field/idle-stop-field';
+import { IDLE_TIMEOUT_SUPPORT_UNKNOWN } from '../../../../shared/data/playroom-options';
+import { idleTimeoutProblem } from '../../../../shared/utils/idle-timeout';
 import { PLAYROOM_RESOURCE_SETTINGS } from '../../../../shared/data/playroom-resource-settings';
 import { TooltipModule } from 'primeng/tooltip';
 import { CommonModule } from '@angular/common';
@@ -34,7 +38,7 @@ interface DefaultRow extends DefaultEntry {
   dirty: boolean;
 }
 
-export type ControlKind = 'slider' | 'select' | 'toggle' | 'text';
+export type ControlKind = 'slider' | 'select' | 'toggle' | 'text' | 'idle-stop';
 export interface DefaultField {
   key: string;
   group: string;
@@ -119,6 +123,7 @@ export const DEFAULT_FIELDS: DefaultField[] = [
     kind: 'slider',
     options: ['1m', '2m', '5m', '10m', '15m', '30m', '60m'],
   },
+  { key: 'idle-timeout', group: 'Behaviour', kind: 'idle-stop' },
   { key: 'read-only', group: 'Behaviour', kind: 'toggle' },
   {
     key: 'capabilities',
@@ -164,6 +169,7 @@ const SLIDER_STEP = 0.01;
     TagModule,
     ToggleSwitchModule,
     OverlayFocusDirective,
+    IdleStopFieldComponent,
   ],
   templateUrl: './defaults.html',
   styleUrl: './defaults.css',
@@ -171,6 +177,7 @@ const SLIDER_STEP = 0.01;
 export class DefaultsPageComponent implements OnInit, OnDestroy {
   private readonly notify = inject(ToastService);
   private readonly console = inject(CliConsoleService);
+  private readonly acloud = inject(AcloudSessionService);
   private readonly defaults = inject(PlayroomDefaultsService);
   private readonly imageCatalog = inject(ImageCatalogService);
   private readonly pageLoading = inject(PageLoadingService);
@@ -185,15 +192,30 @@ export class DefaultsPageComponent implements OnInit, OnDestroy {
   sliderValues: Record<string, number> = {};
   imageOptions: { label: string; value: string }[] = [];
 
-  readonly dirtyCount = computed(() => this.rows().filter((row) => row.dirty).length);
-  readonly hasDirty = computed(() => this.rows().some((row) => row.dirty));
+  private readonly dirtyRows = computed(() =>
+    this.rows().filter(
+      (row) => row.dirty && (row.Key !== 'idle-timeout' || !this.idleTimeoutDisabledHint()),
+    ),
+  );
+  readonly dirtyCount = computed(() => this.dirtyRows().length);
+  readonly hasDirty = computed(() => this.dirtyCount() > 0);
+  readonly hasInvalidIdleTimeout = computed(() =>
+    this.dirtyRows().some((row) => row.Key === 'idle-timeout' && !!idleTimeoutProblem(row.draft)),
+  );
   readonly hasConfigured = computed(() => this.rows().some((row) => row.Source === 'config'));
   /**
    * `overridden` reads from the draft rather than `Source`, so the row changes
    * the moment the control moves instead of only after a save.
    */
   readonly groups = computed(() => {
-    const rows = this.rows().map<DefaultViewRow>((row) => ({
+    const defaults = this.rows();
+    const rowsWithIdleTimeout = defaults.some((row) => row.Key === 'idle-timeout')
+      ? defaults
+      : [
+          ...defaults,
+          { Key: 'idle-timeout', Builtin: '', Value: '', Source: '', draft: '', dirty: false },
+        ];
+    const rows = rowsWithIdleTimeout.map<DefaultViewRow>((row) => ({
       ...row,
       field: FIELD_BY_KEY.get(row.Key) ?? { key: row.Key, group: 'Other', kind: 'text' },
       label: labelForDefaultKey(row.Key),
@@ -382,12 +404,25 @@ export class DefaultsPageComponent implements OnInit, OnDestroy {
     );
   }
 
+  idleTimeoutDisabledHint(): string {
+    const support = this.acloud.featureSupport('IdleStop');
+    if (!support?.Available) return support?.Hint || IDLE_TIMEOUT_SUPPORT_UNKNOWN;
+    return this.rows().some((row) => row.Key === 'idle-timeout')
+      ? ''
+      : 'The idle stop default is not reported by acloud.';
+  }
+
   async saveDefaults(): Promise<void> {
-    if (this.saving()) return;
+    if (this.saving() || !this.hasDirty() || this.hasInvalidIdleTimeout()) return;
     this.saving.set(true);
-    const dirty = this.rows().filter((row) => row.dirty);
+    const dirty = this.dirtyRows();
     try {
-      for (const row of dirty) await this.defaults.saveDefault(row.Key, row.draft, row.Builtin);
+      for (const row of dirty)
+        await this.defaults.saveDefault(
+          row.Key,
+          row.Key === 'idle-timeout' ? row.draft.trim() : row.draft,
+          row.Builtin,
+        );
       this.notify.show({ severity: 'success', detail: 'Defaults saved', life: 2500 });
       this.session.forget('defaults');
       await this.reloadAfterWrite();
