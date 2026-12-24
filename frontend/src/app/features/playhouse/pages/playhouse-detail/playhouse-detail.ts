@@ -18,7 +18,12 @@ import {
   wailsApi,
 } from '../../../../core/services/wails-api';
 import { PageHeadingDirective } from '../../../../shared/directives/page-heading';
+import { IdleStopLayoutHintComponent } from '../../../../shared/components/idle-stop-layout-hint/idle-stop-layout-hint';
 import { describeError, describeLayout, describePlayhouseUpgrade } from '../../../../shared/utils';
+import {
+  IDLE_REAPER_LAYOUT_BENEFIT,
+  playhouseStopsIdleRooms,
+} from '../../../../shared/utils/playhouse-layout';
 import { repeatWhileTheWindowIsVisible } from '../../../../shared/utils/repeat-while-visible';
 import { playhouseReference } from '../../../../shared/utils/playhouse-reference';
 import { describePlayhouseStatus } from '../../../../shared/utils/playhouse-status';
@@ -69,6 +74,7 @@ export function nodePoolSize(pool: NodePoolDetails): string {
     PageHeadingDirective,
     RouterLink,
     TagModule,
+    IdleStopLayoutHintComponent,
     UpdatePlayhouseDrawerComponent,
   ],
   templateUrl: './playhouse-detail.html',
@@ -113,7 +119,7 @@ export class PlayhouseDetailPageComponent {
     return (
       !!playhouse &&
       this.actionsAvailable() &&
-      describeLayout(playhouse.LayoutStatus).opensUpdate &&
+      describeLayout(playhouse).opensUpdate &&
       !this.jobs.canResume(playhouse.Slug)
     );
   });
@@ -127,6 +133,11 @@ export class PlayhouseDetailPageComponent {
   readonly nodePools = signal<NodePoolDetails[] | null>(null);
   private readonly clusterVersions = signal<string[] | null>(null);
   readonly notReported = NOT_REPORTED;
+  readonly idleReaperLayoutBenefit = IDLE_REAPER_LAYOUT_BENEFIT;
+  readonly needsIdleReaperLayout = computed(() => {
+    const playhouse = this.playhouse();
+    return playhouse ? playhouseStopsIdleRooms(playhouse) === false : false;
+  });
 
   readonly overview = computed(() => {
     const cluster = this.cluster();

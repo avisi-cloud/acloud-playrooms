@@ -83,3 +83,32 @@ test('disables the idle stop setting on older acloud versions', async ({ page })
   await expect(defaults.getByRole('combobox', { name: 'Idle stop', exact: true })).toBeDisabled();
   await expect(defaults.getByText(/0\.42\.0-beta\.3/)).toBeVisible();
 });
+
+test('explains that idle stop needs a playhouse update and opens it from the create drawer', async ({
+  page,
+}) => {
+  await page.goto('/rooms');
+  await page.locator('#main-content').focus();
+  await page.keyboard.press('Meta+k');
+  const palette = page.getByRole('dialog', { name: 'Command palette', exact: true });
+  const search = palette.getByRole('combobox', {
+    name: 'Search playrooms, playhouses and actions',
+  });
+  await search.fill('Switch playhouse: playhouse-platform-shared');
+  await search.press('Enter');
+  await expect(palette).toBeHidden();
+  const drawer = await openCreateSafety(page, 'old-layout-room');
+  await expect(drawer.getByRole('combobox', { name: 'Idle stop', exact: true })).toBeVisible();
+  await expect(drawer.getByText('Idle stop works after the playhouse is updated.')).toBeVisible();
+
+  await drawer.getByRole('link', { name: 'Update playhouse playhouse-platform-shared' }).click();
+  await expect(page.getByRole('dialog', { name: 'Edit playhouse', exact: true })).toBeVisible();
+  await expect(page).toHaveURL('/playhouse');
+});
+
+test('shows no layout hint for a playhouse that stops idle playrooms', async ({ page }) => {
+  await page.goto('/rooms');
+  const drawer = await openCreateSafety(page, 'current-layout-room');
+  await expect(drawer.getByRole('combobox', { name: 'Idle stop', exact: true })).toBeVisible();
+  await expect(drawer.getByText('Idle stop works after the playhouse is updated.')).toHaveCount(0);
+});

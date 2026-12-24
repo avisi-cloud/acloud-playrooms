@@ -3,7 +3,9 @@ import { FormsModule } from '@angular/forms';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { IDLE_TIMEOUT_PRESETS, PLAYROOM_OPTION_TEXTS } from '../../data/playroom-options';
+import type { PlayhouseEntry } from '../../models/playhouse';
 import { idleTimeoutProblem, sameIdleTimeout } from '../../utils/idle-timeout';
+import { IdleStopLayoutHintComponent } from '../idle-stop-layout-hint/idle-stop-layout-hint';
 import { InfoTipComponent } from '../info-tip/info-tip';
 
 const CUSTOM_IDLE_TIMEOUT = 'custom';
@@ -12,12 +14,20 @@ type IdleTimeoutChoice =
 
 @Component({
   selector: 'app-idle-stop-field',
-  imports: [FormsModule, InputTextModule, SelectModule, InfoTipComponent],
+  imports: [
+    FormsModule,
+    InputTextModule,
+    SelectModule,
+    InfoTipComponent,
+    IdleStopLayoutHintComponent,
+  ],
   templateUrl: './idle-stop-field.html',
   styleUrl: './idle-stop-field.css',
 })
 export class IdleStopFieldComponent {
   readonly inputId = input.required<string>();
+  /** The playhouse the room runs on; its layout decides whether to explain the update. */
+  readonly playhouse = input<PlayhouseEntry>();
   readonly timeout = input<string>();
   readonly disabledHint = input('');
   readonly showLabel = input(true);

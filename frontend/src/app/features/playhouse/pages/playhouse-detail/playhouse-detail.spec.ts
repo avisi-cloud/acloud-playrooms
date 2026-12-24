@@ -73,6 +73,32 @@ describe('Playhouse details', () => {
     expect(fixture.nativeElement.querySelector('.upgrade-hint')).toBeNull();
   });
 
+  it('offers the update and explains what layout 6 adds on a layout 5 playhouse', async () => {
+    const layoutFive = dummyPlayhouses['development/product'].find(
+      (entry) => entry.Slug === 'playhouse-product-preview',
+    )!;
+    vi.mocked(wailsApi.listPlayhouses).mockResolvedValue([layoutFive]);
+    params.next(convertToParamMap({ identity: layoutFive.Identity }));
+    const fixture = await render();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.textContent).toContain('Layout v5');
+    expect(root.textContent).toContain('Layout 6 adds the idle reaper');
+    expect(root.textContent).toContain('Idle stop works after the playhouse is updated');
+    expect(root.querySelector('app-idle-stop-layout-hint a')?.textContent).toContain(
+      'Update playhouse',
+    );
+  });
+
+  it('omits the layout explanation when the layout could not be read', async () => {
+    vi.mocked(wailsApi.listPlayhouses).mockResolvedValue([
+      { ...playhouse, LayoutVersion: null, LayoutStatus: 'unknown', IdleStopSupport: 'unknown' },
+    ]);
+    const fixture = await render();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.textContent).not.toContain('Layout 6 adds the idle reaper');
+    expect(root.querySelector('app-idle-stop-layout-hint')).toBeNull();
+  });
+
   it('shows an available upgrade and that it installs automatically', async () => {
     vi.mocked(wailsApi.getPlayhouseCluster).mockResolvedValue(dummyClusterDetails(otherPlayhouse));
     params.next(convertToParamMap({ identity: otherPlayhouse.Identity }));

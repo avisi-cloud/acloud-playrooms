@@ -2,41 +2,68 @@ import { describe, expect, it } from 'vitest';
 import {
   describeLayout,
   HTTP_PROXY_LAYOUT_BENEFIT,
+  IDLE_REAPER_LAYOUT_BENEFIT,
   playhouseStopsIdleRooms,
   playhouseSupportsHttpProxy,
 } from './playhouse-layout';
 
+const layout = (LayoutStatus: string) => ({
+  LayoutStatus,
+  HTTPProxySupport: 'unknown',
+  IdleStopSupport: 'unknown',
+});
+
 describe('describeLayout', () => {
   it('labels a current layout without offering an update', () => {
-    expect(describeLayout('current')).toMatchObject({ label: 'Up to date', opensUpdate: false });
+    expect(describeLayout(layout('current'))).toMatchObject({
+      label: 'Up to date',
+      opensUpdate: false,
+    });
   });
 
   it('sends an outdated playhouse to the update', () => {
-    expect(describeLayout('outdated')?.opensUpdate).toBe(true);
+    expect(describeLayout(layout('outdated')).opensUpdate).toBe(true);
   });
 
   // update refuses a layout from a newer acloud, so the badge must not offer it.
   it('does not offer an update for a layout from a newer acloud', () => {
-    expect(describeLayout('newer')?.opensUpdate).toBe(false);
+    expect(describeLayout(layout('newer')).opensUpdate).toBe(false);
   });
 
   it('shows an unread layout as unknown instead of guessing', () => {
-    expect(describeLayout('unknown').label).toBe('Unknown');
+    expect(describeLayout(layout('unknown')).label).toBe('Unknown');
   });
 
   it('keeps missing and unrecognised statuses unknown', () => {
-    for (const status of ['', undefined, 'future-status']) {
-      expect(describeLayout(status)).toMatchObject({ label: 'Unknown', opensUpdate: false });
+    for (const playhouse of [layout(''), null, layout('future-status')]) {
+      expect(describeLayout(playhouse)).toMatchObject({ label: 'Unknown', opensUpdate: false });
     }
   });
 });
 
-describe('the HTTP proxy benefit of the layout update', () => {
-  it('names what an outdated layout is missing, and only for an outdated one', () => {
-    expect(describeLayout('outdated').benefit).toBe('Needed for HTTP proxies on playrooms');
-    expect(describeLayout('outdated').hint).toContain(HTTP_PROXY_LAYOUT_BENEFIT);
-    for (const status of ['current', 'newer', 'unknown', undefined]) {
-      expect(describeLayout(status).benefit).toBe('');
+describe('layout update benefits', () => {
+  const belowLayoutFive = {
+    LayoutStatus: 'outdated',
+    HTTPProxySupport: 'needs-layout-update',
+    IdleStopSupport: 'needs-layout-update',
+  };
+
+  it('names the HTTP proxy and idle reaper for a layout that needs both', () => {
+    const badge = describeLayout(belowLayoutFive);
+    expect(badge.benefit).toBe(`${HTTP_PROXY_LAYOUT_BENEFIT}. ${IDLE_REAPER_LAYOUT_BENEFIT}`);
+    expect(badge.hint).toContain(badge.benefit);
+  });
+
+  it('only names the idle reaper for a layout that already supports HTTP proxies', () => {
+    const badge = describeLayout({ ...belowLayoutFive, HTTPProxySupport: 'supported' });
+    expect(badge.benefit).toBe(IDLE_REAPER_LAYOUT_BENEFIT);
+    expect(badge.hint).toContain(IDLE_REAPER_LAYOUT_BENEFIT);
+  });
+
+  it('omits benefits when feature support is unknown or no update is offered', () => {
+    expect(describeLayout(layout('outdated')).benefit).toBe('');
+    for (const LayoutStatus of ['current', 'newer', 'unknown']) {
+      expect(describeLayout({ ...belowLayoutFive, LayoutStatus }).benefit).toBe('');
     }
   });
 });

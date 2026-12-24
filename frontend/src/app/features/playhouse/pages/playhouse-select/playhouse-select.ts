@@ -15,7 +15,8 @@ import {
   untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { TagModule } from 'primeng/tag';
@@ -33,7 +34,11 @@ import {
   wailsApi,
 } from '../../../../core/services/wails-api';
 import { ConfirmDeleteDialog } from '../../../../shared/components';
-import { DEFAULTS, PLAYROOM_OPTION_TEXTS } from '../../../../shared/data';
+import {
+  DEFAULTS,
+  PLAYROOM_OPTION_TEXTS,
+  UPDATE_PLAYHOUSE_QUERY_PARAM,
+} from '../../../../shared/data';
 import { PlayhouseEntry } from '../../../../shared/models';
 import { describeLayout, explainFailure, FailureExplanation } from '../../../../shared/utils';
 import { repeatWhileTheWindowIsVisible } from '../../../../shared/utils/repeat-while-visible';
@@ -81,6 +86,8 @@ export class PlayhouseSelectPageComponent implements OnDestroy {
   readonly failureFix = signal<FailureAction | undefined>(undefined);
   private readonly fixes = inject(CommandFixService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly queryParams = toSignal(this.route.queryParamMap);
   readonly state = inject(PlayroomStateService);
   private readonly terminalPlayhouse = inject(TerminalPlayhouseService);
   readonly scope = inject(ScopeService);
@@ -153,6 +160,13 @@ export class PlayhouseSelectPageComponent implements OnDestroy {
         this.showDelete = false;
         void this.refreshPlayhouses();
       });
+    });
+
+    // A hint elsewhere in the app links here to update one playhouse.
+    effect(() => {
+      const identity = this.queryParams()?.get(UPDATE_PLAYHOUSE_QUERY_PARAM);
+      if (!identity || !this.loaded()) return;
+      untracked(() => this.openUpdateAskedForByTheUrl(identity));
     });
 
     effect(() => {
@@ -275,6 +289,21 @@ export class PlayhouseSelectPageComponent implements OnDestroy {
     event.stopPropagation();
     this.updateTarget = playhouse;
     this.showUpdate = true;
+  }
+
+  /** Cleared once read, so Back or a reload does not open the drawer a second time. */
+  private openUpdateAskedForByTheUrl(identity: string): void {
+    const playhouse = this.playhouses().find((entry) => entry.Identity === identity);
+    if (playhouse && !this.jobs.isConverging(playhouse.Slug) && !this.isDeleting(playhouse.Slug)) {
+      this.updateTarget = playhouse;
+      this.showUpdate = true;
+    }
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { [UPDATE_PLAYHOUSE_QUERY_PARAM]: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   onUpdate(event: { input: Partial<PlayhouseUpdateInput>; slug: string }): void {

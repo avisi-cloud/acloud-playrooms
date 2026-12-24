@@ -493,6 +493,7 @@
           } @else {
             <app-idle-stop-field
               inputId="create-idle-timeout"
+              [playhouse]="selectedPlayhouse()"
               [timeout]="idleTimeout()"
               [disabledHint]="idleTimeoutDisabledHint()"
               (timeoutChange)="form.idleTimeout = $event"

@@ -86,6 +86,7 @@ import {
   stepsWithFields,
 } from './create-steps';
 import { describeWaitTimeout, steppedWaitTimeout } from '../../../../shared/utils/wait-timeout';
+import type { PlayhouseEntry } from '../../../../shared/models/playhouse';
 import { findPlayhouse } from '../../../../shared/utils/playhouse-reference';
 import { CommandPreviewComponent } from '../../../../shared/components/command-preview/command-preview';
 import { CodingToolChipComponent } from '../../../../shared/components/coding-tool-chip/coding-tool-chip';
@@ -716,8 +717,12 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
     return this.acloud.featureSupport('HTTPProxy');
   }
 
+  selectedPlayhouse(): PlayhouseEntry | undefined {
+    return findPlayhouse(this.form.playhouse, this.scope.playhouses());
+  }
+
   httpProxyLayoutProblem(): string {
-    return httpProxyLayoutProblem(findPlayhouse(this.form.playhouse, this.scope.playhouses()));
+    return httpProxyLayoutProblem(this.selectedPlayhouse());
   }
 
   setHttpProxyEnabled(enabled: boolean): void {
