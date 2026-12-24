@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 async function openCreateSafety(page: Page, name: string) {
-  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  await page.getByRole('button', { name: /\bCreate playroom$/ }).click();
   const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
   await drawer.getByRole('button', { name: 'Advanced', exact: true }).click();
   await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill(name);

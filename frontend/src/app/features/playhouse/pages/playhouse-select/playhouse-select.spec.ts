@@ -7,6 +7,7 @@ import { PlayhouseJobsService } from '../../../../core/services/playhouse-jobs';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
 import { ScopeService } from '../../../../core/services/scope';
 import { PlayhouseEntry, wailsApi } from '../../../../core/services/wails-api';
+import { listingToRoom } from '../../../../shared/utils';
 import { PlayhouseSelectPageComponent } from './playhouse-select';
 
 describe('Playhouse versions', () => {
@@ -115,6 +116,46 @@ describe('Playhouse versions', () => {
     expect(rows[1].querySelector('.slug-scope')?.textContent).toContain('staging · hetzner');
     expect(rows[0].classList).not.toContain('selected-row');
     expect(rows[1].classList).toContain('selected-row');
+  });
+
+  describe('requested resources', () => {
+    const rooms = () => [
+      listingToRoom({ Name: 'mine', Owner: 'me@example.test', CPURequest: '1' }, 'playhouse-demo'),
+      listingToRoom(
+        { Name: 'theirs', Owner: 'sam@example.test', CPURequest: '2' },
+        'playhouse-demo',
+      ),
+    ];
+
+    it('sits under the room count of the playhouse in use once its rooms are read', async () => {
+      const fixture = await renderVersions('current');
+      const state = TestBed.inject(PlayroomStateService);
+      const root = fixture.nativeElement as HTMLElement;
+      expect(root.querySelector('.requested-totals')).toBeNull();
+      state.setUser('me@example.test');
+      state.setRooms(rooms());
+      state.markRoomsLoaded('playhouse-demo');
+      fixture.detectChanges();
+      const totals = root.querySelectorAll('.requested-totals');
+      expect(totals.length).toBeGreaterThan(0);
+      expect(totals[0].textContent).toContain('Requested 3 CPU');
+      const details = fixture.componentInstance.requestedTotals(
+        fixture.componentInstance.playhouses()[0],
+      )!.details;
+      expect(details.find((line) => line.startsWith('Yours:'))).toContain('1 CPU');
+    });
+
+    it('is not shown for a playhouse that is not in use, and never as zero before the read', async () => {
+      const fixture = await renderVersions('current');
+      const state = TestBed.inject(PlayroomStateService);
+      const base = fixture.componentInstance.playhouses()[0];
+      state.setRooms(rooms());
+      expect(
+        fixture.componentInstance.requestedTotals({ ...base, Slug: 'another', Identity: 'x' }),
+      ).toBeNull();
+      state.selectPlayhouse('playhouse-other');
+      expect(fixture.componentInstance.requestedTotals(base)).toBeNull();
+    });
   });
 
   it('links the missing-playhouse hint to the context and organisation switchers', async () => {

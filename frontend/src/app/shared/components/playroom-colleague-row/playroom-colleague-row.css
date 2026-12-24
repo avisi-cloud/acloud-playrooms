@@ -1,0 +1,104 @@
+:host {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) minmax(0, 220px) auto auto;
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 48px;
+  padding: 6px 14px 6px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surf-2);
+  color: var(--tx);
+  font-size: 12.5px;
+  list-style: none;
+}
+:host(:last-child) {
+  border-bottom: 0;
+}
+:host:hover {
+  background: var(--surf-3);
+}
+:host.stopped {
+  color: var(--tx-2);
+}
+.colleague-pin {
+  border: 0;
+  background: transparent;
+  color: var(--tx-2);
+  padding: 4px;
+  cursor: pointer;
+}
+.colleague-pin[aria-pressed='true'] {
+  color: var(--link);
+}
+.colleague-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--tx);
+  cursor: pointer;
+  font-weight: 600;
+}
+.colleague-name:hover {
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.colleague-meta {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--tx-2);
+}
+.colleague-status {
+  display: flex;
+  justify-content: flex-end;
+}
+.colleague-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  /* Room for Connect, so a row without it keeps the columns aligned. */
+  min-width: 112px;
+}
+.colleague-actions [role='status'] {
+  color: var(--tx-2);
+  font-size: 11px;
+}
+:host ::ng-deep .colleague-actions .p-button {
+  box-sizing: border-box;
+  min-width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 9px;
+  font-size: 11px;
+  flex-shrink: 0;
+  justify-content: center;
+}
+:host ::ng-deep .colleague-actions .p-button-icon-only {
+  width: 28px;
+  padding: 0;
+}
+:host ::ng-deep .colleague-actions .p-button-icon {
+  font-size: 12px;
+}
+.ssh-menu-hint {
+  max-width: 24ch;
+  margin: 4px 12px 8px;
+  color: var(--tx-2);
+  font-size: 11px;
+}
+/* A narrow window drops who and what to a second line under the name. */
+@container colleagues (max-width: 640px) {
+  :host {
+    grid-template-columns: 28px minmax(0, 1fr) auto auto;
+  }
+  .colleague-meta {
+    grid-column: 2 / 3;
+    grid-row: 2;
+    margin-top: -4px;
+    font-size: 11px;
+  }
+}

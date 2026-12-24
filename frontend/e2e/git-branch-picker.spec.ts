@@ -4,7 +4,7 @@ test('picks a branch for a listed repository and clears it for the default branc
   page,
 }) => {
   await page.goto('/rooms');
-  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  await page.getByRole('button', { name: /\bCreate playroom$/ }).click();
   const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
   await drawer.getByRole('button', { name: 'Advanced', exact: true }).click();
   await expect(drawer.getByRole('navigation', { name: 'Wizard steps' })).toBeVisible();

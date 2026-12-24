@@ -9,7 +9,7 @@ export const defaultCache: CacheState = {
   checkForUpdates: true,
   lastSeenAppVersion: '',
   playroomView: 'grid',
-  groupByOwner: false,
+  colleaguesCollapsed: false,
   preferredAction: 'nothing',
   passGitTokens: false,
   followTerminalPlayhouse: true,

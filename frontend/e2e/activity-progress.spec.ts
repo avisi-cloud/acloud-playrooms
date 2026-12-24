@@ -9,7 +9,7 @@ test('shows the proxy wait during playroom creation and keeps one output line', 
   await page.goto('/rooms');
   await page.clock.runFor(5500);
   // The first route waits for acloud's default playhouse, which may start after the clock ran.
-  const create = page.getByRole('button', { name: /\bCreate Playroom$/ });
+  const create = page.getByRole('button', { name: /\bCreate playroom$/ });
   await expect(async () => {
     await page.clock.runFor(200);
     await expect(create).toBeVisible({ timeout: 100 });

@@ -105,3 +105,34 @@ export function describeUnknownRequests(resources: RequestedResources): string[]
     return count ? [`${count} ${count === 1 ? 'room' : 'rooms'} without a ${name} request`] : [];
   });
 }
+
+export interface RequestedTotalsDescription {
+  /** The compact line shown next to the room count. */
+  summary: string;
+  /** Everything the hover text says, one sentence per line. */
+  details: string[];
+  hasUnknown: boolean;
+}
+
+/** What a playhouse's rooms request together, and how much of that is yours; "Not reported" while the user is unknown. */
+export function describeRequestedTotals(
+  rooms: readonly Playroom[],
+  currentUser: string,
+): RequestedTotalsDescription {
+  const all = totalRequestedResources(rooms);
+  const yours = currentUser
+    ? totalRequestedResources(rooms.filter((room) => room.owner === currentUser))
+    : null;
+  const unknown = describeUnknownRequests(all);
+  return {
+    summary: describeRequestedResourceParts(all, 'compact').join(' · '),
+    details: [
+      `Requested: ${describeRequestedResources(all)}`,
+      ...unknown,
+      `Yours: ${yours ? describeRequestedResources(yours) : 'Not reported'}`,
+      ...(yours ? describeUnknownRequests(yours) : []),
+      'All rooms of this playhouse, including stopped rooms.',
+    ],
+    hasUnknown: unknown.length > 0,
+  };
+}

@@ -41,6 +41,10 @@ import {
 } from '../../../../shared/data';
 import { PlayhouseEntry } from '../../../../shared/models';
 import { describeLayout, explainFailure, FailureExplanation } from '../../../../shared/utils';
+import {
+  describeRequestedTotals,
+  RequestedTotalsDescription,
+} from '../../../../shared/utils/requested-resources';
 import { repeatWhileTheWindowIsVisible } from '../../../../shared/utils/repeat-while-visible';
 import {
   describePlayhouseScope,
@@ -259,6 +263,16 @@ export class PlayhouseSelectPageComponent implements OnDestroy {
   selectPlayhouse(playhouse: PlayhouseEntry): void {
     void this.terminalPlayhouse.choose(playhouseReference(playhouse, this.playhouses()));
     void this.router.navigate(['/rooms']);
+  }
+
+  /** What the rooms of the playhouse in use request; null until those rooms are read, never zero. */
+  requestedTotals(playhouse: PlayhouseEntry): RequestedTotalsDescription | null {
+    if (!this.isSelected(playhouse) || this.state.roomsLoadedFor() !== this.state.playhouse())
+      return null;
+    return describeRequestedTotals(
+      this.state.rooms().filter((room) => room.playhouse === this.state.playhouse()),
+      this.state.user(),
+    );
   }
 
   isSelected(playhouse: PlayhouseEntry): boolean {

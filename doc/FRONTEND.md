@@ -580,13 +580,15 @@ storage. `PlayroomTemplatesService` exposes async state through signals.
 
 ### Requested resources
 
-The overview's title row shows requested CPU, memory and storage for all loaded
-rooms, including stopped rooms. Search, status, Mine and owner grouping do not
-change these totals. The row uses short labels (`4.5 CPU · 18 GiB · 140 GiB`,
-rounded to 2 decimals); at the 900px window minimum it wraps under the title and
-keeps CPU and memory. Click it for the full totals, yours, and counts such as
-**2 rooms without a CPU request**; a warning icon marks that some are missing.
-Missing ownership says **Not reported** for yours.
+The Playhouses table shows requested CPU, memory and storage under the room
+count of the playhouse in use (`Requested 4.5 CPU · 18 GiB · 140 GiB`, rounded to
+2 decimals), for all rooms of that playhouse including stopped rooms. The
+overview no longer shows them. The line appears once the rooms of that
+playhouse have been read (open the overview first); before that nothing is shown,
+never zero, and the other playhouses show nothing. Hover or focus it for the full
+totals, yours, and counts such as **2 rooms without a CPU request**; a warning
+icon marks that some are missing. Missing ownership says **Not reported** for
+yours. `describeRequestedTotals()` builds the texts for the page, and
 `shared/utils/requested-resources.ts` parses Kubernetes decimal, binary and
 exponent quantities into cores and bytes, then shows memory and storage in GiB.
 Missing, malformed, negative or non-finite quantities stay unknown; explicit
@@ -819,8 +821,8 @@ Signed out, the block says so and leads to setup instead; see
 
 Switching writes to `~/.acloud.yaml`, so it moves the user's terminal too.
 
-The overview uses one active status chip, with counts after Search and Mine but
-before the status filter. Only matching statuses appear, plus an active zero-count
+The overview uses one active status chip, with counts after Search but before
+the status filter. The counts include every room, yours and your colleagues'. Only matching statuses appear, plus an active zero-count
 status so the current filter remains visible. Search matches name, owner, image
 and both forwarded port numbers. Stars on cards and details pin rooms per
 playhouse; pins come first within every sort and persist across launches. A
@@ -838,11 +840,35 @@ with **SSH host**, combining the path label and reported address on one line,
 with the description below. Missing hosts keep **not yet assigned** there.
 Both copy actions preserve the host exactly as reported by acloud.
 
-The overview's **Grid / List** buttons and **Group by owner** checkbox are saved
-in `CacheState` as `playroomView` and `groupByOwner`. Existing caches open an
-ungrouped grid. Both views use the same filters, sorting, pins, selection and
-`PlayroomActionsHostComponent` overlays. The table's `PlayroomRowComponent`
-inherits the card's presentational inputs, outputs and action behavior; its Size
+The overview has one line of controls: the title, search (`/` shown inside the
+field), **View** and **Create playroom** (`C` shown inside the button). The
+shortcut legend is gone; the shortcuts dialog stays. **View** is a popover with
+the sort (Name, Newest first, Status), the layout (Grid, List) and **Select
+playrooms**. The second line holds the status chips on the left and **Updated …**
+with a refresh icon on the right. At 1280×800 the first card starts at most 180px
+from the top. There is no breadcrumb on this screen, because the sidebar shows
+the playhouse.
+
+When acloud reports who you are, the rooms are split in two. **Yours** shows
+your rooms as cards (or the table in List), pinned first and then the chosen
+sort. **Colleagues** is a compact list below it, with the owner and image, the
+status, **Connect** (or **Start** for a stopped room) and a ⋯ menu that holds
+Open details, Open in editor, Stop, Edit, Keep running, Create similar and
+Delete. Its heading folds the list; the choice is saved in `CacheState` as
+`colleaguesCollapsed`, like the layout (`playroomView`). A room whose owner acloud
+did not report is listed under Colleagues, with owner **Not reported**. When
+acloud does not report who you are nothing says anything about ownership: one
+list, as the cards or the table, with no headings. `splitPlayroomsByOwnership()`
+is the pure helper; it keeps the order it is given, so pins and the chosen sort
+carry into both lists. Search and the status chips filter both lists. Select
+playrooms, **Select all mine** and Shift ranges only ever cover your own rooms
+(`canSelect`); Colleagues' rows have no checkbox. Old caches with `groupByOwner`
+ignore it and open the Colleagues list unfolded.
+
+Both views use the same filters, sorting, pins, selection and
+`PlayroomActionsHostComponent` overlays. The table's `PlayroomRowComponent` and
+the Colleagues row (`PlayroomColleagueRowComponent`) inherit the card's
+presentational inputs, outputs and action behavior; the table's Size
 column shows CPU and memory request / limit plus disk allocation. Missing row
 metadata says **Not reported**; reported empty ports say **None**. Owners use
 the same **you** / owner label as cards, with full owner names in title tooltips.
@@ -853,19 +879,15 @@ similar, copy details and room details keep the full value. The table fits its
 container with compact icon actions always at the right; below 850px of table
 space, Size is hidden and remains available in room details.
 
-`sortPlayrooms` and `groupPlayroomsByOwner` are pure helpers. Sorting by age puts rooms with an unknown age (`ageMin` is `null`, shown as
-Not reported) last. Groups show Mine
-first only for a known current user, then full owner names alphabetically and
-unreported ownership last. Counts reflect the current filters, and pins stay
-first within each group. Groups collapse independently for the current screen;
-a playhouse or scope change expands them again. Shift-selection follows the
-expanded groups' displayed order. Select all mine still selects all matching
-owned rooms, including collapsed ones. Grid/List changes preserve selection.
+`sortPlayrooms` is a pure helper. Sorting by age puts rooms with an unknown age
+(`ageMin` is `null`, shown as Not reported) last. Grid/List changes preserve
+selection.
 
 ## Playroom status
 
-The Playrooms and room detail headers share an organisation → playhouse breadcrumb;
-details add the room name. It reads `ScopeService` and `PlayroomStateService` directly.
+The room detail header shows an organisation → playhouse breadcrumb, and adds the
+room name. The Playrooms overview has none, because the sidebar shows the
+playhouse. The breadcrumb reads `ScopeService` and `PlayroomStateService` directly.
 The playhouse button opens the same chooser as the sidebar. Names truncate within
 the header, with full names in tooltips available on hover and keyboard focus.
 

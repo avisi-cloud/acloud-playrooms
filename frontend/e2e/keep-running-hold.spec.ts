@@ -1,12 +1,11 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { chooseLayout } from './overview';
 
 const card = (page: Page, name: string): Locator =>
   page.getByRole('link', { name: `Open playroom ${name}`, exact: true });
 
 const openMoreMenu = (page: Page, name: string) =>
-  card(page, name)
-    .getByRole('button', { name: `More actions for playroom ${name}` })
-    .click();
+  page.getByRole('button', { name: `More actions for playroom ${name}` }).click();
 
 const dialog = (page: Page) => page.getByRole('dialog', { name: /Keep .* running/ });
 
@@ -90,7 +89,7 @@ test('has no Keep running on a room that is not running', async ({ page }) => {
 
 test.describe('in the list view', () => {
   const openRowMenu = async (page: Page, name: string) => {
-    await page.getByRole('button', { name: 'List', exact: true }).click();
+    await chooseLayout(page, 'List');
     await page.getByRole('button', { name: `More actions for playroom ${name}` }).click();
   };
 
