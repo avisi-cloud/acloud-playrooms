@@ -232,6 +232,18 @@ old parity helpers remain in `backend/cli/clitest`, but no current parity tests
 import the private CLI. Compatibility with a newly released CLI still needs
 verification. Update `VerifiedAgainstAcloudVersion` when that verification is done.
 
+Argument tests cannot see a command that only appears in text, such as
+"`acloud context list`" in a hint. Part of that verification is
+`make check-acloud-commands`: it collects every `acloud …` command written for
+the user in `frontend/src` and in `backend`, plus every command path the backend
+argument builders run. It asks `acloud … --help` whether each command and each
+flag exists, and fails on one the installed acloud does not know
+(`ACLOUD=/path/to/acloud` picks the binary). It needs acloud, so CI does not run
+it; run it locally before raising the constant. Text that looks like a command
+but is not one goes in the exceptions list at the top of the script, with a
+reason. `node scripts/check-acloud-commands.mjs --list` shows what it finds
+without acloud, and `--self-test` tests the script.
+
 No unit test can establish that a screen is reachable or pleasant to use.
 Check the complete path from opening a screen through completing the action.
 
