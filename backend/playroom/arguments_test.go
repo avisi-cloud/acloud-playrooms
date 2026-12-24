@@ -1,7 +1,9 @@
 package playroom
 
 import (
+	"net"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -390,6 +392,38 @@ func TestBuildOpenAndConnectArguments(t *testing.T) {
 		})
 	})
 
+	t.Run("one forward is one -L after --", func(t *testing.T) {
+		assertArguments(t, buildConnectArguments(ConnectInput{
+			Name: "demo", Playhouse: "ph", Forwards: []LocalForward{{LocalPort: 3000, RemotePort: 3000}},
+		}), []string{
+			"playroom", "connect", "demo", "--playhouse", "ph", "--forward-agent=false",
+			"--", "-L", "3000:localhost:3000",
+		})
+	})
+
+	t.Run("forwards go after -- as one -L each", func(t *testing.T) {
+		assertArguments(t, buildConnectArguments(ConnectInput{
+			Name: "demo", Playhouse: "ph", ForceInstall: true,
+			Forwards: []LocalForward{{LocalPort: 8080, RemotePort: 3000}, {LocalPort: 5432, RemotePort: 5432}},
+		}), []string{
+			"playroom", "connect", "demo", "--playhouse", "ph", "--forward-agent=false", "--force-install",
+			"--", "-L", "8080:localhost:3000", "-L", "5432:localhost:5432",
+		})
+	})
+
+	t.Run("the preview shows the forwards as they will run", func(t *testing.T) {
+		preview := PreviewConnect(ConnectInput{Name: "demo", Forwards: []LocalForward{{LocalPort: 8080, RemotePort: 3000}}})
+		if got := strings.Join(preview, " "); !strings.HasSuffix(got, "-- -L 8080:localhost:3000") {
+			t.Errorf("PreviewConnect() = %q, want it to end with the forward", got)
+		}
+	})
+
+	t.Run("no forwards leaves out the separator", func(t *testing.T) {
+		if slices.Contains(buildConnectArguments(ConnectInput{Name: "demo"}), "--") {
+			t.Error("buildConnectArguments() added -- without any forward")
+		}
+	})
+
 	// The entry points refuse a path acloud would reject, before anything opens.
 	t.Run("an unknown connection path is refused", func(t *testing.T) {
 		if err := Connect(ConnectInput{Name: "demo", Via: "tunnel"}); err == nil {
@@ -439,4 +473,91 @@ func assertArguments(t *testing.T, got, want []string) {
 	if !slices.Equal(got, want) {
 		t.Errorf("arguments mismatch\n got: %s\nwant: %s", strings.Join(got, " "), strings.Join(want, " "))
 	}
+}
+
+func TestValidateForwards(t *testing.T) {
+	tests := []struct {
+		name     string
+		forwards []LocalForward
+		wantErr  string
+	}{
+		{name: "none is fine", forwards: nil},
+		{name: "the lowest and highest ports", forwards: []LocalForward{{1, 65535}, {65535, 1}}},
+		{name: "the same playroom port on two local ports", forwards: []LocalForward{{8080, 3000}, {8081, 3000}}},
+		{name: "zero local port", forwards: []LocalForward{{0, 3000}}, wantErr: "local port 0"},
+		{name: "negative playroom port", forwards: []LocalForward{{8080, -1}}, wantErr: "playroom port -1"},
+		{name: "local port too high", forwards: []LocalForward{{65536, 3000}}, wantErr: "local port 65536"},
+		{name: "playroom port too high", forwards: []LocalForward{{8080, 70000}}, wantErr: "playroom port 70000"},
+		{name: "the same local port twice", forwards: []LocalForward{{8080, 3000}, {8080, 4000}}, wantErr: "local port 8080 is forwarded twice"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			err := validateForwards(test.forwards)
+			if test.wantErr == "" {
+				if err != nil {
+					t.Fatalf("validateForwards() = %v, want nil", err)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(err.Error(), test.wantErr) {
+				t.Fatalf("validateForwards() = %v, want an error containing %q", err, test.wantErr)
+			}
+		})
+	}
+}
+
+func TestConnectRefusesInvalidForwardsBeforeOpeningATerminal(t *testing.T) {
+	err := Connect(ConnectInput{Name: "demo", Forwards: []LocalForward{{LocalPort: 8080, RemotePort: 0}}})
+	if err == nil || !strings.Contains(err.Error(), "playroom port 0") {
+		t.Fatalf("Connect() = %v, want the port refused", err)
+	}
+}
+
+func TestBusyLocalPorts(t *testing.T) {
+	taken, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Skipf("no loopback to listen on: %v", err)
+	}
+	defer taken.Close()
+	busyPort := taken.Addr().(*net.TCPAddr).Port
+
+	free, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	freePort := free.Addr().(*net.TCPAddr).Port
+	free.Close()
+
+	t.Run("names only the ports that are in use", func(t *testing.T) {
+		busy, err := BusyLocalPorts([]int{freePort, busyPort})
+		if err != nil || !slices.Equal(busy, []int{busyPort}) {
+			t.Fatalf("BusyLocalPorts() = %v, %v, want [%d]", busy, err, busyPort)
+		}
+	})
+
+	t.Run("leaves a free port free afterwards", func(t *testing.T) {
+		if _, err := BusyLocalPorts([]int{freePort}); err != nil {
+			t.Fatal(err)
+		}
+		again, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(freePort)))
+		if err != nil {
+			t.Fatalf("the check kept port %d: %v", freePort, err)
+		}
+		again.Close()
+	})
+
+	t.Run("none is none", func(t *testing.T) {
+		busy, err := BusyLocalPorts(nil)
+		if err != nil || len(busy) != 0 {
+			t.Fatalf("BusyLocalPorts(nil) = %v, %v", busy, err)
+		}
+	})
+
+	t.Run("refuses a number that is not a port", func(t *testing.T) {
+		for _, port := range []int{0, -1, 65536} {
+			if _, err := BusyLocalPorts([]int{port}); err == nil {
+				t.Errorf("BusyLocalPorts(%d) accepted it", port)
+			}
+		}
+	})
 }

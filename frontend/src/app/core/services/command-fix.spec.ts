@@ -169,6 +169,7 @@ it('sends ForceInstall and preserves all connect settings', async () => {
     ForwardAgent: false,
     Via: 'nodeport',
     ForceInstall: true,
+    Forwards: [],
   });
 });
 

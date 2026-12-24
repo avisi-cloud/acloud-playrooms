@@ -62,6 +62,7 @@ describe('PlayroomConnectService', () => {
       ForwardAgent: true,
       Via: 'tailscale',
       ForceInstall: true,
+      Forwards: [],
     });
     expect(preview).not.toHaveBeenCalled();
     expect(readCache()).toEqual(cache);
@@ -89,6 +90,25 @@ describe('PlayroomConnectService', () => {
     expect(associate).toHaveBeenCalledExactlyOnceWith(operationId, scope);
   });
 
+  it('hands the port forwards to the connect and its preview', async () => {
+    const connect = vi.spyOn(wailsApi, 'connectPlayroom').mockResolvedValue();
+    const preview = vi.spyOn(wailsApi, 'previewConnectPlayroom').mockResolvedValue(['reported']);
+    const forwards = [{ LocalPort: 8080, RemotePort: 3000 }];
+
+    await TestBed.inject(PlayroomConnectService).connect(
+      room,
+      'developer',
+      'ghostty',
+      false,
+      '',
+      false,
+      forwards,
+    );
+
+    expect(connect.mock.calls[0][0]).toMatchObject({ Forwards: forwards });
+    expect(preview.mock.calls[0][0]).toMatchObject({ Forwards: forwards });
+  });
+
   it('preserves default connect options and the unnamed terminal destination', async () => {
     vi.spyOn(wailsApi, 'connectPlayroom').mockResolvedValue();
     const preview = vi
@@ -106,6 +126,7 @@ describe('PlayroomConnectService', () => {
       ForwardAgent: false,
       Via: '',
       ForceInstall: false,
+      Forwards: [],
     });
     expect(console.entries()[0].output[0].text).toBe('Handed to your terminal.');
   });

@@ -204,6 +204,17 @@ It shows the backend preview, then requires confirmation before running
 The app cannot inspect SSH errors in an external terminal or infer a room's
 unreported exposure; select NodePort explicitly when its path is otherwise unknown.
 
+When the room reports forwarded ports, the Connect tab has a **Bring ports to this
+Mac** group: one switch per reported port, labelled `localhost:<port> to <target>
+inside`, all off by default, with "Works while this connection stays open." There
+is no free-text entry. A switched-on port adds `-- -L <port>:localhost:<target>` to
+the command preview and the hand-off. When something on this Mac already listens
+on a switched-on port (`BusyLocalPorts`, checked when the dialog opens and on each
+switch), the row says so; Connect stays possible. A room without reported ports
+has no group, and the Open tab never has one. `PortForwardSessionService` keeps the
+switches per room for the session only; nothing is written to disk. Port chips in
+the room details stay as they were: links only on a reported tailnet host.
+
 Dummy mode supports `?failure=session` on the room list, `?failure=outdated`
 then starting a stopped room, and `?failure=privileged` then creating a room.
 Each simulates one failure per page load; fixes and allowlist updates stay simulated.

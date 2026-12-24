@@ -102,6 +102,32 @@
             selectedConnectionPathHint()
           }}</small>
         </div>
+        @if (portChoices.length) {
+          <div class="field-group" role="group" aria-labelledby="connect-ports-label">
+            <span class="field-label" id="connect-ports-label">Bring ports to this Mac</span>
+            <div class="port-switches">
+              @for (choice of portChoices; track choice.localPort) {
+                <label class="toggle-line" [for]="'connect-port-' + choice.localPort">
+                  <span
+                    ><strong>localhost:{{ choice.localPort }}</strong> to
+                    {{ choice.remotePort }} inside</span
+                  >
+                  <p-toggleswitch
+                    [inputId]="'connect-port-' + choice.localPort"
+                    [(ngModel)]="choice.on"
+                    (onChange)="refreshBusyPorts()"
+                  />
+                </label>
+                @if (choice.on && busyPorts.has(choice.localPort)) {
+                  <small class="field-hint port-busy" role="status"
+                    >Port {{ choice.localPort }} is already in use on this Mac.</small
+                  >
+                }
+              }
+            </div>
+            <small class="field-hint">Works while this connection stays open.</small>
+          </div>
+        }
       } @else {
         <div class="field-group">
           <label class="field-label" for="connect-editor">Editor</label>

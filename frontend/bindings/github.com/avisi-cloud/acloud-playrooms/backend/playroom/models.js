@@ -73,6 +73,14 @@ export class ConnectInput {
              */
             this["ForceInstall"] = false;
         }
+        if (!("Forwards" in $$source)) {
+            /**
+             * Forwards open local ports through the SSH session, `-L`, while it stays open.
+             * @member
+             * @type {LocalForward[]}
+             */
+            this["Forwards"] = [];
+        }
         if (!("Terminal" in $$source)) {
             /**
              * Terminal picks the emulator to open. Not a CLI flag.
@@ -91,7 +99,11 @@ export class ConnectInput {
      * @returns {ConnectInput}
      */
     static createFrom($$source = {}) {
+        const $$createField6_0 = $$createType1;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("Forwards" in $$parsedSource) {
+            $$parsedSource["Forwards"] = $$createField6_0($$parsedSource["Forwards"]);
+        }
         return new ConnectInput(/** @type {Partial<ConnectInput>} */($$parsedSource));
     }
 }
@@ -364,14 +376,14 @@ export class CreateInput {
      * @returns {CreateInput}
      */
     static createFrom($$source = {}) {
-        const $$createField9_0 = $$createType0;
-        const $$createField12_0 = $$createType0;
-        const $$createField13_0 = $$createType0;
-        const $$createField14_0 = $$createType0;
-        const $$createField15_0 = $$createType0;
-        const $$createField20_0 = $$createType0;
-        const $$createField29_0 = $$createType0;
-        const $$createField30_0 = $$createType0;
+        const $$createField9_0 = $$createType2;
+        const $$createField12_0 = $$createType2;
+        const $$createField13_0 = $$createType2;
+        const $$createField14_0 = $$createType2;
+        const $$createField15_0 = $$createType2;
+        const $$createField20_0 = $$createType2;
+        const $$createField29_0 = $$createType2;
+        const $$createField30_0 = $$createType2;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("EnvVars" in $$parsedSource) {
             $$parsedSource["EnvVars"] = $$createField9_0($$parsedSource["EnvVars"]);
@@ -865,9 +877,9 @@ export class Listing {
      * @returns {Listing}
      */
     static createFrom($$source = {}) {
-        const $$createField17_0 = $$createType0;
-        const $$createField19_0 = $$createType2;
-        const $$createField20_0 = $$createType4;
+        const $$createField17_0 = $$createType2;
+        const $$createField19_0 = $$createType4;
+        const $$createField20_0 = $$createType6;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("CapabilityAdditions" in $$parsedSource) {
             $$parsedSource["CapabilityAdditions"] = $$createField17_0($$parsedSource["CapabilityAdditions"]);
@@ -879,6 +891,45 @@ export class Listing {
             $$parsedSource["Idle"] = $$createField20_0($$parsedSource["Idle"]);
         }
         return new Listing(/** @type {Partial<Listing>} */($$parsedSource));
+    }
+}
+
+/**
+ * LocalForward is one `ssh -L`: a port on this machine reaching a port inside
+ * the playroom. Plain integers, so no free-form ssh argument can get through.
+ */
+export class LocalForward {
+    /**
+     * Creates a new LocalForward instance.
+     * @param {Partial<LocalForward>} [$$source = {}] - The source object to create the LocalForward.
+     */
+    constructor($$source = {}) {
+        if (!("LocalPort" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["LocalPort"] = 0;
+        }
+        if (!("RemotePort" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["RemotePort"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new LocalForward instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {LocalForward}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new LocalForward(/** @type {Partial<LocalForward>} */($$parsedSource));
     }
 }
 
@@ -1380,11 +1431,11 @@ export class UpdateInput {
      * @returns {UpdateInput}
      */
     static createFrom($$source = {}) {
-        const $$createField13_0 = $$createType0;
-        const $$createField15_0 = $$createType0;
-        const $$createField27_0 = $$createType0;
-        const $$createField29_0 = $$createType0;
-        const $$createField31_0 = $$createType0;
+        const $$createField13_0 = $$createType2;
+        const $$createField15_0 = $$createType2;
+        const $$createField27_0 = $$createType2;
+        const $$createField29_0 = $$createType2;
+        const $$createField31_0 = $$createType2;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("Ports" in $$parsedSource) {
             $$parsedSource["Ports"] = $$createField13_0($$parsedSource["Ports"]);
@@ -1406,8 +1457,10 @@ export class UpdateInput {
 }
 
 // Private type creation functions
-const $$createType0 = $Create.Array($Create.Any);
-const $$createType1 = PortForward.createFrom;
-const $$createType2 = $Create.Array($$createType1);
-const $$createType3 = IdleStop.createFrom;
-const $$createType4 = $Create.Nullable($$createType3);
+const $$createType0 = LocalForward.createFrom;
+const $$createType1 = $Create.Array($$createType0);
+const $$createType2 = $Create.Array($Create.Any);
+const $$createType3 = PortForward.createFrom;
+const $$createType4 = $Create.Array($$createType3);
+const $$createType5 = IdleStop.createFrom;
+const $$createType6 = $Create.Nullable($$createType5);
