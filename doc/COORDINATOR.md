@@ -69,7 +69,8 @@ Repeat until no issue in scope is ready, or the owner stops you.
 ### 1. Collect
 
 Take the open issues in scope. Skip `tracking` issues and issues labelled
-`status: needs owner`, `status: in progress` or `status: in review`.
+`status: needs owner`, `status: in progress`, `status: in review` or
+`status: final review`.
 
 ### 2. Plan
 
@@ -135,8 +136,9 @@ When a worker reports, set `status: in review` and review its pull request:
    everything passes. Run one check at a time: the machine has little memory.
 2. Mark the pull request ready (`gh pr ready <pr>`) and wait for CI.
 3. Merge with a merge commit: `gh pr merge <pr> --merge`.
-4. Add the issue to the `development` → `main` pull request's table and
-   `Closes` lines, and tick it in its roadmap issue.
+4. Set the issue to `status: final review`, add it to the `development` →
+   `main` pull request's table and `Closes` lines, and tick it in its roadmap
+   issue.
 
 ### 7. Clean up
 
@@ -194,15 +196,16 @@ the acloud team.
 
 ## Labels
 
-| Label                        | Meaning                                                  |
-| ---------------------------- | -------------------------------------------------------- |
-| `status: ready`              | Planned; a worker can take it.                           |
-| `status: in progress`        | A worker is on it.                                       |
-| `status: in review`          | Its pull request is in review or waiting for a check.    |
-| `status: needs owner`        | Waiting for an owner decision or an acloud change.       |
-| `tracking`                   | A roadmap issue that lists other issues.                 |
-| `size: easy`, `size: medium` | Under an hour, or one worker session. Larger gets split. |
-| `area: gui`                  | Changes the desktop app.                                 |
+| Label                        | Meaning                                                                                                              |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `status: ready`              | Planned; a worker can take it.                                                                                       |
+| `status: in progress`        | A worker is on it.                                                                                                   |
+| `status: in review`          | Its pull request is in review or waiting for a check.                                                                |
+| `status: final review`       | Merged into `development`; waits for the owner's review of the `development` → `main` pull request, which closes it. |
+| `status: needs owner`        | Waiting for an owner decision or an acloud change.                                                                   |
+| `tracking`                   | A roadmap issue that lists other issues.                                                                             |
+| `size: easy`, `size: medium` | Under an hour, or one worker session. Larger gets split.                                                             |
+| `area: gui`                  | Changes the desktop app.                                                                                             |
 
 ## Saving usage
 
