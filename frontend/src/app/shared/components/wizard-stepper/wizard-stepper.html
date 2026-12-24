@@ -5,12 +5,16 @@
       class="wizard-step"
       [class.active]="i === activeIndex"
       [class.done]="showsAsDone(step, i)"
+      [class.attention]="showsAttention(step, i)"
+      [attr.aria-label]="showsAttention(step, i) ? step.label + ', needs attention' : null"
       [class.last]="last"
       [attr.aria-current]="i === activeIndex ? 'step' : null"
       (click)="stepSelect.emit(i)"
     >
       <span class="wizard-step-marker">
-        @if (showsAsDone(step, i)) {
+        @if (showsAttention(step, i)) {
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+        } @else if (showsAsDone(step, i)) {
           <i class="pi pi-check"></i>
         } @else {
           <i [class]="step.icon"></i>

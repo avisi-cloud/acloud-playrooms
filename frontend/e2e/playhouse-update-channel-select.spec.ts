@@ -14,9 +14,9 @@ test('picks the update channel and pinned version from lists when creating a pla
   await page.goto('/playhouse');
   await page.getByRole('button', { name: 'Create Playhouse' }).first().click();
   const drawer = page.getByRole('dialog', { name: 'Create playhouse' });
-  await drawer.getByLabel('Playhouse name').fill('demo');
+  await drawer.getByLabel('Playhouse name', { exact: true }).fill('demo');
   await drawer.getByRole('button', { name: 'Placement' }).click();
-  await drawer.getByText('Show advanced placement flags').click();
+  await drawer.getByText('Show advanced options').click();
 
   await openSelect(drawer, 'Update channel');
   await expect(
