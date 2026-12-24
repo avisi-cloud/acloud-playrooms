@@ -107,6 +107,7 @@ export interface CreateForm {
   /** `--cap-add`: Linux capabilities on top of the profile. */
   capAdd: string[];
   ephemeral: boolean;
+  idleTimeout?: string;
   readOnly: boolean;
   /** `--privileged`: all Linux capabilities and host device access. */
   privileged: boolean;

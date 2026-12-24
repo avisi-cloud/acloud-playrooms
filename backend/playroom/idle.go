@@ -3,16 +3,17 @@ package playroom
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 	"strings"
 	"time"
+
+	"github.com/avisi-cloud/acloud-playrooms/backend/internal/idletimeout"
 )
 
 // MinIdleTimeout is acloud's shortest idle timeout, so a room has time to be used after it starts.
-const MinIdleTimeout = 15 * time.Minute
+const MinIdleTimeout = idletimeout.MinIdleTimeout
 
 // IdleTimeoutOff is the --idle-timeout value that turns idle stop off for a room.
-const IdleTimeoutOff = "off"
+const IdleTimeoutOff = idletimeout.IdleTimeoutOff
 
 // IdleStopState says what idle stop does for one room, as `playroom list` reports it.
 type IdleStopState string
@@ -90,20 +91,9 @@ func readIdleTime(raw json.RawMessage) *time.Time {
 	return &at
 }
 
-// ValidateIdleTimeout refuses what `--idle-timeout` refuses; blank leaves the flag off.
+// ValidateIdleTimeout uses the same validation for playroom commands and templates.
 func ValidateIdleTimeout(value string) error {
-	value = strings.TrimSpace(value)
-	if value == "" || value == IdleTimeoutOff {
-		return nil
-	}
-	duration, err := time.ParseDuration(value)
-	if err != nil {
-		return fmt.Errorf("invalid idle timeout %q; use a duration such as 1h or 90m, or off", value)
-	}
-	if duration < MinIdleTimeout {
-		return fmt.Errorf("idle timeout %s is too short; the minimum is 15m", value)
-	}
-	return nil
+	return idletimeout.Validate(value)
 }
 
 // validateCreateIdleTimeout adds acloud's refusal of idle stop on an ephemeral room.

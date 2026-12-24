@@ -872,6 +872,13 @@ export class PlayroomTemplateOptions {
              */
             this["ephemeral"] = false;
         }
+        if (!("idleTimeout" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["idleTimeout"] = "";
+        }
         if (!("readOnly" in $$source)) {
             /**
              * @member
@@ -965,8 +972,8 @@ export class PlayroomTemplateOptions {
         const $$createField8_0 = $$createType7;
         const $$createField9_0 = $$createType7;
         const $$createField14_0 = $$createType7;
-        const $$createField23_0 = $$createType7;
         const $$createField24_0 = $$createType7;
+        const $$createField25_0 = $$createType7;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("env" in $$parsedSource) {
             $$parsedSource["env"] = $$createField6_0($$parsedSource["env"]);
@@ -984,10 +991,10 @@ export class PlayroomTemplateOptions {
             $$parsedSource["capAdd"] = $$createField14_0($$parsedSource["capAdd"]);
         }
         if ("httpProxyEnv" in $$parsedSource) {
-            $$parsedSource["httpProxyEnv"] = $$createField23_0($$parsedSource["httpProxyEnv"]);
+            $$parsedSource["httpProxyEnv"] = $$createField24_0($$parsedSource["httpProxyEnv"]);
         }
         if ("httpProxyFiles" in $$parsedSource) {
-            $$parsedSource["httpProxyFiles"] = $$createField24_0($$parsedSource["httpProxyFiles"]);
+            $$parsedSource["httpProxyFiles"] = $$createField25_0($$parsedSource["httpProxyFiles"]);
         }
         return new PlayroomTemplateOptions(/** @type {Partial<PlayroomTemplateOptions>} */($$parsedSource));
     }

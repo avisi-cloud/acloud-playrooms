@@ -1,3 +1,6 @@
+import { IdleStopFieldComponent } from '../../../../shared/components/idle-stop-field/idle-stop-field';
+import { IDLE_TIMEOUT_SUPPORT_UNKNOWN } from '../../../../shared/data/playroom-options';
+import { idleTimeoutProblem } from '../../../../shared/utils/idle-timeout';
 import { AcloudSessionService } from '../../../../core/services/acloud-session';
 import { ScopeService } from '../../../../core/services/scope';
 import { EnvironmentEditorComponent } from '../../../../shared/components/environment-editor/environment-editor';
@@ -193,6 +196,7 @@ const INPUT_FIELDS_SHOWN_IN_EASY_MODE: (keyof PlayroomCreateInput)[] = [
     DialogModule,
     MenuModule,
     InfoTipComponent,
+    IdleStopFieldComponent,
     CodingToolChipComponent,
     SwitchRowComponent,
     EnvironmentListComponent,
@@ -330,10 +334,14 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
       !this.templateName.trim() ||
       this.templates.busy() ||
       !this.templates.loaded() ||
-      this.httpProxyFieldsProblem()
+      this.httpProxyFieldsProblem() ||
+      this.idleTimeoutError()
     )
       return;
-    this.templateSaved = await this.templates.saveTemplate(this.templateName, this.form);
+    this.templateSaved = await this.templates.saveTemplate(
+      this.templateName,
+      this.formForTemplate(this.form),
+    );
     if (this.templateSaved) {
       this.saveTemplateDialogOpen = false;
       this.toast.toast('Template saved.');
@@ -619,7 +627,10 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
   /** The same in both modes, so Easy sends exactly what Advanced would for this form. */
   toInput(): Partial<PlayroomCreateInput> {
     return {
-      ...createInputFor(this.form),
+      ...createInputFor(
+        this.idleTimeoutDisabledHint() ? { ...this.form, idleTimeout: undefined } : this.form,
+        this.defaultIdleTimeout(),
+      ),
       ...(this.environment.passGitTokens() ? { PassGitTokens: true } : {}),
       ...(this.environment.readVariablesFromLoginShell()
         ? { ReadVariablesFromLoginShell: true }
@@ -673,6 +684,32 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
 
   httpProxyCAMode() {
     return createHttpProxyCAMode(this.form);
+  }
+
+  private defaultIdleTimeout(): string {
+    return this.defaults.configuredText('idle-timeout');
+  }
+
+  idleTimeout(): string | undefined {
+    return this.form.idleTimeout ?? (this.defaultIdleTimeout() || undefined);
+  }
+
+  idleTimeoutDisabledHint(): string {
+    const support = this.acloud.featureSupport('IdleStop');
+    return support?.Available ? '' : support?.Hint || IDLE_TIMEOUT_SUPPORT_UNKNOWN;
+  }
+
+  idleTimeoutError(): string {
+    return this.form.ephemeral || this.idleTimeoutDisabledHint()
+      ? ''
+      : idleTimeoutProblem(this.idleTimeout());
+  }
+
+  private formForTemplate(form: CreateForm): CreateForm {
+    return {
+      ...form,
+      idleTimeout: form.idleTimeout ?? (this.defaultIdleTimeout() || undefined),
+    };
   }
 
   httpProxyFeatureSupport() {
@@ -982,7 +1019,8 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
       this.privilegedError() ||
       this.imageError() ||
       this.gitRepositoryError() ||
-      this.httpProxyProblem()
+      this.httpProxyProblem() ||
+      this.idleTimeoutError()
     );
   }
 
@@ -992,7 +1030,8 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
       !this.privilegedError() &&
       !this.imageError() &&
       !this.gitRepositoryError() &&
-      !this.httpProxyProblem()
+      !this.httpProxyProblem() &&
+      !this.idleTimeoutError()
     );
   }
 
@@ -1334,7 +1373,10 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
       this.submitFailure = 'This room is already being changed, or the selected playhouse changed.';
       return;
     }
-    updateCache({ lastUsedCreate: templateFromCreateForm('Last used', submittedForm).options });
+    updateCache({
+      lastUsedCreate: templateFromCreateForm('Last used', this.formForTemplate(submittedForm))
+        .options,
+    });
     this.visible = false;
     this.visibleChange.emit(false);
   }

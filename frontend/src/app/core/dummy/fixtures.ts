@@ -1,3 +1,4 @@
+import { IDLE_TIMEOUT_DEFAULT } from '../../shared/data/playroom-options';
 import { templateFromCreateForm } from '../../shared/utils/playroom-template';
 import { blankCreateForm } from '../../shared/utils/forms';
 import type { IdleStopDto, ListingDto } from '../../shared/models';
@@ -156,7 +157,7 @@ const minutesFromNow = (minutes: number): string =>
 function idleStop(extra: IdleStopDto): IdleStopDto {
   return {
     State: 'on',
-    Timeout: '1h',
+    Timeout: IDLE_TIMEOUT_DEFAULT,
     LastActivity: null,
     LastReason: '',
     HoldUntil: null,
@@ -327,6 +328,7 @@ export const dummyDefaults: PlayroomDefaultEntry[] = Object.entries({
   'ssh-key': '',
   'forward-agent': 'false',
   'wait-timeout': '10m',
+  'idle-timeout': IDLE_TIMEOUT_DEFAULT,
   exposure: 'tailscale',
   via: '',
   'proxy-group': '',

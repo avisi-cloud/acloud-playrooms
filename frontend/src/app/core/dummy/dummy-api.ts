@@ -1,3 +1,5 @@
+import { IDLE_TIMEOUT_OFF } from '../../shared/data/playroom-options';
+import { idleTimeoutNanoseconds, idleTimeoutProblem } from '../../shared/utils/idle-timeout';
 import {
   decodePlayroomTemplates,
   validatePlayroomTemplates,
@@ -6,7 +8,7 @@ import {
 import { readCache } from '../../shared/utils/cache';
 import { DummySchedule } from './schedule';
 import { simulateActivity } from './activity-events';
-import type { ListingDto, OpenAtLoginState } from '../../shared/models';
+import type { IdleStopDto, ListingDto, OpenAtLoginState } from '../../shared/models';
 import type {
   wailsApi as liveApi,
   CredentialStorageKind,
@@ -360,6 +362,28 @@ const compatibilityWarning =
                 'Your acloud config keeps credentials in the system credential store, and acloud 0.41.0 does not know it: it removes those items from the config when it saves, and you would have to sign in again. Upgrade it with: brew upgrade --cask acloud',
             }
           : null;
+
+const idleStopAvailable = (compatibilityWarning?.Features ?? allFeaturesAvailable).IdleStop
+  .Available;
+
+function dummyDefaultIdleTimeout(): string | undefined {
+  return defaults.find((entry) => entry.Key === 'idle-timeout')?.Value;
+}
+
+function dummyIdleStopForTimeout(timeout: string): IdleStopDto {
+  const duration = idleTimeoutNanoseconds(timeout);
+  const now = Date.now();
+  return {
+    State: timeout === IDLE_TIMEOUT_OFF ? 'off' : 'on',
+    Timeout: timeout === IDLE_TIMEOUT_OFF ? '' : timeout,
+    LastActivity: duration === undefined ? null : new Date(now).toISOString(),
+    LastReason: '',
+    HoldUntil: null,
+    StopsAt:
+      duration === undefined ? null : new Date(now + Number(duration / 1_000_000n)).toISOString(),
+    StoppedAt: null,
+  };
+}
 
 // One result per check, like local.CheckHealth; the editor check fails so the preview shows a fix.
 function simulateHealthChecks(input: Partial<HealthCheckInput>): HealthCheck[] {
@@ -908,6 +932,14 @@ const simulatedApi: typeof liveApi = {
     simulateFailure(input, 'privileged');
     if (!input.Name || !input.Playhouse) throw new Error('Choose a name and a playhouse.');
     refuseInvalidHttpProxy(input, Boolean(input.WorkspaceNamespace));
+    if (input.Ephemeral && input.IdleTimeout)
+      throw new Error('An ephemeral playroom never stops by itself because that would wipe it.');
+    const idleTimeout =
+      idleStopAvailable && !input.Ephemeral
+        ? input.IdleTimeout || dummyDefaultIdleTimeout()
+        : undefined;
+    const timeoutProblem = idleTimeoutProblem(idleTimeout);
+    if (timeoutProblem) throw new Error(timeoutProblem);
     const entries = (rooms[roomKey(input.Playhouse)] ??= []);
     if (entries.some((entry) => entry.Name === input.Name))
       throw new Error('A dummy playroom with this name already exists.');
@@ -920,6 +952,7 @@ const simulatedApi: typeof liveApi = {
       CreatedAt: new Date().toISOString(),
       DiskSize: '20Gi',
       DiskType: input.Ephemeral ? 'ephemeral' : 'persistent',
+      ...(idleTimeout ? { Idle: dummyIdleStopForTimeout(idleTimeout) } : {}),
       CPURequest: '250m',
       CPULimit: '4',
       MemRequest: '2Gi',
@@ -991,8 +1024,13 @@ const simulatedApi: typeof liveApi = {
     findRoom(input);
     schedule.connected(scheduleKey(input.Playhouse ?? '', input.Name ?? ''));
   },
-  getPlayroomDefaults: () => read(defaults),
+  getPlayroomDefaults: () =>
+    read(idleStopAvailable ? defaults : defaults.filter((entry) => entry.Key !== 'idle-timeout')),
   setPlayroomDefault: async (_operationId, key, value) => {
+    if (key === 'idle-timeout') {
+      const problem = idleTimeoutProblem(value);
+      if (problem) throw new Error(problem);
+    }
     const entry = defaults.find((entry) => entry.Key === key);
     if (entry) {
       entry.Value = value;
