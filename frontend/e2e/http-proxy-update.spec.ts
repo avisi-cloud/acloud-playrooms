@@ -12,7 +12,7 @@ async function openRoom(page: Page, query = '') {
 
 async function editRoom(page: Page) {
   await page.getByRole('button', { name: /\bEdit$/ }).click();
-  return page.getByRole('dialog', { name: 'Update playroom', exact: true });
+  return page.getByRole('dialog', { name: 'Edit playroom', exact: true });
 }
 
 test('sets, changes and removes an HTTP proxy from the edit drawer', async ({ page }) => {
@@ -36,7 +36,7 @@ test('sets, changes and removes an HTTP proxy from the edit drawer', async ({ pa
   await expect(namespace).not.toBeChecked();
   await expect(namespace).toBeDisabled();
   await expect(drawer.getByText(/deletes .* everything in it/)).toBeVisible();
-  const updateAndDelete = drawer.getByRole('button', { name: 'Update and delete namespace' });
+  const updateAndDelete = drawer.getByRole('button', { name: 'Save and delete namespace' });
   await expect(updateAndDelete).toBeDisabled();
   await drawer.getByRole('switch', { name: 'I understand the namespace is deleted' }).click();
   await expect(drawer.getByText(/restarts the playroom and its HTTP proxy/)).toBeVisible();
@@ -63,7 +63,7 @@ test('sets, changes and removes an HTTP proxy from the edit drawer', async ({ pa
   await expect(command).toContainText('UPSTREAM=<redacted>');
   await expect(command).toContainText('--http-proxy-file none');
   await expect(command).not.toContainText('--http-proxy-image');
-  await drawer.getByRole('button', { name: /\bUpdate$/ }).click();
+  await drawer.getByRole('button', { name: /\bSave changes$/ }).click();
   await expect(drawer).toBeHidden();
 
   await editRoom(page);
@@ -74,7 +74,7 @@ test('sets, changes and removes an HTTP proxy from the edit drawer', async ({ pa
   await drawer.getByRole('button', { name: 'Show command' }).click();
   await expect(command).toContainText('--http-proxy-image none');
   await expect(command).not.toContainText('--http-proxy-env');
-  await drawer.getByRole('button', { name: /\bUpdate$/ }).click();
+  await drawer.getByRole('button', { name: /\bSave changes$/ }).click();
   await expect(drawer).toBeHidden();
   await expect(page.getByText('Updated "api-development"', { exact: true }).first()).toBeVisible();
 });
@@ -82,7 +82,7 @@ test('sets, changes and removes an HTTP proxy from the edit drawer', async ({ pa
 test('directs a missing-config retry to the two replacement sets', async ({ page }) => {
   await openRoom(page, '?failure=proxy-config');
   const drawer = await editRoom(page);
-  await drawer.getByRole('button', { name: /\bUpdate$/ }).click();
+  await drawer.getByRole('button', { name: /\bSave changes$/ }).click();
   await expect(drawer).toBeHidden();
   await expect(
     page.getByText('The configuration of this playroom’s HTTP proxy is missing.', { exact: true }),
@@ -90,7 +90,7 @@ test('directs a missing-config retry to the two replacement sets', async ({ page
 
   await editRoom(page);
   await expect(drawer.getByText(/Specify the full sets of variables and files/)).toBeVisible();
-  const update = drawer.getByRole('button', { name: /\bUpdate$/ });
+  const update = drawer.getByRole('button', { name: /\bSave changes$/ });
   await expect(update).toBeDisabled();
   await drawer
     .getByRole('group', { name: 'Proxy environment variables action' })

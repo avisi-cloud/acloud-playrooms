@@ -4,7 +4,7 @@ describe('update steps', () => {
   it('gives every setting exactly one step', () => {
     const fields = Object.values(FIELDS_OF_UPDATE_STEP).flat();
     expect(new Set(fields).size).toBe(fields.length);
-    expect(stepOfUpdateField('image')).toBe('inside');
+    expect(stepOfUpdateField('image')).toBe('resources');
     expect(stepOfUpdateField('memLim')).toBe('resources');
     expect(stepOfUpdateField('ports')).toBe('access');
     expect(stepOfUpdateField('workspaceNamespace')).toBe('safety');

@@ -1,10 +1,10 @@
 <p-drawer
-  appOverlayFocus="Update playroom"
+  appOverlayFocus="Edit playroom"
   [appOverlayVisible]="visible"
   [closeOnEscape]="true"
   [dismissible]="true"
   [closable]="true"
-  ariaCloseLabel="Close update playroom"
+  ariaCloseLabel="Close edit playroom"
   [visible]="visible"
   (visibleChange)="onVisibleChange($event)"
   position="right"
@@ -14,9 +14,9 @@
 >
   <ng-template pTemplate="header">
     <div class="drawer-head">
-      <div class="drawer-title">Update playroom<span class="punt">.</span></div>
+      <div class="drawer-title">Edit playroom<span class="punt">.</span></div>
       <div class="drawer-subtitle">
-        <code>{{ form.name }}</code> · review your changes before updating.
+        <code>{{ form.name }}</code>
       </div>
     </div>
   </ng-template>
@@ -30,7 +30,7 @@
 
   <section class="wizard-card step-card">
     @switch (stepKey()) {
-      @case ('inside') {
+      @case ('resources') {
         <section class="easy-section" aria-labelledby="update-image-heading">
           <div class="easy-section-head">
             <h2 class="easy-section-heading" id="update-image-heading">Coding tool</h2>
@@ -40,8 +40,6 @@
             <small class="field-hint">{{ hint }}</small>
           }
         </section>
-      }
-      @case ('resources') {
         <section class="resource-sliders" aria-labelledby="update-guaranteed-heading">
           <div class="label-with-tip resource-sliders-head">
             <h2 class="easy-section-heading" id="update-guaranteed-heading">
@@ -376,8 +374,8 @@
           </div>
         }
 
-        <section class="run-options" aria-labelledby="update-when-updating">
-          <h2 class="easy-section-heading" id="update-when-updating">When updating</h2>
+        <section class="run-options" aria-labelledby="update-when-saving">
+          <h2 class="easy-section-heading" id="update-when-saving">When saving</h2>
           <div class="switch-list">
             <div class="switch-row stepper-row">
               <span class="switch-row-label" id="update-wait-timeout-label"
@@ -503,8 +501,8 @@
             Mac.</span
           >
           <p-button
-            label="Update without these variables"
-            [severity]="updateButtonSeverity() ?? 'secondary'"
+            label="Save without these variables"
+            [severity]="saveButtonSeverity() ?? 'secondary'"
             size="small"
             (click)="confirmMissingProxyEnvironment()"
           />
@@ -585,10 +583,10 @@
           />
         }
         <p-button
-          [label]="updateButtonLabel()"
-          [icon]="removesWorkspaceNamespace() ? '' : 'pi pi-sync'"
+          [label]="saveButtonLabel()"
+          [icon]="removesWorkspaceNamespace() ? '' : 'pi pi-check'"
           styleClass="footer-action"
-          [severity]="updateButtonSeverity()"
+          [severity]="saveButtonSeverity()"
           [disabled]="
             submitting ||
             checkingProxyEnvironment ||

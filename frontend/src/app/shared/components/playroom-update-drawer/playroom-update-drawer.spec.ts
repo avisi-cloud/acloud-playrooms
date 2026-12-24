@@ -63,7 +63,7 @@ function idleStop(state: IdleStop['state'], timeout: string): IdleStop {
   };
 }
 
-describe('Update playroom drawer', () => {
+describe('Edit playroom drawer', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [PlayroomUpdateDrawerComponent],
@@ -73,7 +73,7 @@ describe('Update playroom drawer', () => {
 
   afterEach(() => vi.restoreAllMocks());
 
-  it('sends an idle-timeout-only edit through preview and Update without a restart notice', () => {
+  it('sends an idle-timeout-only edit through preview and Save changes without a restart notice', () => {
     vi.spyOn(TestBed.inject(AcloudSessionService), 'featureSupport').mockReturnValue(
       allFeaturesAvailable.IdleStop,
     );
@@ -206,12 +206,33 @@ describe('Update playroom drawer', () => {
     expect(dots()).toEqual([]);
     component.form.storage = '40Gi';
     component.form.image = 'another-image';
-    expect(dots()).toEqual(['inside', 'resources']);
+    expect(dots()).toEqual(['resources']);
     component.form.moveToTailscale = true;
     component.form.noWait = true;
-    expect(dots()).toEqual(['inside', 'resources', 'access', 'safety']);
+    expect(dots()).toEqual(['resources', 'access', 'safety']);
     component.discardDraft();
     expect(dots()).toEqual([]);
+  });
+
+  it('names the steps Tool and size, Access, Safety and Review', () => {
+    const component = drawerFor('20Gi');
+    expect(component.stepTabs().map((tab) => tab.label)).toEqual([
+      'Tool and size',
+      'Access',
+      'Safety',
+      'Review',
+    ]);
+  });
+
+  it('lists an image change in Review with a link to the Tool and size step', () => {
+    const component = drawerFor('20Gi');
+    component.form.image = 'another-image';
+    expect(component.reviewRows()).toEqual([
+      expect.objectContaining({ field: 'image', step: 'resources', label: 'Image' }),
+    ]);
+    component.editStep('review');
+    component.editStep(component.reviewRows()[0].step);
+    expect(component.stepKey()).toBe('resources');
   });
 
   it('lists one Review row per changed setting with its step', () => {
@@ -232,9 +253,8 @@ describe('Update playroom drawer', () => {
 
   it('walks the steps and jumps to the step of a Review row', () => {
     const component = drawerFor('20Gi');
-    expect(component.stepKey()).toBe('inside');
-    expect(component.nextStepLabel()).toBe('Resources');
-    component.next();
+    expect(component.stepKey()).toBe('resources');
+    expect(component.nextStepLabel()).toBe('Access');
     component.next();
     expect(component.stepKey()).toBe('access');
     component.previous();
@@ -281,15 +301,15 @@ describe('Update playroom drawer', () => {
     expect(component.storageError()).toBe('');
   });
 
-  it('names the deletion on the Update button while the namespace is being removed', () => {
+  it('names the deletion on the Save button while the namespace is being removed', () => {
     const component = drawerFor('20Gi');
-    expect(component.updateButtonLabel()).toBe('Update');
-    expect(component.updateButtonSeverity()).toBeNull();
+    expect(component.saveButtonLabel()).toBe('Save changes');
+    expect(component.saveButtonSeverity()).toBeNull();
 
     component.form.changeWorkspaceNamespace = true;
     component.form.workspaceNamespace = false;
-    expect(component.updateButtonLabel()).toBe('Update and delete namespace');
-    expect(component.updateButtonSeverity()).toBe('danger');
+    expect(component.saveButtonLabel()).toBe('Save and delete namespace');
+    expect(component.saveButtonSeverity()).toBe('danger');
   });
 
   it('keeps the current profile first, and has a hint for every profile', () => {
