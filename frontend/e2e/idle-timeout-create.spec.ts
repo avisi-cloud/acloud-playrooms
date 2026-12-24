@@ -95,6 +95,13 @@ test('explains that idle stop needs a playhouse update and opens it from the cre
     name: 'Search playrooms, playhouses and actions',
   });
   await search.fill('Switch playhouse: playhouse-platform-shared');
+  // The playhouses are read after the palette opens; Enter on an empty list does nothing.
+  await expect(
+    palette.getByRole('option', {
+      name: /Switch playhouse: playhouse-platform-shared/,
+      selected: true,
+    }),
+  ).toBeVisible();
   await search.press('Enter');
   await expect(palette).toBeHidden();
   const drawer = await openCreateSafety(page, 'old-layout-room');
