@@ -66,3 +66,9 @@ func (app *App) ListClusterVersions() ([]playhouse.ClusterVersionEntry, error) {
 	defer cancel()
 	return playhouse.ListClusterVersions(operationContext)
 }
+
+func (app *App) ListUpdateChannels() ([]playhouse.UpdateChannelEntry, error) {
+	operationContext, cancel := app.createReadContext()
+	defer cancel()
+	return playhouse.ListUpdateChannels(operationContext)
+}

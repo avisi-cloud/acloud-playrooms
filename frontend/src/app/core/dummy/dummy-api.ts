@@ -34,6 +34,7 @@ import {
   dummyPlayhouses,
   dummyClusterDetails,
   dummyClusterVersions,
+  dummyUpdateChannels,
   dummyNodePools,
   dummyRoomsForPreview,
   dummyUser,
@@ -49,6 +50,7 @@ let context = 'development';
 let organisation = 'platform';
 const initialQuery = new URLSearchParams(location.search);
 const dummyEmailUnknown = initialQuery.get('account') === 'unknown-email';
+const dummyT3CodeFound = initialQuery.get('t3-code') !== 'missing';
 let signedIn = initialQuery.get('failure') !== 'credential-store-login';
 let plainTextCredentials = false;
 // The desktop app asks macOS; the preview keeps it in memory.
@@ -674,15 +676,27 @@ const simulatedApi: typeof liveApi = {
   clearTailscaleBinary: unavailable,
   browseForTailscaleBinary: unavailable,
   getT3CodePathStatus: () =>
-    read({
-      Path: '',
-      Source: 'none',
-      Found: false,
-      Version: '',
-      Message: 'Not installed in this sample environment.',
-      ConfiguredPath: '',
-      IsApplication: false,
-    }),
+    read(
+      dummyT3CodeFound
+        ? {
+            Path: '/Applications/T3 Code (Beta).app',
+            Source: 'known-location',
+            Found: true,
+            Version: '0.1.2',
+            Message: 'Simulated installation',
+            ConfiguredPath: '',
+            IsApplication: true,
+          }
+        : {
+            Path: '',
+            Source: 'none',
+            Found: false,
+            Version: '',
+            Message: 'Not installed in this sample environment.',
+            ConfiguredPath: '',
+            IsApplication: false,
+          },
+    ),
   setT3CodePath: unavailable,
   clearT3CodePath: unavailable,
   browseForT3CodePath: unavailable,
@@ -857,6 +871,7 @@ const simulatedApi: typeof liveApi = {
     return read(dummyNodePools[identity] ?? []);
   },
   listClusterVersions: () => read(dummyClusterVersions),
+  listUpdateChannels: () => read(dummyUpdateChannels),
   listCloudAccounts: () =>
     read([
       {

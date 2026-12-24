@@ -219,7 +219,7 @@
           <div class="list-row ssh-row">
             <span>SSH host</span>
             <div class="ssh-value">
-              <strong>{{ connection().label }}</strong>
+              <strong class="ssh-label">{{ connection().label }}</strong>
               @if (connection().copyableHost; as host) {
                 <span aria-hidden="true">·</span>
                 <strong class="ssh-host">{{ host }}</strong>
@@ -260,6 +260,42 @@
             >
             <p class="section-note">Works after the first Connect or Open.</p>
           </div>
+          @if (t3CodeFound()) {
+            <div class="list-row t3-code-row">
+              <span>T3 Code</span>
+              <div class="t3-code-alias">
+                <code>{{ sshAlias(roomName()) }}</code>
+                <p-button
+                  icon="pi pi-copy"
+                  severity="secondary"
+                  [text]="true"
+                  size="small"
+                  styleClass="copy-btn"
+                  pTooltip="Copy T3 Code SSH alias"
+                  ariaLabel="Copy T3 Code SSH alias"
+                  (click)="copyT3CodeAlias()"
+                  tooltipEvent="both"
+                />
+                <button
+                  #t3CodeHelpButton
+                  type="button"
+                  pButton
+                  severity="secondary"
+                  [text]="true"
+                  size="small"
+                  class="copy-btn reach-copy-btn"
+                  pTooltip="Use in T3 Code"
+                  aria-label="Use in T3 Code"
+                  aria-haspopup="dialog"
+                  [attr.aria-expanded]="t3CodeHelp.overlayVisible"
+                  (click)="t3CodeHelp.toggle($event)"
+                  tooltipEvent="both"
+                >
+                  <i class="pi pi-question-circle" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+          }
           <div class="list-row ports-row">
             <span id="reach-ports-label">Forwarded ports</span>
             @if (room()!.portForwards; as forwards) {
@@ -546,5 +582,35 @@
     }
   </div>
 </div>
+
+<!-- Keep the host mounted when PrimeNG moves the popover to the body. -->
+<p-popover
+  #t3CodeHelp
+  appendTo="body"
+  ariaLabel="Use in T3 Code"
+  (onShow)="t3CodeInstructions.focus()"
+>
+  <div
+    #t3CodeInstructions
+    class="t3-code-help"
+    tabindex="-1"
+    (keydown.escape)="t3CodeHelpButton()?.nativeElement.focus()"
+  >
+    <ol>
+      <li>Connect to this playroom from this app once. Acloud writes the SSH alias.</li>
+      <li>
+        In T3 Code, go to <strong>Settings → Environments → Add environment → SSH</strong> and paste
+        the alias.
+      </li>
+      <li>
+        T3 Code uses the path from your last Connect or Open (Tailscale, NodePort or port-forward).
+      </li>
+    </ol>
+    <p>
+      Your AI tool must be on the playroom’s PATH for non-interactive SSH. The playroom won’t stop
+      for being idle while T3 Code is connected.
+    </p>
+  </div>
+</p-popover>
 
 <app-playroom-actions-host #roomActions (deleted)="onDeleted()" />
