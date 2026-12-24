@@ -12,7 +12,7 @@
     <div class="drawer-head">
       <div class="drawer-title">Edit playhouse<span class="punt">.</span></div>
       <div class="drawer-subtitle">
-        <code>{{ playhouse?.Slug }}</code> · review your changes before updating.
+        <code>{{ playhouse?.Slug }}</code>
       </div>
     </div>
   </ng-template>
@@ -32,7 +32,10 @@
   >
     <div class="ph-update-card-head">Connectivity</div>
     <div class="field-group">
-      <label class="field-label" for="update-playhouse-drawer-exposure">Exposure</label>
+      <div class="label-with-tip">
+        <label class="field-label" for="update-playhouse-drawer-exposure">Exposure</label>
+        <app-info-tip label="Exposure" text="Existing playrooms keep their own exposure." />
+      </div>
       <p-select
         inputId="update-playhouse-drawer-exposure"
         [options]="exposureOptions"
@@ -51,15 +54,18 @@
           </div>
         </ng-template>
       </p-select>
-      <small class="field-hint" id="update-playhouse-drawer-exposure-hint-1">{{
-        comparisonFor('exposure') || 'Existing playrooms keep their own exposure.'
-      }}</small>
+      @if (comparisonFor('exposure'); as comparison) {
+        <small class="field-hint" id="update-playhouse-drawer-exposure-hint-1">{{
+          comparison
+        }}</small>
+      }
     </div>
 
     <div class="field-group">
-      <label class="field-label" for="ph-update-default-via"
-        >Default connection path<small class="flag-ref">--default-via</small></label
-      >
+      <div class="label-with-tip">
+        <label class="field-label" for="ph-update-default-via">Default connection path</label>
+        <app-info-tip label="Default connection path" [text]="defaultConnectionPathHint" />
+      </div>
       <p-select
         inputId="ph-update-default-via"
         [options]="defaultViaOptions"
@@ -77,10 +83,9 @@
           </div>
         </ng-template>
       </p-select>
-      <small class="field-hint" id="ph-update-default-via-hint-1"
-        >{{ comparisonFor('defaultVia') }}{{ comparisonFor('defaultVia') ? ' · ' : ''
-        }}{{ defaultConnectionPathHint }}</small
-      >
+      @if (comparisonFor('defaultVia'); as comparison) {
+        <small class="field-hint" id="ph-update-default-via-hint-1">{{ comparison }}</small>
+      }
     </div>
 
     @if (showsTailscaleCredentials()) {
@@ -104,9 +109,15 @@
         }
       </div>
       <div class="field-group">
-        <label class="field-label" for="update-playhouse-drawer-tailscaleOAuthClientSecret"
-          >Tailscale OAuth client secret</label
-        >
+        <div class="label-with-tip">
+          <label class="field-label" for="update-playhouse-drawer-tailscaleOAuthClientSecret"
+            >Tailscale OAuth client secret</label
+          >
+          <app-info-tip
+            label="Tailscale OAuth client secret"
+            text="Stored in the cluster on first use, so leave both blank for a playhouse already on Tailscale. Fill them in to switch a playhouse over, or to replace expired credentials."
+          />
+        </div>
         <input
           id="update-playhouse-drawer-tailscaleOAuthClientSecret"
           pInputText
@@ -116,12 +127,13 @@
           autocomplete="off"
           aria-describedby="update-playhouse-drawer-tailscaleOAuthClientSecret-hint-1"
         />
-        <small class="field-hint" id="update-playhouse-drawer-tailscaleOAuthClientSecret-hint-1"
-          >{{ comparisonFor('tailscaleOAuthClientSecret')
-          }}{{ comparisonFor('tailscaleOAuthClientSecret') ? ' · ' : '' }}Stored in the cluster on
-          first use, so leave both blank for a playhouse already on Tailscale. Fill them in to
-          switch a playhouse over, or to replace expired credentials.</small
-        >
+        @if (comparisonFor('tailscaleOAuthClientSecret'); as comparison) {
+          <small
+            class="field-hint"
+            id="update-playhouse-drawer-tailscaleOAuthClientSecret-hint-1"
+            >{{ comparison }}</small
+          >
+        }
       </div>
     }
   </section>
@@ -130,10 +142,12 @@
     class="ph-update-card"
     [class.is-dirty]="cardChanged('allowCurrentIP', 'allowIPs', 'removeIPs', 'resetAllowlist')"
   >
-    <div class="ph-update-card-head">IP allowlist</div>
-    <small class="field-hint">{{ ipAllowlistHint }}</small>
+    <div class="ph-update-card-head card-head-with-tip">
+      IP allowlist
+      <app-info-tip label="IP allowlist" [text]="ipAllowlistHint" />
+    </div>
     <label class="toggle-line mt-2" for="ph-update-allow-current-ip"
-      ><span>Add my current public IP<small class="flag-ref">--allow-current-ip</small></span
+      ><span>Add my current public IP</span
       ><p-toggleswitch inputId="ph-update-allow-current-ip" [(ngModel)]="form.allowCurrentIP"
     /></label>
     <app-string-list-editor
@@ -151,7 +165,7 @@
       itemLabel="IP address or range"
     />
     <label class="toggle-line mt-2" for="ph-update-reset-allowlist"
-      ><span>Clear the allowlist first<small class="flag-ref">--reset-allowlist</small></span
+      ><span>Clear the allowlist first</span
       ><p-toggleswitch inputId="ph-update-reset-allowlist" [(ngModel)]="form.resetAllowlist"
     /></label>
     @if (form.resetAllowlist) {
@@ -168,7 +182,13 @@
   <section class="ph-update-card" [class.is-dirty]="cardChanged('updateChannel')">
     <div class="ph-update-card-head">Updates</div>
     <div class="field-group">
-      <label class="field-label" for="ph-update-channel">Update channel</label>
+      <div class="label-with-tip">
+        <label class="field-label" for="ph-update-channel">Update channel</label>
+        <app-info-tip
+          label="Update channel"
+          text="The Kubernetes release track this playhouse follows."
+        />
+      </div>
       <p-select
         inputId="ph-update-channel"
         ariaLabel="Update channel"
@@ -216,9 +236,12 @@
     <div class="ph-update-card-head">Capacity</div>
     <div class="field-row">
       <div class="field-group">
-        <label class="field-label" for="update-playhouse-drawer-maxPlayroomNodes"
-          >Max playroom nodes</label
-        >
+        <div class="label-with-tip">
+          <label class="field-label" for="update-playhouse-drawer-maxPlayroomNodes"
+            >Max playroom nodes</label
+          >
+          <app-info-tip label="Max playroom nodes" [text]="maxNodesTip" />
+        </div>
         <input
           id="update-playhouse-drawer-maxPlayroomNodes"
           pInputText
@@ -235,9 +258,12 @@
         }
       </div>
       <div class="field-group">
-        <label class="field-label" for="update-playhouse-drawer-maxPrivilegedNodes"
-          >Max privileged nodes</label
-        >
+        <div class="label-with-tip">
+          <label class="field-label" for="update-playhouse-drawer-maxPrivilegedNodes"
+            >Max privileged nodes</label
+          >
+          <app-info-tip label="Max privileged nodes" [text]="maxNodesTip" />
+        </div>
         <input
           id="update-playhouse-drawer-maxPrivilegedNodes"
           pInputText
@@ -254,7 +280,6 @@
         }
       </div>
     </div>
-    <small class="field-hint">Zero keeps the current maximum of that node pool.</small>
   </section>
 
   @if (missingPools().length) {
@@ -265,15 +290,19 @@
       "
     >
       <div class="ph-update-card-head">Node pools to add</div>
-      <small class="field-hint ph-update-card-intro">
+      <p class="ph-update-card-intro">
         This update adds the {{ missingPoolNames() }} node
-        {{ missingPools().length === 1 ? 'pool' : 'pools' }}. Blank uses the provider default.
-      </small>
+        {{ missingPools().length === 1 ? 'pool' : 'pools' }}.
+      </p>
       @if (addsSeveralPools()) {
         <div class="field-group">
-          <label class="field-label" for="update-playhouse-drawer-nodeType"
-            >Node type<small class="flag-ref">--node-type</small></label
-          >
+          <div class="label-with-tip">
+            <label class="field-label" for="update-playhouse-drawer-nodeType">Node type</label>
+            <app-info-tip
+              label="Node type"
+              text="For every added pool that has no node type of its own."
+            />
+          </div>
           <input
             id="update-playhouse-drawer-nodeType"
             pInputText
@@ -282,18 +311,14 @@
             placeholder="provider default"
             spellcheck="false"
             autocomplete="off"
-            aria-describedby="update-playhouse-drawer-nodeType-hint-1"
           />
-          <small class="field-hint" id="update-playhouse-drawer-nodeType-hint-1"
-            >For every added pool that has no node type of its own.</small
-          >
         </div>
       }
       @if (addsPool('system')) {
         <div class="field-row">
           <div class="field-group">
             <label class="field-label" for="update-playhouse-drawer-systemNodeType"
-              >System node type<small class="flag-ref">--system-node-type</small></label
+              >System node type</label
             >
             <input
               id="update-playhouse-drawer-systemNodeType"
@@ -306,9 +331,12 @@
             />
           </div>
           <div class="field-group">
-            <label class="field-label" for="update-playhouse-drawer-nodeCount"
-              >System nodes<small class="flag-ref">--node-count</small></label
-            >
+            <div class="label-with-tip">
+              <label class="field-label" for="update-playhouse-drawer-nodeCount"
+                >System nodes</label
+              >
+              <app-info-tip label="System nodes" text="Zero uses the default of one node." />
+            </div>
             <input
               id="update-playhouse-drawer-nodeCount"
               pInputText
@@ -316,18 +344,14 @@
               type="number"
               min="0"
               [(ngModel)]="form.nodeCount"
-              aria-describedby="update-playhouse-drawer-nodeCount-hint-1"
             />
-            <small class="field-hint" id="update-playhouse-drawer-nodeCount-hint-1"
-              >Zero uses the default of one node.</small
-            >
           </div>
         </div>
       }
       @if (addsPool('playrooms')) {
         <div class="field-group">
           <label class="field-label" for="update-playhouse-drawer-playroomNodeType"
-            >Playroom node type<small class="flag-ref">--playroom-node-type</small></label
+            >Playroom node type</label
           >
           <input
             id="update-playhouse-drawer-playroomNodeType"
@@ -342,9 +366,12 @@
       }
       @if (addsPool('privileged')) {
         <div class="field-group">
-          <label class="field-label" for="update-playhouse-drawer-privilegedNodeType"
-            >Privileged node type<small class="flag-ref">--privileged-node-type</small></label
-          >
+          <div class="label-with-tip">
+            <label class="field-label" for="update-playhouse-drawer-privilegedNodeType"
+              >Privileged node type</label
+            >
+            <app-info-tip label="Privileged node type" text="Blank uses the playroom node type." />
+          </div>
           <input
             id="update-playhouse-drawer-privilegedNodeType"
             pInputText
@@ -353,11 +380,7 @@
             placeholder="provider default"
             spellcheck="false"
             autocomplete="off"
-            aria-describedby="update-playhouse-drawer-privilegedNodeType-hint-1"
           />
-          <small class="field-hint" id="update-playhouse-drawer-privilegedNodeType-hint-1"
-            >Blank uses the playroom node type.</small
-          >
         </div>
       }
     </section>
@@ -371,17 +394,11 @@
   <section class="ph-update-card" [class.is-dirty]="cardChanged('waitTimeout')">
     <div class="ph-update-card-head">Behaviour</div>
     <div class="field-group">
-      <label class="field-label" for="ph-update-wait-timeout">Wait timeout</label>
-      <input
-        id="ph-update-wait-timeout"
-        pInputText
-        class="w-full"
-        [(ngModel)]="form.waitTimeout"
-        aria-describedby="ph-update-wait-timeout-hint-1"
-      />
-      <small class="field-hint" id="ph-update-wait-timeout-hint-1"
-        >How long to wait for the update to finish.</small
-      >
+      <div class="label-with-tip">
+        <label class="field-label" for="ph-update-wait-timeout">Wait timeout</label>
+        <app-info-tip label="Wait timeout" text="How long to wait for the update to finish." />
+      </div>
+      <input id="ph-update-wait-timeout" pInputText class="w-full" [(ngModel)]="form.waitTimeout" />
     </div>
   </section>
 

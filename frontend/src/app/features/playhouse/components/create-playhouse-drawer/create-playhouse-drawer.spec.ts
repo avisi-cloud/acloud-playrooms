@@ -1,3 +1,4 @@
+import { ChangeDetectorRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MessageService } from 'primeng/api';
 import { PLAYHOUSE_EXPOSURES } from '../../../../shared/data';
@@ -84,5 +85,79 @@ describe('Create playhouse drawer', () => {
     expect(component.versionError()).toBe('');
     component.onVersionChange(null);
     expect(component.toInput()).toMatchObject({ Version: '', UpdateChannel: 'regular' });
+  });
+
+  describe('steps and texts', () => {
+    async function openDrawer() {
+      vi.spyOn(wailsApi, 'listCloudAccounts').mockResolvedValue([]);
+      vi.spyOn(wailsApi, 'listEnvironments').mockResolvedValue([]);
+      vi.spyOn(wailsApi, 'listUpdateChannels').mockResolvedValue([]);
+      vi.spyOn(wailsApi, 'listClusterVersions').mockResolvedValue([]);
+      const fixture = TestBed.createComponent(CreatePlayhouseDrawerComponent);
+      fixture.componentRef.setInput('visible', true);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      return fixture;
+    }
+
+    // The old name field read like a typed value, and an empty name locked the step list.
+    it('lets you click through every step with an empty name, and Create then says what is missing', () => {
+      const component = TestBed.createComponent(CreatePlayhouseDrawerComponent).componentInstance;
+      expect(component.nameError()).toBe('Playhouse name is required.');
+      component.goStep(3);
+      expect(component.stepKey()).toBe('capacity');
+      component.next();
+      expect(component.stepKey()).toBe('review');
+      expect(component.canCreate()).toBe(false);
+      expect(component.createBlockers()[0]).toEqual({
+        step: 'basics',
+        stepLabel: 'Basics',
+        message: 'Playhouse name is required.',
+      });
+      component.goToStep('basics');
+      expect(component.stepKey()).toBe('basics');
+    });
+
+    it('lists what blocks Create in step order, each with its step', () => {
+      const component = TestBed.createComponent(CreatePlayhouseDrawerComponent).componentInstance;
+      component.form.name = 'demo';
+      component.form.nodeCount = 0;
+      const blockers = component.createBlockers().map((blocker) => blocker.step);
+      expect(blockers).toEqual(['tailscale', 'placement', 'capacity']);
+      component.form.tailscaleOAuthClientID = 'id';
+      component.form.tailscaleOAuthClientSecret = 'secret';
+      component.form.cloudAccount = 'identity-1';
+      component.form.nodeCount = 1;
+      expect(component.canCreate()).toBe(true);
+    });
+
+    it('has no CLI flag names, subtitle or hint lines, only tips and a placeholder name', async () => {
+      const fixture = await openDrawer();
+      const component = fixture.componentInstance;
+      const changeDetector = fixture.debugElement.injector.get(ChangeDetectorRef);
+      const text = () => document.body.textContent ?? '';
+      const input = () =>
+        document.body.querySelector<HTMLInputElement>('#create-playhouse-drawer-name')!;
+
+      expect(text()).not.toContain('Guided wrapper');
+      expect(text()).not.toContain('creates or resumes');
+      expect(input().placeholder).toBe('e.g. demo');
+      expect(input().value).toBe('');
+      expect(
+        document.body.querySelector('button[aria-label="About Playhouse name"]'),
+      ).not.toBeNull();
+
+      component.form.advancedPlacement = true;
+      component.form.advancedCapacity = true;
+      for (const step of component.steps.keys()) {
+        component.goStep(step);
+        changeDetector.markForCheck();
+        fixture.detectChanges();
+        expect(document.body.querySelector('.flag-ref')).toBeNull();
+        expect(text()).not.toMatch(/--[a-z]/);
+        expect(document.body.querySelector('.field-hint:not(.error)')).toBeNull();
+      }
+      fixture.destroy();
+    });
   });
 });

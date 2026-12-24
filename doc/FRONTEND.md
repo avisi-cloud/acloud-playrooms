@@ -330,6 +330,29 @@ outdated room layout, warn that the playroom may restart and disconnect SSH.
 Storage, forwarded ports and connectivity changes alone do not show that warning.
 Ephemeral storage cannot be changed here.
 
+### Create and Edit playhouse
+
+Both playhouse drawers follow the same quiet pattern as the playroom drawers
+([DESIGN.md](DESIGN.md)). The header is the title (Edit adds the slug under it); there
+is no "wrapper for acloud ..." subtitle and no step subtitles. Labels are plain: no
+CLI flag names (the review step and the command preview are where flags show).
+Explanations sit behind an ⓘ (`app-info-tip`, "About <label>") beside the label:
+the playhouse name, the exposure (its text follows the chosen exposure), the
+default connection path, the IP allowlist, the update channel, the pinned version,
+the node counts and the wait timeout. Format examples are placeholders ("e.g. demo").
+What stays printed is state: an error under its field, and the "Currently X → Y"
+comparison in Edit.
+
+Create playhouse names the playhouse as a name, not a slug: `demo` and
+`playhouse-demo` mean the same, and **create refuses a name that already exists**
+(an existing playhouse is brought up to date with Edit, which runs
+`acloud playhouse update`). The name field shows a placeholder ("e.g. demo") and starts
+empty. The steps never block: the step list, Next and Back move freely, so a form can
+be looked through half-filled. **Create playhouse** stays disabled until nothing is
+missing, and the Review step lists each problem with a **Fix in <step>** button that
+goes back to the step. Advanced placement and capacity options sit behind one
+**Show advanced options** switch per step.
+
 ### Easy and Advanced create
 
 The create-playroom drawer shows one form in two modes. **Easy** is one screen;

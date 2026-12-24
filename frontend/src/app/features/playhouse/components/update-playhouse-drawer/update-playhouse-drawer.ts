@@ -21,7 +21,11 @@ import { DrawerModule } from 'primeng/drawer';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
-import { CommandPreviewComponent, StringListEditorComponent } from '../../../../shared/components';
+import {
+  CommandPreviewComponent,
+  InfoTipComponent,
+  StringListEditorComponent,
+} from '../../../../shared/components';
 import {
   DEFAULT_CONNECTION_PATH_HINT,
   IP_ALLOWLIST_HINT,
@@ -101,6 +105,7 @@ function blankForm(): UpdatePlayhouseForm {
     SelectModule,
     ToggleSwitchModule,
     CommandPreviewComponent,
+    InfoTipComponent,
     StringListEditorComponent,
     TypeToFilterSelectDirective,
   ],
@@ -130,6 +135,7 @@ export class UpdatePlayhouseDrawerComponent implements OnChanges {
   updateChannelsError = '';
   private readonly changeDetector = inject(ChangeDetectorRef);
   readonly ipAllowlistHint = IP_ALLOWLIST_HINT;
+  readonly maxNodesTip = 'Zero keeps the current maximum of that node pool.';
 
   /** Blank first: an unset exposure leaves the playhouse's own in place. */
   readonly exposureOptions = [
