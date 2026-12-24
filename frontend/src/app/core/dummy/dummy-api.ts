@@ -34,6 +34,7 @@ import {
   dummyPlayhouses,
   dummyClusterDetails,
   dummyClusterVersions,
+  dummyUpdateChannels,
   dummyNodePools,
   dummyRoomsForPreview,
   dummyUser,
@@ -841,6 +842,7 @@ const simulatedApi: typeof liveApi = {
     return read(dummyNodePools[identity] ?? []);
   },
   listClusterVersions: () => read(dummyClusterVersions),
+  listUpdateChannels: () => read(dummyUpdateChannels),
   listCloudAccounts: () =>
     read([
       {
