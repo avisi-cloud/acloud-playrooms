@@ -377,6 +377,7 @@ describe('MenuBarService', () => {
     Context: '',
     CloudAccount: '',
     HTTPProxySupport: 'unknown',
+    IdleStopSupport: 'unknown',
   });
 
   it('reads playhouses at startup and again after a scope change, without polling on playhouse changes', async () => {

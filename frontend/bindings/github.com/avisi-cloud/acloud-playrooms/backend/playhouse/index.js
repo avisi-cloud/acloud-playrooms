@@ -15,6 +15,7 @@ export {
     DeleteInput,
     EnvironmentEntry,
     HTTPProxySupport,
+    IdleStopSupport,
     LayoutStatus,
     NodePoolDetails,
     NodePoolSecurityUpdatesOnJoin,

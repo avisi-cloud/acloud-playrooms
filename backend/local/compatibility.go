@@ -24,6 +24,11 @@ const FirstAcloudWithCredentialStore = "0.42.0"
 // front of a playroom (0.42.0-beta.2); its betas count as the release itself.
 const FirstAcloudWithHTTPProxy = "0.42.0"
 
+// FirstAcloudWithIdleStop is the first release that stops an idle persistent
+// playroom (0.42.0-beta.3). Unlike the two above it names its beta, because
+// beta.2 does not have it.
+const FirstAcloudWithIdleStop = "0.42.0-beta.3"
+
 // credentialStoreConfigMarker starts the key acloud writes in place of a secret.
 const credentialStoreConfigMarker = "credential-store-"
 
@@ -41,6 +46,7 @@ type AcloudFeatureSupport struct {
 type AcloudFeatures struct {
 	HTTPProxy       AcloudFeatureSupport
 	CredentialStore AcloudFeatureSupport
+	IdleStop        AcloudFeatureSupport
 }
 
 // AcloudCompatibility says whether the acloud the GUI is running inside is
@@ -84,6 +90,7 @@ func describeAcloudCompatibility(running string) AcloudCompatibility {
 		Features: AcloudFeatures{
 			HTTPProxy:       describeFeature(running, FirstAcloudWithHTTPProxy),
 			CredentialStore: describeFeature(running, FirstAcloudWithCredentialStore),
+			IdleStop:        describeFeature(running, FirstAcloudWithIdleStop),
 		},
 	}
 	switch {
@@ -126,7 +133,7 @@ func withCredentialStoreWarning(compatibility AcloudCompatibility, running strin
 // the command then fails with acloud's own message instead of the screen vanishing.
 func describeFeature(running, firstVersion string) AcloudFeatureSupport {
 	support := AcloudFeatureSupport{FirstVersion: firstVersion}
-	if _, readable := releaseNumbers(running); !readable || !isVersionNewerThan(firstVersion, running) {
+	if _, readable := releaseNumbers(running); !readable || isVersionAtLeast(running, firstVersion) {
 		support.Available = true
 		return support
 	}
@@ -134,10 +141,11 @@ func describeFeature(running, firstVersion string) AcloudFeatureSupport {
 	return support
 }
 
-// shortVersion drops a zero patch, so "0.42.0" reads as "0.42".
+// shortVersion drops a zero patch, so "0.42.0" reads as "0.42". A beta keeps
+// its name, because "0.42" would be wrong for a feature that needs beta.3.
 func shortVersion(version string) string {
 	numbers, readable := releaseNumbers(version)
-	if !readable || numbers[2] != 0 {
+	if !readable || numbers[2] != 0 || betaNumber(version) != noBeta {
 		return version
 	}
 	return fmt.Sprintf("%d.%d", numbers[0], numbers[1])
@@ -171,6 +179,43 @@ func isVersionNewerThan(candidate, reference string) bool {
 		}
 	}
 	return false
+}
+
+// isVersionAtLeast is the feature gate's comparison. It reads releases the way
+// isVersionNewerThan does, where a beta counts as its release, with one
+// addition: when firstVersion itself names a beta, an earlier beta of the same
+// release is too old and the release itself is not. An unreadable version
+// counts as new enough, so a feature never vanishes on a guess.
+func isVersionAtLeast(running, firstVersion string) bool {
+	if isVersionNewerThan(firstVersion, running) {
+		return false
+	}
+	runningNumbers, runningReadable := releaseNumbers(running)
+	firstNumbers, firstReadable := releaseNumbers(firstVersion)
+	if !runningReadable || !firstReadable || runningNumbers != firstNumbers {
+		return true
+	}
+	firstBeta, runningBeta := betaNumber(firstVersion), betaNumber(running)
+	return firstBeta == noBeta || runningBeta == noBeta || runningBeta >= firstBeta
+}
+
+// noBeta is betaNumber's answer for a version that is not a numbered beta.
+const noBeta = -1
+
+// betaNumber returns N of "1.2.3-beta.N", and noBeta for a release or any other suffix.
+func betaNumber(version string) int {
+	cleaned := strings.TrimPrefix(strings.TrimSpace(version), "v")
+	cleaned, _, _ = strings.Cut(cleaned, "+")
+	_, suffix, found := strings.Cut(cleaned, "-")
+	number, isBeta := strings.CutPrefix(suffix, "beta.")
+	if !found || !isBeta {
+		return noBeta
+	}
+	parsed, err := strconv.Atoi(number)
+	if err != nil || parsed < 0 {
+		return noBeta
+	}
+	return parsed
 }
 
 // releaseNumbers splits "1.2.3" into its three numbers, reporting whether it

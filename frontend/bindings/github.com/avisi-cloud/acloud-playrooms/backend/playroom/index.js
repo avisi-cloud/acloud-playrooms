@@ -9,6 +9,8 @@ export {
     DefaultEntry,
     DeleteInput,
     Exposure,
+    IdleStop,
+    IdleStopState,
     ListInput,
     Listing,
     OpenInput,

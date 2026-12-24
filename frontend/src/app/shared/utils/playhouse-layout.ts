@@ -1,4 +1,4 @@
-import type { HTTPProxySupport } from '../models/playhouse';
+import type { HTTPProxySupport, IdleStopSupport } from '../models/playhouse';
 
 /** What the update to layout 5 brings, said wherever an outdated layout is shown. */
 export const HTTP_PROXY_LAYOUT_BENEFIT = 'Needed for HTTP proxies on playrooms';
@@ -73,3 +73,20 @@ export function playhouseSupportsHttpProxy(playhouse: {
 /** For a screen that hides its proxy fields: the way out, a link to the update drawer. */
 export const HTTP_PROXY_NEEDS_LAYOUT_UPDATE_HINT =
   'Update this playhouse first: its layout is too old for an HTTP proxy.';
+
+const IDLE_STOP_SUPPORTS: readonly IdleStopSupport[] = [
+  'supported',
+  'needs-layout-update',
+  'unknown',
+];
+
+/**
+ * Whether this playhouse's layout stops idle playrooms: true, false, or null while its
+ * layout is not reported. It is a separate question from the acloud feature.
+ */
+export function playhouseStopsIdleRooms(playhouse: { IdleStopSupport: string }): boolean | null {
+  const support = IDLE_STOP_SUPPORTS.find((known) => known === playhouse.IdleStopSupport);
+  if (support === 'supported') return true;
+  if (support === 'needs-layout-update') return false;
+  return null;
+}

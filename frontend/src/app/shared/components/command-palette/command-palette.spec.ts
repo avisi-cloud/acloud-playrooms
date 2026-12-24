@@ -21,6 +21,7 @@ const playhouse: PlayhouseEntry = {
   Context: '',
   CloudAccount: '',
   HTTPProxySupport: 'unknown',
+  IdleStopSupport: 'unknown',
 };
 
 describe('CommandPaletteComponent', () => {

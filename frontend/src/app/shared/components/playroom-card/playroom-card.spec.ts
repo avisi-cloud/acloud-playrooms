@@ -34,6 +34,7 @@ const room: Playroom = {
   capabilityProfile: 'minimal',
   capabilityAdditions: [],
   outdated: false,
+  idleStop: null,
   playhouse: 'playhouse-demo',
   ephemeral: false,
   env: [],

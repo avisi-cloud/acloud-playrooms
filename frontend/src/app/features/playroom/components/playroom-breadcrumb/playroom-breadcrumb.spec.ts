@@ -146,6 +146,7 @@ describe('Playroom breadcrumb', () => {
         Context: '',
         CloudAccount: '',
         HTTPProxySupport: 'supported',
+        IdleStopSupport: 'supported',
       },
     ]);
     const fixture = render();

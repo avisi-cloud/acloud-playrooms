@@ -55,6 +55,9 @@ type CreateInput struct {
 	HTTPProxyCAFile string
 	// HTTPProxyGenerateCADir makes acloud generate that CA and put it in this directory of the proxy.
 	HTTPProxyGenerateCADir string
+	// IdleTimeout is how long the room may be idle before it stops: at least 15m, or "off". Blank keeps acloud's
+	// default, and a room with Ephemeral never stops.
+	IdleTimeout string
 }
 
 // Create runs `acloud playroom create`, streaming its progress to the UI.
@@ -86,7 +89,7 @@ func validateCreateInput(input CreateInput) error {
 		CAFile: input.HTTPProxyCAFile, GenerateCADir: input.HTTPProxyGenerateCADir,
 		WorkspaceNamespaceOn: input.WorkspaceNamespace,
 	}
-	problems := []error{input.Exposure.Validate(), input.Capabilities.Validate(), choices.validate()}
+	problems := []error{input.Exposure.Validate(), input.Capabilities.Validate(), choices.validate(), validateCreateIdleTimeout(input)}
 	if strings.TrimSpace(input.HTTPProxyImage) == "" && (len(nonBlank(input.HTTPProxyEnv)) > 0 || len(nonBlank(input.HTTPProxyFiles)) > 0 ||
 		strings.TrimSpace(input.HTTPProxyCAFile) != "" || strings.TrimSpace(input.HTTPProxyGenerateCADir) != "") {
 		problems = append(problems, errors.New("the HTTP proxy settings need an HTTP proxy image"))
@@ -136,6 +139,7 @@ func buildCreateArguments(input CreateInput) []string {
 		Repeat("--cap-add", input.CapAdd).
 		Str("--wait-timeout", input.WaitTimeout).
 		Flag("--ephemeral", input.Ephemeral).
+		Str("--idle-timeout", input.IdleTimeout).
 		// These can default to true, so a missing flag would mean "whatever is
 		// configured" where the GUI shows a definite on/off toggle.
 		Explicit("--read-only", input.ReadOnly).

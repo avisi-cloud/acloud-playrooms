@@ -345,6 +345,15 @@ export class CreateInput {
              */
             this["HTTPProxyGenerateCADir"] = "";
         }
+        if (!("IdleTimeout" in $$source)) {
+            /**
+             * IdleTimeout is how long the room may be idle before it stops: at least 15m, or "off". Blank keeps acloud's
+             * default, and a room with Ephemeral never stops.
+             * @member
+             * @type {string}
+             */
+            this["IdleTimeout"] = "";
+        }
 
         Object.assign(this, $$source);
     }
@@ -526,6 +535,118 @@ export const Exposure = {
     ExposureTailscale: "tailscale",
     ExposureNodePort: "nodeport",
     ExposurePortForward: "portforward",
+};
+
+/**
+ * IdleStop is the idle stop part of a room in `acloud playroom list -o json` (acloud 0.42.0-beta.3).
+ * A time that is missing or unreadable stays nil.
+ */
+export class IdleStop {
+    /**
+     * Creates a new IdleStop instance.
+     * @param {Partial<IdleStop>} [$$source = {}] - The source object to create the IdleStop.
+     */
+    constructor($$source = {}) {
+        if (!("State" in $$source)) {
+            /**
+             * @member
+             * @type {IdleStopState}
+             */
+            this["State"] = IdleStopState.$zero;
+        }
+        if (!("Timeout" in $$source)) {
+            /**
+             * Timeout is a duration such as "1h"; empty when idle stop is off or the room never got one.
+             * @member
+             * @type {string}
+             */
+            this["Timeout"] = "";
+        }
+        if (!("LastActivity" in $$source)) {
+            /**
+             * LastActivity is when the room was last in use, and LastReason what that was:
+             * "ssh", the name of a coding agent, or "started".
+             * @member
+             * @type {string | null}
+             */
+            this["LastActivity"] = null;
+        }
+        if (!("LastReason" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["LastReason"] = "";
+        }
+        if (!("HoldUntil" in $$source)) {
+            /**
+             * HoldUntil is set while the room is kept running on purpose.
+             * @member
+             * @type {string | null}
+             */
+            this["HoldUntil"] = null;
+        }
+        if (!("StopsAt" in $$source)) {
+            /**
+             * StopsAt already takes the hold into account; nil for a stopped room.
+             * @member
+             * @type {string | null}
+             */
+            this["StopsAt"] = null;
+        }
+        if (!("StoppedAt" in $$source)) {
+            /**
+             * StoppedAt is set while the room is stopped for having been idle.
+             * @member
+             * @type {string | null}
+             */
+            this["StoppedAt"] = null;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new IdleStop instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {IdleStop}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new IdleStop(/** @type {Partial<IdleStop>} */($$parsedSource));
+    }
+}
+
+/**
+ * IdleStopState says what idle stop does for one room, as `playroom list` reports it.
+ * @readonly
+ * @enum {string}
+ */
+export const IdleStopState = {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero: "",
+
+    /**
+     * IdleStopOn: the room stops at StopsAt.
+     */
+    IdleStopOn: "on",
+
+    /**
+     * IdleStopOff: idle stop is turned off for the room.
+     */
+    IdleStopOff: "off",
+
+    /**
+     * IdleStopNoReporter: the room never reported activity, so it does not stop.
+     */
+    IdleStopNoReporter: "no-reporter",
+
+    /**
+     * IdleStopUnknown: the playhouse has no working idle reaper yet, or the room just started.
+     */
+    IdleStopUnknown: "unknown",
 };
 
 /**
@@ -726,6 +847,14 @@ export class Listing {
              */
             this["Ports"] = [];
         }
+        if (!("Idle" in $$source)) {
+            /**
+             * Idle is nil when acloud is older than 0.42.0-beta.3 and does not report it.
+             * @member
+             * @type {IdleStop | null}
+             */
+            this["Idle"] = null;
+        }
 
         Object.assign(this, $$source);
     }
@@ -738,12 +867,16 @@ export class Listing {
     static createFrom($$source = {}) {
         const $$createField17_0 = $$createType0;
         const $$createField19_0 = $$createType2;
+        const $$createField20_0 = $$createType4;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("CapabilityAdditions" in $$parsedSource) {
             $$parsedSource["CapabilityAdditions"] = $$createField17_0($$parsedSource["CapabilityAdditions"]);
         }
         if ("Ports" in $$parsedSource) {
             $$parsedSource["Ports"] = $$createField19_0($$parsedSource["Ports"]);
+        }
+        if ("Idle" in $$parsedSource) {
+            $$parsedSource["Idle"] = $$createField20_0($$parsedSource["Idle"]);
         }
         return new Listing(/** @type {Partial<Listing>} */($$parsedSource));
     }
@@ -1228,6 +1361,15 @@ export class UpdateInput {
              */
             this["RemoveHTTPProxyCA"] = false;
         }
+        if (!("IdleTimeout" in $$source)) {
+            /**
+             * IdleTimeout changes how long the room may be idle before it stops: at least 15m, or "off". Blank keeps the
+             * current value. It applies without a restart.
+             * @member
+             * @type {string}
+             */
+            this["IdleTimeout"] = "";
+        }
 
         Object.assign(this, $$source);
     }
@@ -1267,3 +1409,5 @@ export class UpdateInput {
 const $$createType0 = $Create.Array($Create.Any);
 const $$createType1 = PortForward.createFrom;
 const $$createType2 = $Create.Array($$createType1);
+const $$createType3 = IdleStop.createFrom;
+const $$createType4 = $Create.Nullable($$createType3);

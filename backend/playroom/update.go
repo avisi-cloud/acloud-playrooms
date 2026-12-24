@@ -62,6 +62,9 @@ type UpdateInput struct {
 	HTTPProxyCAFile        string
 	HTTPProxyGenerateCADir string
 	RemoveHTTPProxyCA      bool
+	// IdleTimeout changes how long the room may be idle before it stops: at least 15m, or "off". Blank keeps the
+	// current value. It applies without a restart.
+	IdleTimeout string
 }
 
 // Update runs `acloud playroom update`, streaming its progress to the UI.
@@ -102,7 +105,7 @@ func validateUpdateInput(input UpdateInput) error {
 	if input.ChangeHTTPProxyFiles {
 		choices.Files = input.HTTPProxyFiles
 	}
-	problems := []error{input.Exposure.Validate(), input.Capabilities.Validate(), choices.validate()}
+	problems := []error{input.Exposure.Validate(), input.Capabilities.Validate(), choices.validate(), ValidateIdleTimeout(input.IdleTimeout)}
 	if input.RemoveHTTPProxy && strings.TrimSpace(input.HTTPProxyImage) != "" {
 		problems = append(problems, errors.New("an HTTP proxy cannot be both set and removed"))
 	}
@@ -128,7 +131,8 @@ func buildUpdateArguments(input UpdateInput) []string {
 		Str("--memory-limit", input.MemoryLimit).
 		Str("--exposure", string(input.Exposure)).
 		Str("--storage", input.Storage).
-		Str("--capabilities", string(input.Capabilities))
+		Str("--capabilities", string(input.Capabilities)).
+		Str("--idle-timeout", input.IdleTimeout)
 
 	// The command reads flag.Changed, so send it only when actually toggled.
 	if input.ChangeReadOnly {
