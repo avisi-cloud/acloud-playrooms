@@ -134,6 +134,24 @@
       </div>
     } @else if (keptFilesNote(); as note) {
       <p class="card-note">{{ note }}</p>
+    } @else if (imagePullFailure()) {
+      <div class="card-note card-note-bad">
+        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+        <div>
+          <p class="card-failure-sentence">
+            The image
+            @if (room.image) {
+              <strong class="card-failure-image">{{ room.image }}</strong>
+            }
+            can’t be pulled.
+          </p>
+          <code
+            class="card-failure-status"
+            [attr.aria-label]="'Reported status: ' + room.rawStatus"
+            >{{ room.rawStatus }}</code
+          >
+        </div>
+      </div>
     } @else if (failureNote(); as failure) {
       <p class="card-note card-note-bad">
         <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>{{ failure }}
@@ -192,6 +210,18 @@
             tooltipEvent="both"
           />
         }
+        @if (showsResize()) {
+          <!-- Edit opens on Tool and size, where the sizes are. -->
+          <p-button
+            label="Resize"
+            size="small"
+            severity="warn"
+            [outlined]="true"
+            styleClass="card-secondary-btn"
+            [ariaLabel]="'Resize playroom ' + room.name"
+            (click)="$event.stopPropagation(); editRoom.emit(room.name)"
+          />
+        }
       } @else if (room.status === 'stopped') {
         <p-button
           label="Start"
@@ -206,13 +236,28 @@
              change — the image, the resource requests — and `playroom update`
              is a real command that reconciles it. There is no `retry`. -->
         <p-button
-          label="Edit"
+          [label]="imagePullFailure() ? 'Choose another image' : 'Edit'"
           icon="pi pi-pencil"
           size="small"
           styleClass="card-primary-btn"
-          [ariaLabel]="'Edit playroom ' + room.name"
+          [ariaLabel]="
+            (imagePullFailure() ? 'Choose another image for playroom ' : 'Edit playroom ') +
+            room.name
+          "
           (click)="$event.stopPropagation(); editRoom.emit(room.name)"
         />
+        @if (createSimilarButtonOnFailedRoom) {
+          <p-button
+            label="Create similar"
+            icon="pi pi-plus"
+            size="small"
+            severity="secondary"
+            [outlined]="true"
+            styleClass="card-secondary-btn"
+            [ariaLabel]="'Create a playroom similar to ' + room.name"
+            (click)="$event.stopPropagation(); createSimilarRoom.emit(room.name)"
+          />
+        }
       }
 
       <div class="card-actions-end">

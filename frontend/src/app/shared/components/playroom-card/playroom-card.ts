@@ -33,6 +33,7 @@ import {
   statusDescription as formatStatusDescription,
   showsStartupProgress,
   ownerLabel as formatOwnerLabel,
+  failsToPullImage,
 } from '../../utils';
 import { describeIdleStopOnCard } from '../../utils/idle-stop';
 import { HoldSupport, describeHoldMenu } from '../../utils/room-hold';
@@ -118,7 +119,14 @@ export class PlayroomCardComponent {
   }
   @Input() pinned = false;
   @Output() pinRoom = new EventEmitter<string>();
-  @Input() currentUser = '';
+  @Input()
+  set currentUser(value: string) {
+    this.currentUserSignal.set(value);
+  }
+  get currentUser(): string {
+    return this.currentUserSignal();
+  }
+  private readonly currentUserSignal = signal('');
   @Input() pendingOperation = '';
   @Input() nodeStartHint: string | null = null;
 
@@ -181,6 +189,22 @@ export class PlayroomCardComponent {
     if (room.status !== 'stopped' || room.diskType !== 'persistent') return null;
     const disk = diskText(room.disk);
     return disk ? `Your files are kept (${disk}).` : 'Your files are kept.';
+  });
+
+  readonly imagePullFailure = computed(() => failsToPullImage(this.roomSignal()));
+
+  /** Whether Create similar is a button on a failed room, so its menu entry would only repeat it. */
+  protected readonly createSimilarButtonOnFailedRoom: boolean = true;
+
+  /** Resize only on your own room, from the same 80% limit the meters use. */
+  readonly showsResize = computed(() => {
+    const room = this.roomSignal();
+    return (
+      room.status === 'ready' &&
+      !!this.currentUserSignal() &&
+      room.owner === this.currentUserSignal() &&
+      this.reportedUsage().some((metric) => metric.tone === 'warning')
+    );
   });
 
   /** What the room reports about a failure; null when it reports nothing. */
@@ -281,11 +305,13 @@ export class PlayroomCardComponent {
           ),
       });
     }
-    items.push({
-      label: 'Create similar',
-      icon: 'pi pi-plus',
-      command: () => this.createSimilarRoom.emit(room.name),
-    });
+    if (!(room.status === 'failed' && this.createSimilarButtonOnFailedRoom)) {
+      items.push({
+        label: 'Create similar',
+        icon: 'pi pi-plus',
+        command: () => this.createSimilarRoom.emit(room.name),
+      });
+    }
     items.push({ separator: true });
     items.push({
       label: 'Delete',

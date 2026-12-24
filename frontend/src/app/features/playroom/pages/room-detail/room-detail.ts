@@ -61,6 +61,7 @@ import {
   statusDescription,
   ownerLabel as formatOwnerLabel,
   describeError,
+  failsToPullImage,
 } from '../../../../shared/utils';
 import { describeSshHost } from '../../../../shared/utils/playroom-connection';
 import {
@@ -184,6 +185,7 @@ export class RoomDetailPageComponent implements OnDestroy, OnInit {
 
   readonly roomName = signal('');
   readonly describeOutdated = describeOutdated;
+  readonly failsToPullImage = failsToPullImage;
   readonly renderCapabilities = renderCapabilities;
   readonly room = computed<Playroom | null>(
     () =>
@@ -425,15 +427,17 @@ export class RoomDetailPageComponent implements OnDestroy, OnInit {
     { label: 'Copy details', icon: 'pi pi-copy', command: () => void this.copyDetails() },
     ...this.holdMenuItems(),
     { separator: true },
-    {
-      label: 'Create similar',
-      icon: 'pi pi-plus',
-      disabled: !!this.actions.pendingOperation(this.roomName()),
-      command: () => {
-        const room = this.room();
-        if (room) this.roomActions()?.openCreateSimilar(room);
-      },
-    },
+    // A failed room has Create similar as a button, so the menu would only repeat it.
+    ...(this.room()?.status === 'failed'
+      ? []
+      : [
+          {
+            label: 'Create similar',
+            icon: 'pi pi-plus',
+            disabled: !!this.actions.pendingOperation(this.roomName()),
+            command: () => this.openCreateSimilar(),
+          },
+        ]),
     {
       label: 'Delete playroom',
       icon: 'pi pi-trash',
@@ -463,6 +467,11 @@ export class RoomDetailPageComponent implements OnDestroy, OnInit {
   openConnect(tab: ConnectTab): void {
     const room = this.room();
     if (room) this.roomActions()?.openConnect(room, tab);
+  }
+
+  openCreateSimilar(): void {
+    const room = this.room();
+    if (room) this.roomActions()?.openCreateSimilar(room);
   }
 
   openUpdate(): void {

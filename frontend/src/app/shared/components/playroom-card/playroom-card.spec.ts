@@ -224,11 +224,11 @@ describe('PlayroomCardComponent', () => {
     fixture.componentRef.setInput('room', {
       ...room,
       status: 'failed',
-      rawStatus: 'ImagePullBackOff',
+      rawStatus: 'CrashLoopBackOff',
     });
     fixture.detectChanges();
     expect(note().textContent).toContain('Provisioning failed');
-    expect(note().textContent).toContain('Reported status: ImagePullBackOff');
+    expect(note().textContent).toContain('Reported status: CrashLoopBackOff');
     expect(note().querySelector('.pi-exclamation-triangle')).not.toBeNull();
 
     fixture.componentRef.setInput('room', room);
@@ -588,6 +588,110 @@ describe('Card image name', () => {
     fixture.componentRef.setInput('room', { ...room, image: '' });
     fixture.detectChanges();
     expect(image.textContent?.trim()).toBe('Not reported');
+  });
+});
+
+describe('Failed room card', () => {
+  function failedCard(extra: Partial<Playroom>) {
+    const fixture = TestBed.createComponent(PlayroomCardComponent);
+    fixture.componentRef.setInput('room', { ...room, status: 'failed', ...extra });
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const buttons = () =>
+      [...root.querySelectorAll('.card-actions button')].map((b) => b.textContent?.trim());
+    return { fixture, root, buttons };
+  }
+
+  it.each(['ImagePullBackOff', 'ErrImagePull', 'InvalidImageName'])(
+    'names the image and offers Choose another image for %s, keeping the raw status',
+    (rawStatus) => {
+      const { fixture, root, buttons } = failedCard({ rawStatus, image: 'custom-image:missing' });
+      const note = root.querySelector('.card-note-bad') as HTMLElement;
+      expect(
+        note.querySelector('.card-failure-sentence')?.textContent?.replace(/\s+/g, ' ').trim(),
+      ).toBe('The image custom-image:missing can’t be pulled.');
+      expect(note.querySelector('strong')?.textContent).toBe('custom-image:missing');
+      expect(note.querySelector('code')?.textContent).toBe(rawStatus);
+      expect(
+        buttons().filter((label) => label?.includes('Edit') || label?.includes('image')),
+      ).toEqual(['Choose another image']);
+      const edit = vi.fn();
+      fixture.componentInstance.editRoom.subscribe(edit);
+      (
+        root.querySelector('[aria-label="Choose another image for playroom demo"]') as HTMLElement
+      ).click();
+      expect(edit).toHaveBeenCalledWith('demo');
+    },
+  );
+
+  it('does not name an image for a status that is not an image pull problem', () => {
+    const { root, buttons } = failedCard({ rawStatus: 'CrashLoopBackOff' });
+    expect(root.querySelector('.card-note-bad')?.textContent).toContain(
+      'Reported status: CrashLoopBackOff',
+    );
+    expect(root.textContent).not.toContain('can’t be pulled');
+    expect(buttons()).toContain('Edit');
+    expect(buttons()).not.toContain('Choose another image');
+  });
+
+  it('leaves the image out of the sentence when none is reported', () => {
+    const { root } = failedCard({ rawStatus: 'ErrImagePull', image: '' });
+    const sentence = root.querySelector('.card-failure-sentence');
+    expect(sentence?.textContent?.replace(/\s+/g, ' ').trim()).toBe('The image can’t be pulled.');
+  });
+
+  it('shows Create similar as a button and not in the overflow menu', () => {
+    const { fixture, root, buttons } = failedCard({ rawStatus: 'ErrImagePull' });
+    expect(buttons()).toContain('Create similar');
+    expect(fixture.componentInstance.menuItems().map((item) => item.label)).not.toContain(
+      'Create similar',
+    );
+    const emitted = vi.fn();
+    fixture.componentInstance.createSimilarRoom.subscribe(emitted);
+    (root.querySelector('[aria-label="Create a playroom similar to demo"]') as HTMLElement).click();
+    expect(emitted).toHaveBeenCalledWith('demo');
+  });
+
+  it('keeps Create similar in the menu of a room that has not failed', () => {
+    const fixture = TestBed.createComponent(PlayroomCardComponent);
+    fixture.componentRef.setInput('room', room);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.menuItems().map((item) => item.label)).toContain(
+      'Create similar',
+    );
+    expect(fixture.nativeElement.textContent).not.toContain('Create similar');
+  });
+});
+
+describe('Resize card action', () => {
+  function readyCard(extra: Partial<Playroom>, currentUser = 'me') {
+    const fixture = TestBed.createComponent(PlayroomCardComponent);
+    fixture.componentRef.setInput('room', { ...room, ...extra });
+    fixture.componentRef.setInput('currentUser', currentUser);
+    fixture.detectChanges();
+    return fixture;
+  }
+  const resize = (fixture: ComponentFixture<PlayroomCardComponent>) =>
+    fixture.nativeElement.querySelector(
+      '[aria-label="Resize playroom demo"]',
+    ) as HTMLElement | null;
+
+  it('opens Edit from an almost full room you own', () => {
+    const fixture = readyCard({ memUsed: '1.6Gi' });
+    const edit = vi.fn();
+    fixture.componentInstance.editRoom.subscribe(edit);
+    resize(fixture)!.click();
+    expect(edit).toHaveBeenCalledWith('demo');
+  });
+
+  it('shows from 80% used, not below', () => {
+    expect(resize(readyCard({ memUsed: '1.5Gi' }))).toBeNull(); // 75%
+    expect(resize(readyCard({ memUsed: '1.6Gi' }))).not.toBeNull(); // 80%
+  });
+
+  it('is not offered on a room someone else owns, or when the user is unknown', () => {
+    expect(resize(readyCard({ memUsed: '1.9Gi', owner: 'sam' }))).toBeNull();
+    expect(resize(readyCard({ memUsed: '1.9Gi' }, ''))).toBeNull();
   });
 });
 

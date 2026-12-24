@@ -574,11 +574,42 @@ describe('Playroom details', () => {
     expect(banner.querySelector('.pi-spinner')).toBeNull();
   });
 
+  it('names the image that cannot be pulled and offers Choose another image and Create similar', async () => {
+    const fixture = await render({ Status: 'ImagePullBackOff' });
+    const root = fixture.nativeElement as HTMLElement;
+    const banner = root.querySelector('.status-banner') as HTMLElement;
+    expect(banner.querySelector('strong')?.textContent).toBe('opencode');
+    const actions = [...root.querySelectorAll('.actions-row button')].map((button) =>
+      button.textContent?.trim(),
+    );
+    expect(actions).toContain('Choose another image');
+    expect(actions).toContain('Create similar');
+    expect(actions).not.toContain('Edit');
+    expect(fixture.componentInstance.moreMenuItems().map((item) => item.label)).not.toContain(
+      'Create similar',
+    );
+  });
+
+  it('keeps Edit and the reported status for a failure that is not an image pull', async () => {
+    const fixture = await render({ Status: 'CrashLoopBackOff' });
+    const root = fixture.nativeElement as HTMLElement;
+    const banner = root.querySelector('.status-banner') as HTMLElement;
+    expect(banner.textContent).toContain('Playroom failed. Reported status:');
+    expect(banner.textContent).not.toContain('can’t be pulled');
+    const actions = [...root.querySelectorAll('.actions-row button')].map((button) =>
+      button.textContent?.trim(),
+    );
+    expect(actions).toContain('Edit');
+    expect(actions).toContain('Create similar');
+  });
+
   it('puts the reported status chip right after the failure label', async () => {
     const fixture = await render({ Status: 'ImagePullBackOff' });
     const banner = fixture.nativeElement.querySelector('.status-banner') as HTMLElement;
     const label = banner.querySelector('span')!;
-    expect(label.textContent?.trim()).toBe('Playroom failed. Reported status:');
+    expect(label.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'The image opencode can’t be pulled. Reported status:',
+    );
     expect(label.nextElementSibling?.tagName).toBe('CODE');
     expect(label.nextElementSibling?.getAttribute('aria-label')).toBe(
       'Reported status: ImagePullBackOff',

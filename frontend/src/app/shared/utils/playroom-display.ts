@@ -37,6 +37,23 @@ export function statusLabel(room: Playroom): string {
     : STATUS[room.status]?.label || room.status;
 }
 
+/** The statuses Kubernetes reports when it cannot fetch the room's image. */
+export type ImagePullStatus = 'ImagePullBackOff' | 'ErrImagePull' | 'InvalidImageName';
+
+const IMAGE_PULL_STATUSES: readonly ImagePullStatus[] = [
+  'ImagePullBackOff',
+  'ErrImagePull',
+  'InvalidImageName',
+];
+
+/** Only a status acloud reports as an image pull problem; any other failure stays unexplained. */
+export function failsToPullImage(room: Playroom): boolean {
+  return (
+    room.status === 'failed' &&
+    IMAGE_PULL_STATUSES.some((status) => status.toLowerCase() === room.rawStatus?.toLowerCase())
+  );
+}
+
 export function showsStartupProgress(status: StatusKey): boolean {
   return status === 'creating' || status === 'starting';
 }
