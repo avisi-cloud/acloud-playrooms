@@ -44,26 +44,6 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
   { label: 'Desktop notifications', path: 'notifications', id: 'desktop-notifications' },
   { label: 'Dock badge', path: 'notifications', id: 'dock-badge' },
   { label: 'Warn before idle stops', path: 'notifications', id: 'warn-before-idle-stop' },
-  { label: 'Evening stop', path: 'notifications', id: 'evening-stop-title' },
-  {
-    label: 'Stop my running playrooms',
-    path: 'notifications',
-    id: 'evening-stop-enabled',
-    fallbackId: 'evening-stop-title',
-  },
-  {
-    label: 'Stop at',
-    path: 'notifications',
-    id: 'evening-stop-time',
-    fallbackId: 'evening-stop-title',
-  },
-  { label: 'On', path: 'notifications', id: 'evening-stop-days', fallbackId: 'evening-stop-title' },
-  {
-    label: 'Idle reminder after hours',
-    path: 'notifications',
-    id: 'idle-reminder-hours',
-    fallbackId: 'evening-stop-title',
-  },
   { label: 'Playroom templates', path: 'playrooms', id: 'templates-title' },
   {
     label: 'Pass my GitLab/GitHub token to new playrooms',

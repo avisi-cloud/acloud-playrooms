@@ -68,7 +68,7 @@ describe('CommandPaletteComponent', () => {
 
   it.each([
     ['General', 'general'],
-    ['Notifications & schedule', 'notifications'],
+    ['Notifications', 'notifications'],
     ['Playrooms', 'playrooms'],
     ['Tools & environment', 'tools'],
     ['About', 'about'],

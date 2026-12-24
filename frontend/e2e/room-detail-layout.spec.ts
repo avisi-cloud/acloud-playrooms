@@ -53,13 +53,6 @@ test('keeps the SSH connection label on one line at 760px', async ({ page }) => 
   expect(renderedLines).toBe(1);
 });
 
-test('keeps the Keep running switch inside the action bar of an own room', async ({ page }) => {
-  await page.goto('/rooms/api-development');
-  const actions = page.locator('.actions-row');
-  await expect(actions.getByRole('switch', { name: 'Keep running' })).toBeVisible();
-  await expect(actions).toContainText('Skip evening stops for this playroom on this Mac');
-});
-
 test('stacks the panels in two columns without a large gap at 1280px', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/rooms/api-development');

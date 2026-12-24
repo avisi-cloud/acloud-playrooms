@@ -32,27 +32,24 @@ test('exports settings and imports them after showing what changes', async ({ pa
   expect(JSON.stringify(exported)).not.toMatch(/token|secret|password/i);
 
   exported['appPreferences']['theme'] = 'light';
-  exported['eveningStop']['time'] = '21:30';
+  // An export from before the idle stop moved to acloud still has this section.
+  exported['eveningStop'] = { enabled: true, time: '21:30', days: 'weekdays', idleHours: 4 };
   exported['playroomDefaults'] = { storage: '40Gi' };
   await importSettings(page, JSON.stringify(exported));
 
   const dialog = page.getByRole('dialog', { name: 'Import settings' });
   const changes = dialog.getByRole('table', { name: 'Settings that will change' });
   await expect(changes.getByRole('row', { name: /Theme/ })).toContainText('DarkLight');
-  await expect(changes.getByRole('row', { name: /Stop at/ })).toContainText('22:0021:30');
+  await expect(changes.getByRole('row')).toHaveCount(3);
   await expect(changes.getByRole('row', { name: /storage/ })).toContainText('Built-in (20Gi)40Gi');
   await expect(page.locator('html')).toHaveClass(/app-dark/);
 
-  await dialog.getByRole('button', { name: 'Apply 3 changes' }).click();
+  await dialog.getByRole('button', { name: 'Apply 2 changes' }).click();
   await expect(dialog).toHaveCount(0);
   await expect(
-    page.locator('.toast-detail').filter({ hasText: 'Imported 3 settings' }),
+    page.locator('.toast-detail').filter({ hasText: 'Imported 2 settings' }),
   ).toBeVisible();
   await expect(page.locator('html')).not.toHaveClass(/app-dark/);
-  const categories = page.getByRole('navigation', { name: 'Settings categories' });
-  await categories.getByRole('link', { name: 'Notifications & schedule' }).click();
-  await expect(page.locator('#evening-stop-time')).toHaveValue('21:30');
-  await categories.getByRole('link', { name: 'About', exact: true }).click();
 
   const again = await exportSettings(page);
   expect(again['playroomDefaults']).toEqual({ storage: '40Gi' });
@@ -60,6 +57,11 @@ test('exports settings and imports them after showing what changes', async ({ pa
   await expect(dialog).toContainText('This file matches your current settings.');
   await dialog.getByRole('button', { name: 'Close' }).click();
   await expect(dialog).toHaveCount(0);
+});
+
+test('exports no evening stop section any more', async ({ page }) => {
+  await page.goto('/settings/about');
+  expect(await exportSettings(page)).not.toHaveProperty('eveningStop');
 });
 
 test('refuses a settings file with an unknown key', async ({ page }) => {

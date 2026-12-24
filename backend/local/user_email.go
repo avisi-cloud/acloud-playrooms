@@ -104,7 +104,7 @@ func ForgetRememberedUserEmailIfSignedOut(sources UserEmailSources) {
 }
 
 // ThrottleRoomOwnerLookups runs the lookup at most once per interval: it starts
-// an acloud command, and the schedule asks for the email once per room.
+// an acloud command, and callers may ask for the email once per room.
 func ThrottleRoomOwnerLookups(read func() ([]string, error), interval time.Duration) func() ([]string, error) {
 	var lock sync.Mutex
 	var lastRun time.Time

@@ -1,5 +1,5 @@
 import { templateFromCreateForm } from '../../../../shared/utils/playroom-template';
-import { allFeaturesAvailable } from '../../../../core/dummy/fixtures';
+import { allFeaturesAvailable, featuresNeedingAcloud042 } from '../../../../core/dummy/fixtures';
 import { blankCreateForm } from '../../../../shared/utils/forms';
 import { DesktopNotificationsService } from '../../../../core/services/desktop-notifications';
 import { TestBed } from '@angular/core/testing';
@@ -248,33 +248,39 @@ describe('Settings page', () => {
     ).toBe('Shared');
   });
 
-  it('shows evening stop defaults and saves the switch and idle threshold', async () => {
-    const save = vi.spyOn(wailsApi, 'setScheduleSettings').mockResolvedValue();
+  it('turns the idle stop warning off and on, on by default', async () => {
     const fixture = TestBed.createComponent(NotificationsSettingsComponent);
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
-    const toggle = root.querySelector<HTMLInputElement>('#evening-stop-enabled')!;
-    expect(toggle.checked).toBe(false);
-    expect(root.querySelector<HTMLInputElement>('#evening-stop-time')?.value).toBe('22:00');
-    expect(root.querySelector<HTMLInputElement>('#idle-reminder-hours')?.value).toBe('4');
+    const toggle = root.querySelector<HTMLInputElement>('#warn-before-idle-stop')!;
+    expect(toggle.checked).toBe(true);
+    expect(root.querySelector('label[for="warn-before-idle-stop"]')?.textContent).toBe(
+      'Warn before idle stops',
+    );
     toggle.click();
     await fixture.whenStable();
-    expect(save).toHaveBeenLastCalledWith({
-      Enabled: true,
-      Time: '22:00',
-      Days: 'weekdays',
-      IdleHours: 4,
+    expect(readCache().warnBeforeIdleStop).toBe(false);
+    expect(root.querySelector('#evening-stop-title')).toBeNull();
+    expect(root.querySelector('#idle-stop-missing-hint')).toBeNull();
+  });
+
+  it('says to update acloud when it has no idle stop', async () => {
+    vi.spyOn(wailsApi, 'getAcloudCompatibility').mockResolvedValue({
+      RunningVersion: '0.41.0',
+      VerifiedVersion: '0.42.0',
+      MinimumVersion: '0.39.0',
+      RunningVersionIsNewerThanVerified: false,
+      RunningVersionIsOlderThanMinimum: false,
+      ConfigHasCredentialStoreItemsForNewerAcloud: false,
+      Features: featuresNeedingAcloud042,
+      Explanation: '',
     });
-    const hours = root.querySelector<HTMLInputElement>('#idle-reminder-hours')!;
-    hours.value = '6';
-    hours.dispatchEvent(new Event('input'));
+    await TestBed.inject(AcloudSessionService).loadInstallationFacts();
+    const fixture = TestBed.createComponent(NotificationsSettingsComponent);
     await fixture.whenStable();
-    expect(save).toHaveBeenLastCalledWith({
-      Enabled: true,
-      Time: '22:00',
-      Days: 'weekdays',
-      IdleHours: 6,
-    });
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('#idle-stop-missing-hint')?.textContent,
+    ).toContain('Update acloud to let idle playrooms stop by themselves.');
   });
 
   it('offers notification and Dock badge preferences and saves them', async () => {

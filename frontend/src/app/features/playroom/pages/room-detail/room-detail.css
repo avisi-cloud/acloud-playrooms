@@ -148,11 +148,6 @@
   gap: 6px;
 }
 
-/* Keep running pushes itself and the overflow button to the right. */
-app-room-keep-running:not(:empty) + .actions-end {
-  margin-left: 0;
-}
-
 :host ::ng-deep .detail-more-btn.p-button {
   width: 34px;
   height: 34px;

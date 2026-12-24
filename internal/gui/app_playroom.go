@@ -47,20 +47,12 @@ func (app *App) HoldPlayroom(operationID string, input playroom.HoldInput) error
 }
 
 func (app *App) OpenPlayroomInEditor(operationID string, input playroom.OpenInput) error {
-	err := playroom.Open(app.commandContext(), operationID, input)
-	if err == nil {
-		app.recordScheduleConnection(input.Playhouse, input.Name)
-	}
-	return err
+	return playroom.Open(app.commandContext(), operationID, input)
 }
 
 // ConnectPlayroom opens an external terminal, so it has no cancellable operation.
 func (app *App) ConnectPlayroom(input playroom.ConnectInput) error {
-	err := playroom.Connect(input)
-	if err == nil {
-		app.recordScheduleConnection(input.Playhouse, input.Name)
-	}
-	return err
+	return playroom.Connect(input)
 }
 
 func (app *App) GetPlayroomDefaults() ([]playroom.DefaultEntry, error) {

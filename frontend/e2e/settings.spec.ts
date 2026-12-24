@@ -65,7 +65,7 @@ test('opens each Settings category from its navigation and supports Back', async
 
   for (const [label, path, heading] of [
     ['General', 'general', 'Appearance'],
-    ['Notifications & schedule', 'notifications', 'Evening stop'],
+    ['Notifications', 'notifications', 'Notifications'],
     ['Playrooms', 'playrooms', 'Defaults'],
     ['Tools & environment', 'tools', 'Tool paths'],
     ['acloud', 'acloud', 'Contexts'],

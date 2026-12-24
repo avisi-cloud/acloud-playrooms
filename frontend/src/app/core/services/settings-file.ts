@@ -1,6 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
 import {
-  EveningStopDays,
   PlayroomDefaultState,
   SETTINGS_FILE_FORMAT,
   SETTINGS_FILE_VERSION,
@@ -13,7 +12,6 @@ import {
 import { FavouriteGitRepositoriesService } from './favourite-git-repositories';
 import { DesktopNotificationsService } from './desktop-notifications';
 import { EnvironmentService } from './environment';
-import { EveningStopService } from './evening-stop';
 import { MenuBarService } from './menu-bar';
 import { PlayroomDefaultsService } from './playroom-defaults';
 import { PlayroomStateService } from './playroom-state';
@@ -36,7 +34,6 @@ export class SettingsFileService {
   private readonly desktop = inject(DesktopNotificationsService);
   private readonly menuBar = inject(MenuBarService);
   private readonly environment = inject(EnvironmentService);
-  private readonly schedule = inject(EveningStopService);
   private readonly defaults = inject(PlayroomDefaultsService);
   private readonly notify = inject(ToastService);
   readonly busy = signal(false);
@@ -98,10 +95,7 @@ export class SettingsFileService {
     this.pendingImport.set(null);
     let current: SettingsChange | undefined;
     try {
-      // One save covers every evening stop change.
-      const firstEveningStop = pending.changes.find((change) => change.section === 'Evening stop');
       for (const change of pending.changes) {
-        if (change.section === 'Evening stop' && change !== firstEveningStop) continue;
         current = change;
         await this.applyChange(change, pending.file);
       }
@@ -130,8 +124,6 @@ export class SettingsFileService {
         return this.applyToolPath(change.key, change.nextPath);
       case 'Playroom defaults':
         return this.defaults.saveDefault(change.key, change.nextValue, change.builtin);
-      case 'Evening stop':
-        return this.applyEveningStop(file.eveningStop);
     }
   }
 
@@ -173,29 +165,7 @@ export class SettingsFileService {
     }
   }
 
-  private async applyEveningStop(next: SettingsFile['eveningStop']): Promise<void> {
-    const expected = {
-      Enabled: next.enabled,
-      Time: next.time,
-      Days: next.days,
-      IdleHours: next.idleHours,
-    };
-    await this.schedule.save(expected);
-    const saved = this.schedule.settings();
-    // The schedule service reports its own failure and keeps the old settings.
-    if (
-      saved?.Enabled !== expected.Enabled ||
-      saved.Time !== expected.Time ||
-      saved.Days !== expected.Days ||
-      saved.IdleHours !== expected.IdleHours
-    )
-      throw new Error('The evening stop settings were not saved.');
-  }
-
   private async readCurrentSettings(): Promise<Omit<SettingsFile, 'playroomDefaults'>> {
-    const schedule = this.schedule.settings();
-    if (!schedule)
-      throw new Error('Evening stop settings are not loaded yet. Reopen Settings and try again.');
     const [acloud, tailscale, t3Code] = await Promise.all([
       wailsApi.getAcloudBinaryStatus(),
       wailsApi.getTailscaleBinaryStatus(),
@@ -215,12 +185,6 @@ export class SettingsFileService {
         keepRunningInMenuBar: this.menuBar.keepRunningInMenuBar(),
         preferredAction: this.state.preferredAction(),
         readVariablesFromLoginShell: this.environment.readVariablesFromLoginShell(),
-      },
-      eveningStop: {
-        enabled: schedule.Enabled,
-        time: schedule.Time,
-        days: schedule.Days as EveningStopDays,
-        idleHours: schedule.IdleHours,
       },
       toolPaths: {
         acloud: acloud.ConfiguredPath,

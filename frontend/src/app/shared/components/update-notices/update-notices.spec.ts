@@ -1,18 +1,18 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { EveningStopService } from '../../../core/services/evening-stop';
+import { IdleStopNotice, IdleStopWarningService } from '../../../core/services/idle-stop-warning';
 import { UpdatesService } from '../../../core/services/updates';
-import { ScheduleEvent, wailsApi } from '../../../core/services/wails-api';
+import { wailsApi } from '../../../core/services/wails-api';
 import { updateCache } from '../../utils/cache';
 import { UpdateNoticesComponent } from './update-notices';
 
 describe('UpdateNoticesComponent', () => {
-  const reminders = signal<ScheduleEvent[]>([]);
+  const reminders = signal<IdleStopNotice[]>([]);
   beforeEach(() => {
     localStorage.clear();
     reminders.set([]);
     TestBed.configureTestingModule({
-      providers: [{ provide: EveningStopService, useValue: { notices: reminders } }],
+      providers: [{ provide: IdleStopWarningService, useValue: { notices: reminders } }],
     });
     vi.spyOn(wailsApi, 'getAppVersion').mockResolvedValue('1.0.0');
     vi.spyOn(wailsApi, 'checkUpdates').mockResolvedValue({
@@ -112,7 +112,7 @@ describe('UpdateNoticesComponent', () => {
     expect(fixture.nativeElement.querySelectorAll('section')).toHaveLength(1);
     expect(fixture.nativeElement.textContent).toContain("What's new in 1.0.0");
     expect(fixture.nativeElement.textContent).not.toContain('brew upgrade');
-    reminders.set([{ ID: 'reminder' } as ScheduleEvent]);
+    reminders.set([{ id: 'reminder' } as IdleStopNotice]);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('section')).toBeNull();
     reminders.set([]);

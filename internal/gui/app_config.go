@@ -24,14 +24,7 @@ func (app *App) GetCurrentOrganisation() (string, error) {
 }
 
 func (app *App) SwitchOrganisation(operationID, slug string) error {
-	app.schedule.run.Lock()
-	defer app.schedule.run.Unlock()
-	err := config.UseOrganisation(app.commandContext(), operationID, slug)
-	if err == nil {
-		app.schedule.playhouse = ""
-		app.schedule.scope = ""
-	}
-	return err
+	return config.UseOrganisation(app.commandContext(), operationID, slug)
 }
 
 // GetCachedPlayhouse is the playhouse acloud itself defaults to; empty means none is set.
@@ -65,19 +58,10 @@ func (app *App) GetCurrentContext() (string, error) {
 }
 
 func (app *App) SwitchContext(operationID, name string) error {
-	app.schedule.run.Lock()
-	defer app.schedule.run.Unlock()
-	err := config.UseContext(app.commandContext(), operationID, name)
-	if err == nil {
-		app.schedule.playhouse = ""
-		app.schedule.scope = ""
-	}
-	return err
+	return config.UseContext(app.commandContext(), operationID, name)
 }
 
 func (app *App) UpdateEphemeralShell(operationID string, value config.EphemeralShellValue, contextName string) (string, error) {
-	app.schedule.run.Lock()
-	defer app.schedule.run.Unlock()
 	return config.UpdateEphemeralShell(app.commandContext(), operationID, value, contextName)
 }
 
@@ -94,8 +78,6 @@ func (app *App) GetCredentialStorage() (local.CredentialStorageOverview, error) 
 }
 
 func (app *App) MoveCredentialsToSystemStore(operationID string) ([]string, error) {
-	app.schedule.run.Lock()
-	defer app.schedule.run.Unlock()
 	return config.MoveCredentialsToSystemStore(app.commandContext(), operationID)
 }
 
