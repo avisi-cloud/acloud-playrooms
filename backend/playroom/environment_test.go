@@ -28,7 +28,7 @@ func TestEnvironmentOptionsNeverBecomeArguments(t *testing.T) {
 func TestCreateUsesOnlyRequestedShellValuesAndHonorsMissingConfirmation(t *testing.T) {
 	directory := t.TempDir()
 	t.Setenv("HOME", directory)
-	t.Setenv("XDG_CONFIG_HOME", directory)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(directory, ".config"))
 	t.Setenv("DEMO_API_KEY", "app-private")
 	binary := filepath.Join(directory, "acloud-fake")
 	script := `#!/bin/sh
@@ -85,7 +85,7 @@ func TestCreatePassesGitTokensOnlyWhenEnabledAndNeverAsArguments(t *testing.T) {
 
 	directory := t.TempDir()
 	t.Setenv("HOME", directory)
-	t.Setenv("XDG_CONFIG_HOME", directory)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(directory, ".config"))
 	t.Setenv("PATH", directory)
 	t.Setenv("GITHUB_TOKEN", "parent-token")
 	auth := filepath.Join(directory, "gh")
