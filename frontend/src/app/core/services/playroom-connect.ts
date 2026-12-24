@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { ConnectionPath, Playroom } from '../../shared/models';
-import { updateCache } from '../../shared/utils';
+import { LocalForwardInput, updateCache } from '../../shared/utils';
 import { CliConsoleService } from './cli-console';
 import { PlayroomConnectInput, wailsApi } from './wails-api';
 import { PlayroomStateService } from './playroom-state';
@@ -16,7 +16,7 @@ export class PlayroomConnectService {
 
   /**
    * Hands `acloud playroom connect` to the user's terminal, since an SSH session
-   * needs a real TTY. Returns the activity-log id, so a toast can link to it.
+   * needs a real TTY; `forwards` stay up while that session is open. Returns the activity-log id, so a toast can link to it.
    */
   async connect(
     room: Playroom,
@@ -25,6 +25,7 @@ export class PlayroomConnectService {
     forwardAgent: boolean,
     via: ConnectionPath = '',
     forceInstall = false,
+    forwards: LocalForwardInput[] = [],
   ): Promise<string> {
     const scope = {
       name: room.name,
@@ -39,6 +40,7 @@ export class PlayroomConnectService {
       Via: via,
       Terminal: terminal,
       ForceInstall: forceInstall,
+      Forwards: forwards,
     };
     await wailsApi.connectPlayroom(input);
     updateCache({ lastPlayroom: room.name, lastPlayhouse: room.playhouse, lastTerminal: terminal });

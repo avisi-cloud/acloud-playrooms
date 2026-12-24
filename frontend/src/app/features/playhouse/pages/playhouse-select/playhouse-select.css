@@ -12,25 +12,10 @@
   scrollbar-color: var(--border-2) transparent;
 }
 
-/* ── Manager layout ───────────────────────────────────────────────────────
-   The table first and always full width, then the two supporting cards below
-   it. They used to flank the table in a three-column grid, which left the list
-   — the thing the screen is for — squeezed into a middle rail that only paid
-   off on a wide window.
-
-   The rail below wraps on its own: two cards while they fit, stacked when they
-   don't, without a breakpoint deciding for them.
-   ───────────────────────────────────────────────────────────────────────── */
+/* The table is always full width. */
 .manager-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 18px;
-  align-items: start;
-}
-
-.manager-rail {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   gap: 18px;
   align-items: start;
 }
@@ -73,120 +58,12 @@
   color: var(--link);
 }
 
-.manager-panel,
+/* ── Table ────────────────────────────────────────────────────────────── */
 .table-panel {
   background: var(--surf-2);
   border: 1px solid var(--border);
   border-radius: var(--r);
   box-shadow: var(--shadow-sm);
-}
-.manager-panel {
-  padding: 16px;
-}
-
-.panel-label {
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--tx-3);
-}
-
-.current-box {
-  margin-top: 10px;
-  padding: 14px;
-  border: 1px solid var(--border-2);
-  border-radius: var(--r-sm);
-  background: var(--surf-3);
-}
-.current-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-.current-icon,
-.empty-panel-icon {
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(17, 153, 187, 0.12);
-  border: 1px solid rgba(17, 153, 187, 0.22);
-  color: var(--link);
-}
-.current-slug {
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
-}
-.current-meta {
-  display: grid;
-  gap: 7px;
-  margin: 12px 0 14px;
-  font-size: 12px;
-  color: var(--tx-2);
-}
-.current-meta > span {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-}
-
-.empty-panel {
-  margin-top: 10px;
-  padding: 18px 12px;
-  border: 1px dashed var(--border-2);
-  border-radius: var(--r-sm);
-  text-align: center;
-}
-.empty-panel-icon {
-  margin: 0 auto 10px;
-}
-.empty-panel-title {
-  font-size: 13px;
-  font-weight: 700;
-}
-.empty-panel-text {
-  font-size: 12px;
-  color: var(--tx-3);
-  margin-top: 4px;
-}
-
-.flow-list {
-  display: grid;
-  gap: 8px;
-  margin: 12px 0 14px;
-}
-.flow-item {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  color: var(--tx-2);
-  font-size: 12px;
-}
-.flow-item span {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  background: var(--surf-3);
-  border: 1px solid var(--border-2);
-  color: var(--tx);
-  font-size: 10px;
-  font-weight: 700;
-}
-
-/* ── Table ────────────────────────────────────────────────────────────── */
-.table-panel {
   min-width: 0;
   overflow: hidden;
 }

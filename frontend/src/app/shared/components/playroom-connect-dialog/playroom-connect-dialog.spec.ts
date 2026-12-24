@@ -8,8 +8,10 @@ import { SimpleChange } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MessageService } from 'primeng/api';
 import { vi } from 'vitest';
+import { PlayroomConnectService } from '../../../core/services/playroom-connect';
 import { PlayroomDefaultsService } from '../../../core/services/playroom-defaults';
 import { CONNECTION_PATHS } from '../../data';
+import { rememberForwards } from '../../utils';
 import { Playroom } from '../../models';
 import { PlayroomConnectDialogComponent } from './playroom-connect-dialog';
 
@@ -151,6 +153,99 @@ describe('Playroom connect dialog', () => {
     expect(component.selectedConnectionPathHint()).toContain('Your default');
     expect(component.connectInput().Via).toBe('');
     expect(component.openInput().Via).toBe('');
+  });
+
+  describe('bringing ports to this Mac', () => {
+    const roomWithPorts = {
+      ...room,
+      portForwards: [
+        { Port: 3000, TargetPort: 3000 },
+        { Port: 8080, TargetPort: 80 },
+      ],
+    } as Playroom;
+
+    function openDialog(opened: Playroom = roomWithPorts) {
+      const component = dialog();
+      component.room = opened;
+      component.visible = true;
+      component.ngOnChanges({ visible: new SimpleChange(false, true, false) });
+      return component;
+    }
+
+    beforeEach(() => {
+      // What a test remembers lives in the module, so start each one clean.
+      for (const name of ['demo', 'other']) rememberForwards({ ...room, name }, []);
+      vi.spyOn(wailsApi, 'busyLocalPorts').mockResolvedValue([]);
+    });
+
+    it('lists the reported ports, all off, and sends no forward until one is switched on', () => {
+      const component = openDialog();
+      expect(component.portChoices).toEqual([
+        { localPort: 3000, remotePort: 3000, on: false },
+        { localPort: 8080, remotePort: 80, on: false },
+      ]);
+      expect(component.connectInput().Forwards).toEqual([]);
+      component.portChoices[1].on = true;
+      expect(component.connectInput().Forwards).toEqual([{ LocalPort: 8080, RemotePort: 80 }]);
+    });
+
+    it('has no section for a room that reports no ports', () => {
+      expect(openDialog(room).portChoices).toEqual([]);
+    });
+
+    it('warns about a busy port, still lets the user connect, and checks again on a switch', async () => {
+      const busy = vi.mocked(wailsApi.busyLocalPorts).mockResolvedValue([8080]);
+      const component = openDialog();
+      await vi.waitFor(() => expect(component.busyPorts.has(8080)).toBe(true));
+      expect(busy).toHaveBeenCalledWith([3000, 8080]);
+      component.portChoices[1].on = true;
+      await component.refreshBusyPorts();
+      expect(busy).toHaveBeenCalledTimes(2);
+      const connect = vi
+        .spyOn(TestBed.inject(PlayroomConnectService), 'connect')
+        .mockResolvedValue('op');
+      vi.spyOn(TestBed.inject(ToastService), 'toast').mockImplementation(() => undefined);
+      TestBed.inject(PlayroomStateService).selectPlayhouse(room.playhouse);
+      await component.execute();
+      expect(connect).toHaveBeenCalled();
+    });
+
+    it('keeps going when the port check fails', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      vi.mocked(wailsApi.busyLocalPorts).mockRejectedValue(new Error('no'));
+      const component = openDialog();
+      await component.refreshBusyPorts();
+      expect(component.busyPorts.size).toBe(0);
+    });
+
+    it('connects with the switched-on ports and remembers them for this room only', async () => {
+      TestBed.inject(PlayroomStateService).selectPlayhouse(room.playhouse);
+      const connect = vi
+        .spyOn(TestBed.inject(PlayroomConnectService), 'connect')
+        .mockResolvedValue('op');
+      vi.spyOn(TestBed.inject(ToastService), 'toast').mockImplementation(() => undefined);
+      const component = openDialog();
+      component.portChoices[0].on = true;
+      await component.execute();
+      expect(connect.mock.calls[0][6]).toEqual([{ LocalPort: 3000, RemotePort: 3000 }]);
+      expect(openDialog().portChoices.map((choice) => choice.on)).toEqual([true, false]);
+      expect(openDialog({ ...roomWithPorts, name: 'other' }).portChoices.map((c) => c.on)).toEqual([
+        false,
+        false,
+      ]);
+    });
+
+    it('sends no forward from the open tab', async () => {
+      TestBed.inject(PlayroomStateService).selectPlayhouse(room.playhouse);
+      const connect = vi.spyOn(TestBed.inject(PlayroomConnectService), 'connect');
+      const open = vi.spyOn(TestBed.inject(PlayroomConnectService), 'open').mockResolvedValue();
+      const component = openDialog();
+      component.portChoices[0].on = true;
+      component.tab = 'open';
+      await component.execute();
+      expect(connect).not.toHaveBeenCalled();
+      expect(open).toHaveBeenCalled();
+    });
   });
 
   it('describes every connection path', () => {

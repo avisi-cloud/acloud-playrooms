@@ -297,6 +297,7 @@ export const wailsApi = {
     app.PreviewDeletePlayroom(new playroomInput.DeleteInput(input)),
   previewOpenPlayroomInEditor: (input: Partial<PlayroomOpenInput>): Promise<string[]> =>
     app.PreviewOpenPlayroomInEditor(new playroomInput.OpenInput(input)),
+  busyLocalPorts: (ports: number[]): Promise<number[]> => app.BusyLocalPorts(ports),
   previewConnectPlayroom: (input: Partial<PlayroomConnectInput>): Promise<string[]> =>
     app.PreviewConnectPlayroom(new playroomInput.ConnectInput(input)),
   previewCreatePlayhouse: (input: Partial<PlayhouseCreateInput>): Promise<string[]> =>

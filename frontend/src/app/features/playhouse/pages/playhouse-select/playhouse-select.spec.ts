@@ -74,11 +74,11 @@ describe('Playhouse versions', () => {
     ['newer', 'Needs newer acloud', false],
     ['unknown', 'Unknown', false],
   ] as const)(
-    'shows %s consistently in the table, folded row and selected panel',
+    'shows %s consistently in the table and the folded row',
     async (status, label, actionable) => {
       const fixture = await renderVersions(status);
       const summaries = (fixture.nativeElement as HTMLElement).querySelectorAll('.version-summary');
-      expect(summaries.length).toBe(3);
+      expect(summaries.length).toBe(2);
       for (const summary of summaries) {
         expect(summary.textContent).toContain('Layout v3');
         expect(summary.textContent).toContain('Kubernetes 1.33.4');

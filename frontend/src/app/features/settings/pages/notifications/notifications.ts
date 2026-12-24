@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { PageHeadingDirective } from '../../../../shared/directives/page-heading';
+import { IdleStopWarningService } from '../../../../core/services/idle-stop-warning';
 import { EveningStopService } from '../../../../core/services/evening-stop';
 import { InputTextModule } from 'primeng/inputtext';
 import { DesktopNotificationsService } from '../../../../core/services/desktop-notifications';
@@ -16,6 +17,7 @@ import { ToggleSwitchModule } from 'primeng/toggleswitch';
 })
 export class NotificationsSettingsComponent {
   readonly desktop = inject(DesktopNotificationsService);
+  readonly idleStopWarning = inject(IdleStopWarningService);
   readonly schedule = inject(EveningStopService);
   readonly scheduleDays = [
     { label: 'Weekdays', value: 'weekdays' },

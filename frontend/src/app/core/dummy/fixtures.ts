@@ -239,7 +239,7 @@ const dummyRooms: Record<string, ListingDto[]> = {
       MemLimit: '16Gi',
       MemUsed: '6400Mi',
       // An older room that never reported activity, so it does not stop.
-      Idle: idleStop({ State: 'no-reporter' }),
+      Idle: idleStop({ State: 'no-reporter', Timeout: '' }),
     }),
   ],
   'development/platform/playhouse-platform-shared': [
@@ -294,6 +294,31 @@ export function dummyRoomsForPreview(roomCount: string | null): Record<string, L
       };
     default:
       return dummyRooms;
+  }
+}
+
+/**
+ * `?idle=warning` makes api-development stop in 9 minutes. `?idle=stopped` does the same, and
+ * `idleStoppedRoom` then stops it for being idle on the first read of the list 3 seconds after the first one.
+ */
+export function applyIdleStopPreview(
+  rooms: Record<string, ListingDto[]>,
+  preview: string | null,
+): void {
+  if (preview !== 'warning' && preview !== 'stopped') return;
+  const room = rooms[platformDev].find((entry) => entry.Name === 'api-development');
+  if (!room?.Idle) return;
+  room.Idle.LastActivity = minutesFromNow(-51);
+  room.Idle.StopsAt = minutesFromNow(9);
+}
+
+/** What acloud lists after it stopped a room for being idle. */
+export function idleStoppedRoom(room: ListingDto): void {
+  room.Status = 'Stopped';
+  room.SSHHost = '';
+  if (room.Idle) {
+    room.Idle.StopsAt = null;
+    room.Idle.StoppedAt = new Date().toISOString();
   }
 }
 

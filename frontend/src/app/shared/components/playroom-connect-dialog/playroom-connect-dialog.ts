@@ -30,7 +30,14 @@ import { PlayroomDefaultsService } from '../../../core/services/playroom-default
 import { ToastService } from '../../../core/services/toast';
 import { CONNECTION_PATHS, EDITORS, TERMINALS } from '../../data';
 import { ConnectionPath, ConnectTab, Playroom } from '../../models';
-import { readCache } from '../../utils';
+import {
+  PortChoice,
+  forwardsOf,
+  portChoicesFor,
+  readCache,
+  rememberForwards,
+  rememberedForwards,
+} from '../../utils';
 import { CommandPreviewComponent } from '../command-preview/command-preview';
 import { OverlayFocusDirective } from '../../directives';
 
@@ -143,6 +150,11 @@ export class PlayroomConnectDialogComponent implements OnChanges {
   @Output() visibleChange = new EventEmitter<boolean>();
   @Input() tab: ConnectTab = 'connect';
 
+  /** The room's reported ports, each a switch that brings it to this Mac; off until chosen. */
+  portChoices: PortChoice[] = [];
+  /** Local ports something on this Mac already listens on. A warning, not a block. */
+  busyPorts = new Set<number>();
+
   user = 'playroom';
   forwardAgent = true;
   /** `--via`; blank lets acloud choose, starting from the user's `via` default. */
@@ -169,6 +181,11 @@ export class PlayroomConnectDialogComponent implements OnChanges {
       this.user = 'playroom';
       this.forwardAgent = true;
       this.via = '';
+      this.portChoices = this.room
+        ? portChoicesFor(this.room.portForwards, rememberedForwards(this.room))
+        : [];
+      this.busyPorts = new Set();
+      void this.refreshBusyPorts();
       void this.seedFromDefaults();
     }
   }
@@ -182,7 +199,22 @@ export class PlayroomConnectDialogComponent implements OnChanges {
       ForwardAgent: this.forwardAgent,
       Via: this.via,
       Terminal: this.terminal,
+      Forwards: forwardsOf(this.portChoices),
     };
+  }
+
+  /** Looks again each time a switch changes, since a port can free up or fill up meanwhile. */
+  async refreshBusyPorts(): Promise<void> {
+    const room = this.room;
+    if (!room || !this.portChoices.length) return;
+    try {
+      const busy = await wailsApi.busyLocalPorts(this.portChoices.map((c) => c.localPort));
+      if (this.room !== room || !this.visible) return;
+      this.busyPorts = new Set(busy);
+    } catch (error) {
+      console.warn('Could not check which local ports are in use', error);
+    }
+    this.changeDetector.markForCheck();
   }
 
   openInput(): Partial<PlayroomOpenInput> {
@@ -267,6 +299,8 @@ export class PlayroomConnectDialogComponent implements OnChanges {
       terminal = this.terminal,
       forwardAgent = this.forwardAgent,
       via = this.via;
+    const forwards = tab === 'connect' ? forwardsOf(this.portChoices) : [];
+    if (tab === 'connect') rememberForwards(room, forwards);
     this.close();
     const runConnect = async (forceInstall: boolean) => {
       const operationId = await this.connectSvc.connect(
@@ -276,6 +310,7 @@ export class PlayroomConnectDialogComponent implements OnChanges {
         forwardAgent,
         via,
         forceInstall,
+        forwards,
       );
       this.notify.toast(`Opened "${room.name}" in ${terminal}`, 'ok', operationId);
     };

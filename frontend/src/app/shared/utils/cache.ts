@@ -16,6 +16,7 @@ export const defaultCache: CacheState = {
   readVariablesFromLoginShell: false,
   notifications: true,
   dockBadge: 'failed',
+  warnBeforeIdleStop: true,
   keepRunningInMenuBar: false,
   keepRunningInMenuBarChoiceMade: false,
   pinnedRooms: {},

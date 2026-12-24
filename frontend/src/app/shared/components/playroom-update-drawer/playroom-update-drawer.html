@@ -159,6 +159,15 @@
           <small class="field-hint">Added capabilities are kept when the profile changes.</small>
         </div>
 
+        @if (room && !room.ephemeral) {
+          <app-idle-stop-field
+            inputId="update-idle-timeout"
+            [timeout]="idleTimeout()"
+            [disabledHint]="idleTimeoutDisabledHint()"
+            (timeoutChange)="form.idleTimeout = $event"
+          />
+        }
+
         <div class="switch-list">
           <app-switch-row
             inputId="update-change-read-only"
@@ -438,7 +447,13 @@
           }
         </section>
 
-        @if (needsNewSpec() && (!httpProxyImpact() || !changesHttpProxySpec())) {
+        @if (idleTimeoutAppliesWithoutRestart()) {
+          <p class="review-note" role="status">Applied without a restart</p>
+        } @else if (
+          needsNewSpec() &&
+          !idleTimeoutMigrationNotice() &&
+          (!httpProxyImpact() || !changesHttpProxySpec())
+        ) {
           <p class="review-note review-note--warn" role="status">
             <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>The playroom may restart;
             SSH sessions disconnect.
@@ -465,8 +480,13 @@
 
   <ng-template pTemplate="footer">
     <div class="update-footer">
+      @if (idleTimeoutMigrationNotice(); as notice) {
+        <p class="review-note review-note--warn update-note" role="status">
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>{{ notice }}
+        </p>
+      }
       @if (httpProxyImpact(); as impact) {
-        <p class="review-note review-note--warn proxy-update-note" role="status">
+        <p class="review-note review-note--warn update-note" role="status">
           <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>{{ impact }}
         </p>
       }
@@ -474,10 +494,10 @@
         <p class="read-failure" role="alert">{{ submitFailure }}</p>
       }
       @if (blockingError(); as problem) {
-        <p class="danger-copy danger-copy--strong proxy-update-note" role="alert">{{ problem }}</p>
+        <p class="danger-copy danger-copy--strong update-note" role="alert">{{ problem }}</p>
       }
       @if (missingProxyEnvironmentKeys(); as keys) {
-        <div class="danger-note proxy-update-note" role="status">
+        <div class="danger-note update-note" role="status">
           <span
             >{{ keys.join(', ') }} {{ keys.length === 1 ? "isn't" : "aren't" }} set on your
             Mac.</span

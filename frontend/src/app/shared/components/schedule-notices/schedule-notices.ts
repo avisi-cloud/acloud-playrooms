@@ -1,6 +1,7 @@
 import { Component, ElementRef, afterRenderEffect, inject } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { EveningStopService } from '../../../core/services/evening-stop';
+import { IdleStopWarningService } from '../../../core/services/idle-stop-warning';
 
 @Component({
   selector: 'app-schedule-notices',
@@ -37,6 +38,46 @@ import { EveningStopService } from '../../../core/services/evening-stop';
     }
   `,
   template: `
+    @for (notice of idle.notices(); track notice.id) {
+      <section
+        class="schedule-notice idle-stop-notice"
+        role="status"
+        tabindex="-1"
+        [attr.aria-label]="'Playroom notice: ' + notice.title"
+      >
+        <p>{{ notice.title }}</p>
+        <div class="reminder-actions">
+          @if (notice.kind === 'warning') {
+            <p-button
+              label="Keep running 2 hours"
+              size="small"
+              [disabled]="idle.busy()"
+              (click)="idle.keepRunning(notice)"
+            />
+          } @else {
+            <p-button
+              label="Start"
+              size="small"
+              [disabled]="idle.busy()"
+              (click)="idle.start(notice)"
+            />
+            <p-button
+              label="Connect"
+              size="small"
+              severity="secondary"
+              [disabled]="idle.busy()"
+              (click)="idle.connect(notice)"
+            />
+          }
+          <p-button
+            label="Dismiss"
+            size="small"
+            severity="secondary"
+            (click)="idle.dismiss(notice.id)"
+          />
+        </div>
+      </section>
+    }
     @for (notice of schedule.notices(); track notice.ID) {
       <section
         class="schedule-notice"
@@ -81,13 +122,14 @@ import { EveningStopService } from '../../../core/services/evening-stop';
 })
 export class ScheduleNoticesComponent {
   readonly schedule = inject(EveningStopService);
+  readonly idle = inject(IdleStopWarningService);
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
 
   constructor() {
     let shown = 0;
     // A removed notice must not drop keyboard focus onto the page body while others remain.
     afterRenderEffect(() => {
-      const count = this.schedule.notices().length;
+      const count = this.schedule.notices().length + this.idle.notices().length;
       const removed = count < shown;
       shown = count;
       if (removed && document.activeElement === document.body) {

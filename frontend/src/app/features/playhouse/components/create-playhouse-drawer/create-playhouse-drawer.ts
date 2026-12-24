@@ -16,6 +16,7 @@ import {
 } from '../../../../shared/data';
 import {
   CommandPreviewComponent,
+  InfoTipComponent,
   StringListEditorComponent,
   WizardStep,
   WizardStepper,
@@ -30,6 +31,13 @@ import { toUpdateChannelOptions, UpdateChannelOption } from '../../../../shared/
 import { CloudAccountEntry, EnvironmentEntry } from '../../../../shared/models';
 
 type CreateStepKey = 'basics' | 'tailscale' | 'placement' | 'capacity' | 'review';
+
+/** What stops Create, and the step that fixes it. */
+export interface CreateBlocker {
+  step: CreateStepKey;
+  stepLabel: string;
+  message: string;
+}
 
 interface CreatePlayhouseForm {
   name: string;
@@ -119,6 +127,7 @@ export function normalizePlayhouseSlug(name: string): string {
     SelectModule,
     ToggleSwitchModule,
     CommandPreviewComponent,
+    InfoTipComponent,
     StringListEditorComponent,
     WizardStepper,
     TypeToFilterSelectDirective,
@@ -145,6 +154,8 @@ export class CreatePlayhouseDrawerComponent implements OnChanges {
   form: CreatePlayhouseForm = blankForm();
   step = 0;
   touched = false;
+  /** Steps the user has been on; only those can show a tick or a warning. */
+  private visited = new Set<CreateStepKey>();
 
   readonly exposureOptions = [...PLAYHOUSE_EXPOSURES];
   readonly defaultViaOptions = [
@@ -153,6 +164,18 @@ export class CreatePlayhouseDrawerComponent implements OnChanges {
   ];
   readonly defaultConnectionPathHint = DEFAULT_CONNECTION_PATH_HINT;
   readonly ipAllowlistHint = IP_ALLOWLIST_HINT;
+
+  readonly nameTip =
+    'Required. Letters, digits and dashes; it gets the playhouse- prefix if you leave it out. A name that already exists is refused.';
+  readonly updateChannelTip = 'The Kubernetes release track this playhouse follows.';
+  readonly pinnedVersionTip =
+    'Pins the Kubernetes version and replaces the update channel. Leave it empty to follow the channel.';
+  readonly systemNodesTip = 'Nodes for the playhouse itself. The default is one.';
+  readonly maxPlayroomNodesTip =
+    'Playroom capacity scales up to this many nodes. The default is three.';
+  readonly maxPrivilegedNodesTip =
+    'Ceiling of the pool for privileged playrooms. Zero leaves the default in place.';
+  readonly waitTimeoutTip = 'How long to wait for the playhouse to be ready.';
 
   cloudAccounts: CloudAccountEntry[] = [];
   cloudAccountsLoading = false;
@@ -175,6 +198,7 @@ export class CreatePlayhouseDrawerComponent implements OnChanges {
       this.form = blankForm();
       this.step = 0;
       this.touched = false;
+      this.visited = new Set();
       void this.loadCloudAccounts();
       void this.loadEnvironments();
       void this.loadUpdateChannels();
@@ -277,50 +301,59 @@ export class CreatePlayhouseDrawerComponent implements OnChanges {
     return this.steps[this.step]?.key ?? 'basics';
   }
 
+  /** Steps never block: a half-filled form can still be looked through, and Create says what is missing. */
   goStep(index: number): void {
-    if (index < this.step || this.canLeaveStep()) {
-      this.step = Math.max(0, Math.min(index, this.steps.length - 1));
-    } else {
-      this.touched = true;
-    }
+    this.visited.add(this.stepKey());
+    this.step = Math.max(0, Math.min(index, this.steps.length - 1));
+    this.touched = false;
+  }
+
+  /**
+   * The step list with its marks: a visited step ticks when nothing is left to fix
+   * and warns when something is; a step not visited yet keeps its own icon.
+   */
+  stepStates(): (WizardStep & { key: CreateStepKey })[] {
+    const needFixing = new Set(this.createBlockers().map((blocker) => blocker.step));
+    return this.steps.map((step) => ({
+      ...step,
+      done: this.visited.has(step.key) && !needFixing.has(step.key),
+      attention: this.visited.has(step.key) && needFixing.has(step.key),
+    }));
+  }
+
+  goToStep(key: CreateStepKey): void {
+    this.goStep(this.steps.findIndex((step) => step.key === key));
   }
 
   next(): void {
-    this.touched = true;
-    if (!this.canLeaveStep()) return;
-    this.step = Math.min(this.step + 1, this.steps.length - 1);
-    this.touched = false;
+    this.goStep(this.step + 1);
   }
 
   previous(): void {
-    this.step = Math.max(this.step - 1, 0);
-    this.touched = false;
-  }
-
-  canLeaveStep(): boolean {
-    switch (this.stepKey()) {
-      case 'basics':
-        return !this.nameError();
-      case 'tailscale':
-        return !this.tailscaleError();
-      case 'placement':
-        return !this.cloudAccountError();
-      case 'capacity':
-        return !this.capacityError() && !this.capacityPrivilegedError();
-      default:
-        return true;
-    }
+    this.goStep(this.step - 1);
   }
 
   canCreate(): boolean {
-    return (
-      !this.nameError() &&
-      !this.tailscaleError() &&
-      !this.cloudAccountError() &&
-      !this.capacityError() &&
-      !this.capacityPrivilegedError() &&
-      !this.versionError()
-    );
+    return this.createBlockers().length === 0;
+  }
+
+  /** In step order, so the review lists them the way the steps come. */
+  createBlockers(): CreateBlocker[] {
+    const candidates: [CreateStepKey, string][] = [
+      ['basics', this.nameError()],
+      ['tailscale', this.tailscaleError()],
+      ['placement', this.cloudAccountError()],
+      ['placement', this.versionError()],
+      ['capacity', this.capacityError()],
+      ['capacity', this.capacityPrivilegedError()],
+    ];
+    return candidates
+      .filter(([, message]) => message)
+      .map(([step, message]) => ({
+        step,
+        stepLabel: this.steps.find((candidate) => candidate.key === step)?.label ?? step,
+        message,
+      }));
   }
 
   // ── Validation ─────────────────────────────────────────────────────────────
@@ -375,6 +408,11 @@ export class CreatePlayhouseDrawerComponent implements OnChanges {
   /** From the same list the Edit playhouse drawer shows, so both describe an exposure alike. */
   selectedExposureHint(): string {
     return this.exposureOptions.find((exposure) => exposure.id === this.form.exposure)?.hint ?? '';
+  }
+
+  /** What exposure is for, then what the chosen one means. */
+  exposureTip(): string {
+    return `How playrooms in this playhouse are reached; the default for each new playroom. ${this.selectedExposureHint()}.`;
   }
 
   selectedDefaultViaLabel(): string {

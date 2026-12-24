@@ -265,10 +265,6 @@ export class PlayhouseSelectPageComponent implements OnDestroy {
     return isChosenPlayhouse(playhouse, this.state.playhouse(), this.playhouses());
   }
 
-  selectedPlayhouse(): PlayhouseEntry | null {
-    return this.playhouses().find((playhouse) => this.isSelected(playhouse)) ?? null;
-  }
-
   describeScope = describePlayhouseScope;
 
   isDeleting(slug: string): boolean {

@@ -386,6 +386,30 @@ test('links the missing-playhouse hint to the switchers', async ({ page }) => {
   await expect(chooser.locator('#chooser-context')).toBeFocused();
 });
 
+test('closes the chooser with Escape and returns focus to the button that opened it', async ({
+  page,
+}) => {
+  const chooser = page.getByRole('dialog', { name: 'Choose a playhouse', exact: true });
+
+  const sidebarOpener = page.getByRole('button', { name: /Playhouse playhouse-platform-dev/ });
+  await sidebarOpener.click();
+  await expect(chooser).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(chooser).toBeHidden();
+  await expect(sidebarOpener).toBeFocused();
+
+  await page.goto('/playhouse');
+  const hint = page.locator('.select-footer-hint');
+  for (const name of ['Switch organisation', 'Switch context']) {
+    const opener = hint.getByRole('button', { name, exact: true });
+    await opener.click();
+    await expect(chooser).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(chooser).toBeHidden();
+    await expect(opener).toBeFocused();
+  }
+});
+
 test('remembers the Appearance theme after a reload', async ({ page }) => {
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   const appearance = page.getByRole('region', { name: 'Appearance', exact: true });

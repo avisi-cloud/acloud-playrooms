@@ -102,6 +102,16 @@ The Playhouses screen and chooser both link to playhouse details. Opening detail
 preserves the current playhouse selection. The detail page shows configured cluster
 capacity and node pool settings.
 
+The Playhouses screen is the table and nothing else below it: the table row
+already says which playhouse is selected, and Create Playhouse sits in the header.
+The detail header has **Use**, **Edit** and **Bring up to date** next to
+Refresh. They run the same handlers as the table row: Use chooses the playhouse and
+opens its playrooms, Edit and Bring up to date open the edit drawer (Bring up to date
+only while the layout is outdated and no unfinished create can be resumed). While the
+playhouse is being updated or deleted the actions give way to "Updating…", as the
+row's actions give way to a spinner, and the page reads the playhouse again when the
+update finishes.
+
 ## Talking to the backend
 
 Everything goes through `core/services/wails-api.ts`, the one file that touches
@@ -203,6 +213,17 @@ It shows the backend preview, then requires confirmation before running
 `playhouse update <name> --allow-current-ip`. Success offers **Connect again**.
 The app cannot inspect SSH errors in an external terminal or infer a room's
 unreported exposure; select NodePort explicitly when its path is otherwise unknown.
+
+When the room reports forwarded ports, the Connect tab has a **Bring ports to this
+Mac** group: one switch per reported port, labelled `localhost:<port> to <target>
+inside`, all off by default, with "Works while this connection stays open." There
+is no free-text entry. A switched-on port adds `-- -L <port>:localhost:<target>` to
+the command preview and the hand-off. When something on this Mac already listens
+on a switched-on port (`BusyLocalPorts`, checked when the dialog opens and on each
+switch), the row says so; Connect stays possible. A room without reported ports
+has no group, and the Open tab never has one. `PortForwardSessionService` keeps the
+switches per room for the session only; nothing is written to disk. Port chips in
+the room details stay as they were: links only on a reported tailnet host.
 
 Dummy mode supports `?failure=session` on the room list, `?failure=outdated`
 then starting a stopped room, and `?failure=privileged` then creating a room.
@@ -329,6 +350,32 @@ and appear by name in the summary when used. Playroom spec changes (image, CPU, 
 outdated room layout, warn that the playroom may restart and disconnect SSH.
 Storage, forwarded ports and connectivity changes alone do not show that warning.
 Ephemeral storage cannot be changed here.
+
+### Create and Edit playhouse
+
+Both playhouse drawers follow the same quiet pattern as the playroom drawers
+([DESIGN.md](DESIGN.md)). The header is the title (Edit adds the slug under it); there
+is no "wrapper for acloud ..." subtitle and no step subtitles. Labels are plain: no
+CLI flag names (the review step and the command preview are where flags show).
+Explanations sit behind an ⓘ (`app-info-tip`, "About <label>") beside the label:
+the playhouse name, the exposure (its text follows the chosen exposure), the
+default connection path, the IP allowlist, the update channel, the pinned version,
+the node counts and the wait timeout. Format examples are placeholders ("e.g. demo").
+What stays printed is state: an error under its field, and the "Currently X → Y"
+comparison in Edit.
+
+Create playhouse names the playhouse as a name, not a slug: `demo` and
+`playhouse-demo` mean the same, and **create refuses a name that already exists**
+(an existing playhouse is brought up to date with Edit, which runs
+`acloud playhouse update`). The name field shows a placeholder ("e.g. demo") and starts
+empty. The steps never block: the step list, Next and Back move freely, so a form can
+be looked through half-filled. **Create playhouse** stays disabled until nothing is
+missing, and the Review step lists each problem with a **Fix in <step>** button that
+goes back to the step. In the step list a visited step ticks when nothing is left to fix
+and shows a warning ("<step>, needs attention") when something is; a step not visited yet keeps its own
+icon. Placeholders are examples only ("e.g. demo", an IP range); what an empty field
+means is in its ⓘ tip. Advanced placement and capacity options sit behind one
+**Show advanced options** switch per step.
 
 ### Easy and Advanced create
 
@@ -1247,6 +1294,33 @@ stop actions. Enabling the fast preview resets its clock to 21:49. Editor opens
 are simulated successfully only in these explicit scheduling previews; the normal
 dummy editor-open failure still offers the health check. No native notification
 or real acloud command runs in these modes.
+
+## Idle stop warning
+
+`core/services/idle-stop-warning.ts` warns before acloud stops one of your idle
+playrooms. It reads the room list the app already polls (`PlayroomStateService`)
+and checks the clock every 30 seconds in between. For your own Ready rooms with
+`idleStop.state = on` and a `stopsAt` less than 10 minutes away it shows one
+notice per room and `stopsAt`, and a desktop notification: **my-room stops at
+14:30 if it stays idle**, with **Keep running 2 hours** (`playroom hold --for 2h`
+through `PlayroomLifecycleService.hold`) and **Dismiss**. A warning disappears
+when the stop moves (a hold, new activity) or passes. Rooms of other users and
+the states `off`, `no-reporter` and `unknown` never warn.
+
+When a room changes to Stopped (idle) between two reads (`idleStop.stoppedAt`
+set), a notice says **my-room was stopped for being idle at 14:30**, with
+**Start** and **Connect** (the room's connect flow, which starts a stopped room
+itself). A room that was already stopped when the app first read it says
+nothing, so a laptop that wakes up after the stop shows only this notice. The
+notices use `shared/components/schedule-notices/`. The polling delays in
+`playroom-lifecycle.ts` stay under half the 10-minute lead (a spec checks it).
+
+Settings → Notifications → **Warn before idle stops** (on by default, stored in
+the local cache) turns the warning off; the "was stopped" notice stays.
+
+In the dummy preview `?idle=warning` makes api-development stop in 9 minutes;
+`?idle=stopped` does the same and stops it for being idle on the first read
+more than 3 seconds after the first one.
 
 ### Command palette
 

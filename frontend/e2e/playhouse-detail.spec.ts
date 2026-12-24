@@ -137,3 +137,44 @@ test('shows no layout explanation on a playhouse with the idle reaper', async ({
   await expect(overview).toContainText('Environment');
   await expect(overview).not.toContainText('idle reaper');
 });
+
+test('has no panels below the Playhouses table that repeat it', async ({ page }) => {
+  await page.goto('/playhouse');
+  await expect(page.getByRole('table')).toBeVisible();
+  await expect(page.getByText('Current playhouse', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Create flow', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Start create' })).toHaveCount(0);
+});
+
+test('uses a playhouse from its details', async ({ page }) => {
+  await page.goto('/playhouse/demo-playhouse-platform-dev');
+  const header = page.locator('header');
+  await header.getByRole('button', { name: /\bUse$/ }).click();
+  await expect(page).toHaveURL('/rooms');
+  await expect(
+    page.getByRole('button', { name: /Playhouse playhouse-platform-dev/ }),
+  ).toBeVisible();
+});
+
+test('edits a playhouse from its details and offers no update on an up-to-date layout', async ({
+  page,
+}) => {
+  await page.goto('/playhouse/demo-playhouse-platform-dev');
+  const header = page.locator('header');
+  await expect(header.getByRole('button', { name: /Bring up to date$/ })).toHaveCount(0);
+  await header.getByRole('button', { name: /\bEdit$/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Edit playhouse' })).toBeVisible();
+});
+
+test('brings an outdated playhouse up to date from its details', async ({ page }) => {
+  await page.goto('/playhouse/demo-playhouse-platform-shared');
+  await page
+    .locator('header')
+    .getByRole('button', { name: /Bring up to date$/ })
+    .click();
+  const drawer = page.getByRole('dialog', { name: 'Edit playhouse' });
+  await expect(drawer).toContainText('Needed for HTTP proxies on playrooms');
+  await drawer.getByRole('button', { name: /Bring up to date$/ }).click();
+  await expect(drawer).toBeHidden();
+  await expect(page.getByText('Playhouse updated', { exact: true })).toBeVisible();
+});

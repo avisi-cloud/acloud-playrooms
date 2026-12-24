@@ -38,7 +38,9 @@ import {
   dummyClusterVersions,
   dummyUpdateChannels,
   dummyNodePools,
+  applyIdleStopPreview,
   dummyRoomsForPreview,
+  idleStoppedRoom,
   dummyUser,
 } from './fixtures';
 
@@ -61,6 +63,10 @@ const playhouses = structuredClone(dummyPlayhouses);
 const rooms = structuredClone(
   dummyRoomsForPreview(new URLSearchParams(location.search).get('rooms')),
 );
+applyIdleStopPreview(rooms, initialQuery.get('idle'));
+const idleStopDelayMs = 3000;
+let firstIdleStopRead = 0;
+let idleStopDone = false;
 const defaults = structuredClone(dummyDefaults);
 const scopeKey = () => `${context}/${organisation}`;
 // Stands in for the default playhouse in ~/.acloud.yaml, which a terminal can change.
@@ -260,6 +266,7 @@ async function preview(action: string, input: object): Promise<string[]> {
         );
       continue;
     }
+    if (key === 'Forwards') continue;
     if (value === '' || value === undefined || value === false || value === null) continue;
     args.push(
       `--${key
@@ -275,6 +282,10 @@ async function preview(action: string, input: object): Promise<string[]> {
           : JSON.stringify(value),
     );
   }
+  // Like the backend, forwards go to ssh after `--`.
+  const forwards = (input as { Forwards?: { LocalPort: number; RemotePort: number }[] }).Forwards;
+  if (action === 'playroom connect' && forwards?.length)
+    args.push('--', ...forwards.flatMap((f) => ['-L', `${f.LocalPort}:localhost:${f.RemotePort}`]));
   return read(args);
 }
 
@@ -399,18 +410,27 @@ function dummyDefaultIdleTimeout(): string | undefined {
   return defaults.find((entry) => entry.Key === 'idle-timeout')?.Value;
 }
 
-function dummyIdleStopForTimeout(timeout: string): IdleStopDto {
+function dummyIdleStopForTimeout(timeout: string, previous?: IdleStopDto | null): IdleStopDto {
   const duration = idleTimeoutNanoseconds(timeout);
-  const now = Date.now();
+  const lastActivity = previous?.LastActivity ?? new Date().toISOString();
+  const holdUntil = previous?.HoldUntil ?? null;
+  const deadline =
+    duration === undefined
+      ? null
+      : new Date(
+          Math.max(
+            new Date(lastActivity).getTime() + Number(duration / 1_000_000n),
+            holdUntil ? new Date(holdUntil).getTime() : 0,
+          ),
+        ).toISOString();
   return {
     State: timeout === IDLE_TIMEOUT_OFF ? 'off' : 'on',
     Timeout: timeout === IDLE_TIMEOUT_OFF ? '' : timeout,
-    LastActivity: duration === undefined ? null : new Date(now).toISOString(),
-    LastReason: '',
-    HoldUntil: null,
-    StopsAt:
-      duration === undefined ? null : new Date(now + Number(duration / 1_000_000n)).toISOString(),
-    StoppedAt: null,
+    LastActivity: duration === undefined ? null : lastActivity,
+    LastReason: duration === undefined ? '' : (previous?.LastReason ?? ''),
+    HoldUntil: holdUntil,
+    StopsAt: previous?.StoppedAt ? null : deadline,
+    StoppedAt: previous?.StoppedAt ?? null,
   };
 }
 
@@ -955,7 +975,20 @@ const simulatedApi: typeof liveApi = {
     simulateFailure(input, 'session');
     if (simulatedFailureScenario === 'credential-store' && !credentialStoreAvoided)
       throw credentialStoreFailure();
-    return read(rooms[roomKey(input.Playhouse ?? '')] ?? []);
+    const listed = rooms[roomKey(input.Playhouse ?? '')] ?? [];
+    const idleStopping = listed.find((entry) => entry.Name === 'api-development');
+    if (
+      initialQuery.get('idle') === 'stopped' &&
+      !idleStopDone &&
+      idleStopping?.Status === 'Ready'
+    ) {
+      firstIdleStopRead ||= Date.now();
+      if (Date.now() - firstIdleStopRead >= idleStopDelayMs) {
+        idleStoppedRoom(idleStopping);
+        idleStopDone = true;
+      }
+    }
+    return read(listed);
   },
   createPlayroom: async (_operationId, input) => {
     simulateFailure(input, 'privileged');
@@ -1000,6 +1033,13 @@ const simulatedApi: typeof liveApi = {
   },
   updatePlayroom: async (_operationId, input) => {
     const room = findRoom(input);
+    const legacy = room.Idle?.State === 'no-reporter' && !room.Idle.Timeout;
+    const idleTimeout =
+      idleStopAvailable && room.DiskType !== 'ephemeral'
+        ? input.IdleTimeout || (legacy ? dummyDefaultIdleTimeout() : undefined)
+        : undefined;
+    const timeoutProblem = idleTimeoutProblem(idleTimeout);
+    if (timeoutProblem) throw new Error(timeoutProblem);
     const key = proxyStateKey(input.Playhouse ?? '', input.Name ?? '');
     const proxy = proxyStates.get(key);
     const image = input.RemoveHTTPProxy ? '' : input.HTTPProxyImage || proxy?.image;
@@ -1020,6 +1060,10 @@ const simulatedApi: typeof liveApi = {
     if (image) proxyStates.set(key, { image });
     else proxyStates.delete(key);
     applyRoomSettings(room, input);
+    if (idleTimeout) {
+      room.Idle = dummyIdleStopForTimeout(idleTimeout, room.Idle);
+      if (room.Status === 'Stopped') room.Idle.StopsAt = null;
+    }
     if (input.ChangeCapAdd) room.CapabilityAdditions = input.CapAdd ?? [];
     room.Outdated = false;
   },
@@ -1086,6 +1130,8 @@ const simulatedApi: typeof liveApi = {
   previewUpdatePlayroom: (input) => preview('playroom update', input),
   previewDeletePlayroom: (input) => preview('playroom delete', input),
   previewOpenPlayroomInEditor: (input) => preview('playroom open', input),
+  // Port 8080 is "taken" so the preview shows the warning.
+  busyLocalPorts: async (ports) => ports.filter((port) => port === 8080),
   previewConnectPlayroom: (input) => preview('playroom connect', input),
   previewCreatePlayhouse: (input) => preview('playhouse create', input),
   previewDeletePlayhouse: (input) => preview('playhouse delete', input),

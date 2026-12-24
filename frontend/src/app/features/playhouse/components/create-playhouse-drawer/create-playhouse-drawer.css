@@ -51,3 +51,22 @@
 
 /* .ca-option and .field-hint .link live in shared/styles/_forms.css so the
    playroom drawers can reuse them. */
+
+/* What stops Create, with a way back to the step that fixes it. */
+.create-blocker {
+  margin: 0 0 12px;
+}
+.create-blocker span {
+  flex: 1;
+}
+.create-blocker-fix {
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  white-space: nowrap;
+  cursor: pointer;
+}
