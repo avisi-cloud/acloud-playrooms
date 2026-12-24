@@ -5,7 +5,7 @@ async function editRoom(page: Page, name: string) {
     .getByRole('button', { name: 'More actions for playroom ' + name, exact: true })
     .click();
   await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
-  return page.getByRole('dialog', { name: 'Update playroom', exact: true });
+  return page.getByRole('dialog', { name: 'Edit playroom', exact: true });
 }
 
 test('updates idle stop without a restart and reloads the room with the new timeout', async ({
@@ -25,7 +25,7 @@ test('updates idle stop without a restart and reloads the room with the new time
   await expect(drawer.getByText('Applied without a restart', { exact: true })).toBeVisible();
   await drawer.getByRole('button', { name: 'Show command', exact: true }).click();
   await expect(drawer.locator('app-command-preview')).toContainText('--idle-timeout 4h');
-  await drawer.getByRole('button', { name: /\bUpdate$/ }).click();
+  await drawer.getByRole('button', { name: /\bSave changes$/ }).click();
   await expect(drawer).toBeHidden();
   await expect(page.getByText('Updated "api-development"', { exact: true }).first()).toBeVisible();
   await page.getByRole('button', { name: /\bRefresh$/ }).click();
@@ -49,6 +49,6 @@ test('explains the first update and lets a legacy room keep idle stop off', asyn
   await expect(drawer.getByText(/Idle stop stays off/)).toBeVisible();
   await drawer.getByRole('button', { name: 'Show command', exact: true }).click();
   await expect(drawer.locator('app-command-preview')).toContainText('--idle-timeout off');
-  await drawer.getByRole('button', { name: /\bUpdate$/ }).click();
+  await drawer.getByRole('button', { name: /\bSave changes$/ }).click();
   await expect(drawer).toBeHidden();
 });

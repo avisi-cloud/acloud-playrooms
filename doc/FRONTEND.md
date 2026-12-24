@@ -339,7 +339,7 @@ values or "Unchanged". Blank fields and disabled replacement toggles keep the
 current setting. Each drawer's pure `describeChanges(current, form)` feeds the
 comparisons and the count, including drafts restored for a playroom. The playhouse
 drawer tints edited cards cyan like unsaved Defaults and counts changes above its
-submit buttons; the playroom drawer is described under Update playroom below.
+submit buttons; the playroom drawer is described under Edit playroom below.
 Unreported current values show "Not reported → proposed" only after a setting
 is edited; unchanged unknown settings have no comparison. Playhouse list reports
 no editable settings, so choosing one counts without assuming its current value.
@@ -436,32 +436,33 @@ inputs built from your defaults, computed per step like the Easy count from
 `goToPrivilegedModeOnSafetyStep()` (the image error and the failed-create return) opens
 Safety with the folded row open.
 
-### Update playroom
+### Edit playroom
 
-The update drawer is Advanced mode for an existing room: the same header, step tabs,
+The edit drawer (opened by **Edit**; it runs `acloud playroom update`) is Advanced mode for an existing room: the same header, step tabs,
 footer and look, with only the settings `acloud update` can change. Its styles are
 shared with create in `shared/styles/_step-drawer.css`; `resource-slider` and the wait
 timeout steps (`shared/utils/wait-timeout.ts`) are shared too. `update-steps.ts` maps
 each `describeChanges` field to a step, and a cyan dot follows a step's label while a
 setting in it differs from the room.
 
-- **Inside:** the image chip.
-- **Resources:** the CPU and Memory sliders with Guaranteed and Maximum, and a Disk
-  slider that starts at the room's size. Storage can only grow; a smaller size shows
-  "Storage can only grow" and blocks Update.
+- **Tool and size:** the **Coding tool** chooser first, then the CPU and Memory sliders
+  with Guaranteed and Maximum, and a Disk slider that starts at the room's size.
+  Storage can only grow; a smaller size shows "Storage can only grow" and blocks
+  **Save changes**. An image change is listed in Review with an Edit link to this step.
 - **Access:** "Replace the forwarded ports" (with "Remove every forwarded port" and the
   port chips), Move to Tailscale, and "Change SSH over a NodePort".
 - **Safety:** the capability profile as a segmented control (Keep current first), then
   switches that make a change explicit: change the read-only setting, replace the added
   capabilities, change the namespace setting (turning it off shows the danger note and
-  needs the acknowledgement). **When updating** has the wait timeout stepper and Don't wait.
+  needs the acknowledgement). **When saving** has the wait timeout stepper and Don't wait.
 - **Review:** one row per changed setting with was → now and an Edit link to its step,
   then the restart note, "Closing keeps your changes for this room until you quit or
-  switch scope." and the blocking error. Update keeps its label and danger style while
-  the namespace is being removed.
+  switch scope." and the blocking error. **Save changes** becomes **Save and delete
+  namespace**, in the danger style, while the namespace is being removed.
 
 Footer: Copy command with the show-command arrow, a ⋯ menu with **Discard draft**, Back,
-**Next: <step>** and Update. The header's close button cancels and keeps the draft.
+**Next: <step>** and **Save changes**. The header's subtitle is only the room name. The
+header's close button cancels and keeps the draft.
 
 Easy leads with the coding tool. Top to bottom: the template row, **Coding tool**,
 **Repositories**, **Size** and **Name**, all with one heading style. Coding tool is
