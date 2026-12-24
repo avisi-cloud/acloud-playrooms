@@ -417,7 +417,7 @@ where it goes. A cyan dot follows the label of a step whose inputs differ from t
 inputs built from your defaults, computed per step like the Easy count from
 `INPUT_FIELDS_OF_STEP`.
 
-- **Inside:** the name, the repositories and image chip (as in Easy), environment
+- **Inside:** the coding tool tiles and the repositories (as in Easy), the name, environment
   variables and copy paths.
 - **Resources:** Size and the resource sliders.
 - **Access:** Exposure as a segmented control, forwarded ports, "Also allow SSH over a
@@ -445,8 +445,10 @@ timeout steps (`shared/utils/wait-timeout.ts`) are shared too. `update-steps.ts`
 each `describeChanges` field to a step, and a cyan dot follows a step's label while a
 setting in it differs from the room.
 
-- **Tool and size:** the **Coding tool** chooser first, then the CPU and Memory sliders
-  with Guaranteed and Maximum, and a Disk slider that starts at the room's size.
+- **Tool and size:** the **Coding tool** tiles first (the same `app-coding-tool-tiles`
+  as Create; the image the room runs now says "In use now"), then the **Size** tiles
+  (`app-size-tiles`; Custom stays chosen while its sliders are used), then the CPU and
+  Memory sliders with Guaranteed and Maximum, and a Disk slider that starts at the room's size.
   Storage can only grow; a smaller size shows "Storage can only grow" and blocks
   **Save changes**. An image change is listed in Review with an Edit link to this step.
 - **Access:** "Replace the forwarded ports" (with "Remove every forwarded port" and the

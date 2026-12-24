@@ -384,7 +384,7 @@ describe('Create playroom drawer', () => {
         (heading) => heading.textContent?.trim(),
       );
       expect(headings).toEqual(['Coding tool', 'Repositories', 'Size', 'Name']);
-      expect(document.body.querySelector('app-coding-tool-chip')).toBeNull();
+      expect(document.body.querySelector('app-coding-tool-tiles')).not.toBeNull();
       expect(
         document.body.querySelectorAll(
           '[role="radiogroup"][aria-labelledby="create-size-label"] [role="radio"]',

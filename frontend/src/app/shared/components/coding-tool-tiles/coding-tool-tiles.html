@@ -23,7 +23,10 @@
               <span class="other-option-name">{{ entry.Name }}</span>
               <span class="other-option-reference">{{ entry.Reference }}</span>
             </span>
-            @if (entry.IsDefault) {
+            @if (entry.Name === inUseImage()) {
+              <span class="other-tag">In use now</span>
+            }
+            @if (markDefault() && entry.IsDefault) {
               <span class="other-tag">Your default</span>
             }
             @if (entry.RequiresPrivileged) {

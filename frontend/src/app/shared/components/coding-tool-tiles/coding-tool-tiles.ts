@@ -22,14 +22,23 @@ export class CodingToolTilesComponent {
   /** The id of the registry field, so a page can point a label or an error at it. */
   readonly registryInputId = input('coding-tool-image');
   readonly describedBy = input<string | null>(null);
+  /** The image a playroom runs now, when editing one: it gets "In use now" and is always a tile. */
+  readonly inUseImage = input<string | null>(null);
+  /** Create marks the default; Edit marks what is in use instead. */
+  readonly markDefault = input(true);
   readonly otherOpen = signal(false);
   readonly otherPanelId = 'coding-tool-other-panel';
 
-  /** The user's default first, so it is always one of the tiles. */
+  /** What is in use, then the user's default, so both are always tiles. */
   readonly tileImages = computed(() => {
-    const defaults = this.images().filter((entry) => entry.IsDefault);
-    const rest = this.images().filter((entry) => !entry.IsDefault);
-    return [...defaults, ...rest].slice(0, TILES_BEFORE_OTHER);
+    const inUse = this.inUseImage();
+    const ranked = (entry: ImageEntry): number =>
+      entry.Name === inUse ? 0 : this.markDefault() && entry.IsDefault ? 1 : 2;
+    return [...this.images()]
+      .map((entry, index) => ({ entry, index }))
+      .sort((a, b) => ranked(a.entry) - ranked(b.entry) || a.index - b.index)
+      .map(({ entry }) => entry)
+      .slice(0, TILES_BEFORE_OTHER);
   });
 
   readonly otherIsChosen = computed(
@@ -43,7 +52,8 @@ export class CodingToolTilesComponent {
       value: entry.Name,
       title: entry.Name,
       details: [
-        ...(entry.IsDefault ? [{ text: 'Your default' }] : []),
+        ...(entry.Name === this.inUseImage() ? [{ text: 'In use now' }] : []),
+        ...(this.markDefault() && entry.IsDefault ? [{ text: 'Your default' }] : []),
         ...(entry.RequiresPrivileged
           ? [{ text: 'Needs privileged', tone: 'warning' as const }]
           : []),

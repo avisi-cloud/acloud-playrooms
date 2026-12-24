@@ -111,3 +111,36 @@ describe('CodingToolTilesComponent', () => {
     expect(radios()[0].getAttribute('aria-checked')).toBe('true');
   });
 });
+
+describe('CodingToolTilesComponent when editing', () => {
+  function createEditTiles(inUse: string) {
+    const fixture = TestBed.createComponent(CodingToolTilesComponent);
+    fixture.componentRef.setInput('images', IMAGES);
+    fixture.componentRef.setInput('image', inUse);
+    fixture.componentRef.setInput('inUseImage', inUse);
+    fixture.componentRef.setInput('markDefault', false);
+    fixture.componentRef.setInput('labelledBy', 'tool-heading');
+    fixture.detectChanges();
+    const radios = (): HTMLButtonElement[] => [
+      ...fixture.nativeElement.querySelectorAll('[role="radio"]'),
+    ];
+    return { radios };
+  }
+
+  it('marks the tool in use instead of the default', () => {
+    const { radios } = createEditTiles('claude-code');
+    expect(radios()[0].querySelector('.tile-title')?.textContent).toBe('claude-code');
+    expect(radios()[0].textContent).toContain('In use now');
+    expect(
+      radios()
+        .map((radio) => radio.textContent)
+        .join(' '),
+    ).not.toContain('Your default');
+  });
+
+  it('keeps the tool in use as a tile even when it is the fourth image of the catalog', () => {
+    const { radios } = createEditTiles('codex');
+    expect(radios()[0].querySelector('.tile-title')?.textContent).toBe('codex');
+    expect(radios()[0].getAttribute('aria-checked')).toBe('true');
+  });
+});

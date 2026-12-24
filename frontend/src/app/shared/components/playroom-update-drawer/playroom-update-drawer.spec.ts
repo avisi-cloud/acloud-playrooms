@@ -266,6 +266,48 @@ describe('Edit playroom drawer', () => {
     expect(component.stepKey()).toBe('safety');
   });
 
+  it('reads the size from the room values: the built-in defaults are Your default', () => {
+    expect(drawerFor('20Gi').sizeChoice()).toBe('defaults');
+  });
+
+  it('reads values that match no size as Custom', () => {
+    const component = drawerFor('20Gi');
+    component.form.cpuLim = '3';
+    expect(component.sizeChoice()).toBe('custom');
+  });
+
+  it('sets the four values of a size tile and reads the size back from them', () => {
+    const component = drawerFor('20Gi');
+    component.chooseSize('small');
+    expect(component.form).toMatchObject({
+      cpuReq: '250m',
+      cpuLim: '2',
+      memReq: '2Gi',
+      memLim: '2Gi',
+    });
+    expect(component.sizeChoice()).toBe('small');
+    component.chooseSize('max');
+    expect(component.form).toMatchObject({ cpuLim: 'none', memLim: 'none' });
+    expect(component.sizeChoice()).toBe('max');
+  });
+
+  it('keeps Custom chosen until a slider moves, then reads the size from the values again', () => {
+    const component = drawerFor('20Gi');
+    component.chooseSize('small');
+    component.chooseSize('custom');
+    expect(component.sizeChoice()).toBe('custom');
+    component.changeResource('cpuLim', '2');
+    expect(component.sizeChoice()).toBe('small');
+    component.changeResource('cpuLim', '3');
+    expect(component.sizeChoice()).toBe('custom');
+  });
+
+  it('does not change the disk when a size is chosen', () => {
+    const component = drawerFor('20Gi');
+    component.chooseSize('medium');
+    expect(component.form.storage).toBe('');
+  });
+
   it('shows the room size on the disk slider and keeps the size when the same is picked', () => {
     const component = drawerFor('20Gi');
     expect(component.storageShown()).toBe('20Gi');
