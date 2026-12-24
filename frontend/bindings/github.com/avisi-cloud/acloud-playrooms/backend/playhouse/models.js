@@ -1051,6 +1051,52 @@ export const PodSecurityStandardsProfile = {
 };
 
 /**
+ * UpdateChannelEntry is one update channel, from `update-channels get -o json`.
+ * Available stays nil when acloud does not report it.
+ */
+export class UpdateChannelEntry {
+    /**
+     * Creates a new UpdateChannelEntry instance.
+     * @param {Partial<UpdateChannelEntry>} [$$source = {}] - The source object to create the UpdateChannelEntry.
+     */
+    constructor($$source = {}) {
+        if (!("name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["name"] = "";
+        }
+        if (!("available" in $$source)) {
+            /**
+             * @member
+             * @type {boolean | null}
+             */
+            this["available"] = null;
+        }
+        if (!("kubernetesClusterVersion" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["kubernetesClusterVersion"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new UpdateChannelEntry instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {UpdateChannelEntry}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new UpdateChannelEntry(/** @type {Partial<UpdateChannelEntry>} */($$parsedSource));
+    }
+}
+
+/**
  * UpdateInput is what the GUI sends for `acloud playhouse update`. A blank or
  * zero field is omitted, which keeps the playhouse's current value.
  * 

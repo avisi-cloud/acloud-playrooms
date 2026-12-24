@@ -34,6 +34,8 @@ import {
   PlayhouseUpdateInput,
   wailsApi,
 } from '../../../../core/services/wails-api';
+import { TypeToFilterSelectDirective } from '../../../../shared/directives';
+import { toUpdateChannelOptions, UpdateChannelOption } from '../../../../shared/utils';
 import { missingNodePools, PlayhouseNodePoolKind } from './missing-node-pools';
 
 export interface UpdatePlayhouseForm {
@@ -100,6 +102,7 @@ function blankForm(): UpdatePlayhouseForm {
     ToggleSwitchModule,
     CommandPreviewComponent,
     StringListEditorComponent,
+    TypeToFilterSelectDirective,
   ],
   templateUrl: './update-playhouse-drawer.html',
   styleUrl: './update-playhouse-drawer.css',
@@ -122,6 +125,9 @@ export class UpdatePlayhouseDrawerComponent implements OnChanges {
   /** Null while unknown: node types are then not offered, since no pool is known to be added. */
   nodePools: NodePoolDetails[] | null = null;
   nodePoolsError = '';
+  updateChannelOptions: UpdateChannelOption[] = [];
+  updateChannelsLoading = false;
+  updateChannelsError = '';
   private readonly changeDetector = inject(ChangeDetectorRef);
   readonly ipAllowlistHint = IP_ALLOWLIST_HINT;
 
@@ -147,6 +153,22 @@ export class UpdatePlayhouseDrawerComponent implements OnChanges {
     if (changes['visible'] && this.visible) {
       this.form = blankForm();
       void this.loadNodePools();
+      void this.loadUpdateChannels();
+    }
+  }
+
+  /** A failed read leaves the select editable, so the channel can still be typed. */
+  async loadUpdateChannels(): Promise<void> {
+    this.updateChannelsLoading = true;
+    this.updateChannelsError = '';
+    try {
+      this.updateChannelOptions = toUpdateChannelOptions(await wailsApi.listUpdateChannels());
+    } catch (err) {
+      this.updateChannelsError = err instanceof Error ? err.message : String(err);
+      this.updateChannelOptions = [];
+    } finally {
+      this.updateChannelsLoading = false;
+      this.changeDetector.markForCheck();
     }
   }
 

@@ -23,5 +23,6 @@ export {
     NodePortAccess,
     PlayhouseEntry,
     PodSecurityStandardsProfile,
+    UpdateChannelEntry,
     UpdateInput
 } from "./models.js";

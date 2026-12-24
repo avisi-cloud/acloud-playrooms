@@ -5,6 +5,7 @@ import type {
   AcloudFeatures,
   ClusterDetails,
   ClusterVersionEntry,
+  UpdateChannelEntry,
   ContextEntry,
   NodePoolDetails,
   OrganisationEntry,
@@ -448,6 +449,12 @@ const demoUpgradeClusterIdentity = 'demo-playhouse-platform-shared';
 export const dummyClusterVersions: ClusterVersionEntry[] = [
   { version: 'v1.34.1' },
   { version: 'v1.35.0' },
+];
+
+export const dummyUpdateChannels: UpdateChannelEntry[] = [
+  { name: 'regular', available: true, kubernetesClusterVersion: 'v1.34.1' },
+  { name: 'stable', available: true, kubernetesClusterVersion: 'v1.35.0' },
+  { name: 'rapid', available: false, kubernetesClusterVersion: 'v1.36.0' },
 ];
 
 function playroomPool(

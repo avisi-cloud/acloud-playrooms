@@ -169,16 +169,40 @@
     <div class="ph-update-card-head">Updates</div>
     <div class="field-group">
       <label class="field-label" for="ph-update-channel">Update channel</label>
-      <input
-        pInputText
-        id="ph-update-channel"
-        class="w-full"
-        [(ngModel)]="form.updateChannel"
-        placeholder="keep the current channel"
-        spellcheck="false"
-        autocomplete="off"
-        aria-describedby="ph-update-channel-hint-1"
-      />
+      <p-select
+        inputId="ph-update-channel"
+        ariaLabel="Update channel"
+        appTypeToFilter
+        [options]="updateChannelOptions"
+        [ngModel]="form.updateChannel"
+        (ngModelChange)="form.updateChannel = $event ?? ''"
+        optionValue="name"
+        optionLabel="name"
+        [editable]="true"
+        [showClear]="true"
+        [loading]="updateChannelsLoading"
+        [placeholder]="
+          updateChannelsLoading ? 'Loading update channels…' : 'keep the current channel'
+        "
+        appendTo="body"
+        [style]="{ width: '100%' }"
+        appFieldDescription="ph-update-channel-hint-1 ph-update-channel-hint-2"
+      >
+        <ng-template let-channel pTemplate="item">
+          <div class="ca-option">
+            <span class="ca-name">{{ channel.name }}</span>
+            <span class="ca-meta">{{ channel.meta }}</span>
+          </div>
+        </ng-template>
+      </p-select>
+      @if (updateChannelsError) {
+        <small class="field-hint error" id="ph-update-channel-hint-2" role="alert"
+          >Could not load update channels, type one instead: {{ updateChannelsError }}
+          <a href="" class="link" (click)="$event.preventDefault(); loadUpdateChannels()"
+            >Retry</a
+          ></small
+        >
+      }
       @if (comparisonFor('updateChannel'); as comparison) {
         <small class="field-hint" id="ph-update-channel-hint-1">{{ comparison }}</small>
       }

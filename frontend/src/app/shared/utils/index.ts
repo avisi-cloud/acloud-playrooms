@@ -20,3 +20,4 @@ export * from './tailscale-use';
 export * from './port-forward';
 export * from './wait-timeout';
 export * from './operation-progress';
+export * from './update-channel-options';
