@@ -16,10 +16,11 @@
     "format:check": "prettier --check \"src/**/*.{ts,html,css}\" \"e2e/**/*.ts\" playwright.config.ts",
     "format:repo": "prettier --config .prettierrc --write \"../{README,CONTRIBUTING}.md\" \"../doc/*.md\" \"../.github/**/*.yml\" \"../*.json\" ../.goreleaser.yaml \"../scripts/*.mjs\"",
     "format:repo:check": "prettier --config .prettierrc --check \"../{README,CONTRIBUTING}.md\" \"../doc/*.md\" \"../.github/**/*.yml\" \"../*.json\" ../.goreleaser.yaml \"../scripts/*.mjs\"",
-    "check": "npm run format:check && npm run format:repo:check && npm run lint && npm run test:contrast && npm run build && npm run test:ci",
+    "check": "npm run format:check && npm run format:repo:check && npm run lint && npm run test:contrast && npm run test:acloud-commands && npm run build && npm run test:ci",
     "dev-dummy": "ng serve --configuration dummy --host 127.0.0.1 --port 4200",
     "e2e": "playwright test",
     "test:contrast": "node ../scripts/check-contrast.mjs",
+    "test:acloud-commands": "node ../scripts/check-acloud-commands.mjs --self-test",
     "check:acloud-commands": "node ../scripts/check-acloud-commands.mjs"
   },
   "private": true,
