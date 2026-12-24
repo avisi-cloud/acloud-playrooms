@@ -1,11 +1,5 @@
 import { Playroom, PlayroomSort } from '../models/playroom';
 
-export interface PlayroomOwnerGroup {
-  owner: string;
-  label: string;
-  rooms: Playroom[];
-}
-
 /** Newest first; rooms with an unknown age come last. */
 function compareAge(left: number | null, right: number | null): number {
   if (left === null || right === null) return Number(left === null) - Number(right === null);
@@ -30,29 +24,22 @@ export function sortPlayrooms(
   });
 }
 
-export function groupPlayroomsByOwner(
+/**
+ * Yours first, everyone else's below. Without a known current user nothing is
+ * yours and nothing is anyone else's: `ownership` stays unknown.
+ */
+export type PlayroomOwnership =
+  { known: false; rooms: Playroom[] } | { known: true; yours: Playroom[]; colleagues: Playroom[] };
+
+/** Keeps the order it is given, so pinned rooms and the chosen sort carry into both lists. */
+export function splitPlayroomsByOwnership(
   rooms: readonly Playroom[],
   currentUser: string,
-): PlayroomOwnerGroup[] {
-  const groups = new Map<string, PlayroomOwnerGroup>();
-  for (const room of rooms) {
-    let group = groups.get(room.owner);
-    if (!group) {
-      group = {
-        owner: room.owner,
-        label: room.owner && room.owner === currentUser ? 'Mine' : room.owner || 'Not reported',
-        rooms: [],
-      };
-      groups.set(room.owner, group);
-    }
-    group.rooms.push(room);
-  }
-  return [...groups.values()].sort((left, right) => {
-    const mine =
-      Number(!!right.owner && right.owner === currentUser) -
-      Number(!!left.owner && left.owner === currentUser);
-    return (
-      mine || Number(!left.owner) - Number(!right.owner) || left.owner.localeCompare(right.owner)
-    );
-  });
+): PlayroomOwnership {
+  if (!currentUser) return { known: false, rooms: [...rooms] };
+  return {
+    known: true,
+    yours: rooms.filter((room) => room.owner === currentUser),
+    colleagues: rooms.filter((room) => room.owner !== currentUser),
+  };
 }

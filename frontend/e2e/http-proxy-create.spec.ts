@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 async function openSafety(page: Page, query = '') {
   await page.goto('/rooms' + query);
-  await page.getByRole('button', { name: /Create Playroom$/ }).click();
+  await page.getByRole('button', { name: /Create playroom$/ }).click();
   const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
   await drawer.getByRole('button', { name: 'Advanced', exact: true }).click();
   // Advanced re-renders the name field, so type again until the form keeps the name.
@@ -88,7 +88,7 @@ test('disables the HTTP proxy for an older acloud', async ({ page }) => {
 
 test('applies a template with proxy files and a generated CA', async ({ page }) => {
   await page.goto('/rooms');
-  await page.getByRole('button', { name: /Create Playroom$/ }).click();
+  await page.getByRole('button', { name: /Create playroom$/ }).click();
   const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
   await drawer.getByRole('button', { name: 'HTTP proxy example', exact: true }).click();
   await drawer.getByRole('button', { name: 'Show command' }).click();

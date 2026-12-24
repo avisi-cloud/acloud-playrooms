@@ -1,13 +1,14 @@
 import { expect, type Page, test } from '@playwright/test';
+import { chooseSort, roomOf, startSelecting } from './overview';
 
 // Icon glyphs are included in accessible names, so match action text at the end.
 
 // Click the room name: the middle of a card can hold one of its action buttons.
 async function openRoom(page: Page, name: string) {
-  await page
-    .getByRole('link', { name: `Open playroom ${name}`, exact: true })
-    .locator('.card-name')
-    .click();
+  const link = page.getByRole('link', { name: `Open playroom ${name}`, exact: true });
+  // A colleague's room is a row whose own name is the link.
+  const cardName = link.locator('.card-name');
+  await ((await cardName.count()) ? cardName : link).click();
   await expect(page).toHaveURL(new RegExp(`/rooms/.+`));
 }
 
@@ -22,45 +23,45 @@ for (const [width, height] of [
   [1024, 768],
   [1280, 800],
 ]) {
-  test(`keeps the playroom filters on one row at ${width}px`, async ({ page }) => {
+  test(`keeps title, search, View and Create on one line and the status chips on the next at ${width}px`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width, height });
     const search = page.getByRole('textbox', { name: 'Search playrooms' });
-    const controls = [
-      search,
-      page.getByRole('switch', { name: 'Show only my playrooms' }),
-      page.getByRole('combobox', { name: 'Sort playrooms' }),
-      page.getByRole('button', { name: 'Grid', exact: true }),
-      page.getByRole('button', { name: 'List', exact: true }),
-      page.getByRole('checkbox', { name: 'Group by owner' }),
-    ];
-    const shortcuts = page.locator('.shortcut-hint');
-    if (width === 1280) {
-      controls.push(shortcuts);
-    } else {
-      await expect(shortcuts).toBeHidden();
-    }
-
+    const title = page.getByRole('heading', { level: 1, name: 'Playrooms.' });
+    const view = page.getByRole('button', { name: /\bView$/ });
+    const create = page.getByRole('button', { name: /\bCreate playroom$/ });
     const searchBounds = (await search.boundingBox())!;
     const rowCenter = searchBounds.y + searchBounds.height / 2;
-    for (const control of controls) {
+    for (const control of [title, search, view, create]) {
       await expect(control).toBeInViewport({ ratio: 1 });
       const bounds = (await control.boundingBox())!;
       expect(Math.abs(bounds.y + bounds.height / 2 - rowCenter)).toBeLessThanOrEqual(3);
     }
-
-    if (width === 1024) {
-      const breadcrumb = (await page
-        .getByRole('navigation', { name: 'Breadcrumb' })
-        .boundingBox())!;
-      const create = (await page
-        .getByRole('button', { name: /\bCreate Playroom$/ })
-        .boundingBox())!;
-      expect(
-        Math.abs(breadcrumb.y + breadcrumb.height / 2 - create.y - create.height / 2),
-      ).toBeLessThanOrEqual(3);
-    }
+    const chips = page.getByRole('group', { name: 'Filter by status' });
+    const chipsBounds = (await chips.boundingBox())!;
+    expect(chipsBounds.y).toBeGreaterThanOrEqual(searchBounds.y + searchBounds.height);
+    await expect(page.getByRole('button', { name: 'Refresh', exact: false })).toBeVisible();
+    await expect(page.getByText(/^Updated /)).toBeVisible();
+    // The shortcuts sit on their controls; the legend and the breadcrumb are gone.
+    await expect(page.locator('.shortcut-hint')).toHaveCount(0);
+    await expect(search).toHaveAttribute('aria-keyshortcuts', '/');
+    await expect(create).toHaveAttribute('aria-keyshortcuts', 'c');
+    await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Requested resources' })).toHaveCount(0);
   });
 }
+
+test('starts the first card at most 180px from the top at 1280×800', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const top = await page
+    .locator('app-playroom-card')
+    .first()
+    .evaluate((element) => {
+      return element.getBoundingClientRect().top;
+    });
+  expect(top).toBeLessThanOrEqual(180);
+});
 
 test('explains a possible node scale-up on the pending room card and in its details', async ({
   page,
@@ -87,9 +88,7 @@ test('shows fixture statuses and narrows playrooms by search and status', async 
     ['failed-image-build', 'Failed'],
     ['workspace-with-a-long-name-for-layout-experiments', 'Ready'],
   ]) {
-    await expect(
-      rooms.getByRole('link', { name: `Open playroom ${name}`, exact: true }),
-    ).toContainText(status);
+    await expect(roomOf(page, name)).toContainText(status);
   }
 
   await page.getByRole('textbox', { name: 'Search playrooms' }).fill('review');
@@ -174,7 +173,7 @@ test('opens a room and returns to the overview', async ({ page }) => {
 });
 
 test('creates a simulated playroom in Easy mode', async ({ page }) => {
-  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  await page.getByRole('button', { name: /\bCreate playroom$/ }).click();
   const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
   await expect(drawer.getByRole('button', { name: 'Advanced', exact: true })).toBeVisible();
   await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill('browser-test-room');
@@ -188,7 +187,7 @@ test('creates a simulated playroom in Easy mode', async ({ page }) => {
 });
 
 test('chooses a size preset and adjusts supported resources', async ({ page }) => {
-  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  await page.getByRole('button', { name: /\bCreate playroom$/ }).click();
   const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
   const sizes = drawer.getByRole('radiogroup', { name: 'Size', exact: true });
   await sizes.getByRole('radio', { name: /^Medium/ }).click();
@@ -220,7 +219,7 @@ test('chooses a size preset and adjusts supported resources', async ({ page }) =
 test('puts the coding tool and the repositories first in Easy mode and suggests a name', async ({
   page,
 }) => {
-  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  await page.getByRole('button', { name: /\bCreate playroom$/ }).click();
   const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
   const tool = drawer.getByRole('heading', { name: 'Coding tool', exact: true });
   const inside = drawer.getByRole('heading', { name: 'Repositories', exact: true });
@@ -257,7 +256,7 @@ test('puts the coding tool and the repositories first in Easy mode and suggests 
 });
 
 test('shows what Easy create does with the API key of a Claude Code image', async ({ page }) => {
-  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  await page.getByRole('button', { name: /\bCreate playroom$/ }).click();
   const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
   const keyLine = drawer.locator('.key-line');
   await expect(keyLine).toHaveCount(0);
@@ -273,7 +272,7 @@ test('shows what Easy create does with the API key of a Claude Code image', asyn
 test('shows the tools and the sizes as tiles that can be compared without clicking', async ({
   page,
 }) => {
-  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  await page.getByRole('button', { name: /\bCreate playroom$/ }).click();
   const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
   const tools = drawer.getByRole('radiogroup', { name: 'Coding tool', exact: true });
   await expect(tools.getByRole('radio', { name: /^opencode.*Your default/ })).toBeChecked();
@@ -291,7 +290,7 @@ test('shows the tools and the sizes as tiles that can be compared without clicki
 });
 
 test('moves between tiles with the arrow keys like a radio group', async ({ page }) => {
-  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  await page.getByRole('button', { name: /\bCreate playroom$/ }).click();
   const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
   const sizes = drawer.getByRole('radiogroup', { name: 'Size', exact: true });
   await sizes.getByRole('radio', { name: /^Your default/ }).focus();
@@ -305,7 +304,7 @@ test('moves between tiles with the arrow keys like a radio group', async ({ page
 });
 
 test('still creates with an image outside the catalog through Other image', async ({ page }) => {
-  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  await page.getByRole('button', { name: /\bCreate playroom$/ }).click();
   const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
   const tools = drawer.getByRole('radiogroup', { name: 'Coding tool', exact: true });
   await tools.getByRole('radio', { name: /^Other image/ }).click();
@@ -318,7 +317,7 @@ test('still creates with an image outside the catalog through Other image', asyn
 });
 
 test('opens Advanced on Review from the defaults line in Easy', async ({ page }) => {
-  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  await page.getByRole('button', { name: /\bCreate playroom$/ }).click();
   const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
   await expect(drawer.getByText('Network, safety and the rest use your defaults.')).toBeVisible();
   await drawer.getByRole('button', { name: 'Show them', exact: true }).click();
@@ -391,7 +390,7 @@ test('switches playhouse through the chooser', async ({ page }) => {
 });
 
 test('offers Easy create as the first step in an empty playhouse', async ({ page }) => {
-  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  await page.getByRole('button', { name: /\bCreate playroom$/ }).click();
   const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
   await drawer.getByRole('button', { name: 'Advanced', exact: true }).click();
   await page.keyboard.press('Escape');
@@ -523,7 +522,7 @@ test('confirms the NodePort allowlist command and offers another connection', as
 
 test('returns a failed create to Safety with its draft', async ({ page }) => {
   await page.goto('/rooms?failure=privileged');
-  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  await page.getByRole('button', { name: /\bCreate playroom$/ }).click();
   const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
   await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill('fix-options-demo');
   await drawer.getByRole('button', { name: /\bCreate playroom$/, exact: false }).click();
@@ -544,7 +543,7 @@ test('offers an update after a recognised room failure', async ({ page }) => {
 });
 
 test('checks taken names and applies a cleaned name while typing', async ({ page }) => {
-  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  await page.getByRole('button', { name: /\bCreate playroom$/ }).click();
   const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
   const name = drawer.getByRole('textbox', { name: 'Name', exact: true });
   await name.fill('api-development');
@@ -599,26 +598,26 @@ for (const entry of ['card', 'details'] as const) {
 
 test('pins a room from its card and unpins it from details', async ({ page }) => {
   const rooms = page.getByRole('region', { name: 'Playrooms', exact: true });
-  await page.getByRole('button', { name: 'Pin playroom review-payments', exact: true }).click();
+  await page.getByRole('button', { name: 'Pin playroom integration-tests', exact: true }).click();
   await expect(rooms.getByRole('link').first()).toHaveAttribute(
     'aria-label',
-    'Open playroom review-payments',
+    'Open playroom integration-tests',
   );
-  await page.getByRole('combobox', { name: 'Sort playrooms' }).selectOption('status');
+  await chooseSort(page, 'Status');
   await expect(rooms.getByRole('link').first()).toHaveAttribute(
     'aria-label',
-    'Open playroom review-payments',
+    'Open playroom integration-tests',
   );
   await page.reload();
   await expect(rooms.getByRole('link').first()).toHaveAttribute(
     'aria-label',
-    'Open playroom review-payments',
+    'Open playroom integration-tests',
   );
-  await openRoom(page, 'review-payments');
-  await page.getByRole('button', { name: 'Unpin playroom review-payments', exact: true }).click();
+  await openRoom(page, 'integration-tests');
+  await page.getByRole('button', { name: 'Unpin playroom integration-tests', exact: true }).click();
   await page.getByRole('button', { name: /\bPlayrooms$/ }).click();
   await expect(
-    page.getByRole('button', { name: 'Pin playroom review-payments', exact: true }),
+    page.getByRole('button', { name: 'Pin playroom integration-tests', exact: true }),
   ).toBeVisible();
   await expect(rooms.getByRole('link').first()).toHaveAttribute(
     'aria-label',
@@ -663,7 +662,7 @@ test('offers the health check after a failed open in the editor', async ({ page 
 test('splits pasted git repositories, offers HTTPS, and lists used repositories', async ({
   page,
 }) => {
-  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  await page.getByRole('button', { name: /\bCreate playroom$/ }).click();
   const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
   await drawer.getByRole('button', { name: 'Advanced', exact: true }).click();
   // Advanced replaces the Easy fields on the next render; typing before that lands in a field about to be removed.
@@ -694,7 +693,7 @@ test('splits pasted git repositories, offers HTTPS, and lists used repositories'
     page.getByRole('link', { name: 'Open playroom git-paste-room', exact: true }),
   ).toContainText('Ready');
 
-  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  await page.getByRole('button', { name: /\bCreate playroom$/ }).click();
   await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill('git-suggest-room');
   await drawer.getByRole('combobox', { name: 'Add a repository' }).click();
   const recent = drawer.getByRole('group', { name: 'Recent', exact: true });
@@ -704,7 +703,7 @@ test('splits pasted git repositories, offers HTTPS, and lists used repositories'
 test('reads the list again by itself and says when it was last read', async ({ page }) => {
   await page.clock.install();
   await page.goto('/rooms');
-  const header = page.locator('header.page-header');
+  const header = page.locator('.status-bar');
   const updated = header.getByText(/^Updated /);
   await expect(updated).toHaveText('Updated just now');
   await page.clock.runFor(7_000);
@@ -721,10 +720,11 @@ test('reads the list again by itself and says when it was last read', async ({ p
 test('runs bulk actions only on selected owned playrooms with one delete confirmation', async ({
   page,
 }) => {
-  await page.getByRole('button', { name: 'Select playrooms', exact: true }).click();
+  await startSelecting(page);
+  // A colleague's rooms cannot be selected, so they have no checkbox.
   await expect(
     page.getByRole('checkbox', { name: 'Select playroom review-payments', exact: true }),
-  ).toBeDisabled();
+  ).toHaveCount(0);
   await page
     .getByRole('checkbox', { name: 'Select playroom api-development', exact: true })
     .check();
@@ -758,7 +758,7 @@ test('runs bulk actions only on selected owned playrooms with one delete confirm
     page.getByRole('checkbox', { name: 'Select playroom frontend-redesign', exact: true }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole('checkbox', { name: 'Select playroom review-payments', exact: true }),
+    page.getByRole('link', { name: 'Open playroom review-payments', exact: true }),
   ).toBeVisible();
 });
 
@@ -830,7 +830,7 @@ test('deep links open room details and confirmation surfaces within the current 
 test('searches GitHub next to GitLab in the repo picker and remembers the last source', async ({
   page,
 }) => {
-  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  await page.getByRole('button', { name: /\bCreate playroom$/ }).click();
   const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
   await drawer.getByRole('button', { name: 'Advanced', exact: true }).click();
   await expect(drawer.getByRole('navigation', { name: 'Wizard steps' })).toBeVisible();

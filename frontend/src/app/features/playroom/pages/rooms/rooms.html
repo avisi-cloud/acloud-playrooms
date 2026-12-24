@@ -1,172 +1,130 @@
 <div class="page-shell rooms-view">
   <header class="page-header">
-    <div class="page-header-left">
-      <div class="page-header-stack">
-        <div class="rooms-title-row">
-          <h1 appPageHeading class="page-header-title">Playrooms<span class="punt">.</span></h1>
-          @if (loaded()) {
-            <button
-              type="button"
-              class="requested-resources"
-              aria-label="Requested resources"
-              aria-haspopup="dialog"
-              [attr.aria-expanded]="requestedResourcesPopover.overlayVisible"
-              [pTooltip]="
-                'Requested: ' +
-                requestedResources().all +
-                ' (yours: ' +
-                requestedResources().yours +
-                ')'
-              "
-              (click)="requestedResourcesPopover.toggle($event)"
-              tooltipEvent="both"
-            >
-              @if (requestedResources().unknown.length) {
-                <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
-              }
-              <span class="requested-resources-label">Requested </span>
-              <span class="requested-resources-wide">{{ requestedResources().summary }}</span>
-              <span class="requested-resources-narrow">{{
-                requestedResources().narrowSummary
-              }}</span>
-            </button>
-          }
-        </div>
-        <!-- Outside @if: PrimeNG cannot restore a body-appended popover whose host was removed. -->
-        <p-popover #requestedResourcesPopover appendTo="body" ariaLabel="Requested resources">
-          <div class="requested-resources-details">
-            <p><strong>Requested:</strong> {{ requestedResources().all }}</p>
-            @for (unknown of requestedResources().unknown; track unknown) {
-              <p>{{ unknown }}</p>
-            }
-            <p><strong>Yours:</strong> {{ requestedResources().yours }}</p>
-            @for (unknown of requestedResources().yourUnknown; track unknown) {
-              <p>{{ unknown }}</p>
-            }
-            <p>All loaded rooms, including stopped rooms. Filters do not change these totals.</p>
-          </div>
-        </p-popover>
-        <app-playroom-breadcrumb />
-        <div class="status-chips" role="group" aria-label="Filter by status">
-          @for (chip of statusChips(); track chip.status) {
-            <button
-              type="button"
-              class="status-chip"
-              [attr.aria-pressed]="statusFilter() === chip.status"
-              (click)="statusFilter.set(chip.status)"
-            >
-              {{ chip.label }} {{ chip.count }}
-            </button>
-          }
-        </div>
-      </div>
-    </div>
-    <div class="page-header-actions">
-      @if (updatedAgo(); as updatedAgo) {
-        <span class="refreshed-at">Updated {{ updatedAgo }}</span>
-      }
-      <p-button
-        label="Refresh"
-        icon="pi pi-refresh"
-        severity="secondary"
-        [outlined]="true"
-        size="small"
-        [pTooltip]="updatedAgo() ? 'Updated ' + updatedAgo() : ''"
-        [disabled]="refreshing()"
-        [loading]="refreshing()"
-        (click)="refreshRooms()"
-        tooltipEvent="both"
-      />
-      <p-button
-        [label]="selectMode() ? 'Done selecting' : 'Select playrooms'"
-        severity="secondary"
-        [outlined]="true"
-        size="small"
-        [disabled]="bulkRunning()"
-        (click)="toggleSelectMode()"
-      />
-      <p-button
-        label="Create Playroom"
-        icon="pi pi-plus"
-        severity="success"
-        size="small"
-        pTooltip="Create a playroom (c)"
-        (click)="openCreate()"
-        tooltipEvent="both"
-      />
-    </div>
-  </header>
-
-  <!-- Filters get their own row. Six controls plus a shortcut legend in one
-       wrapping header grew it at the window's own 900px minimum. -->
-  <div class="filter-bar">
-    <p-iconfield>
+    <h1 appPageHeading class="page-header-title">Playrooms<span class="punt">.</span></h1>
+    <p-iconfield class="search-field">
       <p-inputicon styleClass="pi pi-search" />
       <input
         id="room-search"
         pInputText
         [ngModel]="query()"
         (ngModelChange)="query.set($event)"
-        placeholder="Search playrooms"
+        placeholder="Search playrooms, owners, images"
         aria-label="Search playrooms"
+        aria-keyshortcuts="/"
         class="search-input"
       />
+      <kbd class="shortcut-key search-key" aria-hidden="true">/</kbd>
     </p-iconfield>
-    <label class="mine-toggle" for="mine-only">
-      <p-toggleswitch
-        inputId="mine-only"
-        ariaLabel="Show only my playrooms"
-        [ngModel]="mineOnly()"
-        (ngModelChange)="mineOnly.set($event)"
-      />
-      <span>Mine</span>
-    </label>
-
-    <select
-      class="filter-select"
-      aria-label="Sort playrooms"
-      [ngModel]="sort()"
-      (ngModelChange)="sort.set($event)"
-    >
-      <option value="name">Name</option>
-      <option value="age">Newest first</option>
-      <option value="status">Status</option>
-    </select>
-    <div class="view-toggle" role="group" aria-label="Playroom view">
+    <div class="page-header-actions">
       <button
+        #viewButton
+        pButton
         type="button"
-        [attr.aria-pressed]="playroomView() === 'grid'"
-        (click)="session.setPlayroomView('grid')"
+        severity="secondary"
+        [outlined]="true"
+        size="small"
+        aria-haspopup="dialog"
+        [attr.aria-expanded]="viewPopover.overlayVisible"
+        (click)="viewPopover.toggle($event)"
       >
-        Grid
+        <i class="pi pi-sliders-h" aria-hidden="true"></i>
+        <span>View</span>
       </button>
       <button
+        pButton
         type="button"
-        [attr.aria-pressed]="playroomView() === 'list'"
-        (click)="session.setPlayroomView('list')"
+        severity="success"
+        size="small"
+        aria-keyshortcuts="c"
+        (click)="openCreate()"
       >
-        List
+        <i class="pi pi-plus" aria-hidden="true"></i>
+        <span>Create playroom</span>
+        <kbd class="shortcut-key create-key" aria-hidden="true">C</kbd>
       </button>
     </div>
-    <label class="mine-toggle" for="group-by-owner">
-      <input
-        id="group-by-owner"
-        type="checkbox"
-        [ngModel]="groupByOwner()"
-        (ngModelChange)="session.setGroupByOwner($event)"
+  </header>
+  <!-- Outside any @if: PrimeNG cannot restore a body-appended popover whose host was removed. -->
+  <p-popover
+    #viewPopover
+    appendTo="body"
+    ariaLabel="View options"
+    (onShow)="focusViewOptions()"
+    (onHide)="returnFocusToView()"
+  >
+    <div class="view-options">
+      <fieldset>
+        <legend>Sort by</legend>
+        @for (option of sortOptions; track option.value) {
+          <label>
+            <input
+              type="radio"
+              name="playroom-sort"
+              [value]="option.value"
+              [checked]="sort() === option.value"
+              (change)="sort.set(option.value)"
+            />
+            {{ option.label }}
+          </label>
+        }
+      </fieldset>
+      <fieldset>
+        <legend>Layout</legend>
+        @for (option of layoutOptions; track option.value) {
+          <label>
+            <input
+              type="radio"
+              name="playroom-layout"
+              [value]="option.value"
+              [checked]="playroomView() === option.value"
+              (change)="session.setPlayroomView(option.value)"
+            />
+            {{ option.label }}
+          </label>
+        }
+      </fieldset>
+      <button
+        type="button"
+        class="view-select-button"
+        [disabled]="bulkRunning()"
+        (click)="toggleSelectMode(); viewPopover.hide()"
+      >
+        <i class="pi pi-check-square" aria-hidden="true"></i>
+        {{ selectMode() ? 'Done selecting' : 'Select playrooms' }}
+      </button>
+    </div>
+  </p-popover>
+
+  <div class="status-bar">
+    <div class="status-chips" role="group" aria-label="Filter by status">
+      @for (chip of statusChips(); track chip.status) {
+        <button
+          type="button"
+          class="status-chip"
+          [attr.aria-pressed]="statusFilter() === chip.status"
+          (click)="statusFilter.set(chip.status)"
+        >
+          {{ chip.label }} {{ chip.count }}
+        </button>
+      }
+    </div>
+    <div class="status-bar-end">
+      @if (updatedAgo(); as updatedAgo) {
+        <span class="refreshed-at">Updated {{ updatedAgo }}</span>
+      }
+      <p-button
+        icon="pi pi-refresh"
+        severity="secondary"
+        [text]="true"
+        size="small"
+        ariaLabel="Refresh"
+        pTooltip="Refresh (⌘R)"
+        [disabled]="refreshing()"
+        [loading]="refreshing()"
+        (click)="refreshRooms()"
+        tooltipEvent="both"
       />
-      <span>Group by owner</span>
-    </label>
-    <!-- The shortcuts exist; without this nothing tells you so. -->
-    <span
-      class="shortcut-hint"
-      pTooltip="Keyboard shortcuts on this screen"
-      tooltipEvent="both"
-      tabindex="0"
-    >
-      <kbd>c</kbd> create <span class="shortcut-sep">·</span> <kbd>/</kbd> search
-      <span class="shortcut-sep">·</span> <kbd>esc</kbd> close
-    </span>
+    </div>
   </div>
 
   @if (selectMode()) {
@@ -208,6 +166,14 @@
         severity="danger"
         [disabled]="bulkRunning() || !bulkNames('delete').length"
         (click)="askBulkDelete()"
+      />
+      <p-button
+        label="Done selecting"
+        severity="secondary"
+        [text]="true"
+        size="small"
+        [disabled]="bulkRunning()"
+        (click)="toggleSelectMode()"
       />
       <small>Only your rooms. Select all mine uses the current filters.</small>
     </div>
@@ -289,133 +255,172 @@
         }
       </div>
     } @else if (loaded()) {
-      @for (group of roomGroups(); track group.owner; let groupIndex = $index) {
-        @if (groupByOwner()) {
-          <h2 class="owner-heading">
-            <button
-              type="button"
-              class="owner-toggle"
-              [attr.aria-label]="
-                group.label +
-                ', ' +
-                group.rooms.length +
-                (group.rooms.length === 1 ? ' room' : ' rooms')
-              "
-              [attr.aria-expanded]="!collapsedOwners().includes(group.owner)"
-              [attr.aria-controls]="'owner-rooms-' + groupIndex"
-              (click)="toggleOwner(group.owner)"
-            >
-              <i
-                [class]="
-                  collapsedOwners().includes(group.owner)
-                    ? 'pi pi-chevron-right'
-                    : 'pi pi-chevron-down'
-                "
-                aria-hidden="true"
-              ></i>
-              <span class="owner-label" [pTooltip]="group.label" tooltipEvent="both" tabindex="0">{{
-                group.label
-              }}</span>
-              <span class="owner-count">{{ group.rooms.length }}</span>
-            </button>
+      @let split = ownership();
+      @if (split.known) {
+        <section class="room-section" aria-labelledby="yours-heading">
+          <h2 id="yours-heading" class="section-heading">
+            Yours <span class="section-count">{{ split.yours.length }}</span>
           </h2>
-        }
-        <div
-          [id]="'owner-rooms-' + groupIndex"
-          [hidden]="groupByOwner() && collapsedOwners().includes(group.owner)"
-        >
-          @if (playroomView() === 'grid') {
-            <div class="room-grid">
-              @for (room of group.rooms; track room.name) {
-                <app-playroom-card
-                  [room]="room"
-                  [now]="minuteClock()"
-                  [holdSupport]="idleStopSupport()"
-                  [nodeStartHint]="nodeStart.hintFor(room)"
-                  [selectMode]="selectMode()"
-                  [selected]="canSelect(room) && selectedNames().includes(room.name)"
-                  [selectionDisabled]="bulkRunning() || !canSelect(room)"
-                  (selectRoom)="selectRoom($event)"
-                  [currentUser]="state.user()"
-                  [pinned]="state.isPinned(room.playhouse, room.name)"
-                  (pinRoom)="state.togglePinned(room.playhouse, $event)"
-                  [pendingOperation]="actions.pendingOperation(room.name)"
-                  (openRoom)="openRoom($event)"
-                  (connectRoom)="openConnect($event, 'connect')"
-                  (openInEditor)="openConnect($event, 'open')"
-                  (startRoom)="startRoom($event)"
-                  (stopRoom)="stopRoom($event)"
-                  (createSimilarRoom)="openCreateSimilar($event)"
-                  (editRoom)="openUpdate($event)"
-                  (keepRoomRunning)="openHold($event)"
-                  (stopKeepingRoomRunning)="stopKeepingRunning($event)"
-                  (deleteRoom)="askDelete($event)"
-                />
-              }
-            </div>
+          @if (split.yours.length) {
+            <ng-container
+              *ngTemplateOutlet="roomsOf; context: { $implicit: split.yours, label: 'Yours' }"
+            />
           } @else {
-            <div
-              class="room-table-scroll"
-              tabindex="0"
-              role="region"
-              [attr.aria-label]="group.label + ' playroom list'"
-            >
-              <table class="room-table" [attr.aria-label]="group.label">
-                <thead>
-                  <tr>
-                    <th scope="col">Name</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Owner</th>
-                    <th scope="col">Image</th>
-                    <th
-                      scope="col"
-                      pTooltip="CPU and memory request / limit, and disk allocation"
-                      tooltipEvent="both"
-                      tabindex="0"
-                    >
-                      Size
-                    </th>
-                    <th scope="col">Age</th>
-                    <th scope="col">Ports</th>
-                    <th scope="col">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (room of group.rooms; track room.name) {
-                    <tr
-                      app-playroom-row
-                      [room]="room"
-                      [now]="minuteClock()"
-                      [holdSupport]="idleStopSupport()"
-                      [selectMode]="selectMode()"
-                      [selected]="canSelect(room) && selectedNames().includes(room.name)"
-                      [selectionDisabled]="bulkRunning() || !canSelect(room)"
-                      (selectRoom)="selectRoom($event)"
-                      [currentUser]="state.user()"
-                      [pinned]="state.isPinned(room.playhouse, room.name)"
-                      (pinRoom)="state.togglePinned(room.playhouse, $event)"
-                      [pendingOperation]="actions.pendingOperation(room.name)"
-                      (openRoom)="openRoom($event)"
-                      (connectRoom)="openConnect($event, 'connect')"
-                      (openInEditor)="openConnect($event, 'open')"
-                      (startRoom)="startRoom($event)"
-                      (stopRoom)="stopRoom($event)"
-                      (createSimilarRoom)="openCreateSimilar($event)"
-                      (editRoom)="openUpdate($event)"
-                      (keepRoomRunning)="openHold($event)"
-                      (stopKeepingRoomRunning)="stopKeepingRunning($event)"
-                      (deleteRoom)="askDelete($event)"
-                    ></tr>
-                  }
-                </tbody>
-              </table>
-            </div>
+            <p class="section-empty">
+              {{
+                hasFilters()
+                  ? 'None of your playrooms match.'
+                  : 'You have no playrooms in this playhouse.'
+              }}
+            </p>
           }
-        </div>
+        </section>
+        @if (split.colleagues.length) {
+          <section class="room-section colleagues-section" aria-labelledby="colleagues-heading">
+            <h2 id="colleagues-heading" class="section-heading">
+              <button
+                type="button"
+                class="section-toggle"
+                [attr.aria-expanded]="!colleaguesCollapsed()"
+                aria-controls="colleagues-rooms"
+                (click)="toggleColleagues()"
+              >
+                <span>Colleagues</span>&ngsp;<span class="section-count">{{
+                  split.colleagues.length
+                }}</span>
+                <i
+                  [class]="colleaguesCollapsed() ? 'pi pi-chevron-right' : 'pi pi-chevron-down'"
+                  aria-hidden="true"
+                ></i>
+              </button>
+            </h2>
+            <div id="colleagues-rooms" [hidden]="colleaguesCollapsed()">
+              <ul class="colleague-list" aria-label="Colleagues’ playrooms">
+                @for (room of split.colleagues; track room.name) {
+                  <li
+                    app-playroom-colleague-row
+                    [room]="room"
+                    [now]="minuteClock()"
+                    [holdSupport]="idleStopSupport()"
+                    [currentUser]="state.user()"
+                    [pinned]="state.isPinned(room.playhouse, room.name)"
+                    (pinRoom)="state.togglePinned(room.playhouse, $event)"
+                    [pendingOperation]="actions.pendingOperation(room.name)"
+                    (openRoom)="openRoom($event)"
+                    (connectRoom)="openConnect($event, 'connect')"
+                    (openInEditor)="openConnect($event, 'open')"
+                    (startRoom)="startRoom($event)"
+                    (stopRoom)="stopRoom($event)"
+                    (createSimilarRoom)="openCreateSimilar($event)"
+                    (editRoom)="openUpdate($event)"
+                    (keepRoomRunning)="openHold($event)"
+                    (stopKeepingRoomRunning)="stopKeepingRunning($event)"
+                    (deleteRoom)="askDelete($event)"
+                  ></li>
+                }
+              </ul>
+            </div>
+          </section>
+        }
+      } @else {
+        <ng-container
+          *ngTemplateOutlet="roomsOf; context: { $implicit: split.rooms, label: 'Playrooms' }"
+        />
       }
     }
   </section>
 </div>
+
+<!-- Yours, or every room when acloud does not say who you are: cards or the table. -->
+<ng-template #roomsOf let-rooms let-label="label">
+  @if (playroomView() === 'grid') {
+    <div class="room-grid">
+      @for (room of rooms; track room.name) {
+        <app-playroom-card
+          [room]="room"
+          [now]="minuteClock()"
+          [holdSupport]="idleStopSupport()"
+          [nodeStartHint]="nodeStart.hintFor(room)"
+          [selectMode]="selectMode()"
+          [selected]="canSelect(room) && selectedNames().includes(room.name)"
+          [selectionDisabled]="bulkRunning() || !canSelect(room)"
+          (selectRoom)="selectRoom($event)"
+          [currentUser]="state.user()"
+          [pinned]="state.isPinned(room.playhouse, room.name)"
+          (pinRoom)="state.togglePinned(room.playhouse, $event)"
+          [pendingOperation]="actions.pendingOperation(room.name)"
+          (openRoom)="openRoom($event)"
+          (connectRoom)="openConnect($event, 'connect')"
+          (openInEditor)="openConnect($event, 'open')"
+          (startRoom)="startRoom($event)"
+          (stopRoom)="stopRoom($event)"
+          (createSimilarRoom)="openCreateSimilar($event)"
+          (editRoom)="openUpdate($event)"
+          (keepRoomRunning)="openHold($event)"
+          (stopKeepingRoomRunning)="stopKeepingRunning($event)"
+          (deleteRoom)="askDelete($event)"
+        />
+      }
+    </div>
+  } @else {
+    <div
+      class="room-table-scroll"
+      tabindex="0"
+      role="region"
+      [attr.aria-label]="label + ' playroom list'"
+    >
+      <table class="room-table" [attr.aria-label]="label">
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Status</th>
+            <th scope="col">Owner</th>
+            <th scope="col">Image</th>
+            <th
+              scope="col"
+              pTooltip="CPU and memory request / limit, and disk allocation"
+              tooltipEvent="both"
+              tabindex="0"
+            >
+              Size
+            </th>
+            <th scope="col">Age</th>
+            <th scope="col">Ports</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (room of rooms; track room.name) {
+            <tr
+              app-playroom-row
+              [room]="room"
+              [now]="minuteClock()"
+              [holdSupport]="idleStopSupport()"
+              [selectMode]="selectMode()"
+              [selected]="canSelect(room) && selectedNames().includes(room.name)"
+              [selectionDisabled]="bulkRunning() || !canSelect(room)"
+              (selectRoom)="selectRoom($event)"
+              [currentUser]="state.user()"
+              [pinned]="state.isPinned(room.playhouse, room.name)"
+              (pinRoom)="state.togglePinned(room.playhouse, $event)"
+              [pendingOperation]="actions.pendingOperation(room.name)"
+              (openRoom)="openRoom($event)"
+              (connectRoom)="openConnect($event, 'connect')"
+              (openInEditor)="openConnect($event, 'open')"
+              (startRoom)="startRoom($event)"
+              (stopRoom)="stopRoom($event)"
+              (createSimilarRoom)="openCreateSimilar($event)"
+              (editRoom)="openUpdate($event)"
+              (keepRoomRunning)="openHold($event)"
+              (stopKeepingRoomRunning)="stopKeepingRunning($event)"
+              (deleteRoom)="askDelete($event)"
+            ></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</ng-template>
 
 <!-- ── Create wizard ─────────────────────────────────────────────────────── -->
 <app-create-playroom-drawer

@@ -2,6 +2,7 @@ import { listingToRoom } from './playroom-mappers';
 import {
   describeRequestedResourceParts,
   describeRequestedResources,
+  describeRequestedTotals,
   describeUnknownRequests,
   parseResourceQuantity,
   totalRequestedResources,
@@ -139,5 +140,35 @@ describe('requested resource totals', () => {
         ]),
       ),
     ).toBe('1e-9 CPU · 9.31322575e-10 GiB memory · 9.31322575e-10 GiB storage');
+  });
+});
+
+describe('describeRequestedTotals', () => {
+  const mine = listingToRoom(
+    { CPURequest: '1', MemRequest: '2Gi', DiskSize: '10Gi', Owner: 'me@example.test' },
+    'playhouse-a',
+  );
+  const theirs = listingToRoom(
+    { CPURequest: '2', MemRequest: '4Gi', DiskSize: '20Gi', Owner: 'sam@example.test' },
+    'playhouse-a',
+  );
+
+  it('sums every room for the line and names your share in the details', () => {
+    const totals = describeRequestedTotals([mine, theirs], 'me@example.test');
+    expect(totals.summary).toBe('3 CPU · 6 GiB · 30 GiB');
+    expect(totals.details).toEqual([
+      'Requested: 3 CPU · 6 GiB memory · 30 GiB storage',
+      'Yours: 1 CPU · 2 GiB memory · 10 GiB storage',
+      'All rooms of this playhouse, including stopped rooms.',
+    ]);
+    expect(totals.hasUnknown).toBe(false);
+  });
+
+  it('says "Not reported" for your share while the user is unknown, and flags rooms without a request', () => {
+    const silent = listingToRoom({ Owner: 'sam@example.test' }, 'playhouse-a');
+    const totals = describeRequestedTotals([mine, silent], '');
+    expect(totals.details).toContain('Yours: Not reported');
+    expect(totals.details).toContain('1 room without a CPU request');
+    expect(totals.hasUnknown).toBe(true);
   });
 });

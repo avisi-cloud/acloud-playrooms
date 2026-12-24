@@ -10,11 +10,10 @@ export class UiSessionService {
   private readonly drafts = new Map<string, { contents: unknown; revision: number }>();
   private nextDraftRevision = 0;
   readonly query = signal('');
-  readonly mineOnly = signal(false);
   readonly status = signal<StatusKey | ''>('');
   readonly sort = signal<PlayroomSort>('name');
   readonly playroomView = signal<PlayroomView>(readCache().playroomView);
-  readonly groupByOwner = signal(readCache().groupByOwner);
+  readonly colleaguesCollapsed = signal(readCache().colleaguesCollapsed);
   scrollTop = 0;
 
   constructor() {
@@ -23,7 +22,6 @@ export class UiSessionService {
       this.state.playhouse();
       this.drafts.clear();
       this.query.set('');
-      this.mineOnly.set(false);
       this.status.set('');
       this.sort.set('name');
       this.scrollTop = 0;
@@ -35,9 +33,9 @@ export class UiSessionService {
     updateCache({ playroomView });
   }
 
-  setGroupByOwner(groupByOwner: boolean): void {
-    this.groupByOwner.set(groupByOwner);
-    updateCache({ groupByOwner });
+  setColleaguesCollapsed(colleaguesCollapsed: boolean): void {
+    this.colleaguesCollapsed.set(colleaguesCollapsed);
+    updateCache({ colleaguesCollapsed });
   }
 
   remember<T>(key: string, draft: T): void {

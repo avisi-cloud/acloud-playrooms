@@ -17,3 +17,4 @@ export * from './needs-acloud-hint/needs-acloud-hint';
 export * from './choice-tiles/choice-tiles';
 export * from './coding-tool-tiles/coding-tool-tiles';
 export * from './size-tiles/size-tiles';
+export * from './playroom-colleague-row/playroom-colleague-row';

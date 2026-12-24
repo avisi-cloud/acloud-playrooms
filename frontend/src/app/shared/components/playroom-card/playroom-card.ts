@@ -266,6 +266,9 @@ export class PlayroomCardComponent {
     else this.openRoom.emit(this.room.name);
   }
 
+  /** Set by a view that has no Stop or Open in editor button of its own. */
+  protected readonly runActionsInMenu: boolean = false;
+
   /** Details and secondary actions are available from the overflow menu. */
   readonly menuItems = computed<MenuItem[]>(() => {
     const room = this.roomSignal();
@@ -284,6 +287,21 @@ export class PlayroomCardComponent {
       title: 'Works after the first Connect or Open.',
       command: () => void this.copySshCommand(),
     });
+
+    if (this.runActionsInMenu && room.status === 'ready') {
+      items.push(
+        {
+          label: 'Open in editor',
+          icon: 'pi pi-code',
+          command: () => this.openInEditor.emit(room.name),
+        },
+        {
+          label: 'Stop',
+          icon: 'pi pi-stop-circle',
+          command: () => this.stopRoom.emit(room.name),
+        },
+      );
+    }
 
     if (room.status !== 'failed') {
       items.push({

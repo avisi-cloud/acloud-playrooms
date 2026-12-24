@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
-const roomCount = 6;
+/** Yours: the four rooms of the signed-in user; the two colleagues' rooms are a list below. */
+const roomCount = 4;
 const gridGap = 16;
 
 function roomCards(page: Page) {
@@ -69,7 +70,7 @@ for (const [width, height, columns] of [
   });
 }
 
-test('shows at least two full rows at 1280×800 and scrolls to the remaining rooms', async ({
+test('shows both rows of your rooms at 1280×800 and scrolls to the colleagues', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -77,11 +78,11 @@ test('shows at least two full rows at 1280×800 and scrolls to the remaining roo
   const cards = roomCards(page);
   await expect(cards).toHaveCount(roomCount);
 
-  for (const card of (await cards.all()).slice(0, 4)) {
+  for (const card of await cards.all()) {
     await expect(card).toBeInViewport({ ratio: 1 });
   }
-  // The next row peeks in but is cut off, which shows there is more to scroll to.
-  await expect(cards.nth(4)).not.toBeInViewport({ ratio: 1 });
+  // The Colleagues heading peeks in below the cards, which shows there is more to scroll to.
+  await expect(page.getByRole('button', { name: /^Colleagues\s*2$/ })).toBeInViewport();
 
   const readyCard = page.getByRole('link', { name: 'Open playroom api-development', exact: true });
   await expect(
@@ -94,26 +95,19 @@ test('shows at least two full rows at 1280×800 and scrolls to the remaining roo
     .evaluateAll((values) => values.some((value) => value.scrollWidth > value.clientWidth));
   expect(clippedFact).toBe(false);
 
-  await cards.last().scrollIntoViewIfNeeded();
-  // Scroll positions are whole pixels, so a fractional layout above can clip a fraction of one.
-  await expect(cards.last()).toBeInViewport({ ratio: 0.99 });
+  await page.getByRole('list', { name: 'Colleagues’ playrooms' }).scrollIntoViewIfNeeded();
+  await expect(page.getByRole('list', { name: 'Colleagues’ playrooms' })).toBeInViewport({
+    ratio: 0.99,
+  });
 });
 
-test('keeps the same card width for owner groups and a single filtered room', async ({ page }) => {
+test('keeps the same card width for a single filtered room', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/rooms');
   const cards = roomCards(page);
   await expect(cards).toHaveCount(roomCount);
   const fullGridWidth = (await cards.first().boundingBox())!.width;
 
-  const groupByOwner = page.getByRole('checkbox', { name: 'Group by owner', exact: true });
-  await groupByOwner.check();
-  await expect(page.locator('.owner-label')).toHaveCount(3);
-  for (const card of await expectAlignedCards(page)) {
-    expect(card.right - card.left).toBeCloseTo(fullGridWidth, 0);
-  }
-
-  await groupByOwner.uncheck();
   await page.getByRole('button', { name: 'Failed 1', exact: true }).click();
   await expect(cards).toHaveCount(1);
   const [filtered] = await expectAlignedCards(page);

@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 
 test('saves, manages, shares and starts from a playroom template', async ({ page }) => {
   await page.goto('/rooms');
-  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  await page.getByRole('button', { name: /\bCreate playroom$/ }).click();
   const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
   await drawer.getByRole('button', { name: 'Web development', exact: true }).click();
   await drawer.getByLabel('Name', { exact: true }).fill('template-room');
@@ -52,7 +52,7 @@ test('saves, manages, shares and starts from a playroom template', async ({ page
     .getByRole('navigation', { name: 'Workspace', exact: true })
     .getByRole('link', { name: /Playrooms\b/ })
     .click();
-  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  await page.getByRole('button', { name: /\bCreate playroom$/ }).click();
   await drawer.getByRole('button', { name: 'Shared room', exact: true }).click();
   await drawer.getByLabel('Name', { exact: true }).fill('from-template');
   await drawer.getByRole('button', { name: /\bCreate playroom$/, exact: false }).click();
@@ -84,7 +84,7 @@ test('applies a template from a chip, undoes it from the toast and offers Last u
   page,
 }) => {
   await page.goto('/rooms');
-  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  await page.getByRole('button', { name: /\bCreate playroom$/ }).click();
   const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
   await drawer.getByLabel('Name', { exact: true }).fill('undo-room');
   const chip = drawer.getByRole('button', { name: 'Web development', exact: true });
@@ -103,6 +103,6 @@ test('applies a template from a chip, undoes it from the toast and offers Last u
 
   await drawer.getByRole('button', { name: /\bCreate playroom$/ }).click();
   await expect(drawer).toBeHidden();
-  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  await page.getByRole('button', { name: /\bCreate playroom$/ }).click();
   await expect(drawer.getByRole('button', { name: 'Last used', exact: true })).toBeVisible();
 });
