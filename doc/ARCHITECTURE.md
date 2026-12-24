@@ -119,9 +119,10 @@ absent installation keeps the CLI's normal missing-editor error.
 
 Settings also remembers an optional T3 Code app or command path in
 `gui-t3-code-path`. Desktop apps are found in Applications, including Homebrew's
-Beta and older Alpha bundle names. App metadata is checked without launching it;
-the `t3` command is checked with `--version`. This preference does not yet launch
-T3 Code, change PATH, or affect playroom connections.
+Beta and older Alpha bundle names. Discovery reads app metadata or checks the
+`t3` command with `--version`. Playroom details use the resulting status to show
+the T3 Code row. T3 Code is opened separately and uses the SSH alias acloud
+writes on Connect or Open.
 
 Calls with an `OperationID` stream events to the activity log and can be
 cancelled. Cancellation interrupts the process, allows a five-second cleanup

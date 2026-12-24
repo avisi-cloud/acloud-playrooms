@@ -358,6 +358,38 @@ app-room-keep-running:not(:empty) + .actions-end {
   padding: 10px 20px 16px;
   border-bottom: 1px solid var(--border);
 }
+.t3-code-row,
+.t3-code-alias {
+  align-items: center;
+}
+.t3-code-alias {
+  display: flex;
+  min-width: 0;
+  gap: 6px;
+}
+.t3-code-alias code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--tx);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.t3-code-help {
+  max-width: min(360px, 70vw);
+  color: var(--tx-2);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.t3-code-help ol {
+  margin: 0;
+  padding-inline-start: 20px;
+}
+.t3-code-help li + li {
+  margin-top: 6px;
+}
+.t3-code-help p {
+  margin: 8px 0 0;
+}
 .ports-row {
   align-items: center;
 }
