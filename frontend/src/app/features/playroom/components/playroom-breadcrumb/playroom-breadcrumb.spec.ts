@@ -3,6 +3,7 @@ import { By } from '@angular/platform-browser';
 import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
+import { Listbox, ListBoxStyle } from 'primeng/listbox';
 import { Tooltip } from 'primeng/tooltip';
 import { ScopeService } from '../../../../core/services/scope';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
@@ -31,7 +32,23 @@ describe('Playroom breadcrumb', () => {
         },
       ],
       deferBlockBehavior: DeferBlockBehavior.Manual,
-    }).compileComponents();
+    })
+      .overrideComponent(Listbox, {
+        add: {
+          providers: [
+            {
+              provide: ListBoxStyle,
+              useFactory: () => {
+                // The Listbox stripe selector recursively reads computed styles in jsdom.
+                const listBoxStyle = new ListBoxStyle();
+                listBoxStyle.style = '';
+                return listBoxStyle;
+              },
+            },
+          ],
+        },
+      })
+      .compileComponents();
     TestBed.inject(PlayroomStateService).selectPlayhouse('playhouse-a');
   });
 
@@ -135,6 +152,7 @@ describe('Playroom breadcrumb', () => {
     const button: HTMLButtonElement = fixture.nativeElement.querySelector('button');
     expect(button.getAttribute('aria-haspopup')).toBe('dialog');
     expect(button.getAttribute('aria-expanded')).toBe('false');
+    button.focus();
     button.click();
     fixture.detectChanges();
     const [block] = await fixture.getDeferBlocks();
@@ -146,9 +164,14 @@ describe('Playroom breadcrumb', () => {
     expect(chooser.visible).toBe(true);
     expect(chooser.selectedReference()).toBe('playhouse-a');
     expect(button.getAttribute('aria-expanded')).toBe('true');
+    await vi.waitFor(() => {
+      const dialog = document.querySelector('[aria-label="Choose a playhouse"]');
+      expect(dialog?.contains(document.activeElement)).toBe(true);
+    });
     chooser.close();
     fixture.detectChanges();
     expect(button.getAttribute('aria-expanded')).toBe('false');
+    await vi.waitFor(() => expect(document.activeElement).toBe(button));
     fixture.destroy();
   });
 });
