@@ -716,6 +716,11 @@ Failed rooms now offer **Edit**, which is a real command (`playroom update`) and
 usually the actual fix: the image or the resource requests are wrong. Delete is
 the other honest answer.
 
+Round 9 made the way out clearer without adding a Retry: an image pull failure
+names the image and the button says **Choose another image**, and **Create similar**
+is a visible button on a failed room. Any other failure still shows its reported
+status and **Edit**, because only the reported status is known.
+
 If a first-class retry is wanted, it belongs in the CLI as `playroom recreate`,
 and the GUI would then call it like anything else.
 

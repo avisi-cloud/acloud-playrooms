@@ -124,6 +124,30 @@ describe('PlayroomRowComponent', () => {
     );
   });
 
+  it('says Change image for an image pull failure and Edit for any other failure', () => {
+    const fixture = createRow();
+    const primary = () =>
+      fixture.nativeElement.querySelector('.row-actions .card-primary-btn')?.textContent.trim();
+    fixture.componentRef.setInput('room', { ...room, status: 'failed', rawStatus: 'ErrImagePull' });
+    fixture.detectChanges();
+    expect(primary()).toBe('Change image');
+    fixture.componentRef.setInput('room', { ...room, status: 'failed', rawStatus: 'NotReady' });
+    fixture.detectChanges();
+    expect(primary()).toBe('Edit');
+  });
+
+  it('keeps Create similar in the menu of a failed room, with no extra button in the list', () => {
+    const fixture = createRow();
+    fixture.componentRef.setInput('room', { ...room, status: 'failed', rawStatus: 'ErrImagePull' });
+    fixture.detectChanges();
+    expect(fixture.componentInstance.menuItems().map((item) => item.label)).toContain(
+      'Create similar',
+    );
+    expect(fixture.nativeElement.querySelector('.row-actions').textContent).not.toContain(
+      'Create similar',
+    );
+  });
+
   it('keeps every port mapping in its own unbreakable item', () => {
     const fixture = createRow();
     fixture.componentRef.setInput(

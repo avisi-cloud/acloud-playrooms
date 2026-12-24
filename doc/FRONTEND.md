@@ -597,6 +597,22 @@ warning tone, through the meter's `tone` input, and says **Almost full**. Missin
 omitted in the overview and shown as **Not reported** in details, including
 for stopped rooms.
 
+On your own ready room, a card with an Almost full meter also shows **Resize**, which opens
+Edit on **Tool and size**. Rooms owned by someone else, and an unknown current user, get no
+Resize.
+
+### Failed rooms
+
+A failed card and the details banner say what acloud reports and nothing more. For
+`ImagePullBackOff`, `ErrImagePull` and `InvalidImageName` (`failsToPullImage()` in
+`shared/utils/playroom-display.ts`) the sentence is "The image **<image>** can’t be
+pulled." with the raw status beside it, and the primary button is **Choose another image**
+(**Change image** in the list); both open Edit. Every other failure keeps "Provisioning
+failed. Reported status: <status>" and **Edit**; no cause is guessed. **Create similar** is
+a visible second button on the card and the details screen, so it leaves their ⋯ menus
+while the room is failed (the list row keeps it in its menu). There is still no Retry; see
+Decisions.
+
 ### Repository picker
 
 In the create drawer's **Git repositories** section, **Add a repository** opens

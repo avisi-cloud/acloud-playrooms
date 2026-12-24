@@ -132,11 +132,13 @@
       />
     } @else if (room.status === 'failed') {
       <p-button
-        label="Edit"
+        [label]="imagePullFailure() ? 'Change image' : 'Edit'"
         icon="pi pi-pencil"
         size="small"
         styleClass="card-primary-btn"
-        [ariaLabel]="'Edit playroom ' + room.name"
+        [ariaLabel]="
+          (imagePullFailure() ? 'Change image of playroom ' : 'Edit playroom ') + room.name
+        "
         (click)="$event.stopPropagation(); editRoom.emit(room.name)"
       />
     }

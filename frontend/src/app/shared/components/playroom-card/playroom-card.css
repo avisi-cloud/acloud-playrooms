@@ -217,6 +217,18 @@
   flex-shrink: 0;
   margin-top: 2px;
 }
+.card-failure-sentence {
+  margin: 0;
+}
+.card-failure-image {
+  overflow-wrap: anywhere;
+}
+.card-failure-status {
+  display: block;
+  margin-top: 2px;
+  color: var(--tx-2);
+  font-size: 11px;
+}
 .card-note {
   margin: 0;
   color: var(--tx-2);
@@ -251,6 +263,12 @@
 }
 
 :host ::ng-deep .card-primary-btn.p-button {
+  min-height: 34px;
+  font-size: 12.5px;
+  padding: 6px 12px;
+  flex-shrink: 0;
+}
+:host ::ng-deep .card-secondary-btn.p-button {
   min-height: 34px;
   font-size: 12.5px;
   padding: 6px 12px;

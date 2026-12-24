@@ -118,13 +118,21 @@
               "
               aria-hidden="true"
             ></i>
-            <span>{{
-              room()!.status === 'failed'
-                ? room()!.rawStatus
-                  ? 'Playroom failed. Reported status:'
-                  : 'Playroom failed. Check Activity for command output.'
-                : statusDescription()
-            }}</span>
+            <span>
+              @if (room()!.status !== 'failed') {
+                {{ statusDescription() }}
+              } @else if (failsToPullImage(room()!)) {
+                The image
+                @if (room()!.image) {
+                  <strong>{{ room()!.image }}</strong>
+                }
+                can’t be pulled. Reported status:
+              } @else if (room()!.rawStatus) {
+                Playroom failed. Reported status:
+              } @else {
+                Playroom failed. Check Activity for command output.
+              }
+            </span>
             @if (room()!.rawStatus) {
               <code [attr.aria-label]="'Reported status: ' + room()!.rawStatus">{{
                 room()!.rawStatus
@@ -186,7 +194,20 @@
               <!-- No Retry: the CLI has no such command. Editing the image or the
                    resource requests is the real recovery, and deleting is the
                    other one. -->
-              <p-button label="Edit" icon="pi pi-pencil" size="small" (click)="openUpdate()" />
+              <p-button
+                [label]="failsToPullImage(room()!) ? 'Choose another image' : 'Edit'"
+                icon="pi pi-pencil"
+                size="small"
+                (click)="openUpdate()"
+              />
+              <p-button
+                label="Create similar"
+                icon="pi pi-plus"
+                severity="secondary"
+                [outlined]="true"
+                size="small"
+                (click)="openCreateSimilar()"
+              />
             }
           }
 
