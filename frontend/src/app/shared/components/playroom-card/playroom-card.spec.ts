@@ -402,7 +402,9 @@ describe('PlayroomCardComponent', () => {
     expect(editorButton().textContent?.trim()).toBe('');
     expect(stopButton().textContent?.trim()).toBe('');
     expect(editorButton().querySelector('.pi-code')).not.toBeNull();
-    expect(stopButton().querySelector('.pi-stop')).not.toBeNull();
+    // The same Stop icon as the list and the details screen, never the empty square that reads as a checkbox.
+    expect(stopButton().querySelector('.pi-stop-circle')).not.toBeNull();
+    expect(stopButton().querySelector('.pi-stop')).toBeNull();
     expect(tooltipOf(fixture, editorButton())).toBe('Open in editor');
     expect(tooltipOf(fixture, stopButton())).toBe('Stop');
     expect(root.textContent).not.toContain('demo.example');
