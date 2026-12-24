@@ -213,6 +213,12 @@ for (const theme of ['light', 'dark']) {
       await expectNoAxeViolations(page);
     });
 
+    test('checks the idle stop warning', async ({ page }) => {
+      await page.goto('/rooms?idle=warning');
+      await expect(page.getByRole('status', { name: /Playroom notice/ })).toBeVisible();
+      await expectNoAxeViolations(page);
+    });
+
     test('checks the create form and its stable image name', async ({ page }) => {
       await page.goto('/rooms');
       await page.getByRole('button', { name: /Create Playroom$/ }).click();

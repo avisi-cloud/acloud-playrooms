@@ -23,6 +23,8 @@ export interface CacheState {
   groupByOwner: boolean;
   notifications: boolean;
   dockBadge: DockBadge;
+  /** Warn ten minutes before acloud stops an idle playroom. */
+  warnBeforeIdleStop: boolean;
   keepRunningInMenuBar: boolean;
   keepRunningInMenuBarChoiceMade: boolean;
   preferredAction: PreferredAction;
