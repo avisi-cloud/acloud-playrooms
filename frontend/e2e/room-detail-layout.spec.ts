@@ -37,6 +37,22 @@ for (const width of [760, 1024, 1280, 1440]) {
   });
 }
 
+test('keeps the SSH connection label on one line at 760px', async ({ page }) => {
+  await page.setViewportSize({ width: 760, height: 800 });
+  await page.goto('/rooms/api-development');
+
+  const reachPanel = page.getByRole('region', { name: 'How to reach it' });
+  const label = reachPanel.getByText('Tailscale', { exact: true });
+  await expect(label).toBeVisible();
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  const renderedLines = await label.evaluate((element) => {
+    const text = document.createRange();
+    text.selectNodeContents(element);
+    return text.getClientRects().length;
+  });
+  expect(renderedLines).toBe(1);
+});
+
 test('keeps the Keep running switch inside the action bar of an own room', async ({ page }) => {
   await page.goto('/rooms/api-development');
   const actions = page.locator('.actions-row');
