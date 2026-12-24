@@ -1,3 +1,12 @@
+import { PlayroomDefaultsService } from '../../../core/services/playroom-defaults';
+import { IDLE_TIMEOUT_OFF, IDLE_TIMEOUT_SUPPORT_UNKNOWN } from '../../data/playroom-options';
+import {
+  changedIdleTimeout,
+  idleTimeoutLabel,
+  idleTimeoutProblem,
+  reportedIdleTimeout,
+} from '../../utils/idle-timeout';
+import { IdleStopFieldComponent } from '../idle-stop-field/idle-stop-field';
 import { AcloudSessionService } from '../../../core/services/acloud-session';
 import { EnvironmentService } from '../../../core/services/environment';
 import { ScopeService } from '../../../core/services/scope';
@@ -118,6 +127,7 @@ const EMPTY_ROOM: Playroom = {
     TokenListEditorComponent,
     CodingToolChipComponent,
     InfoTipComponent,
+    IdleStopFieldComponent,
     ResourceSliderComponent,
     StepTabsComponent,
     SwitchRowComponent,
@@ -128,6 +138,7 @@ const EMPTY_ROOM: Playroom = {
 })
 export class PlayroomUpdateDrawerComponent implements OnChanges, OnDestroy {
   private readonly actions = inject(PlayroomLifecycleService);
+  private readonly defaults = inject(PlayroomDefaultsService);
   private readonly imageCatalog = inject(ImageCatalogService);
   private readonly session = inject(UiSessionService);
   private readonly state = inject(PlayroomStateService);
@@ -189,6 +200,8 @@ export class PlayroomUpdateDrawerComponent implements OnChanges, OnDestroy {
       this.resetEnvironmentCheck();
       this.commandShown = false;
       void this.loadImages();
+      if (this.idleTimeoutMigration())
+        void this.defaults.loadConfiguredDefaultsOnce().catch(() => undefined);
     }
   }
 
@@ -324,16 +337,78 @@ export class PlayroomUpdateDrawerComponent implements OnChanges, OnDestroy {
     return '';
   }
 
+  idleTimeout(): string | undefined {
+    return this.form.idleTimeout ?? reportedIdleTimeout(this.room ?? EMPTY_ROOM);
+  }
+
+  idleTimeoutDisabledHint(): string {
+    const support = this.acloud.featureSupport('IdleStop');
+    return support?.Available ? '' : support?.Hint || IDLE_TIMEOUT_SUPPORT_UNKNOWN;
+  }
+
+  private idleTimeoutMigration(): 'missing' | 'possibly-missing' | null {
+    if (!this.room || this.room.ephemeral) return null;
+    const idle = this.room.idleStop;
+    if (idle?.timeout) return null;
+    if (idle?.state === 'no-reporter') return 'missing';
+    return idle?.state === 'off' && this.room.outdated ? 'possibly-missing' : null;
+  }
+
+  idleTimeoutMigrationNotice(): string {
+    const migration = this.idleTimeoutMigration();
+    if (!migration || this.idleTimeoutDisabledHint() || idleTimeoutProblem(this.form.idleTimeout))
+      return '';
+    const timeout = this.form.idleTimeout?.trim() || this.defaults.configuredText('idle-timeout');
+    if (timeout === IDLE_TIMEOUT_OFF) {
+      return 'Idle stop stays off. The playroom may restart during the update.';
+    }
+    const delay = timeout ? `after ${idleTimeoutLabel(timeout)}` : 'using your default';
+    const impact =
+      this.room?.status === 'stopped'
+        ? `idle stop (${delay}) takes effect when the room next starts.`
+        : `this update turns on idle stop (${delay}) and restarts the room once.`;
+    const sentence =
+      migration === 'missing'
+        ? impact[0].toUpperCase() + impact.slice(1)
+        : `If this room has never had an idle timeout, ${impact}`;
+    return `${sentence} Choose Never to keep it running.`;
+  }
+
+  idleTimeoutAppliesWithoutRestart(): boolean {
+    const changes = this.changes().filter((change) => change.changed);
+    return (
+      changes.length === 1 &&
+      changes[0].field === 'idleTimeout' &&
+      !idleTimeoutProblem(this.form.idleTimeout) &&
+      !!reportedIdleTimeout(this.room ?? EMPTY_ROOM) &&
+      !this.needsNewSpec()
+    );
+  }
+
+  private formForUpdate(): UpdateForm {
+    return {
+      ...this.form,
+      idleTimeout:
+        this.room && !this.idleTimeoutDisabledHint()
+          ? changedIdleTimeout(this.room, this.form.idleTimeout)
+          : undefined,
+    };
+  }
+
   /** Whatever is stopping Update, said next to the disabled button. */
   blockingError(): string {
     if (this.removesWorkspaceNamespace() && !this.form.acknowledgeWorkspaceNamespaceRemoval) {
       return 'Confirm that the namespace and everything in it may be deleted.';
     }
-    return this.storageError() || this.httpProxyProblem();
+    const idleProblem =
+      this.room && !this.room.ephemeral && !this.idleTimeoutDisabledHint()
+        ? idleTimeoutProblem(this.form.idleTimeout)
+        : '';
+    return this.storageError() || this.httpProxyProblem() || idleProblem;
   }
 
   changes() {
-    return describeChanges(this.room ?? EMPTY_ROOM, this.form);
+    return describeChanges(this.room ?? EMPTY_ROOM, this.formForUpdate());
   }
 
   comparisonFor(field: PlayroomUpdateField): string {
@@ -463,7 +538,7 @@ export class PlayroomUpdateDrawerComponent implements OnChanges, OnDestroy {
   }
 
   previewInput(): Partial<PlayroomUpdateInput> {
-    return updateInputFor(this.form);
+    return updateInputFor(this.formForUpdate());
   }
   onVisibleChange(value: boolean): void {
     if (!value) {
@@ -567,7 +642,7 @@ export class PlayroomUpdateDrawerComponent implements OnChanges, OnDestroy {
   private submitUpdate(missingEnvironment: string[] = []): void {
     this.submitFailure = '';
     this.rememberDraft();
-    if (!this.actions.startUpdate(this.form, false, missingEnvironment)) {
+    if (!this.actions.startUpdate(this.formForUpdate(), false, missingEnvironment)) {
       this.submitFailure = 'This room is already being changed, or the selected playhouse changed.';
       return;
     }

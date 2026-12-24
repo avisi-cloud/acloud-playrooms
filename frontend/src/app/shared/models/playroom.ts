@@ -151,6 +151,8 @@ export interface UpdateForm {
   memLim: string;
   /** Grows the volume; blank keeps the current size. */
   storage: string;
+  /** Undefined leaves idle stop as it is. */
+  idleTimeout?: string;
   /** Blank keeps the current profile. */
   capabilities: Capabilities;
   changeReadOnly: boolean;

@@ -839,6 +839,7 @@ export function updateInputFor(form: UpdateForm): Partial<PlayroomUpdateInput> {
     MemoryRequest: form.memReq,
     MemoryLimit: form.memLim,
     Storage: form.storage,
+    ...(form.idleTimeout ? { IdleTimeout: form.idleTimeout } : {}),
     Capabilities: form.capabilities,
     ChangeReadOnly: form.changeReadOnly,
     ReadOnly: form.readOnly,

@@ -1,4 +1,5 @@
 import { IDLE_TIMEOUT_OFF, IDLE_TIMEOUT_PRESETS } from '../data/playroom-options';
+import type { Playroom } from '../models/playroom';
 
 const NANOSECONDS_PER_SECOND = 1_000_000_000n;
 const NANOSECONDS_PER_MINUTE = 60n * NANOSECONDS_PER_SECOND;
@@ -57,4 +58,21 @@ export function idleTimeoutLabel(timeout: string): string {
     IDLE_TIMEOUT_PRESETS.find((preset) => sameIdleTimeout(timeout, preset.value))?.label ??
     timeout.trim()
   );
+}
+
+export function reportedIdleTimeout(room: Playroom): string | undefined {
+  if (room.ephemeral) return undefined;
+  const idle = room.idleStop;
+  // Acloud lists both explicitly off and never configured as off.
+  return idle?.timeout || (idle?.state === 'off' && !room.outdated ? IDLE_TIMEOUT_OFF : undefined);
+}
+
+export function changedIdleTimeout(
+  room: Playroom,
+  proposed: string | undefined,
+): string | undefined {
+  const timeout = proposed?.trim();
+  if (room.ephemeral || !timeout) return undefined;
+  const current = reportedIdleTimeout(room);
+  return current && sameIdleTimeout(current, timeout) ? undefined : timeout;
 }

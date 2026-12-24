@@ -103,6 +103,7 @@ const WIRED: Record<string, string[]> = {
     'MemoryLimit',
     'Exposure',
     'Storage',
+    'IdleTimeout',
     'Capabilities',
     'ChangeReadOnly',
     'ReadOnly',
@@ -188,7 +189,6 @@ const WIRED: Record<string, string[]> = {
 const UNWIRED: Record<string, Record<string, string>> = {
   'playroom.UpdateInput': {
     Force: 'Update targets a room the user is looking at; the owner guard is wanted here.',
-    IdleTimeout: 'The idle timeout control in the edit drawer comes with issue #369.',
   },
   'playroom.DeleteInput': {},
   'playroom.StartInput': {

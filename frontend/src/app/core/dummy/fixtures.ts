@@ -234,7 +234,7 @@ const dummyRooms: Record<string, ListingDto[]> = {
       MemLimit: '16Gi',
       MemUsed: '6400Mi',
       // An older room that never reported activity, so it does not stop.
-      Idle: idleStop({ State: 'no-reporter' }),
+      Idle: idleStop({ State: 'no-reporter', Timeout: '' }),
     }),
   ],
   'development/platform/playhouse-platform-shared': [
