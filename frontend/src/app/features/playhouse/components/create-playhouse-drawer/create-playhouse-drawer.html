@@ -340,26 +340,75 @@
               <div class="field-group">
                 <label class="field-label" for="create-playhouse-drawer-updateChannel"
                   >Update channel</label
-                ><input
-                  id="create-playhouse-drawer-updateChannel"
-                  pInputText
-                  class="w-full"
-                  [(ngModel)]="form.updateChannel"
+                ><p-select
+                  inputId="create-playhouse-drawer-updateChannel"
+                  ariaLabel="Update channel"
+                  appTypeToFilter
+                  [options]="updateChannelOptions"
+                  [ngModel]="form.updateChannel"
+                  (ngModelChange)="form.updateChannel = $event ?? ''"
+                  optionValue="name"
+                  optionLabel="name"
+                  [editable]="true"
+                  [loading]="updateChannelsLoading"
                   [disabled]="!!form.version.trim()"
-                  placeholder="regular"
-                />
+                  [placeholder]="updateChannelsLoading ? 'Loading update channels…' : 'regular'"
+                  appendTo="body"
+                  [style]="{ width: '100%' }"
+                  appFieldDescription="create-playhouse-drawer-updateChannel-hint"
+                >
+                  <ng-template let-channel pTemplate="item">
+                    <div class="ca-option">
+                      <span class="ca-name">{{ channel.name }}</span>
+                      <span class="ca-meta">{{ channel.meta }}</span>
+                    </div>
+                  </ng-template>
+                </p-select>
+                @if (updateChannelsError) {
+                  <small
+                    class="field-hint error"
+                    id="create-playhouse-drawer-updateChannel-hint"
+                    role="alert"
+                    >Could not load update channels, type one instead: {{ updateChannelsError }}
+                    <a href="" class="link" (click)="$event.preventDefault(); loadUpdateChannels()"
+                      >Retry</a
+                    ></small
+                  >
+                }
               </div>
               <div class="field-group">
                 <label class="field-label" for="create-playhouse-drawer-version"
                   >Pinned version</label
-                ><input
-                  id="create-playhouse-drawer-version"
-                  pInputText
-                  class="w-full"
-                  [(ngModel)]="form.version"
-                  (ngModelChange)="form.updateChannel = $event ? '' : 'regular'"
-                  placeholder="leave empty to track channel"
+                ><p-select
+                  inputId="create-playhouse-drawer-version"
+                  ariaLabel="Pinned version"
+                  appTypeToFilter
+                  [options]="clusterVersions"
+                  [ngModel]="form.version"
+                  (ngModelChange)="onVersionChange($event)"
+                  optionValue="version"
+                  optionLabel="version"
+                  [editable]="true"
+                  [showClear]="true"
+                  [loading]="clusterVersionsLoading"
+                  [placeholder]="
+                    clusterVersionsLoading ? 'Loading versions…' : 'leave empty to track channel'
+                  "
+                  appendTo="body"
+                  [style]="{ width: '100%' }"
+                  appFieldDescription="create-playhouse-drawer-version-hint"
                 />
+                @if (clusterVersionsError) {
+                  <small
+                    class="field-hint error"
+                    id="create-playhouse-drawer-version-hint"
+                    role="alert"
+                    >Could not load versions, type one instead: {{ clusterVersionsError }}
+                    <a href="" class="link" (click)="$event.preventDefault(); loadClusterVersions()"
+                      >Retry</a
+                    ></small
+                  >
+                }
               </div>
             </div>
             <div class="field-group">
