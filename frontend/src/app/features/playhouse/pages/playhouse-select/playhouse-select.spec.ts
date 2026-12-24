@@ -120,12 +120,21 @@ describe('Playhouse versions', () => {
     const fixture = await renderVersions('current', 5);
     const root = fixture.nativeElement as HTMLElement;
     const hint = root.querySelector('.select-footer-hint')!;
+    expect(hint.textContent).toContain(
+      'Don’t see your playhouse? It may be in another organisation or context.',
+    );
     expect(hint.textContent).not.toContain('context list');
     const button = (label: string) =>
       [...hint.querySelectorAll('button')].find((element) => element.textContent?.includes(label))!;
 
-    button('Switch context or organisation').click();
+    button('Switch organisation').click();
     expect(fixture.componentInstance.showPlayhouseChooser).toBe(true);
+    expect(fixture.componentInstance.playhouseChooserField).toBe('organisation');
+
+    fixture.componentInstance.showPlayhouseChooser = false;
+    button('Switch context').click();
+    expect(fixture.componentInstance.showPlayhouseChooser).toBe(true);
+    expect(fixture.componentInstance.playhouseChooserField).toBe('context');
   });
 
   it('shows no environment line when acloud did not report one', async () => {
@@ -216,8 +225,14 @@ describe('No playhouses in the organisation', () => {
     button('Create a playhouse').click();
     expect(fixture.componentInstance.showCreate).toBe(true);
 
-    button('Switch context or organisation').click();
+    button('Switch organisation').click();
     expect(fixture.componentInstance.showPlayhouseChooser).toBe(true);
+    expect(fixture.componentInstance.playhouseChooserField).toBe('organisation');
+
+    fixture.componentInstance.showPlayhouseChooser = false;
+    button('Switch context').click();
+    expect(fixture.componentInstance.showPlayhouseChooser).toBe(true);
+    expect(fixture.componentInstance.playhouseChooserField).toBe('context');
   });
 });
 

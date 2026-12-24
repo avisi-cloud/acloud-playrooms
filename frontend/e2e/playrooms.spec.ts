@@ -358,17 +358,32 @@ test('explains an organisation without playhouses and offers a way out', async (
     page.getByRole('heading', { name: 'No playhouses in new-team', exact: true }),
   ).toBeVisible();
   await expect(page.getByRole('button', { name: /\bCreate a playhouse$/ })).toBeVisible();
-  await page.getByRole('button', { name: /\bSwitch context or organisation$/ }).click();
+  await page.getByRole('button', { name: /\bSwitch organisation$/ }).click();
   await expect(chooser).toBeVisible();
+  await expect(chooser.getByRole('listbox', { name: 'Organisations' })).toBeFocused();
+  await chooser.getByRole('button', { name: 'Close chooser', exact: true }).click();
+  await expect(chooser).toBeHidden();
+  await page.getByRole('button', { name: /\bSwitch context$/ }).click();
+  await expect(chooser).toBeVisible();
+  await expect(chooser.locator('#chooser-context')).toBeFocused();
 });
 
 test('links the missing-playhouse hint to the switchers', async ({ page }) => {
   await page.goto('/playhouse');
   const hint = page.locator('.select-footer-hint');
-  await expect(hint).toBeVisible();
-  await expect(hint).not.toContainText('context list');
-  await hint.getByRole('button', { name: /\bSwitch context or organisation$/ }).click();
-  await expect(page.getByRole('dialog', { name: 'Choose a playhouse', exact: true })).toBeVisible();
+  await expect(hint).toContainText(
+    'Don’t see your playhouse? It may be in another organisation or context.',
+  );
+  await expect(page.getByText('context list')).toHaveCount(0);
+  const chooser = page.getByRole('dialog', { name: 'Choose a playhouse', exact: true });
+
+  await hint.getByRole('button', { name: 'Switch organisation', exact: true }).click();
+  await expect(chooser.getByRole('listbox', { name: 'Organisations' })).toBeFocused();
+  await chooser.getByRole('button', { name: 'Close chooser', exact: true }).click();
+  await expect(chooser).toBeHidden();
+
+  await hint.getByRole('button', { name: 'Switch context', exact: true }).click();
+  await expect(chooser.locator('#chooser-context')).toBeFocused();
 });
 
 test('remembers the Appearance theme after a reload', async ({ page }) => {

@@ -191,12 +191,20 @@
                   (click)="openCreate()"
                 />
                 <p-button
-                  label="Switch context or organisation"
+                  label="Switch organisation"
                   icon="pi pi-building"
                   severity="secondary"
                   [outlined]="true"
                   size="small"
-                  (click)="showPlayhouseChooser = true"
+                  (click)="openChooser('organisation')"
+                />
+                <p-button
+                  label="Switch context"
+                  icon="pi pi-link"
+                  severity="secondary"
+                  [outlined]="true"
+                  size="small"
+                  (click)="openChooser('context')"
                 />
               </div>
             </div>
@@ -413,18 +421,21 @@
 
             <div class="select-footer-hint">
               <i class="pi pi-info-circle"></i>
-              <span
-                >Missing a playhouse here usually means another context or organisation is in
-                use.</span
-              >
+              <span>Don’t see your playhouse? It may be in another organisation or context.</span>
               <div class="select-footer-actions">
                 <p-button
-                  label="Switch context or organisation"
-                  icon="pi pi-building"
+                  label="Switch organisation"
                   severity="secondary"
-                  [text]="true"
+                  [outlined]="true"
                   size="small"
-                  (click)="showPlayhouseChooser = true"
+                  (click)="openChooser('organisation')"
+                />
+                <p-button
+                  label="Switch context"
+                  severity="secondary"
+                  [outlined]="true"
+                  size="small"
+                  (click)="openChooser('context')"
                 />
               </div>
             </div>
@@ -506,7 +517,10 @@
 </div>
 
 @defer (when showPlayhouseChooser) {
-  <app-playhouse-chooser [(visible)]="showPlayhouseChooser" />
+  <app-playhouse-chooser
+    [(visible)]="showPlayhouseChooser"
+    [initialField]="playhouseChooserField"
+  />
 }
 
 <!-- ── Create wizard ─────────────────────────────────────────────────────── -->
