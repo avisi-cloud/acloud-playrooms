@@ -90,7 +90,7 @@ export function describeHoldOutcome(
   if (request === HOLD_OFF) return { message: `Cleared the hold on "${name}".`, tone: 'ok' };
   if (roomBefore.idleStop?.state === 'off') {
     return {
-      message: `Idle stop is off for "${name}"; the hold is saved but changes nothing in the playhouse.`,
+      message: `Idle stop is off for "${name}", so the hold is saved but changes nothing in the playhouse.`,
       tone: 'warn',
     };
   }

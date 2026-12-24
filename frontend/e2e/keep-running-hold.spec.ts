@@ -65,6 +65,7 @@ test('keeps a room running from its details', async ({ page }) => {
 test('says a hold changes nothing while idle stop is off', async ({ page }) => {
   await page.getByRole('button', { name: /Playhouse playhouse-platform-dev/ }).click();
   const chooser = page.getByRole('dialog', { name: 'Choose a playhouse', exact: true });
+  await chooser.getByRole('option', { name: /Product engineering/ }).click();
   await chooser.getByRole('radio', { name: /playhouse-product-dev/ }).click();
   await chooser.getByRole('button', { name: /\bOpen playhouse$/ }).click();
   await expect(card(page, 'design-system')).toContainText('Idle stop off');
@@ -76,7 +77,7 @@ test('says a hold changes nothing while idle stop is off', async ({ page }) => {
     .click();
   await expect(
     page.getByText(
-      'Idle stop is off for "design-system"; the hold is saved but changes nothing in the playhouse.',
+      'Idle stop is off for "design-system", so the hold is saved but changes nothing in the playhouse.',
     ),
   ).toBeVisible();
 });

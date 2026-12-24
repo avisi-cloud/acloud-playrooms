@@ -1,4 +1,5 @@
 import { IdleStop, Playroom } from '../models/playroom';
+import { describeError } from './cli-error';
 import { HOLD_CHOICES, describeHoldMenu, describeHoldOutcome, isHeld } from './room-hold';
 
 const now = new Date(2026, 11, 24, 15, 30).getTime();
@@ -106,9 +107,20 @@ describe('describeHoldOutcome', () => {
     const off = room({ idleStop: idleStop({ state: 'off' }) });
     expect(describeHoldOutcome('2h', off, off, now)).toEqual({
       message:
-        'Idle stop is off for "demo"; the hold is saved but changes nothing in the playhouse.',
+        'Idle stop is off for "demo", so the hold is saved but changes nothing in the playhouse.',
       tone: 'warn',
     });
+  });
+
+  it('words every outcome so a toast shows it whole, not cut at a semicolon', () => {
+    const off = room({ idleStop: idleStop({ state: 'off' }) });
+    for (const message of [
+      describeHoldOutcome('2h', off, off, now).message,
+      describeHoldOutcome('2h', room(), null, now).message,
+      describeHoldOutcome('off', room(), null, now).message,
+    ]) {
+      expect(describeError(message)).toBe(message);
+    }
   });
 
   it('says the hold was cleared, also while idle stop is off', () => {
