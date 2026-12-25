@@ -912,7 +912,7 @@ test('chooses how long to wait in one select under When creating in Review', asy
   await drawer.getByRole('button', { name: 'Show command', exact: true }).click();
   const command = drawer.locator('app-command-preview');
   await wait.click();
-  await expect(page.getByRole('option')).toHaveText([
+  await expect(page.getByRole('listbox').getByRole('option')).toHaveText([
     "Don't wait",
     'Up to 5 min',
     'Up to 10 min',
