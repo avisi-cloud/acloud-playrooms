@@ -554,7 +554,7 @@ describe('Playroom details', () => {
     const row = [...terminal.querySelectorAll('.terminal-row')].find(
       (candidate) => candidate.querySelector('.terminal-label')?.textContent === 'Host',
     )!;
-    expect(row.querySelector('.terminal-note')?.textContent).toBe(label);
+    expect(row.querySelector('.terminal-note')?.textContent).toBe(SSHHost ? label : undefined);
     expect(root.textContent).not.toContain('Connection type');
     if (SSHHost && SSHHost !== 'tunnel') {
       expect(row.querySelector('.terminal-code')?.textContent).toBe(SSHHost);

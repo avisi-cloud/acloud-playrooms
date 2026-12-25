@@ -392,7 +392,9 @@
                     } @else if (connection().type !== 'tunnel') {
                       <span class="ssh-empty">Not yet assigned</span>
                     }
-                    <small class="terminal-note">{{ connection().label }}</small>
+                    @if (connection().type !== 'unknown') {
+                      <small class="terminal-note">{{ connection().label }}</small>
+                    }
                   </div>
                   @if (connection().copyableHost) {
                     <p-button
