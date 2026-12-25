@@ -18,7 +18,6 @@ import { DrawerModule } from 'primeng/drawer';
 import { InputTextModule } from 'primeng/inputtext';
 import { Menu, MenuModule } from 'primeng/menu';
 import { SelectModule } from 'primeng/select';
-import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import {
   DEFAULT_CONNECTION_PATH_HINT,
   IP_ALLOWLIST_HINT,

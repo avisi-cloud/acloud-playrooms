@@ -709,14 +709,14 @@
               <li>
                 <span class="review-row-main review-row-label">System</span>
                 <span class="review-row-meta review-row-summary"
-                  >{{ form.nodeCount }} {{ form.nodeCount == 1 ? 'machine' : 'machines' }}</span
+                  >{{ form.nodeCount }} {{ form.nodeCount === 1 ? 'machine' : 'machines' }}</span
                 >
               </li>
               <li>
                 <span class="review-row-main review-row-label">Playrooms</span>
                 <span class="review-row-meta review-row-summary"
                   >Up to {{ form.maxPlayroomNodes }}
-                  {{ form.maxPlayroomNodes == 1 ? 'machine' : 'machines' }}</span
+                  {{ form.maxPlayroomNodes === 1 ? 'machine' : 'machines' }}</span
                 >
               </li>
             </ul>

@@ -79,9 +79,7 @@ export function describeLayoutNote(
   if (layout.opensUpdate) {
     return {
       title: 'Layout update available',
-      text: layout.benefit
-        ? `${layout.benefit}.`
-        : 'This acloud ships a newer playhouse layout.',
+      text: layout.benefit ? `${layout.benefit}.` : 'This acloud ships a newer playhouse layout.',
     };
   }
   if (layout.label === 'Needs newer acloud') {

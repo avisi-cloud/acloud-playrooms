@@ -99,17 +99,30 @@ Dummy mode accepts a `dummy:deep-link` window CustomEvent with the URL as its
 string detail, for browser tests without registering an operating system scheme.
 
 The Playhouses screen and chooser both link to playhouse details. Opening details
-preserves the current playhouse selection. The detail page shows configured cluster
-capacity and node pool settings.
+preserves the current playhouse selection.
 
-The Playhouses screen is the table and nothing else below it: the table row
-already says which playhouse is selected, and Create Playhouse sits in the header.
-The detail header has **Use**, **Edit** and **Bring up to date** next to
-Refresh. They run the same handlers as the table row: Use chooses the playhouse and
-opens its playrooms, Edit and Bring up to date open the edit drawer (Bring up to date
-only while the layout is outdated and no unfinished create can be resumed). While the
-playhouse is being updated or deleted the actions give way to "Updating…", as the
-row's actions give way to a spinner, and the page reads the playhouse again when the
+The Playhouses screen is one table and the hint under it ("Don’t see your playhouse?"
+with Switch organisation and Switch context). The header has the title, "Updated …",
+a Refresh icon and **Create playhouse**. The columns are **Playhouse**, **Playrooms**,
+**Status**, **Kubernetes** and the actions, which come last and have words: **Open
+playrooms** on the playhouse in use, **Use** on the others, **Edit**, and ⋯ with View
+details and Delete. Delete protection greys Delete out and the menu says why. Under the
+name, one line says where it runs ("In use now · environment · cloud account · region");
+long names wrap. The Playrooms cell holds the room count and, for the playhouse in use
+once its rooms are read, what they request. An outdated layout gets its own line under
+the row with its reason and **Bring up to date**, which opens the edit drawer; a layout
+from a newer acloud gets the same line without the button. While a playhouse is being
+created, updated or deleted its row shows the state instead of the actions, and an
+unfinished create offers **setup incomplete · resume**.
+
+The detail page has the same actions in its header: **Use this playhouse** and **Edit**
+next to Refresh, and the same layout line (with **Bring up to date**) above the cards.
+The sub-line under the name says the environment and how many playrooms it holds, and
+leaves the count out when it could not be read. The facts are in four cards, **Version**
+(Kubernetes, Next, update channel, auto-upgrade, layout), **Where it runs**,
+**Capacity** (type, configured size, multi-AZ, high availability, NAT gateway) and
+**Security**, with **Node pools** below. While the playhouse is being updated or deleted
+the actions give way to "Updating…", and the page reads the playhouse again when the
 update finishes.
 
 ## Talking to the backend
@@ -354,28 +367,41 @@ Ephemeral storage cannot be changed here.
 ### Create and Edit playhouse
 
 Both playhouse drawers follow the same quiet pattern as the playroom drawers
-([DESIGN.md](DESIGN.md)). The header is the title (Edit adds the slug under it); there
-is no "wrapper for acloud ..." subtitle and no step subtitles. Labels are plain: no
-CLI flag names (the review step and the command preview are where flags show).
-Explanations sit behind an ⓘ (`app-info-tip`, "About <label>") beside the label:
-the playhouse name, the exposure (its text follows the chosen exposure), the
-default connection path, the IP allowlist, the update channel, the pinned version,
-the node counts and the wait timeout. Format examples are placeholders ("e.g. demo").
-What stays printed is state: an error under its field, and the "Currently X → Y"
-comparison in Edit.
+([DESIGN.md](DESIGN.md)). The header is the title (Create adds "in <organisation>",
+Edit adds the slug) and there are no step subtitles. Labels are plain: no CLI flag names
+(the command preview is where flags show). Explanations sit behind an ⓘ
+(`app-info-tip`, "About <label>") beside the label. Format examples are placeholders
+("e.g. demo", "e.g. 198.51.100.0/24"); a placeholder that says what an empty field
+means ("Chosen for you", "Its own schedule") is the one other kind. What stays printed
+is state: an error under its field, and the "Currently X → Y" comparison in Edit. Both
+drawers use the footer of Create playroom: Copy command with its arrow, ⋯, and the
+primary action; the header's close button cancels.
 
-Create playhouse names the playhouse as a name, not a slug: `demo` and
-`playhouse-demo` mean the same, and **create refuses a name that already exists**
-(an existing playhouse is brought up to date with Edit, which runs
-`acloud playhouse update`). The name field shows a placeholder ("e.g. demo") and starts
-empty. The steps never block: the step list, Next and Back move freely, so a form can
-be looked through half-filled. **Create playhouse** stays disabled until nothing is
-missing, and the Review step lists each problem with a **Fix in <step>** button that
-goes back to the step. In the step list a visited step ticks when nothing is left to fix
-and shows a warning ("<step>, needs attention") when something is; a step not visited yet keeps its own
-icon. Placeholders are examples only ("e.g. demo", an IP range); what an empty field
-means is in its ⓘ tip. Advanced placement and capacity options sit behind one
-**Show advanced options** switch per step.
+**Create playhouse** has Easy and Advanced over one `CreatePlayhouseForm`, as Create
+playroom does (the mode is not remembered: a playhouse is created rarely). Easy has the
+name after a fixed `playhouse-` (`demo` and `playhouse-demo` mean the same, and **create
+refuses a name that already exists**), the cloud account, **How playrooms are reached**
+(Tailscale, NodePort or Port-forward), the Tailscale OAuth client ID and secret when
+they are needed, **Playroom machines, at most**, and **Switch to it when it’s ready**.
+Its last line says that region, version and machine types use the defaults, or how many
+settings Advanced changed, with **Show them** opening Advanced on Review. Advanced has
+the tabs **Connection**, **Placement**, **Capacity** and **Review**, without numbers and
+with a dot while a tab holds a value that differs from the default. **Kubernetes
+version** is one choice first, **Follow a channel** or **Stay on one version**; the
+channel comes from `update-channels get`, the versions from `cluster-versions get`, and
+the fields still accept typing while a list loads or after a failed read. Tabs never
+block. **Create playhouse** is available on every tab once what it needs is filled in,
+and Review lists each problem with a **Fix in <tab>** button. An empty row in a list is
+ignored. NodePort without your IP address on the allowlist shows a warning that you
+cannot reach the playrooms. The client secret is never kept in the cache and is masked
+in the command. The same choices give the same command as the earlier form: the
+defaults of Easy are the defaults of the old form.
+
+**Edit playhouse** keeps its cards and its before and after comparison, with the
+labels and tips of Create. Its footer has Copy command, ⋯ (**Bring up to date**,
+**Clear changes**) and **Apply**; the number of changes is said above the footer. A
+playhouse whose layout is outdated gets a **Bring up to date** button in the note at the
+top of the drawer.
 
 ### Easy and Advanced create
 
