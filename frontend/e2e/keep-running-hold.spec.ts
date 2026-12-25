@@ -48,13 +48,13 @@ test('offers Stop keeping running on a room that is already on hold', async ({ p
 
 test('keeps a room running from its details', async ({ page }) => {
   await card(page, 'api-development').locator('.card-name').click();
-  await page.getByRole('button', { name: 'More actions for playroom api-development' }).click();
-  await page.getByRole('menuitem', { name: /Keep running…/ }).click();
+  await page.getByRole('button', { name: /Keep running…$/ }).click();
   await dialog(page).locator('.segmented button').filter({ hasText: '8 hours' }).click();
   await dialog(page)
     .getByRole('button', { name: /Keep running$/ })
     .click();
   await expect(page.getByText(/Holding "api-development" until/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /Kept running until/ })).toBeVisible();
   const section = page.locator('.list-section').filter({
     has: page.getByRole('heading', { name: 'Idle stop', exact: true }),
   });
