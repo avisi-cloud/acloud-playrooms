@@ -1,6 +1,22 @@
 <div class="page-shell rooms-view">
   <header class="page-header">
     <h1 appPageHeading class="page-header-title">Playrooms<span class="punt">.</span></h1>
+    <!-- While the sidebar is a strip, this is where the playhouse's name is on screen. -->
+    @if (layout.compact()) {
+      <button
+        type="button"
+        class="header-playhouse"
+        aria-haspopup="dialog"
+        [attr.aria-expanded]="showPlayhouseChooser"
+        [attr.aria-label]="'Choose playhouse: ' + (state.playhouse() || 'none chosen yet')"
+        [pTooltip]="state.playhouse() || 'Choose a playhouse'"
+        tooltipEvent="both"
+        (click)="showPlayhouseChooser = true"
+      >
+        <span class="header-playhouse-name">{{ state.playhouse() || 'Choose a playhouse' }}</span>
+        <i class="pi pi-angle-down" aria-hidden="true"></i>
+      </button>
+    }
     <p-iconfield class="search-field">
       <p-inputicon styleClass="pi pi-search" />
       <input
@@ -375,7 +391,6 @@
             <th scope="col">Name</th>
             <th scope="col">Status</th>
             <th scope="col">Owner</th>
-            <th scope="col">Image</th>
             <th
               scope="col"
               pTooltip="CPU and memory request / limit, and disk allocation"
@@ -384,7 +399,6 @@
             >
               Size
             </th>
-            <th scope="col">Age</th>
             <th scope="col">Ports</th>
             <th scope="col">Actions</th>
           </tr>
@@ -443,3 +457,7 @@
   deleteLabel="Delete selected playrooms"
   (confirm)="runBulk('delete')"
 />
+
+@defer (when showPlayhouseChooser) {
+  <app-playhouse-chooser [(visible)]="showPlayhouseChooser" />
+}

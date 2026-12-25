@@ -606,3 +606,143 @@
   color: var(--side-tx-2);
   font-size: 11px;
 }
+
+/* ── Below 1100px: the sidebar is a 64px strip of icons ───────────────────
+   Chosen by window width alone; there is no setting. Keep the breakpoint in
+   step with COMPACT_SHELL_MAX_WIDTH in core/services/shell-layout.ts.
+
+   Three kinds of hidden, on purpose:
+     .strip-hide  visually hidden but still read out, so every icon keeps its
+                  accessible name from the text it replaces
+     .strip-gone  decoration or repeated information, removed completely
+     .strip-only  exists only for the strip, so it is removed above 1100px */
+.strip-only,
+.scope-icon {
+  display: none;
+}
+
+@media (max-width: 1099.98px) {
+  .sidebar {
+    width: 64px;
+    flex-basis: 64px;
+    margin: 0 4px 0 6px;
+    align-items: center;
+  }
+
+  .sidebar .strip-hide {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .sidebar .strip-gone,
+  .sidebar-mascot {
+    display: none;
+  }
+
+  .sidebar .strip-only {
+    display: inline-flex;
+  }
+
+  .sidebar-brand {
+    justify-content: center;
+    padding: 6px 0 14px;
+  }
+
+  .sidebar-scroll {
+    width: 100%;
+    align-items: center;
+    gap: 2px;
+  }
+
+  /* The playhouse button becomes one icon; its text stays as its name. */
+  .current-playhouse {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 36px;
+    margin: 0;
+    padding: 0;
+  }
+  .scope-icon {
+    display: inline-block;
+    font-size: 15px;
+  }
+
+  .sidebar-nav {
+    padding: 0;
+    margin-top: 6px;
+    align-items: center;
+  }
+
+  /* One size for every icon in the strip: links, buttons and the avatar. */
+  .sidebar-link,
+  .sidebar .utility-btn,
+  .sidebar .account-btn {
+    justify-content: center;
+    width: 40px;
+    height: 36px;
+    margin: 0;
+    padding: 0;
+    gap: 0;
+  }
+  .sidebar-link i {
+    font-size: 15px;
+  }
+  .sidebar-link.strip-only {
+    display: inline-flex;
+  }
+  .local-tools-warning {
+    margin-inline: 0;
+  }
+
+  /* A dot says "there is something to read"; the tooltip and name say what. */
+  .strip-alert {
+    position: relative;
+  }
+  .strip-alert::after {
+    content: '';
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--bad-on-dark);
+    box-shadow: 0 0 0 2px rgb(10 18 40);
+  }
+  .strip-alert.strip-warn {
+    color: var(--warn-on-dark);
+  }
+  .strip-alert.strip-warn::after {
+    background: var(--warn-on-dark);
+  }
+
+  .sidebar-bottom {
+    width: 100%;
+  }
+  .sidebar-footer {
+    align-items: center;
+    padding: 8px 0;
+  }
+  .sidebar-utilities,
+  .sidebar-account {
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .sidebar-utilities {
+    margin-bottom: 2px;
+  }
+  .sidebar .account-btn {
+    width: 40px;
+  }
+}
