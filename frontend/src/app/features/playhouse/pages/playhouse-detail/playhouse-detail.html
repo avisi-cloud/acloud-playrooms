@@ -19,6 +19,9 @@
             <p class="status-stale">Could not refresh the status. Showing the last known status.</p>
           }
         </div>
+        @if (subline(); as line) {
+          <p class="page-subline">{{ line }}</p>
+        }
       </div>
     </div>
     <div class="page-header-right">
@@ -27,37 +30,28 @@
           ><i class="pi pi-spin pi-spinner" aria-hidden="true"></i>Updating…</span
         >
       }
+      <p-button
+        icon="pi pi-refresh"
+        size="small"
+        severity="secondary"
+        [text]="true"
+        ariaLabel="Refresh"
+        pTooltip="Refresh (⌘R)"
+        tooltipEvent="both"
+        [loading]="refreshing()"
+        [disabled]="loading() || refreshing()"
+        (click)="refresh()"
+      />
       @if (actionsAvailable()) {
-        <p-button label="Use" icon="pi pi-arrow-right" size="small" (click)="usePlayhouse()" />
+        <p-button label="Use this playhouse" size="small" (click)="usePlayhouse()" />
         <p-button
           label="Edit"
-          icon="pi pi-sliders-h"
           size="small"
           severity="secondary"
           [outlined]="true"
           (click)="openUpdate()"
         />
-        @if (canBringUpToDate()) {
-          <p-button
-            label="Bring up to date"
-            icon="pi pi-sync"
-            size="small"
-            severity="secondary"
-            [outlined]="true"
-            (click)="openUpdate()"
-          />
-        }
       }
-      <p-button
-        label="Refresh"
-        icon="pi pi-refresh"
-        size="small"
-        severity="secondary"
-        [outlined]="true"
-        [loading]="refreshing()"
-        [disabled]="loading() || refreshing()"
-        (click)="refresh()"
-      />
     </div>
   </header>
 
@@ -84,64 +78,40 @@
             Could not read cluster details. {{ clusterFailure() }}
           </p>
         }
+        @if (layoutNote(); as note) {
+          <div class="layout-note" role="note">
+            <i class="pi pi-info-circle" aria-hidden="true"></i>
+            <span class="layout-note-text"
+              ><strong>{{ note.title }}.</strong> {{ note.text }}</span
+            >
+            @if (canBringUpToDate()) {
+              <p-button
+                label="Bring up to date"
+                size="small"
+                severity="secondary"
+                [outlined]="true"
+                (click)="openUpdate()"
+              />
+            }
+          </div>
+        }
         <div class="detail-list">
-          <section class="list-section" aria-labelledby="overview-heading">
-            <h2 class="list-section-head" id="overview-heading">
-              <i class="pi pi-server" aria-hidden="true"></i>
-              Overview
-            </h2>
-            <dl class="facts">
-              @for (fact of overview(); track fact.label) {
-                <div class="list-row">
-                  <dt>{{ fact.label }}</dt>
-                  <dd>
-                    {{ fact.value }}
-                    @if (fact.upgrade?.state === 'available') {
-                      <span class="upgrade-note">
-                        <span class="upgrade-badge" data-state="available">
-                          AME {{ fact.upgrade?.version }} available
-                        </span>
-                        @if (fact.upgrade?.installsAutomatically) {
-                          <span class="upgrade-hint">(installs automatically)</span>
-                        }
-                      </span>
-                    } @else if (fact.upgrade?.state === 'up-to-date') {
-                      <span class="upgrade-note">
-                        <span class="upgrade-badge" data-state="up-to-date">Up to date</span>
-                      </span>
-                    }
-                  </dd>
-                </div>
-              }
-              @if (playhouse(); as entry) {
-                @if (needsIdleReaperLayout()) {
+          @for (group of groups(); track group.id) {
+            <section class="list-section" [attr.aria-labelledby]="group.id + '-heading'">
+              <h2 class="list-section-head" [id]="group.id + '-heading'">
+                <i [class]="'pi ' + group.icon" aria-hidden="true"></i>
+                {{ group.title }}
+              </h2>
+              <dl class="facts">
+                @for (fact of group.facts; track fact.label) {
                   <div class="list-row">
-                    <dt>Layout</dt>
-                    <dd>
-                      {{ entry.LayoutVersion === null ? notReported : 'v' + entry.LayoutVersion }}
-                      <div class="upgrade-hint">{{ idleReaperLayoutBenefit }}</div>
-                      <app-idle-stop-layout-hint [playhouse]="entry" />
-                    </dd>
+                    <dt>{{ fact.label }}</dt>
+                    <dd>{{ fact.value }}</dd>
                   </div>
                 }
-              }
-            </dl>
-          </section>
-
-          <section class="list-section" aria-labelledby="security-heading">
-            <h2 class="list-section-head" id="security-heading">
-              <i class="pi pi-shield" aria-hidden="true"></i>
-              Security
-            </h2>
-            <dl class="facts">
-              @for (fact of security(); track fact.label) {
-                <div class="list-row">
-                  <dt>{{ fact.label }}</dt>
-                  <dd>{{ fact.value }}</dd>
-                </div>
-              }
-            </dl>
-          </section>
+              </dl>
+            </section>
+          }
 
           <section class="list-section node-pools" aria-labelledby="node-pools-heading">
             <h2 class="list-section-head" id="node-pools-heading">

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   describeLayout,
+  describeLayoutNote,
   HTTP_PROXY_LAYOUT_BENEFIT,
   IDLE_REAPER_LAYOUT_BENEFIT,
   playhouseStopsIdleRooms,
@@ -89,5 +90,34 @@ describe('playhouseStopsIdleRooms', () => {
     ['something-new', null],
   ])('reads %s as %s', (support, expected) => {
     expect(playhouseStopsIdleRooms({ IdleStopSupport: support })).toBe(expected);
+  });
+});
+
+describe('describeLayoutNote', () => {
+  it('names the reason an outdated layout should be updated', () => {
+    expect(
+      describeLayoutNote({
+        LayoutStatus: 'outdated',
+        HTTPProxySupport: 'needs-layout-update',
+        IdleStopSupport: 'supported',
+      }),
+    ).toEqual({
+      title: 'Layout update available',
+      text: `${HTTP_PROXY_LAYOUT_BENEFIT}.`,
+    });
+  });
+
+  it('still says an update is available when no reason is reported', () => {
+    expect(describeLayoutNote(layout('outdated'))?.title).toBe('Layout update available');
+  });
+
+  it('warns about a layout from a newer acloud', () => {
+    expect(describeLayoutNote(layout('newer'))?.title).toBe('Needs newer acloud');
+  });
+
+  it('says nothing about a current or unknown layout', () => {
+    expect(describeLayoutNote(layout('current'))).toBeNull();
+    expect(describeLayoutNote(layout('unknown'))).toBeNull();
+    expect(describeLayoutNote(null)).toBeNull();
   });
 });

@@ -13,12 +13,15 @@ import {
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
+import { MenuItem } from 'primeng/api';
 import { InputTextModule } from 'primeng/inputtext';
+import { Menu, MenuModule } from 'primeng/menu';
 import { TagModule } from 'primeng/tag';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { CommandFixService, FailureAction } from '../../../../core/services/command-fix';
@@ -40,7 +43,13 @@ import {
   UPDATE_PLAYHOUSE_QUERY_PARAM,
 } from '../../../../shared/data';
 import { PlayhouseEntry } from '../../../../shared/models';
-import { describeLayout, explainFailure, FailureExplanation } from '../../../../shared/utils';
+import {
+  describeLayout,
+  describeLayoutNote,
+  explainFailure,
+  FailureExplanation,
+  formatTimeSince,
+} from '../../../../shared/utils';
 import {
   describeRequestedTotals,
   RequestedTotalsDescription,
@@ -76,6 +85,7 @@ const BACKGROUND_POLL_MS = 15000;
     FormsModule,
     ButtonModule,
     InputTextModule,
+    MenuModule,
     TagModule,
     ToggleSwitchModule,
     ConfirmDeleteDialog,
@@ -104,6 +114,49 @@ export class PlayhouseSelectPageComponent implements OnDestroy {
   readonly previewDelete = wailsApi.previewDeletePlayhouse;
   readonly optionTexts = PLAYROOM_OPTION_TEXTS;
   readonly describeLayout = describeLayout;
+  readonly layoutRowNote = (playhouse: PlayhouseEntry) =>
+    this.jobs.isConverging(playhouse.Slug) ||
+    this.jobs.canResume(playhouse.Slug) ||
+    this.isDeleting(playhouse.Slug)
+      ? null
+      : describeLayoutNote(playhouse);
+
+  /** When the list was last read, for the "Updated …" line; empty until the first read. */
+  private readonly refreshedAt = signal<number | null>(null);
+  private readonly now = signal(Date.now());
+  readonly updatedAgo = computed(() => {
+    const at = this.refreshedAt();
+    return at === null ? '' : formatTimeSince(Math.max(0, this.now() - at) / 1000);
+  });
+  private stopClockTimer: (() => void) | null = null;
+
+  private readonly rowMenu = viewChild<Menu>('rowMenu');
+  private readonly menuTarget = signal<PlayhouseEntry | null>(null);
+  readonly menuTargetProtected = computed(() => {
+    const target = this.menuTarget();
+    return !!target && this.facts.isDeleteProtected(target);
+  });
+  /** The ⋯ menu of the row last opened. Delete stays listed when protected, greyed out with the reason below. */
+  readonly menuItems = computed<MenuItem[]>(() => {
+    const target = this.menuTarget();
+    if (!target) return [];
+    const items: MenuItem[] = [];
+    if (target.Identity) {
+      items.push({
+        label: 'View details',
+        icon: 'pi pi-info-circle',
+        command: () => void this.router.navigate(['/playhouse', target.Identity]),
+      });
+    }
+    items.push({
+      label: 'Delete playhouse',
+      icon: 'pi pi-trash',
+      styleClass: 'menu-danger',
+      disabled: this.menuTargetProtected(),
+      command: () => this.askDelete(target),
+    });
+    return items;
+  });
 
   playhouses = signal<PlayhouseEntry[]>([]);
   readonly loaded = signal(false);
@@ -149,6 +202,7 @@ export class PlayhouseSelectPageComponent implements OnDestroy {
       { refresh: () => void this.refreshPlayhouses() },
       inject(DestroyRef),
     );
+    this.stopClockTimer = repeatWhileTheWindowIsVisible(() => this.now.set(Date.now()), 5000, true);
     // Loads on open and on every scope switch. An effect rather than ngOnInit,
     // which a switch made on this screen would never fire again.
     effect(() => {
@@ -194,6 +248,7 @@ export class PlayhouseSelectPageComponent implements OnDestroy {
   ngOnDestroy(): void {
     this.destroyed = true;
     this.stopBackgroundPoll();
+    this.stopClockTimer?.();
   }
 
   /**
@@ -215,6 +270,8 @@ export class PlayhouseSelectPageComponent implements OnDestroy {
       );
       if (revision === this.state.scopeRevision() && !this.destroyed) {
         this.playhouses.set(playhouses);
+        this.refreshedAt.set(Date.now());
+        this.now.set(Date.now());
         this.loaded.set(true);
         this.failure.set(null);
         this.failureFix.set(undefined);
@@ -281,6 +338,23 @@ export class PlayhouseSelectPageComponent implements OnDestroy {
 
   describeScope = describePlayhouseScope;
 
+  /** "In use now · development · Demo AWS account · eu-west-1": where it runs, in one line. */
+  rowSubline(playhouse: PlayhouseEntry): string {
+    return [
+      this.isSelected(playhouse) ? 'In use now' : '',
+      describePlayhouseScope(playhouse),
+      playhouse.Region,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
+
+  openMenu(playhouse: PlayhouseEntry, event: Event): void {
+    event.stopPropagation();
+    this.menuTarget.set(playhouse);
+    this.rowMenu()?.toggle(event);
+  }
+
   isDeleting(slug: string): boolean {
     return this.jobs.isDeleting(slug);
   }
@@ -331,8 +405,8 @@ export class PlayhouseSelectPageComponent implements OnDestroy {
 
   // ── Delete ─────────────────────────────────────────────────────────────────
 
-  askDelete(playhouse: PlayhouseEntry, event: MouseEvent): void {
-    event.stopPropagation();
+  askDelete(playhouse: PlayhouseEntry, event?: Event): void {
+    event?.stopPropagation();
     if (this.facts.isDeleteProtected(playhouse)) return;
     this.deleteTarget.set(playhouse);
     this.deleteForce = false;

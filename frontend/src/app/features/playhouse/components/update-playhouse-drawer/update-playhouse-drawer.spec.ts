@@ -42,6 +42,50 @@ describe('Update playhouse drawer', () => {
     expect(component.hasChanges()).toBe(true);
   });
 
+  describe('footer', () => {
+    function openMenu(component: UpdatePlayhouseDrawerComponent) {
+      component.openMoreActions(new Event('click'), { toggle: () => {} } as never);
+      return component.moreActions;
+    }
+
+    it('keeps Bring up to date in the ⋯ menu, where it applies no settings', () => {
+      const component = drawer();
+      component.form.maxPlayroomNodes = 5;
+      const emitted = vi.fn();
+      component.update.subscribe(emitted);
+      const item = openMenu(component).find((entry) => entry.label === 'Bring up to date')!;
+      item.command!({});
+      expect(emitted).toHaveBeenCalledTimes(1);
+      expect(emitted.mock.calls[0][0].slug).toBe(playhouse.Slug);
+      expect(emitted.mock.calls[0][0].input.MaxPlayroomNodes).toBe(0);
+    });
+
+    it('clears the changes from the ⋯ menu, and has nothing to clear without any', () => {
+      const component = drawer();
+      expect(openMenu(component).find((entry) => entry.label === 'Clear changes')!.disabled).toBe(
+        true,
+      );
+      component.form.maxPlayroomNodes = 5;
+      const item = openMenu(component).find((entry) => entry.label === 'Clear changes')!;
+      expect(item.disabled).toBe(false);
+      item.command!({});
+      expect(component.hasChanges()).toBe(false);
+    });
+
+    it('waits for a time chosen from a list, and keeps a different timeout as a choice', () => {
+      const component = drawer();
+      expect(component.waitOptions().map((choice) => choice.value)).toEqual([
+        '5m',
+        '10m',
+        '20m',
+        '30m',
+      ]);
+      component.form.waitTimeout = '45m';
+      expect(component.waitOptions().map((choice) => choice.value)).toContain('45m');
+      expect(component.previewInput().WaitTimeout).toBe('45m');
+    });
+  });
+
   it('hides unknown unchanged comparisons and compares edited settings in one line', () => {
     const component = drawer();
     expect(component.comparisonFor('updateChannel')).toBe('');
@@ -54,7 +98,7 @@ describe('Update playhouse drawer', () => {
     ['allowIPs', ['198.51.100.0/24'], 'Add IP addresses or ranges'],
     ['removeIPs', ['203.0.113.7'], 'Remove IP addresses or ranges'],
     ['resetAllowlist', true, 'Clear the allowlist first'],
-    ['waitTimeout', '30m', 'Wait timeout'],
+    ['waitTimeout', '30m', 'Wait until it’s ready'],
   ] as const)('counts %s in the summary without a comparison', (field, value, label) => {
     const component = drawer();
     Object.assign(component.form, { [field]: value });
@@ -272,7 +316,7 @@ describe('describeChanges for a playhouse', () => {
         PrivilegedNodeType: 'large',
         NodeCount: 0,
       });
-      expect(component.actionSummary()).toBe('Adds the privileged node pool (type large)');
+      expect(component.actionSummary()).toBe('Adds the privileged machine pool (type large)');
       expect(component.changeCount()).toBe(1);
     });
 
@@ -288,9 +332,9 @@ describe('describeChanges for a playhouse', () => {
         NodeCount: 3,
       });
       expect(component.actionSummary()).toBe(
-        'Adds the system node pool (type small, 3 nodes) · ' +
-          'Adds the privileged node pool (type large) · ' +
-          'Adds the missing node pools (type general)',
+        'Adds the system machine pool (type small, 3 machines) · ' +
+          'Adds the privileged machine pool (type large) · ' +
+          'Adds the missing machine pools (type general)',
       );
     });
 
@@ -360,7 +404,7 @@ describe('describeChanges for a playhouse', () => {
       (label) => label.textContent ?? '',
     );
     expect(labels.join(' ')).toContain('Default connection path');
-    expect(labels.join(' ')).toContain('Privileged node type');
+    expect(labels.join(' ')).toContain('Privileged machine type');
     expect(dialog.textContent).not.toMatch(/--[a-z]/);
     expect(dialog.querySelector('.flag-ref')).toBeNull();
     for (const field of dialog.querySelectorAll<HTMLInputElement>('input[placeholder]'))

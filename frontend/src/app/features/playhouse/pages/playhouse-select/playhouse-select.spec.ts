@@ -70,27 +70,30 @@ describe('Playhouse versions', () => {
   }
 
   it.each([
-    ['current', 'Up to date', false],
-    ['outdated', 'Update available', true],
+    ['current', null, false],
+    ['outdated', 'Layout update available', true],
     ['newer', 'Needs newer acloud', false],
-    ['unknown', 'Unknown', false],
+    ['unknown', null, false],
   ] as const)(
-    'shows %s consistently in the table and the folded row',
-    async (status, label, actionable) => {
+    'says what is up with a %s layout in a line under the row',
+    async (status, title, actionable) => {
       const fixture = await renderVersions(status);
-      const summaries = (fixture.nativeElement as HTMLElement).querySelectorAll('.version-summary');
-      expect(summaries.length).toBe(2);
-      for (const summary of summaries) {
-        expect(summary.textContent).toContain('Layout v3');
-        expect(summary.textContent).toContain('Kubernetes 1.33.4');
-        expect(summary.textContent).toContain(label);
-        expect(!!summary.querySelector('button')).toBe(actionable);
+      const root = fixture.nativeElement as HTMLElement;
+      const note = root.querySelector('.layout-row');
+      expect(root.querySelector('td.col-version')?.textContent).toContain('1.33.4');
+      if (!title) {
+        expect(note).toBeNull();
+        return;
       }
+      expect(note?.textContent).toContain(title);
+      const button = note!.querySelector('button');
+      expect(!!button).toBe(actionable);
       if (actionable) {
         const openUpdate = vi
           .spyOn(fixture.componentInstance, 'askUpdate')
           .mockImplementation(() => {});
-        summaries[0].querySelector('button')!.click();
+        expect(button!.textContent).toContain('Bring up to date');
+        button!.click();
         expect(openUpdate).toHaveBeenCalledWith(
           expect.objectContaining({ Slug: 'playhouse-demo' }),
           expect.any(MouseEvent),
@@ -98,6 +101,26 @@ describe('Playhouse versions', () => {
       }
     },
   );
+
+  it('names the playhouse in use and offers to open its playrooms, the others to use', async () => {
+    const fixture = await renderVersions('current', 5);
+    const base = fixture.componentInstance.playhouses()[0];
+    fixture.componentInstance.playhouses.set([
+      { ...base, Identity: 'a', Slug: 'one', Environment: 'development', CloudAccount: 'Demo' },
+      { ...base, Identity: 'b', Slug: 'two', Environment: 'development', CloudAccount: 'Demo' },
+    ]);
+    TestBed.inject(PlayroomStateService).selectPlayhouse('one');
+    fixture.detectChanges();
+    const rows = [...fixture.nativeElement.querySelectorAll('tr.playhouse-row')] as HTMLElement[];
+    expect(rows[0].querySelector('.slug-scope')?.textContent).toBe(
+      'In use now · development · Demo · eu',
+    );
+    expect(rows[1].querySelector('.slug-scope')?.textContent).toBe('development · Demo · eu');
+    expect(rows[0].querySelector('[aria-label="Open playrooms of one"]')).not.toBeNull();
+    expect(rows[0].querySelector('[aria-label="Use playhouse one"]')).toBeNull();
+    expect(rows[1].querySelector('[aria-label="Use playhouse two"]')).not.toBeNull();
+    expect(rows[1].querySelector('[aria-label="Edit playhouse two"]')).not.toBeNull();
+  });
 
   it('shows each playhouse environment and cloud account and selects the one in its own environment', async () => {
     const fixture = await renderVersions('current', 5);
@@ -109,7 +132,7 @@ describe('Playhouse versions', () => {
     TestBed.inject(PlayroomStateService).selectPlayhouse('staging/playhouse-demo');
     fixture.detectChanges();
 
-    const rows = [...fixture.nativeElement.querySelectorAll('.ph-table tbody tr')] as HTMLElement[];
+    const rows = [...fixture.nativeElement.querySelectorAll('tr.playhouse-row')] as HTMLElement[];
     expect(rows[0].querySelector('.slug-scope')?.textContent).toContain(
       'production · Hetzner prod (hetzner)',
     );
@@ -138,7 +161,7 @@ describe('Playhouse versions', () => {
       fixture.detectChanges();
       const totals = root.querySelectorAll('.requested-totals');
       expect(totals.length).toBeGreaterThan(0);
-      expect(totals[0].textContent).toContain('Requested 3 CPU');
+      expect(totals[0].textContent).toContain('3 CPU');
       const details = fixture.componentInstance.requestedTotals(
         fixture.componentInstance.playhouses()[0],
       )!.details;
@@ -179,43 +202,17 @@ describe('Playhouse versions', () => {
     expect(fixture.componentInstance.playhouseChooserField).toBe('context');
   });
 
-  it('shows no environment line when acloud did not report one', async () => {
+  it('shows no environment line when acloud did not report one, only where it runs', async () => {
     const fixture = await renderVersions('current', 5);
-    expect(fixture.nativeElement.querySelector('.slug-scope')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.slug-scope')?.textContent).toBe('In use now · eu');
   });
 
-  it('labels missing versions as unknown without inventing a version', async () => {
+  it('shows a dash for versions and room counts that are not reported', async () => {
     const fixture = await renderVersions('unknown', null, '');
-    const summary = fixture.nativeElement.querySelector('.version-summary') as HTMLElement;
-    expect(summary.textContent).toContain('Layout unknown');
-    expect(summary.textContent).not.toContain('Kubernetes');
-    expect(summary.textContent).not.toContain('v0');
-  });
-
-  it('shows the full identity in one truncated cell and a dash when it is missing', async () => {
-    const fixture = await renderVersions('current');
     const root = fixture.nativeElement as HTMLElement;
-    expect(root.querySelector('.col-identity .identity-value')?.textContent?.trim()).toBe('demo');
-
-    fixture.componentInstance.playhouses.set([
-      {
-        Slug: 'playhouse-demo',
-        Identity: '',
-        Region: 'eu',
-        Status: 'ready',
-        LayoutStatus: 'current',
-        LayoutVersion: 3,
-        Version: '1.33.4',
-        Organisation: '',
-        Environment: '',
-        Context: '',
-        CloudAccount: '',
-        HTTPProxySupport: 'needs-layout-update',
-        IdleStopSupport: 'needs-layout-update',
-      },
-    ]);
-    fixture.detectChanges();
-    expect(root.querySelector('.col-identity .identity-value')?.textContent?.trim()).toBe('-');
+    expect(root.querySelector('td.col-version')?.textContent?.trim()).toBe('-');
+    expect(root.querySelector('td.col-rooms')?.textContent?.trim()).toBe('-');
+    expect(root.textContent).not.toContain('Kubernetes v0');
   });
 
   it('keeps setup resume available instead of offering an ordinary layout update', async () => {
@@ -224,7 +221,7 @@ describe('Playhouse versions', () => {
     const resume = vi.spyOn(jobs, 'resume').mockImplementation(() => {});
     const fixture = await renderVersions('outdated');
     const root = fixture.nativeElement as HTMLElement;
-    expect(root.querySelector('.version-summary button')).toBeNull();
+    expect(root.querySelector('.layout-row')).toBeNull();
     root
       .querySelector<HTMLButtonElement>('[aria-label="Resume the setup of playhouse-demo"]')!
       .click();

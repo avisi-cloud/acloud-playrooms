@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
+import { TooltipModule } from 'primeng/tooltip';
 import { EMPTY, Subject, catchError, exhaustMap, from } from 'rxjs';
 import { PageLoadingService } from '../../../../core/services/page-loading';
 import { PlayhouseJobsService } from '../../../../core/services/playhouse-jobs';
@@ -18,12 +19,12 @@ import {
   wailsApi,
 } from '../../../../core/services/wails-api';
 import { PageHeadingDirective } from '../../../../shared/directives/page-heading';
-import { IdleStopLayoutHintComponent } from '../../../../shared/components/idle-stop-layout-hint/idle-stop-layout-hint';
-import { describeError, describeLayout, describePlayhouseUpgrade } from '../../../../shared/utils';
 import {
-  IDLE_REAPER_LAYOUT_BENEFIT,
-  playhouseStopsIdleRooms,
-} from '../../../../shared/utils/playhouse-layout';
+  describeError,
+  describeLayout,
+  describeLayoutNote,
+  describePlayhouseUpgrade,
+} from '../../../../shared/utils';
 import { repeatWhileTheWindowIsVisible } from '../../../../shared/utils/repeat-while-visible';
 import { playhouseReference } from '../../../../shared/utils/playhouse-reference';
 import { describePlayhouseStatus } from '../../../../shared/utils/playhouse-status';
@@ -58,6 +59,22 @@ function amount(value: number | null | undefined, unit = ''): string {
   return value == null ? NOT_REPORTED : `${value}${unit}`;
 }
 
+/** "8 cores, 16 GiB": what the cluster is configured for, with a part that was not reported said so. */
+export function describeConfiguredCapacity(
+  cpu: number | null | undefined,
+  memoryMiB: number | null | undefined,
+): string {
+  if (cpu == null && memoryMiB == null) return NOT_REPORTED;
+  const cores = cpu == null ? 'CPU not reported' : `${cpu} ${cpu === 1 ? 'core' : 'cores'}`;
+  const memory =
+    memoryMiB == null
+      ? 'memory not reported'
+      : memoryMiB % 1024 === 0
+        ? `${memoryMiB / 1024} GiB`
+        : `${memoryMiB} MiB`;
+  return `${cores}, ${memory}`;
+}
+
 export function nodePoolSize(pool: NodePoolDetails): string {
   if (pool.autoScaling == null) return NOT_REPORTED;
   if (!pool.autoScaling) return amount(pool.minSize);
@@ -74,7 +91,7 @@ export function nodePoolSize(pool: NodePoolDetails): string {
     PageHeadingDirective,
     RouterLink,
     TagModule,
-    IdleStopLayoutHintComponent,
+    TooltipModule,
     UpdatePlayhouseDrawerComponent,
   ],
   templateUrl: './playhouse-detail.html',
@@ -133,43 +150,81 @@ export class PlayhouseDetailPageComponent {
   readonly nodePools = signal<NodePoolDetails[] | null>(null);
   private readonly clusterVersions = signal<string[] | null>(null);
   readonly notReported = NOT_REPORTED;
-  readonly idleReaperLayoutBenefit = IDLE_REAPER_LAYOUT_BENEFIT;
-  readonly needsIdleReaperLayout = computed(() => {
+  /** What the playhouse holds, said under its name; empty until it is read. */
+  private readonly playroomCount = signal<number | undefined>(undefined);
+  readonly subline = computed(() => {
     const playhouse = this.playhouse();
-    return playhouse ? playhouseStopsIdleRooms(playhouse) === false : false;
+    if (!playhouse) return '';
+    const count = this.playroomCount();
+    return [
+      playhouse.Environment,
+      count === undefined ? '' : `${count} ${count === 1 ? 'playroom' : 'playrooms'}`,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  });
+  /** The same line the table shows under an outdated layout; quiet while a job owns the playhouse. */
+  readonly layoutNote = computed(() => {
+    const playhouse = this.playhouse();
+    if (!playhouse || !this.actionsAvailable() || this.jobs.canResume(playhouse.Slug)) return null;
+    return describeLayoutNote(playhouse);
   });
 
-  readonly overview = computed(() => {
+  readonly groups = computed(() => {
     const cluster = this.cluster();
     const playhouse = this.playhouse();
+    const upgrade = describePlayhouseUpgrade(cluster, this.clusterVersions());
+    const next =
+      upgrade.state === 'available'
+        ? `${upgrade.version}${upgrade.installsAutomatically ? ', installs automatically' : ''}`
+        : upgrade.state === 'up-to-date'
+          ? 'Up to date'
+          : null;
+    const layout = playhouse?.LayoutVersion;
     return [
-      { label: 'Type', value: cluster?.type || NOT_REPORTED },
       {
-        label: 'Kubernetes / AME version',
-        value: cluster?.version || playhouse?.Version || NOT_REPORTED,
-        upgrade: describePlayhouseUpgrade(cluster, this.clusterVersions()),
-      },
-      { label: 'Update channel', value: cluster?.updateChannel?.name || NOT_REPORTED },
-      { label: 'Auto-upgrade', value: setting(cluster?.autoUpgrade) },
-      { label: 'Environment', value: playhouse?.Environment || NOT_REPORTED },
-      { label: 'Region', value: cluster?.region || playhouse?.Region || NOT_REPORTED },
-      { label: 'Cloud provider', value: cluster?.cloudProvider || NOT_REPORTED },
-      {
-        label: 'Cloud account',
-        value:
-          cluster?.cloudAccount?.displayName ||
-          cluster?.cloudAccount?.identity ||
-          playhouse?.CloudAccount ||
-          NOT_REPORTED,
+        id: 'version',
+        title: 'Version',
+        icon: 'pi-tag',
+        facts: [
+          { label: 'Kubernetes', value: cluster?.version || playhouse?.Version || NOT_REPORTED },
+          ...(next ? [{ label: 'Next', value: next }] : []),
+          { label: 'Update channel', value: cluster?.updateChannel?.name || NOT_REPORTED },
+          { label: 'Auto-upgrade', value: setting(cluster?.autoUpgrade) },
+          { label: 'Layout', value: layout == null ? NOT_REPORTED : `v${layout}` },
+        ],
       },
       {
-        label: 'Configured CPU',
-        value: amount(cluster?.cpu, cluster?.cpu === 1 ? ' core' : ' cores'),
+        id: 'location',
+        title: 'Where it runs',
+        icon: 'pi-map-marker',
+        facts: [
+          { label: 'Environment', value: playhouse?.Environment || NOT_REPORTED },
+          {
+            label: 'Cloud account',
+            value:
+              cluster?.cloudAccount?.displayName ||
+              cluster?.cloudAccount?.identity ||
+              playhouse?.CloudAccount ||
+              NOT_REPORTED,
+          },
+          { label: 'Cloud provider', value: cluster?.cloudProvider || NOT_REPORTED },
+          { label: 'Region', value: cluster?.region || playhouse?.Region || NOT_REPORTED },
+        ],
       },
-      { label: 'Configured memory', value: amount(cluster?.memory, ' MiB') },
-      { label: 'Multi-AZ', value: setting(cluster?.enableMultiAvailabilityZones) },
-      { label: 'High availability', value: setting(cluster?.highlyAvailable) },
-      { label: 'NAT gateway', value: setting(cluster?.enableNATGateway) },
+      {
+        id: 'capacity',
+        title: 'Capacity',
+        icon: 'pi-server',
+        facts: [
+          { label: 'Type', value: cluster?.type || NOT_REPORTED },
+          { label: 'Configured', value: describeConfiguredCapacity(cluster?.cpu, cluster?.memory) },
+          { label: 'Multi-AZ', value: setting(cluster?.enableMultiAvailabilityZones) },
+          { label: 'High availability', value: setting(cluster?.highlyAvailable) },
+          { label: 'NAT gateway', value: setting(cluster?.enableNATGateway) },
+        ],
+      },
+      { id: 'security', title: 'Security', icon: 'pi-shield', facts: this.security() },
     ];
   });
 
@@ -213,6 +268,7 @@ export class PlayhouseDetailPageComponent {
         this.cluster.set(null);
         this.nodePools.set(null);
         this.clusterVersions.set(null);
+        this.playroomCount.set(undefined);
         this.statusStale.set(false);
         this.loading.set(true);
         this.refreshing.set(false);
@@ -309,6 +365,7 @@ export class PlayhouseDetailPageComponent {
         if (!isCurrent()) return;
 
         this.playhouse.set(playhouse);
+        void this.readPlayroomCount(playhouse.Slug, isCurrent);
         // A failed re-read keeps the last known cluster, so the status does not fall back to unknown.
         const lastKnown = this.cluster();
         this.cluster.set(cluster.status === 'fulfilled' ? cluster.value : lastKnown);
@@ -329,6 +386,17 @@ export class PlayhouseDetailPageComponent {
         this.refreshing.set(false);
       }
     }
+  }
+
+  /** Not waited for: counting rooms asks the cluster, and a failed count is simply left out. */
+  private async readPlayroomCount(slug: string, isCurrent: () => boolean): Promise<void> {
+    let count: number | undefined;
+    try {
+      count = (await wailsApi.listPlayrooms({ Playhouse: slug }))?.length;
+    } catch {
+      count = undefined;
+    }
+    if (isCurrent()) this.playroomCount.set(count);
   }
 
   /** The same as "Use playhouse" in the table: choose it and open its playrooms. */
