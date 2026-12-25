@@ -869,7 +869,7 @@ test('searches GitHub next to GitLab in the repo picker and remembers the last s
 test('names the Advanced tabs without numbers and keeps the home folder under Size and files', async ({
   page,
 }) => {
-  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  await page.getByRole('button', { name: /\bCreate playroom$/ }).click();
   const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
   await drawer.getByRole('button', { name: 'Advanced', exact: true }).click();
   const tabs = drawer.getByRole('navigation', { name: 'Create playroom settings' });
@@ -897,7 +897,7 @@ test('names the Advanced tabs without numbers and keeps the home folder under Si
 });
 
 test('chooses how long to wait in one select under When creating in Review', async ({ page }) => {
-  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  await page.getByRole('button', { name: /\bCreate playroom$/ }).click();
   const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
   await drawer.getByRole('button', { name: 'Advanced', exact: true }).click();
   await drawer
