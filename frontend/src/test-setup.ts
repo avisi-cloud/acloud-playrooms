@@ -3,18 +3,6 @@ import { wailsApi } from './app/core/services/wails-api';
 
 // Unit tests never call native notification or Dock services.
 beforeEach(() => {
-  vi.spyOn(wailsApi, 'setSchedulePlayhouse').mockResolvedValue();
-  vi.spyOn(wailsApi, 'getScheduleSettings').mockResolvedValue({
-    Enabled: false,
-    Time: '22:00',
-    Days: 'weekdays',
-    IdleHours: 4,
-  });
-  vi.spyOn(wailsApi, 'setScheduleSettings').mockResolvedValue();
-  vi.spyOn(wailsApi, 'getScheduleNotices').mockResolvedValue([]);
-  vi.spyOn(wailsApi, 'onScheduleNotice').mockReturnValue(() => undefined);
-  vi.spyOn(wailsApi, 'getRoomKeepRunning').mockResolvedValue(false);
-  vi.spyOn(wailsApi, 'setRoomKeepRunning').mockResolvedValue();
   vi.spyOn(wailsApi, 'onDeepLink').mockReturnValue(() => undefined);
   vi.spyOn(wailsApi, 'setDockBadge').mockResolvedValue();
   vi.spyOn(wailsApi, 'sendDesktopNotification').mockResolvedValue();
@@ -47,6 +35,24 @@ window.matchMedia = (query: string): MediaQueryList => {
     removeListener: vi.fn(),
   });
 };
+
+/**
+ * jsdom throws "Cannot destructure property 'value' of 'Specificity.max(...)'" from
+ * getComputedStyle when it meets a style rule it cannot score, for example while a
+ * PrimeNG overlay looks for scrollable parents during teardown (#362). Answer that one
+ * case with empty styles, as a browser would, instead of failing the whole run.
+ */
+const computeStyle = window.getComputedStyle.bind(window);
+window.getComputedStyle = ((...styleArguments: Parameters<typeof computeStyle>) => {
+  try {
+    return computeStyle(...styleArguments);
+  } catch (error) {
+    if (error instanceof TypeError && error.message.includes('Specificity.max')) {
+      return document.createElement('div').style;
+    }
+    throw error;
+  }
+}) as typeof window.getComputedStyle;
 
 /**
  * Stops a timer started at import time from outliving the file that started it,

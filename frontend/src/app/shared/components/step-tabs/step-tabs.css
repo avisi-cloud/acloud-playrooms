@@ -21,17 +21,6 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.step-tab-number {
-  display: grid;
-  width: 20px;
-  height: 20px;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--surf-3);
-  color: var(--tx-2);
-  font-size: 11px;
-  font-weight: 600;
-}
 .step-tab-dot {
   width: 6px;
   height: 6px;
@@ -42,8 +31,4 @@
   border-bottom-color: var(--cyan);
   color: var(--tx);
   font-weight: 600;
-}
-.step-tab.active .step-tab-number {
-  background: var(--busy);
-  color: #ffffff;
 }

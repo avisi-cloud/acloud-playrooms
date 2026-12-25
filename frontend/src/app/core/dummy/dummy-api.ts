@@ -1,24 +1,32 @@
+import { IDLE_TIMEOUT_OFF } from '../../shared/data/playroom-options';
+import { idleTimeoutNanoseconds, idleTimeoutProblem } from '../../shared/utils/idle-timeout';
 import {
   decodePlayroomTemplates,
   validatePlayroomTemplates,
 } from '../../shared/utils/playroom-template';
 
-import { readCache } from '../../shared/utils/cache';
-import { DummySchedule } from './schedule';
 import { simulateActivity } from './activity-events';
-import type { ListingDto, OpenAtLoginState } from '../../shared/models';
+import type { IdleStopDto, ListingDto, OpenAtLoginState } from '../../shared/models';
 import type {
   wailsApi as liveApi,
+  CredentialStorageKind,
   HealthCheck,
   HealthCheckInput,
+  LoginOptions,
   PlayroomCreateInput,
   PlayroomUpdateInput,
 } from '../services/wails-api-live';
 import { TERMINALS } from '../../shared/data';
 import {
+  allFeaturesAvailable,
+  dummyCurrentLayoutVersion,
+  featuresNeedingAcloud042,
   dummyGitTokenUnavailableHost,
   dummyTemplates,
+  dummyProxyFileSizes,
+  dummyProxyRepairFixture,
   dummyContexts,
+  dummyCredentialStorage,
   dummyLoginShellEnvironmentKeys,
   dummyDefaults,
   dummyImages,
@@ -26,25 +34,56 @@ import {
   dummyPlayhouses,
   dummyClusterDetails,
   dummyClusterVersions,
+  dummyUpdateChannels,
   dummyNodePools,
+  applyIdleStopPreview,
   dummyRoomsForPreview,
+  idleStoppedRoom,
   dummyUser,
 } from './fixtures';
 
 const templates = structuredClone(dummyTemplates);
+const contexts = structuredClone(dummyContexts);
+const organisations = structuredClone(dummyOrganisations);
+const storageKinds: Record<string, CredentialStorageKind> = { ...dummyCredentialStorage };
+const proxyFileSizes = new Map(Object.entries(dummyProxyFileSizes));
 
 let context = 'development';
 let organisation = 'platform';
-let signedIn = true;
+const initialQuery = new URLSearchParams(location.search);
+const dummyEmailUnknown = initialQuery.get('account') === 'unknown-email';
+const dummyT3CodeFound = initialQuery.get('t3-code') !== 'missing';
+let signedIn = initialQuery.get('failure') !== 'credential-store-login';
+let plainTextCredentials = false;
 // The desktop app asks macOS; the preview keeps it in memory.
 let openAtLogin: OpenAtLoginState = 'off';
 const playhouses = structuredClone(dummyPlayhouses);
 const rooms = structuredClone(
   dummyRoomsForPreview(new URLSearchParams(location.search).get('rooms')),
 );
+applyIdleStopPreview(rooms, initialQuery.get('idle'));
+const idleStopDelayMs = 3000;
+let firstIdleStopRead = 0;
+let idleStopDone = false;
 const defaults = structuredClone(dummyDefaults);
 const scopeKey = () => `${context}/${organisation}`;
+// Stands in for the default playhouse in ~/.acloud.yaml, which a terminal can change.
+const terminalPlayhouseKey = 'acloud-playroom-gui-dummy-terminal-playhouse';
+function terminalPlayhouse(): string {
+  const available = playhouses[scopeKey()] ?? [];
+  const stored = localStorage.getItem(terminalPlayhouseKey) ?? '';
+  return available.some((entry) => entry.Slug === stored) ? stored : (available[0]?.Slug ?? '');
+}
 const roomKey = (playhouse: string) => `${scopeKey()}/${playhouse}`;
+const proxyStateKey = (playhouse: string, name: string) => `${roomKey(playhouse)}/${name}`;
+const proxyStates = new Map<string, { image: string; configMissing?: boolean }>();
+const workspaceNamespaces = new Set<string>();
+if (new URLSearchParams(location.search).get('failure') === 'proxy-config') {
+  proxyStates.set(proxyStateKey(dummyProxyRepairFixture.playhouse, dummyProxyRepairFixture.name), {
+    image: dummyProxyRepairFixture.image,
+    configMissing: true,
+  });
+}
 
 // Return fresh objects just like a backend read; mutations stay in this page's memory.
 async function read<T>(value: T): Promise<T> {
@@ -62,19 +101,19 @@ function downloadFile(content: string, filename: string, type: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-// The browser stands in for the native open dialog; cancelling resolves to ''.
-function chooseFileText(accept: string): Promise<string> {
-  return new Promise((resolve, reject) => {
+// The browser stands in for the native open dialog.
+function chooseFile(accept: string): Promise<File | undefined> {
+  return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = accept;
     input.hidden = true;
-    const finish = (text: Promise<string>) => {
+    const finish = (file?: File) => {
       input.remove();
-      text.then(resolve, reject);
+      resolve(file);
     };
-    input.addEventListener('change', () => finish(input.files?.[0]?.text() ?? Promise.resolve('')));
-    input.addEventListener('cancel', () => finish(Promise.resolve('')));
+    input.addEventListener('change', () => finish(input.files?.[0]));
+    input.addEventListener('cancel', () => finish());
     document.body.append(input);
     input.click();
   });
@@ -92,6 +131,48 @@ function findRoom(input: { Name?: string; Playhouse?: string }): ListingDto {
   return room;
 }
 
+const dummyHoldOff = 'off';
+
+/** The hold as acloud lists it: set until a time, or cleared so the idle timeout decides again. */
+function holdDummyRoom(room: ListingDto, duration: string): void {
+  const idle = room.Idle;
+  if (!idle) throw new Error('This dummy playroom reports no idle stop.');
+  const now = Date.now();
+  if (duration === dummyHoldOff) {
+    const timeoutMinutes = durationInMinutes(idle.Timeout ?? '');
+    const lastActivity = idle.LastActivity ? new Date(idle.LastActivity).getTime() : now;
+    idle.HoldUntil = null;
+    idle.StopsAt =
+      idle.State === 'on' && timeoutMinutes
+        ? new Date(lastActivity + timeoutMinutes * 60_000).toISOString()
+        : null;
+    return;
+  }
+  const holdUntil = new Date(now + (durationInMinutes(duration) ?? 0) * 60_000).toISOString();
+  idle.HoldUntil = holdUntil;
+  if (idle.State === 'on') idle.StopsAt = holdUntil;
+}
+
+/** Whole hours and minutes only, like the fixtures use ("1h", "90m"). */
+function durationInMinutes(duration: string): number | null {
+  const match = /^(?:(\d+)h)?(?:(\d+)m)?$/.exec(duration);
+  if (!match || !duration) return null;
+  return Number(match[1] ?? 0) * 60 + Number(match[2] ?? 0);
+}
+
+/** The two rules of the real command that need no files, so the screens can show their errors. */
+function refuseInvalidHttpProxy(
+  input: Partial<PlayroomCreateInput | PlayroomUpdateInput>,
+  workspaceNamespaceOn: boolean,
+): void {
+  if (input.HTTPProxyCAFile && input.HTTPProxyGenerateCADir)
+    throw new Error('An HTTP proxy CA file and a generated CA cannot be combined; choose one.');
+  if (input.HTTPProxyImage && workspaceNamespaceOn)
+    throw new Error(
+      'An HTTP proxy requires a playroom without a workspace namespace: pods deployed there would bypass the proxy.',
+    );
+}
+
 function applyRoomSettings(
   room: ListingDto,
   input: Partial<PlayroomCreateInput | PlayroomUpdateInput>,
@@ -105,6 +186,20 @@ function applyRoomSettings(
   if (input.Capabilities) room.CapabilityProfile = input.Capabilities;
 }
 
+function proxyListArguments(
+  flag: '--http-proxy-env' | '--http-proxy-file',
+  entries: string[],
+): string[] {
+  return entries.flatMap((entry) => {
+    const equals = entry.indexOf('=');
+    const shown =
+      flag === '--http-proxy-env' && equals >= 0 && equals < entry.length - 1
+        ? entry.slice(0, equals + 1) + '<redacted>'
+        : entry;
+    return [flag, shown];
+  });
+}
+
 // These are intentionally labelled illustrations, not the backend's actual argv builder.
 async function preview(action: string, input: object): Promise<string[]> {
   const args = ['dummy-preview', ...action.split(' ')];
@@ -115,6 +210,61 @@ async function preview(action: string, input: object): Promise<string[]> {
       key === 'MissingEnvironmentConfirmed'
     )
       continue;
+    if (
+      action === 'playroom create' &&
+      key === 'WorkspaceNamespace' &&
+      !value &&
+      'HTTPProxyImage' in input &&
+      input.HTTPProxyImage
+    ) {
+      args.push('--workspace-namespace=false');
+      continue;
+    }
+    if (action === 'playroom update') {
+      const update = input as Partial<PlayroomUpdateInput>;
+      if (key === 'ChangeWorkspaceNamespace') {
+        if (value) args.push(`--workspace-namespace=${Boolean(update.WorkspaceNamespace)}`);
+        continue;
+      }
+      if (key === 'WorkspaceNamespace') continue;
+      if (key === 'RemoveHTTPProxy' || key === 'RemoveHTTPProxyCA') {
+        if (value)
+          args.push(key === 'RemoveHTTPProxy' ? '--http-proxy-image' : '--http-proxy-ca', 'none');
+        continue;
+      }
+      if (key === 'ChangeHTTPProxyEnv' || key === 'ChangeHTTPProxyFiles') {
+        if (value) {
+          const environment = key === 'ChangeHTTPProxyEnv';
+          const entries = environment ? update.HTTPProxyEnv : update.HTTPProxyFiles;
+          args.push(
+            ...proxyListArguments(
+              environment ? '--http-proxy-env' : '--http-proxy-file',
+              entries?.length ? entries : ['none'],
+            ),
+          );
+        }
+        continue;
+      }
+    }
+    if (key === 'HTTPProxyEnv' || key === 'HTTPProxyFiles') {
+      if (action === 'playroom create')
+        args.push(
+          ...proxyListArguments(
+            key === 'HTTPProxyEnv' ? '--http-proxy-env' : '--http-proxy-file',
+            value as string[],
+          ),
+        );
+      continue;
+    }
+    if (key === 'HTTPProxyCAFile' || key === 'HTTPProxyGenerateCADir') {
+      if (value)
+        args.push(
+          key === 'HTTPProxyCAFile' ? '--http-proxy-ca' : '--http-proxy-generate-ca',
+          value,
+        );
+      continue;
+    }
+    if (key === 'Forwards') continue;
     if (value === '' || value === undefined || value === false || value === null) continue;
     args.push(
       `--${key
@@ -130,6 +280,10 @@ async function preview(action: string, input: object): Promise<string[]> {
           : JSON.stringify(value),
     );
   }
+  // Like the backend, forwards go to ssh after `--`.
+  const forwards = (input as { Forwards?: { LocalPort: number; RemotePort: number }[] }).Forwards;
+  if (action === 'playroom connect' && forwards?.length)
+    args.push('--', ...forwards.flatMap((f) => ['-L', `${f.LocalPort}:localhost:${f.RemotePort}`]));
   return read(args);
 }
 
@@ -161,6 +315,48 @@ function simulateFailure(
   );
 }
 
+// What the backend attaches to a failed command, as the frontend receives it.
+function credentialStoreFailure(): Error {
+  return Object.assign(
+    new Error(
+      'store the access token of context "development": no secret service is running\nTo store it in plain text in the config file instead, log in with: acloud --context development auth login --insecure-storage',
+    ),
+    {
+      cause: {
+        CredentialStore: {
+          Kind: 'cannot-store',
+          SuggestedCommand: 'acloud --context development auth login --insecure-storage',
+        },
+      },
+    },
+  );
+}
+let credentialStoreAvoided = false;
+
+function simulateLogin(options: Partial<LoginOptions>) {
+  if (simulatedFailureScenario?.startsWith('credential-store') && !options.InsecureStorage) {
+    throw credentialStoreFailure();
+  }
+  if (options.NewContext) {
+    const { Name, Organisation } = options.NewContext;
+    if (contexts.some((entry) => entry.Name === Name)) {
+      throw new Error(`A context named "${Name}" already exists.`);
+    }
+    contexts.push({ Name, Organisation });
+    organisations[Name] = [{ Slug: Organisation, Name: Organisation }];
+    context = Name;
+    organisation = Organisation;
+  }
+  if (options.ExistingContext && context !== options.ExistingContext) {
+    throw new Error('The active dummy context changed.');
+  }
+  credentialStoreAvoided = true;
+  plainTextCredentials =
+    options.InsecureStorage === true || storageKinds[context] === 'plain-text-by-choice';
+  storageKinds[context] = plainTextCredentials ? 'plain-text-by-choice' : 'credential-store';
+  signedIn = true;
+}
+
 const binaryStatus = {
   Path: '/dummy/bin/acloud',
   Source: 'path',
@@ -174,24 +370,67 @@ const allLocalToolsInstalled =
   new URLSearchParams(window.location.search).get('local-tools') === 'installed';
 
 const compatibilityScenario = new URLSearchParams(window.location.search).get('compatibility');
+// The dummy plays an acloud with every feature; ?compatibility=before-042 and =mixed play 0.41.
 const compatibilityWarning =
   compatibilityScenario === 'older'
     ? {
         RunningVersion: '0.39.0',
         RunningVersionIsOlderThanMinimum: true,
         RunningVersionIsNewerThanVerified: false,
+        Features: featuresNeedingAcloud042,
         Explanation:
           'This interface needs acloud 0.40.0 or later, and you are running 0.39.0. Some screens run commands your acloud does not have yet. Upgrade it with: brew upgrade --cask acloud',
       }
     : compatibilityScenario === 'newer'
       ? {
-          RunningVersion: '0.42.0',
+          RunningVersion: '0.43.0',
           RunningVersionIsOlderThanMinimum: false,
           RunningVersionIsNewerThanVerified: true,
           Explanation:
-            'This interface was checked against acloud 0.41.0, and you are running 0.42.0. Anything added to the CLI since then may be missing from these screens. Commands themselves are unaffected — they run the real acloud.',
+            'This interface was checked against acloud 0.42.0, and you are running 0.43.0. Anything added to the CLI since then may be missing from these screens. Commands themselves are unaffected — they run the real acloud.',
         }
-      : null;
+      : compatibilityScenario === 'before-042'
+        ? { RunningVersion: '0.41.0', Features: featuresNeedingAcloud042 }
+        : compatibilityScenario === 'mixed'
+          ? {
+              RunningVersion: '0.41.0',
+              Features: featuresNeedingAcloud042,
+              ConfigHasCredentialStoreItemsForNewerAcloud: true,
+              Explanation:
+                'Your acloud config keeps credentials in the system credential store, and acloud 0.41.0 does not know it: it removes those items from the config when it saves, and you would have to sign in again. Upgrade it with: brew upgrade --cask acloud',
+            }
+          : null;
+
+const idleStopAvailable = (compatibilityWarning?.Features ?? allFeaturesAvailable).IdleStop
+  .Available;
+
+function dummyDefaultIdleTimeout(): string | undefined {
+  return defaults.find((entry) => entry.Key === 'idle-timeout')?.Value;
+}
+
+function dummyIdleStopForTimeout(timeout: string, previous?: IdleStopDto | null): IdleStopDto {
+  const duration = idleTimeoutNanoseconds(timeout);
+  const lastActivity = previous?.LastActivity ?? new Date().toISOString();
+  const holdUntil = previous?.HoldUntil ?? null;
+  const deadline =
+    duration === undefined
+      ? null
+      : new Date(
+          Math.max(
+            new Date(lastActivity).getTime() + Number(duration / 1_000_000n),
+            holdUntil ? new Date(holdUntil).getTime() : 0,
+          ),
+        ).toISOString();
+  return {
+    State: timeout === IDLE_TIMEOUT_OFF ? 'off' : 'on',
+    Timeout: timeout === IDLE_TIMEOUT_OFF ? '' : timeout,
+    LastActivity: duration === undefined ? null : lastActivity,
+    LastReason: duration === undefined ? '' : (previous?.LastReason ?? ''),
+    HoldUntil: holdUntil,
+    StopsAt: previous?.StoppedAt ? null : deadline,
+    StoppedAt: previous?.StoppedAt ?? null,
+  };
+}
 
 // One result per check, like local.CheckHealth; the editor check fails so the preview shows a fix.
 function simulateHealthChecks(input: Partial<HealthCheckInput>): HealthCheck[] {
@@ -208,7 +447,12 @@ function simulateHealthChecks(input: Partial<HealthCheckInput>): HealthCheck[] {
       ? check({
           Key: 'sign-in',
           Name: 'Signed in to Acloud',
-          Explanation: `Signed in as ${dummyUser}.`,
+          Explanation: [
+            dummyEmailUnknown ? 'Signed in (demo-user).' : `Signed in as ${dummyUser}.`,
+            plainTextCredentials ? 'Credentials are stored in plain text.' : '',
+          ]
+            .filter(Boolean)
+            .join(' '),
         })
       : check({
           Key: 'sign-in',
@@ -261,28 +505,23 @@ function simulateHealthChecks(input: Partial<HealthCheckInput>): HealthCheck[] {
   ];
 }
 
-const schedule = new DummySchedule(
-  () =>
-    Object.entries(rooms)
-      .filter(
-        ([key]) =>
-          key === roomKey(readCache().lastPlayhouse || playhouses[scopeKey()]?.[0]?.Slug || ''),
-      )
-      .flatMap(([key, entries]) =>
-        entries
-          .filter((room) => room.Owner === dummyUser && room.Status === 'Ready')
-          .map((room) => ({
-            Key: `${key}/${room.Name}`,
-            Name: room.Name!,
-            Playhouse: key.slice(scopeKey().length + 1),
-          })),
-      ),
-  (room) => dummyApi.stopPlayroom(crypto.randomUUID(), room),
-);
-const scheduleKey = (playhouse: string, name: string) => `${roomKey(playhouse)}/${name}`;
-
 // An exhaustive adapter: dummy mode never imports a live backend implementation at runtime.
 const simulatedApi: typeof liveApi = {
+  pickHttpProxyFile: async (certificate) => {
+    const file = await chooseFile(certificate ? '.pem,.crt,.cer' : '');
+    if (!file) return '';
+    const path = '/demo/' + file.name;
+    proxyFileSizes.set(path, file.size);
+    return path;
+  },
+  httpProxyFileSizes: (paths) =>
+    read(
+      Object.fromEntries(
+        paths.flatMap((path) =>
+          proxyFileSizes.has(path) ? [[path, proxyFileSizes.get(path)!]] : [],
+        ),
+      ),
+    ),
   getPlayroomTemplates: () => read(templates),
   savePlayroomTemplates: async (updated) => {
     validatePlayroomTemplates(updated);
@@ -324,19 +563,6 @@ const simulatedApi: typeof liveApi = {
       );
       input.click();
     }),
-  setSchedulePlayhouse: async () => undefined,
-  getScheduleSettings: () => read(schedule.settings),
-  setScheduleSettings: async (settings) => {
-    schedule.configure(settings);
-  },
-  getRoomKeepRunning: (playhouse, name) =>
-    read(schedule.kept.includes(scheduleKey(playhouse, name))),
-  setRoomKeepRunning: async (playhouse, name, keep) => {
-    schedule.keep(scheduleKey(playhouse, name), keep);
-  },
-  getScheduleNotices: () => read(schedule.notices),
-  runScheduleAction: (id, action) => schedule.act(id, action),
-  onScheduleNotice: (receive) => schedule.subscribe(receive),
   checkGitTokens: async (repositories, entries) => ({
     Presence: repositories
       .filter((repository) => repository.trim())
@@ -395,11 +621,16 @@ const simulatedApi: typeof liveApi = {
     downloadFile(content, 'activity-log.txt', 'text/plain;charset=utf-8'),
   exportSettings: async (content: string): Promise<void> =>
     downloadFile(content, 'acloud-playrooms-settings.json', 'application/json'),
-  readSettingsToImport: () => chooseFileText('application/json,.json'),
+  readSettingsToImport: () =>
+    chooseFile('application/json,.json').then((file) => file?.text() ?? ''),
   getAcloudVersion: () => read(dummyAcloudVersion()),
   isLoggedIn: () => read(signedIn),
-  getCachedPlayhouse: () => read(playhouses[scopeKey()]?.[0]?.Slug ?? ''),
-  getCurrentUserEmail: () => read(signedIn ? dummyUser : ''),
+  getCachedPlayhouse: () => read(terminalPlayhouse()),
+  usePlayhouse: async (slug: string) => {
+    localStorage.setItem(terminalPlayhouseKey, slug);
+  },
+  getCurrentUserEmail: () => read(signedIn && !dummyEmailUnknown ? dummyUser : ''),
+  getCurrentUserName: () => read(signedIn ? 'demo-user' : ''),
   getToolStatuses: () =>
     read([
       {
@@ -427,10 +658,12 @@ const simulatedApi: typeof liveApi = {
   getAcloudCompatibility: () =>
     read({
       RunningVersion: dummyAcloudVersion(),
-      VerifiedVersion: '0.41.0',
+      VerifiedVersion: '0.42.0',
       MinimumVersion: '0.40.0',
       RunningVersionIsNewerThanVerified: false,
       RunningVersionIsOlderThanMinimum: false,
+      ConfigHasCredentialStoreItemsForNewerAcloud: false,
+      Features: allFeaturesAvailable,
       Explanation: '',
       ...compatibilityWarning,
     }),
@@ -452,15 +685,27 @@ const simulatedApi: typeof liveApi = {
   clearTailscaleBinary: unavailable,
   browseForTailscaleBinary: unavailable,
   getT3CodePathStatus: () =>
-    read({
-      Path: '',
-      Source: 'none',
-      Found: false,
-      Version: '',
-      Message: 'Not installed in this sample environment.',
-      ConfiguredPath: '',
-      IsApplication: false,
-    }),
+    read(
+      dummyT3CodeFound
+        ? {
+            Path: '/Applications/T3 Code (Beta).app',
+            Source: 'known-location',
+            Found: true,
+            Version: '0.1.2',
+            Message: 'Simulated installation',
+            ConfiguredPath: '',
+            IsApplication: true,
+          }
+        : {
+            Path: '',
+            Source: 'none',
+            Found: false,
+            Version: '',
+            Message: 'Not installed in this sample environment.',
+            ConfiguredPath: '',
+            IsApplication: false,
+          },
+    ),
   setT3CodePath: unavailable,
   clearT3CodePath: unavailable,
   browseForT3CodePath: unavailable,
@@ -511,35 +756,74 @@ const simulatedApi: typeof liveApi = {
   openUrlInDefaultBrowser: async (url) => {
     window.open(url, '_blank', 'noopener,noreferrer');
   },
-  loginWithTerminal: async () => {
-    signedIn = true;
+  loginWithTerminal: async (_terminal, options) => {
+    await read(null);
+    simulateLogin(options);
   },
+  loginWithToken: (id, options, token) =>
+    simulateActivity(id, ['auth', 'login', '--personal-access-token', '<redacted>'], async () => {
+      if (!token.trim()) throw new Error('Enter a personal access token.');
+      simulateLogin(options);
+    }),
   logout: async () => {
     signedIn = false;
+    plainTextCredentials = false;
+    storageKinds[context] = 'signed-out';
   },
   cancelOperation: () => read(false),
-  listOrganisations: () => read(dummyOrganisations[context] ?? []),
+  listOrganisations: () => read(organisations[context] ?? []),
   getCurrentOrganisation: () => read(organisation),
   switchOrganisation: async (_operationId, slug) => {
-    if (!(dummyOrganisations[context] ?? []).some((entry) => entry.Slug === slug))
+    if (!(organisations[context] ?? []).some((entry) => entry.Slug === slug))
       throw new Error('Unknown dummy organisation.');
     await read(null);
     organisation = slug;
   },
   listContexts: () =>
     read(
-      dummyContexts.map((entry) => ({
+      contexts.map((entry) => ({
         ...entry,
         Organisation: entry.Name === context ? organisation : entry.Organisation,
       })),
     ),
   getCurrentContext: () => read(context),
   switchContext: async (_operationId, name) => {
-    const entry = dummyContexts.find((entry) => entry.Name === name);
+    const entry = contexts.find((entry) => entry.Name === name);
     if (!entry) throw new Error('Unknown dummy context.');
     await read(null);
     context = name;
     organisation = entry.Organisation;
+    signedIn = storageKinds[name] !== 'signed-out';
+    plainTextCredentials = storageKinds[name] === 'plain-text-by-choice';
+  },
+  getCredentialStorage: () =>
+    read({
+      StoreName: 'Secret Service',
+      Contexts: contexts.map((entry) => ({
+        Context: entry.Name,
+        Storage: storageKinds[entry.Name] ?? 'unknown',
+      })),
+    }),
+  moveCredentialsToSystemStore: (id) => {
+    const warning =
+      'Warning: user "unused-user" still has credentials in plain text in the config file, but no context uses it; remove that user from the config file.';
+    return simulateActivity(
+      id,
+      ['config', 'set-credential-store', 'system'],
+      async () => {
+        for (const name of Object.keys(storageKinds)) {
+          if (
+            storageKinds[name] === 'plain-text' ||
+            storageKinds[name] === 'plain-text-by-choice'
+          ) {
+            storageKinds[name] = 'credential-store';
+          }
+        }
+        plainTextCredentials = false;
+        return [warning];
+      },
+      [warning],
+    );
   },
   listPlayroomImages: () => read(dummyImages),
   searchGitLabRepositories: (text: string) => {
@@ -596,6 +880,7 @@ const simulatedApi: typeof liveApi = {
     return read(dummyNodePools[identity] ?? []);
   },
   listClusterVersions: () => read(dummyClusterVersions),
+  listUpdateChannels: () => read(dummyUpdateChannels),
   listCloudAccounts: () =>
     read([
       {
@@ -620,8 +905,14 @@ const simulatedApi: typeof liveApi = {
       Status: 'running',
       Region: input.Region || 'eu-west-1',
       Version: 'v1.34.1',
-      LayoutVersion: 12,
+      Organisation: organisation,
+      Environment: input.Environment || 'development',
+      Context: context,
+      CloudAccount: 'Demo AWS account (aws)',
+      LayoutVersion: dummyCurrentLayoutVersion,
       LayoutStatus: 'current',
+      HTTPProxySupport: 'supported',
+      IdleStopSupport: 'supported',
     });
   },
   deletePlayhouse: async (_operationId, input) => {
@@ -641,15 +932,51 @@ const simulatedApi: typeof liveApi = {
     );
     if (!entry) throw new Error('Dummy playhouse not found.');
     entry.LayoutStatus = 'current';
-    entry.LayoutVersion = 12;
+    entry.LayoutVersion = dummyCurrentLayoutVersion;
+    entry.HTTPProxySupport = 'supported';
+    entry.IdleStopSupport = 'supported';
   },
   listPlayrooms: async (input) => {
     simulateFailure(input, 'session');
-    return read(rooms[roomKey(input.Playhouse ?? '')] ?? []);
+    if (simulatedFailureScenario === 'credential-store' && !credentialStoreAvoided)
+      throw credentialStoreFailure();
+    // The long-named playhouse cannot be reached for Find mine, so the search has a failure to name.
+    if (
+      input.Mine &&
+      input.Playhouse === 'playhouse-platform-infrastructure-experiments-with-a-long-name'
+    )
+      throw new Error(
+        'kube client for playhouse "playhouse-platform-infrastructure-experiments-with-a-long-name": dial tcp 10.0.12.7:443: i/o timeout',
+      );
+    const listed = (rooms[roomKey(input.Playhouse ?? '')] ?? []).filter(
+      (entry) => !input.Mine || entry.Owner === dummyUser,
+    );
+    const idleStopping = listed.find((entry) => entry.Name === 'api-development');
+    if (
+      initialQuery.get('idle') === 'stopped' &&
+      !idleStopDone &&
+      idleStopping?.Status === 'Ready'
+    ) {
+      firstIdleStopRead ||= Date.now();
+      if (Date.now() - firstIdleStopRead >= idleStopDelayMs) {
+        idleStoppedRoom(idleStopping);
+        idleStopDone = true;
+      }
+    }
+    return read(listed);
   },
   createPlayroom: async (_operationId, input) => {
     simulateFailure(input, 'privileged');
     if (!input.Name || !input.Playhouse) throw new Error('Choose a name and a playhouse.');
+    refuseInvalidHttpProxy(input, Boolean(input.WorkspaceNamespace));
+    if (input.Ephemeral && input.IdleTimeout)
+      throw new Error('An ephemeral playroom never stops by itself because that would wipe it.');
+    const idleTimeout =
+      idleStopAvailable && !input.Ephemeral
+        ? input.IdleTimeout || dummyDefaultIdleTimeout()
+        : undefined;
+    const timeoutProblem = idleTimeoutProblem(idleTimeout);
+    if (timeoutProblem) throw new Error(timeoutProblem);
     const entries = (rooms[roomKey(input.Playhouse)] ??= []);
     if (entries.some((entry) => entry.Name === input.Name))
       throw new Error('A dummy playroom with this name already exists.');
@@ -662,6 +989,7 @@ const simulatedApi: typeof liveApi = {
       CreatedAt: new Date().toISOString(),
       DiskSize: '20Gi',
       DiskType: input.Ephemeral ? 'ephemeral' : 'persistent',
+      ...(idleTimeout ? { Idle: dummyIdleStopForTimeout(idleTimeout) } : {}),
       CPURequest: '250m',
       CPULimit: '4',
       MemRequest: '2Gi',
@@ -674,10 +1002,43 @@ const simulatedApi: typeof liveApi = {
     };
     applyRoomSettings(room, input);
     entries.push(room);
+    const key = proxyStateKey(input.Playhouse, input.Name);
+    if (input.WorkspaceNamespace) workspaceNamespaces.add(key);
+    if (input.HTTPProxyImage) proxyStates.set(key, { image: input.HTTPProxyImage });
   },
   updatePlayroom: async (_operationId, input) => {
     const room = findRoom(input);
+    const legacy = room.Idle?.State === 'no-reporter' && !room.Idle.Timeout;
+    const idleTimeout =
+      idleStopAvailable && room.DiskType !== 'ephemeral'
+        ? input.IdleTimeout || (legacy ? dummyDefaultIdleTimeout() : undefined)
+        : undefined;
+    const timeoutProblem = idleTimeoutProblem(idleTimeout);
+    if (timeoutProblem) throw new Error(timeoutProblem);
+    const key = proxyStateKey(input.Playhouse ?? '', input.Name ?? '');
+    const proxy = proxyStates.get(key);
+    const image = input.RemoveHTTPProxy ? '' : input.HTTPProxyImage || proxy?.image;
+    const workspaceNamespace = input.ChangeWorkspaceNamespace
+      ? Boolean(input.WorkspaceNamespace)
+      : workspaceNamespaces.has(key);
+    refuseInvalidHttpProxy({ ...input, HTTPProxyImage: image }, workspaceNamespace);
+    if (
+      proxy?.configMissing &&
+      !input.RemoveHTTPProxy &&
+      !(input.ChangeHTTPProxyEnv && input.ChangeHTTPProxyFiles)
+    )
+      throw new Error(
+        "the configuration of this playroom's HTTP proxy is missing: pass both --http-proxy-env and --http-proxy-file again (none if it has none), and --http-proxy-generate-ca if it had a generated CA",
+      );
+    if (workspaceNamespace) workspaceNamespaces.add(key);
+    else workspaceNamespaces.delete(key);
+    if (image) proxyStates.set(key, { image });
+    else proxyStates.delete(key);
     applyRoomSettings(room, input);
+    if (idleTimeout) {
+      room.Idle = dummyIdleStopForTimeout(idleTimeout, room.Idle);
+      if (room.Status === 'Stopped') room.Idle.StopsAt = null;
+    }
     if (input.ChangeCapAdd) room.CapabilityAdditions = input.CapAdd ?? [];
     room.Outdated = false;
   },
@@ -685,6 +1046,9 @@ const simulatedApi: typeof liveApi = {
     const room = findRoom(input);
     const key = roomKey(input.Playhouse ?? '');
     rooms[key] = rooms[key].filter((entry) => entry !== room);
+    const stateKey = proxyStateKey(input.Playhouse ?? '', input.Name ?? '');
+    proxyStates.delete(stateKey);
+    workspaceNamespaces.delete(stateKey);
   },
   startPlayroom: async (_operationId, input) => {
     simulateFailure(input, 'outdated');
@@ -693,23 +1057,23 @@ const simulatedApi: typeof liveApi = {
   stopPlayroom: async (_operationId, input) => {
     findRoom(input).Status = 'Stopped';
   },
-  openPlayroomInEditor: async (_operationId, input) => {
-    if (
-      !['fast', 'idle', 'missed'].includes(
-        new URLSearchParams(window.location.search).get('schedule') ?? '',
-      )
-    )
-      return unavailable();
-    findRoom(input);
-    schedule.connected(scheduleKey(input.Playhouse ?? '', input.Name ?? ''));
+  holdPlayroom: async (_operationId, input) => {
+    holdDummyRoom(findRoom(input), input.For ?? '');
   },
+  openPlayroomInEditor: async () => unavailable(),
   connectPlayroom: async (input) => {
     simulateFailure(input, 'session');
-    findRoom(input);
-    schedule.connected(scheduleKey(input.Playhouse ?? '', input.Name ?? ''));
+    const room = findRoom(input);
+    // Like acloud, which starts a stopped room as part of the connect.
+    if (room.Status === 'Stopped') room.Status = 'Ready';
   },
-  getPlayroomDefaults: () => read(defaults),
+  getPlayroomDefaults: () =>
+    read(idleStopAvailable ? defaults : defaults.filter((entry) => entry.Key !== 'idle-timeout')),
   setPlayroomDefault: async (_operationId, key, value) => {
+    if (key === 'idle-timeout') {
+      const problem = idleTimeoutProblem(value);
+      if (problem) throw new Error(problem);
+    }
     const entry = defaults.find((entry) => entry.Key === key);
     if (entry) {
       entry.Value = value;
@@ -733,10 +1097,35 @@ const simulatedApi: typeof liveApi = {
   previewUpdatePlayroom: (input) => preview('playroom update', input),
   previewDeletePlayroom: (input) => preview('playroom delete', input),
   previewOpenPlayroomInEditor: (input) => preview('playroom open', input),
+  // Port 8080 is "taken" so the preview shows the warning.
+  busyLocalPorts: async (ports) => ports.filter((port) => port === 8080),
   previewConnectPlayroom: (input) => preview('playroom connect', input),
   previewCreatePlayhouse: (input) => preview('playhouse create', input),
   previewDeletePlayhouse: (input) => preview('playhouse delete', input),
   previewUpdatePlayhouse: (input) => preview('playhouse update', input),
+  viewAcloudConfig: () =>
+    read(`current-context: development
+contexts:
+  - name: development
+    context:
+      api: acloud
+      user: developer
+      organisation: demo
+apis:
+  - name: acloud
+    api:
+      url: https://acloud.example
+users:
+  - name: developer
+    user:
+      oidc:
+        cache:
+          credential-store-access-token: development-access-token
+          credential-store-refresh-token: development-refresh-token
+defaults:
+  shell:
+    ephemeral: true`),
+  openAcloudConfigInEditor: () => read(undefined),
   updateEphemeralShell: (operationId, value, contextName) => {
     const argumentsToRun = ['config', 'ephemeral-shell', value === 'unset' ? '--unset' : value];
     if (contextName) argumentsToRun.push('--context', contextName);
@@ -779,8 +1168,10 @@ const dummyGitHubRepositories = [
 export const dummyApi: typeof liveApi = {
   ...simulatedApi,
   createPlayroom: (operationId, input) =>
-    simulateActivity(operationId, ['playroom', 'create', input.Name ?? ''], () =>
-      simulatedApi.createPlayroom(operationId, input),
+    simulateActivity(
+      operationId,
+      ['playroom', 'create', input.Name ?? '', ...(input.NoWait ? ['--no-wait'] : [])],
+      () => simulatedApi.createPlayroom(operationId, input),
     ),
   updatePlayroom: (operationId, input) =>
     simulateActivity(operationId, ['playroom', 'update', input.Name ?? ''], () =>
@@ -797,6 +1188,12 @@ export const dummyApi: typeof liveApi = {
   stopPlayroom: (operationId, input) =>
     simulateActivity(operationId, ['playroom', 'stop', input.Name ?? ''], () =>
       simulatedApi.stopPlayroom(operationId, input),
+    ),
+  holdPlayroom: (operationId, input) =>
+    simulateActivity(
+      operationId,
+      ['playroom', 'hold', input.Name ?? '', '--for', input.For ?? ''],
+      () => simulatedApi.holdPlayroom(operationId, input),
     ),
   openPlayroomInEditor: (operationId, input) =>
     simulateActivity(operationId, ['playroom', 'open', input.Name ?? ''], () =>

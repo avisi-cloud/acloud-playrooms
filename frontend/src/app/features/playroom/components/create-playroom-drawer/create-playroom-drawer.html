@@ -156,51 +156,36 @@
   <!-- Which size is selected is read from the four values, never stored. -->
   <ng-template #sizeField let-capacityBelow="capacityBelow">
     <div class="field-group">
-      <span class="easy-section-heading" id="create-size-label">Size</span>
-      @let sizeChoice = customSizeOpen ? 'custom' : selectedSize();
-      <div
-        class="size-options"
-        role="group"
-        aria-labelledby="create-size-label"
-        [attr.aria-describedby]="
-          sizeChoice === 'custom' ? 'create-size-hint-2' : 'create-size-hint-1 create-size-hint-2'
-        "
-      >
-        @for (size of sizeOptions; track size) {
-          <button
-            type="button"
-            [attr.aria-pressed]="size === sizeChoice"
-            (click)="chooseSize(size)"
-          >
-            {{ sizeLabels[size] }}
-          </button>
-        }
+      <div class="label-with-tip">
+        <span class="easy-section-heading" id="create-size-label">Size</span>
+        <app-info-tip
+          label="size"
+          text="Sizes are parts of one playroom machine. Max can use all of it."
+        />
       </div>
-      @if (sizeChoice !== 'custom') {
-        <small class="size-meta" id="create-size-hint-1">{{ describeSize(sizeChoice) }}</small>
-      }
-      <small class="size-meta" id="create-size-hint-2">
-        Sizes are parts of one playroom machine. Max can use all of it.
-      </small>
+      <app-size-tiles
+        [size]="sizeChoice()"
+        [yourDefaults]="formFilledWithYourDefaults()"
+        [current]="form"
+        labelledBy="create-size-label"
+        (sizeChange)="chooseSize($event)"
+      />
       @if (!capacityBelow) {
         <ng-container *ngTemplateOutlet="capacityLine" />
       }
     </div>
   </ng-template>
 
-  <!-- What is inside, the same in Easy and in Advanced step 1. -->
-  <ng-template #insideSection let-heading="heading">
-    <section class="easy-section" aria-labelledby="create-inside-heading">
-      <div class="easy-section-head">
-        <h2 class="easy-section-heading" id="create-inside-heading">
-          {{ heading || "What's inside" }}
-        </h2>
-        <app-coding-tool-chip [images]="images" [(image)]="form.image" />
-      </div>
-      <app-git-repository-editor
-        [values]="form.git"
-        (valuesChange)="changeRepositories($event)"
-        [environmentVariables]="form.env"
+  <!-- The coding tool decides what the room is, so it comes first, the same in Easy and in Advanced step 1. -->
+  <ng-template #toolSection>
+    <section class="easy-section" aria-labelledby="create-tool-heading">
+      <h2 class="easy-section-heading" id="create-tool-heading">Coding tool</h2>
+      <app-coding-tool-tiles
+        [images]="images"
+        [(image)]="form.image"
+        labelledBy="create-tool-heading"
+        registryInputId="create-image"
+        [describedBy]="imageErrorShown() ? 'create-image-error' : null"
       />
       @if (mode === 'easy' && apiKeyLine(); as line) {
         <p
@@ -259,9 +244,22 @@
     </section>
   </ng-template>
 
+  <!-- The repositories, the same in Easy and in Advanced step 1. -->
+  <ng-template #insideSection>
+    <section class="easy-section" aria-labelledby="create-inside-heading">
+      <h2 class="easy-section-heading" id="create-inside-heading">Repositories</h2>
+      <app-git-repository-editor
+        [values]="form.git"
+        (valuesChange)="changeRepositories($event)"
+        [environmentVariables]="form.env"
+      />
+    </section>
+  </ng-template>
+
   @if (mode === 'advanced') {
     <app-step-tabs
       class="drawer-step-tabs"
+      label="Create playroom settings"
       [steps]="stepTabs()"
       [activeIndex]="step"
       (stepSelect)="goStep($event)"
@@ -287,7 +285,8 @@
     <section class="wizard-card step-card">
       @switch (stepKey()) {
         @case ('inside') {
-          <ng-container *ngTemplateOutlet="insideSection; context: { heading: 'Repositories' }" />
+          <ng-container *ngTemplateOutlet="toolSection" />
+          <ng-container *ngTemplateOutlet="insideSection" />
           <app-environment-list
             [(values)]="form.env"
             [imageApiKey]="imageApiKey()"
@@ -329,6 +328,14 @@
             <app-resource-slider resource="Disk" [(maximum)]="form.storage" />
           </section>
           <ng-container *ngTemplateOutlet="capacityLine" />
+          <div class="switch-list">
+            <app-switch-row
+              inputId="create-ephemeral"
+              [label]="optionTexts.ephemeral.label"
+              [tip]="optionTexts.ephemeral.hint"
+              [(checked)]="form.ephemeral"
+            />
+          </div>
         }
         @case ('access') {
           <div class="field-group">
@@ -465,18 +472,97 @@
               [(checked)]="form.readOnly"
             />
             <app-switch-row
-              inputId="create-ephemeral"
-              [label]="optionTexts.ephemeral.label"
-              [tip]="optionTexts.ephemeral.hint"
-              [(checked)]="form.ephemeral"
-            />
-            <app-switch-row
               inputId="create-workspace-namespace"
               [label]="optionTexts['workspace-namespace'].label"
               [tip]="workspaceNamespaceHint()"
-              [(checked)]="form.workspaceNamespace"
+              [disabled]="httpProxyEnabled()"
+              [checked]="!httpProxyEnabled() && form.workspaceNamespace"
+              (checkedChange)="form.workspaceNamespace = $event"
             />
           </div>
+
+          @if (httpProxyEnabled()) {
+            <small class="field-hint proxy-namespace-hint">
+              The agent's own namespace would let it reach the internet around the HTTP proxy.
+            </small>
+          }
+
+          @if (form.ephemeral) {
+            <p class="field-hint">
+              An ephemeral playroom never stops by itself because that would wipe it.
+            </p>
+          } @else {
+            <app-idle-stop-field
+              inputId="create-idle-timeout"
+              [playhouse]="selectedPlayhouse()"
+              [timeout]="idleTimeout()"
+              [disabledHint]="idleTimeoutDisabledHint()"
+              (timeoutChange)="form.idleTimeout = $event"
+            />
+          }
+
+          <details class="fold-row" [open]="httpProxyEnabled()">
+            <summary>
+              <i class="pi pi-globe" aria-hidden="true"></i>
+              <span class="fold-row-title">HTTP proxy</span>
+              <span class="fold-row-state">{{ httpProxyEnabled() ? 'On' : 'Off' }}</span>
+              <i class="pi pi-chevron-right fold-chevron" aria-hidden="true"></i>
+            </summary>
+            <div class="fold-row-body proxy-fields">
+              <app-switch-row
+                inputId="create-http-proxy"
+                label="Use an HTTP proxy"
+                [checked]="httpProxyEnabled()"
+                [disabled]="
+                  !httpProxyEnabled() &&
+                  (!httpProxyFeatureSupport()?.Available || !!httpProxyLayoutProblem())
+                "
+                (checkedChange)="setHttpProxyEnabled($event)"
+              />
+              @if (httpProxyFeatureSupport(); as support) {
+                @if (!support.Available) {
+                  <app-needs-acloud-hint feature="HTTPProxy" />
+                }
+              } @else {
+                <small class="field-hint">HTTP proxy support is not reported by acloud.</small>
+              }
+              @if (httpProxyLayoutProblem(); as problem) {
+                <small class="field-hint">{{ problem }}</small>
+              }
+              @if (
+                httpProxyEnabled() &&
+                httpProxyFeatureSupport()?.Available &&
+                !httpProxyLayoutProblem()
+              ) {
+                <small class="field-hint">
+                  Internet access goes through the proxy. The agent can't read its environment
+                  variables, files or CA key. Java and Chrome need their own CA setup.
+                </small>
+                @if (form.privileged) {
+                  <div class="danger-note" role="status">{{ httpProxyPrivilegedWarning }}</div>
+                }
+                <label class="field-group">
+                  <span class="field-label">{{ optionTexts['http-proxy-image'].label }}</span>
+                  <input
+                    pInputText
+                    placeholder="registry.example.com/proxy:1"
+                    [(ngModel)]="form.httpProxyImage"
+                  />
+                </label>
+                <app-environment-editor [proxy]="true" [(values)]="form.httpProxyEnv" />
+                <app-http-proxy-files [(files)]="form.httpProxyFiles" />
+                <app-http-proxy-ca
+                  [mode]="httpProxyCAMode()"
+                  (modeChange)="setHttpProxyCAMode($event)"
+                  [(directory)]="form.httpProxyGenerateCADir"
+                  [(file)]="form.httpProxyCAFile"
+                />
+                @if (httpProxyFieldsProblem(); as problem) {
+                  <small class="field-hint error" role="alert">{{ problem }}</small>
+                }
+              }
+            </div>
+          </details>
 
           <!-- [open] while anything inside is in use: collapsing it used to hide the
                privileged acknowledgement and its validation message, leaving Create
@@ -560,52 +646,6 @@
               }
             </div>
           </details>
-
-          <section class="run-options" aria-labelledby="create-when-creating">
-            <h2 class="easy-section-heading" id="create-when-creating">When creating</h2>
-            <div class="switch-list">
-              <div class="switch-row stepper-row">
-                <span class="switch-row-label" id="create-wait-timeout-label"
-                  >Wait until it's ready, up to</span
-                >
-                <app-info-tip
-                  label="waiting until it's ready"
-                  [text]="optionTexts['wait-timeout'].hint"
-                />
-                <div class="stepper" role="group" aria-labelledby="create-wait-timeout-label">
-                  <button
-                    type="button"
-                    aria-label="Wait less"
-                    [disabled]="form.noWait"
-                    (click)="stepWaitTimeout(-1)"
-                  >
-                    <i class="pi pi-minus" aria-hidden="true"></i>
-                  </button>
-                  <output id="create-wait-timeout">{{
-                    describeWaitTimeout(form.waitTimeout)
-                  }}</output>
-                  <button
-                    type="button"
-                    aria-label="Wait longer"
-                    [disabled]="form.noWait"
-                    (click)="stepWaitTimeout(1)"
-                  >
-                    <i class="pi pi-plus" aria-hidden="true"></i>
-                  </button>
-                </div>
-              </div>
-              <app-switch-row
-                inputId="create-no-wait"
-                [label]="optionTexts['no-wait'].label"
-                [(checked)]="form.noWait"
-              />
-              <app-switch-row
-                inputId="create-force-install"
-                label="Sign in to the playhouse again first"
-                [(checked)]="form.forceInstall"
-              />
-            </div>
-          </section>
         }
         @default {
           <div class="review-title">
@@ -687,6 +727,36 @@
               </section>
             }
           }
+          <section class="review-section" aria-labelledby="create-when-creating">
+            <h3 class="easy-section-heading" id="create-when-creating">When creating</h3>
+            <div class="switch-list">
+              <div class="switch-row stepper-row">
+                <label class="switch-row-label" for="create-wait-timeout"
+                  >Wait until it's ready</label
+                >
+                <app-info-tip
+                  label="waiting until it's ready"
+                  [text]="optionTexts['wait-timeout'].hint"
+                />
+                <p-select
+                  inputId="create-wait-timeout"
+                  ariaLabel="Wait until it's ready"
+                  [options]="waitChoices()"
+                  optionLabel="label"
+                  optionValue="value"
+                  [ngModel]="waitChoice()"
+                  (ngModelChange)="chooseWait($event)"
+                  scrollHeight="20rem"
+                  appendTo="body"
+                />
+              </div>
+              <app-switch-row
+                inputId="create-force-install"
+                label="Sign in to the playhouse again first"
+                [(checked)]="form.forceInstall"
+              />
+            </div>
+          </section>
           <p class="review-note">
             <i class="pi pi-check-circle" aria-hidden="true"></i>{{ reviewDefaultsLine() }}
           </p>
@@ -703,6 +773,7 @@
     <div class="easy-form">
       <ng-container *ngTemplateOutlet="startFromRow" />
       <div class="easy-body">
+        <ng-container *ngTemplateOutlet="toolSection" />
         <ng-container *ngTemplateOutlet="insideSection" />
         <ng-container *ngTemplateOutlet="sizeField" />
         @if (customSizeOpen || selectedSize() === 'custom') {
@@ -744,8 +815,11 @@
             defaults.
           } @else {
             <i class="pi pi-check easy-bottom-check" aria-hidden="true"></i>
-            Network, safety and everything else use your defaults.
+            Network, safety and the rest use your defaults.
           }
+          <button type="button" class="easy-bottom-action" (click)="showSettingsOutsideEasy()">
+            Show them
+          </button>
         </p>
       </div>
     </div>
@@ -755,6 +829,11 @@
     <p class="field-hint" role="status">
       {{ token.Repository }} — {{ token.Provider }} token: {{ token.Status }}
     </p>
+  }
+  @if (
+    (mode === 'easy' || (stepKey() !== 'safety' && stepKey() !== 'review')) && httpProxyProblem()
+  ) {
+    <p class="read-failure" role="alert">{{ httpProxyProblem() }}</p>
   }
   @if (submitFailure) {
     <p class="read-failure" role="alert">{{ submitFailure }}</p>
@@ -834,42 +913,45 @@
         </svg>
       </button>
       <div class="footer-spacer"></div>
-      <!-- Advanced has Back and Next here instead; the header's close button cancels (DESIGN.md §8). -->
-      @if (mode === 'easy') {
-        <p-button
-          label="Cancel"
-          severity="secondary"
-          [outlined]="true"
-          styleClass="footer-action"
-          (click)="close()"
+      <!-- Opens a terminal by itself once the new room is ready; remembered, and off at first. -->
+      <label class="connect-when-ready" for="create-connect-when-ready">
+        <p-toggleswitch
+          inputId="create-connect-when-ready"
+          [ngModel]="connectWhenReady"
+          (ngModelChange)="connectWhenReady = $event"
         />
-      }
-      @if (mode === 'advanced' && step > 0) {
+        <span>Connect when ready</span>
+      </label>
+      <!-- No Cancel: the header's close button does that. Advanced has Back and Next here too (DESIGN.md §8). -->
+      <div class="footer-actions">
+        @if (mode === 'advanced' && step > 0) {
+          <p-button
+            label="Back"
+            severity="secondary"
+            [outlined]="true"
+            styleClass="footer-action"
+            (click)="previous()"
+          />
+        }
+        @if (mode === 'advanced' && step < stepKeys.length - 1) {
+          <p-button
+            [label]="'Next: ' + nextStepLabel()"
+            severity="secondary"
+            [outlined]="true"
+            styleClass="footer-action"
+            (click)="next()"
+          />
+        }
         <p-button
-          label="Back"
-          severity="secondary"
-          [outlined]="true"
+          label="Create playroom"
+          icon="pi pi-plus"
+          severity="success"
           styleClass="footer-action"
-          (click)="previous()"
+          [disabled]="submitting || checkingEnvironment || !canCreate()"
+          [loading]="submitting || checkingEnvironment"
+          (click)="create()"
         />
-      }
-      @if (mode === 'advanced' && step < stepKeys.length - 1) {
-        <p-button
-          [label]="'Next: ' + nextStepLabel()"
-          severity="secondary"
-          [outlined]="true"
-          styleClass="footer-action"
-          (click)="next()"
-        />
-      }
-      <p-button
-        label="Create playroom"
-        icon="pi pi-plus"
-        styleClass="footer-action"
-        [disabled]="submitting || checkingEnvironment || !canCreate()"
-        [loading]="submitting || checkingEnvironment"
-        (click)="create()"
-      />
+      </div>
     </div>
   </ng-template>
 </p-drawer>
@@ -925,6 +1007,9 @@
     <small class="field-hint" id="save-template-name-hint-1"
       >Saves environment keys only, without the room name, playhouse or SSH key.</small
     >
+    @if (idleTimeoutError(); as problem) {
+      <p class="field-hint error" role="alert">{{ problem }}</p>
+    }
     @if (templates.error()) {
       <p class="field-hint error" role="alert" id="save-template-name-hint-3">
         {{ templates.error() }}
@@ -943,7 +1028,13 @@
     <p-button label="Cancel" severity="secondary" (click)="saveTemplateDialogOpen = false" />
     <p-button
       label="Save template"
-      [disabled]="!templateName.trim() || templates.busy() || !templates.loaded()"
+      [disabled]="
+        !templateName.trim() ||
+        templates.busy() ||
+        !templates.loaded() ||
+        !!httpProxyFieldsProblem() ||
+        !!idleTimeoutError()
+      "
       (click)="saveTemplate()"
     />
   </ng-template>

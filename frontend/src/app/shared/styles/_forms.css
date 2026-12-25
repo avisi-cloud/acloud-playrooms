@@ -115,6 +115,12 @@
   cursor: pointer;
   min-height: 28px;
 }
+/* A toggle's label with its ⓘ beside it. */
+.toggle-line-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
 .toggle-stack {
   display: flex;
   flex-direction: column;

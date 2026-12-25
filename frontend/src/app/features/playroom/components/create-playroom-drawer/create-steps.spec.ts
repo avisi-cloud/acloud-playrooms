@@ -18,6 +18,19 @@ describe('create steps', () => {
       'safety',
     ]);
     expect(stepsOf({ ...defaults, Image: 'b' })).toEqual(['inside']);
+    expect(stepsOf({ ...defaults, Ephemeral: true } as never)).toEqual(['resources']);
+  });
+
+  it('keeps what When creating edits out of every step', () => {
+    const defaults = { NoWait: false, WaitTimeout: '10m', ForceInstall: false };
+    expect(
+      stepsWithFields(
+        inputFieldsDifferentFromDefaults(
+          { NoWait: true, WaitTimeout: '30m', ForceInstall: true },
+          defaults,
+        ),
+      ),
+    ).toEqual([]);
   });
 
   it('says only what differs in each step, in plain words', () => {
@@ -27,18 +40,19 @@ describe('create steps', () => {
       ports: ['3000', '8080:80'],
       capabilities: 'minimal' as const,
       noWait: true,
+      ephemeral: true,
     };
     expect(describeStepChanges('access', form, ['Exposure', 'Ports'])).toEqual([
       'Tailscale',
       'ports 3000 and 8080:80',
     ]);
-    expect(describeStepChanges('safety', form, ['Capabilities', 'NoWait'])).toEqual([
-      'minimal capabilities',
-      "doesn't wait",
-    ]);
+    expect(describeStepChanges('safety', form, ['Capabilities'])).toEqual(['minimal capabilities']);
     expect(describeStepChanges('resources', form, ['Storage'])[0]).toContain(
       `${form.storage} disk`,
     );
+    expect(describeStepChanges('resources', form, ['Ephemeral'])).toEqual([
+      'home folder is wiped on restart',
+    ]);
     expect(describeStepChanges('inside', form, ['Image'])).toEqual([]);
   });
 
@@ -47,8 +61,8 @@ describe('create steps', () => {
     expect(describeStepsUsingDefaults(['Safety'])).toBe(
       'Safety and everything else use your defaults.',
     );
-    expect(describeStepsUsingDefaults(['Resources', 'Safety'])).toBe(
-      'Resources, Safety and everything else use your defaults.',
+    expect(describeStepsUsingDefaults(['Size and files', 'Safety'])).toBe(
+      'Size and files, Safety and everything else use your defaults.',
     );
   });
 });

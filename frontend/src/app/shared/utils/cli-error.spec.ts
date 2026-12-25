@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   commandFix,
+  credentialStoreProblemOf,
   describeError,
   explainFailure,
   failureSaysResumeWithPlayhouseUpdate,
@@ -15,6 +16,24 @@ describe('explainFailure', () => {
       problem: 'Playroom "ai-buddy" is owned by jasper@avisi.nl, not you (sem@avisi.nl)',
       remedy: 'Pass --force to act on it anyway',
     });
+  });
+
+  it('explains an HTTP proxy that was not ready in time as a proxy problem, with its way out', () => {
+    const message =
+      'timed out after 6m0s waiting for the HTTP proxy of playroom "agent-1", so the playroom may have no internet access: check that its image can be pulled, runs without Linux capabilities and listens on port 3128, and that the playroom node pool has space (raise its max nodes)';
+
+    expect(explainFailure(message)).toEqual({
+      problem:
+        'The HTTP proxy of playroom "agent-1" was not ready after 6m0s, so the playroom may have no internet access',
+      remedy:
+        'Check that its image can be pulled, runs without Linux capabilities and listens on port 3128, and that the playroom node pool has space (raise its max nodes)',
+    });
+  });
+
+  it('does not mistake another wait timeout for the proxy one', () => {
+    expect(explainFailure('timed out after 10m0s waiting for playroom "x"').problem).toBe(
+      'Timed out after 10m0s waiting for playroom "x"',
+    );
   });
 
   it('reads the message out of a rejected binding call', () => {
@@ -131,5 +150,56 @@ describe('command fixes from CLI messages', () => {
       'while listing playrooms: '.repeat(20) +
       'the server has asked for the client to provide credentials';
     expect(commandFix(message)).toBe('signIn');
+  });
+});
+
+it('gives drawer instructions when the HTTP proxy configuration is missing', () => {
+  const failure = new Error(
+    "the configuration of this playroom's HTTP proxy is missing: pass both --http-proxy-env and --http-proxy-file again (none if it has none), and --http-proxy-generate-ca if it had a generated CA",
+  );
+  expect(explainFailure(failure)).toEqual({
+    problem: 'The configuration of this playroom’s HTTP proxy is missing.',
+    remedy:
+      'Reopen Edit and go to Safety. Replace the proxy variables and files, or choose Remove all for an empty set. Generate a new CA if the proxy used one.',
+  });
+});
+
+describe('credential store problems', () => {
+  // What the Wails bridge hands back for an acloud failure the backend recognised.
+  const failureWith = (CredentialStore: unknown) =>
+    Object.assign(new Error('store the access token of context "dev": no secret service'), {
+      cause: { Arguments: ['playroom', 'list'], ExitCode: 1, Stderr: '', CredentialStore },
+    });
+
+  it("reads the kind the backend worked out, and acloud's suggested command", () => {
+    expect(
+      credentialStoreProblemOf(
+        failureWith({
+          Kind: 'cannot-store',
+          SuggestedCommand: 'acloud auth login --insecure-storage',
+        }),
+      ),
+    ).toEqual({ Kind: 'cannot-store', SuggestedCommand: 'acloud auth login --insecure-storage' });
+    expect(credentialStoreProblemOf(failureWith({ Kind: 'not-supported' }))).toEqual({
+      Kind: 'not-supported',
+      SuggestedCommand: '',
+    });
+  });
+
+  it.each([
+    ['a failure without the field', failureWith(undefined)],
+    ['a kind this app does not know', failureWith({ Kind: 'something-new' })],
+    ['a plain error', new Error('store the access token of context "x": boom')],
+    ['text', 'store the access token of context "x": boom'],
+    ['nothing', null],
+  ])('does not take %s for a credential store problem', (_name, value) => {
+    expect(credentialStoreProblemOf(value)).toBeNull();
+  });
+
+  it('explains it instead of repeating the raw command error', () => {
+    expect(explainFailure(failureWith({ Kind: 'cannot-store', SuggestedCommand: '' }))).toEqual({
+      problem: 'Your system has no credential store, or it is locked.',
+      remedy: 'acloud can keep your credentials in plain text in ~/.acloud.yaml instead.',
+    });
   });
 });

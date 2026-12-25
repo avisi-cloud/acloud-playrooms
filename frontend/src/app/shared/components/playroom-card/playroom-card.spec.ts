@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Tooltip } from 'primeng/tooltip';
-import { Playroom } from '../../models';
+import { IdleStop, Playroom } from '../../models';
 import { PlayroomCardComponent } from './playroom-card';
 
 /** Angular may reorder classes when a binding changes, so compare them as a set. */
@@ -34,6 +34,7 @@ const room: Playroom = {
   capabilityProfile: 'minimal',
   capabilityAdditions: [],
   outdated: false,
+  idleStop: null,
   playhouse: 'playhouse-demo',
   ephemeral: false,
   env: [],
@@ -44,6 +45,56 @@ const room: Playroom = {
 describe('PlayroomCardComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({ imports: [PlayroomCardComponent] }).compileComponents();
+  });
+
+  describe('Connect when it is ready', () => {
+    const creating: Playroom = { ...room, status: 'creating' };
+    const switchOf = (root: HTMLElement) =>
+      root.querySelector<HTMLInputElement>('.card-connect-when-ready input[type="checkbox"]');
+
+    function cardFor(overrides: Partial<Playroom> = {}, user = 'me') {
+      const fixture = TestBed.createComponent(PlayroomCardComponent);
+      fixture.componentRef.setInput('room', { ...creating, ...overrides });
+      fixture.componentRef.setInput('currentUser', user);
+      fixture.detectChanges();
+      return fixture;
+    }
+
+    it('has a labelled switch on your room that is being created, off at first', () => {
+      const root = cardFor().nativeElement as HTMLElement;
+      const input = switchOf(root);
+      expect(input).not.toBeNull();
+      expect(input?.checked).toBe(false);
+      expect(root.querySelector('.card-connect-when-ready label')?.textContent).toContain(
+        "Connect when it's ready",
+      );
+    });
+
+    it('shows the switch on when the room is waiting', async () => {
+      const fixture = cardFor();
+      fixture.componentRef.setInput('connectWhenReady', true);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(switchOf(fixture.nativeElement)?.checked).toBe(true);
+    });
+
+    it('says when the switch is turned on and off', () => {
+      const fixture = cardFor();
+      const changes: boolean[] = [];
+      fixture.componentInstance.connectWhenReadyChange.subscribe((on) => changes.push(on));
+      switchOf(fixture.nativeElement)?.click();
+      fixture.componentRef.setInput('connectWhenReady', true);
+      fixture.detectChanges();
+      switchOf(fixture.nativeElement)?.click();
+      expect(changes).toEqual([true, false]);
+    });
+
+    it('has no switch on a colleague room, or on a room that is not being created', () => {
+      expect(switchOf(cardFor({}, 'someone-else').nativeElement)).toBeNull();
+      expect(switchOf(cardFor({ status: 'ready' }).nativeElement)).toBeNull();
+      expect(switchOf(cardFor({ status: 'failed' }).nativeElement)).toBeNull();
+    });
   });
 
   it('shows reported usage and removes it when a refreshed room has no stats', () => {
@@ -60,6 +111,74 @@ describe('PlayroomCardComponent', () => {
     fixture.componentRef.setInput('room', room);
     fixture.detectChanges();
     expect(root.querySelector('[aria-label="Live usage"]')).toBeNull();
+  });
+
+  describe('idle stop', () => {
+    const minute = 60_000;
+    const idle = (extra: Partial<IdleStop>): IdleStop => ({
+      state: 'on',
+      timeout: '1h',
+      lastActivity: null,
+      lastReason: '',
+      holdUntil: null,
+      stopsAt: null,
+      stoppedAt: null,
+      ...extra,
+    });
+    const now = new Date(2026, 11, 24, 15, 30).getTime();
+    const render = (extra: Partial<Playroom>, clock = now) => {
+      const fixture = TestBed.createComponent(PlayroomCardComponent);
+      fixture.componentRef.setInput('room', { ...room, ...extra });
+      fixture.componentRef.setInput('now', clock);
+      fixture.detectChanges();
+      return fixture;
+    };
+    const line = (fixture: ComponentFixture<PlayroomCardComponent>) =>
+      fixture.nativeElement.querySelector('.card-idle-stop')?.textContent.trim() ?? null;
+
+    it('says when a running room stops, and counts down as the page clock moves', () => {
+      const stopsAt = new Date(now + 40 * minute).toISOString();
+      const fixture = render({ idleStop: idle({ stopsAt }) });
+      expect(line(fixture)).toBe('Stops in 40m if idle');
+
+      fixture.componentRef.setInput('now', now + 15 * minute);
+      fixture.detectChanges();
+      expect(line(fixture)).toBe('Stops in 25m if idle');
+    });
+
+    it('says until when a hold keeps the room running', () => {
+      const holdUntil = new Date(2026, 11, 24, 18, 0).toISOString();
+      const fixture = render({ idleStop: idle({ holdUntil, stopsAt: holdUntil }) });
+      expect(line(fixture)).toBe('Kept running until 18:00');
+    });
+
+    it('says why a room does not stop, and nothing for an unknown state', () => {
+      expect(line(render({ idleStop: idle({ state: 'off', timeout: '' }) }))).toBe('Idle stop off');
+      expect(line(render({ idleStop: idle({ state: 'no-reporter' }) }))).toBe(
+        "Doesn't stop when idle — update the room",
+      );
+      expect(line(render({ idleStop: idle({ state: 'unknown' }) }))).toBeNull();
+      expect(line(render({ idleStop: null }))).toBeNull();
+    });
+
+    it('shows no idle line on a room that is not running', () => {
+      const fixture = render({ status: 'stopped', idleStop: idle({ state: 'off' }) });
+      expect(line(fixture)).toBeNull();
+    });
+
+    it('tells a room stopped for being idle from a manual stop', () => {
+      const stoppedAt = new Date(2026, 11, 24, 2, 13).toISOString();
+      const chipText = (fixture: ComponentFixture<PlayroomCardComponent>) =>
+        fixture.nativeElement.querySelector('.status-chip').textContent.trim();
+      const idleStopped = render({
+        status: 'stopped',
+        rawStatus: 'Stopped',
+        idleStop: idle({ stoppedAt }),
+      });
+      expect(chipText(idleStopped)).toBe('Stopped (idle)');
+      const manual = render({ status: 'stopped', rawStatus: 'Stopped', idleStop: idle({}) });
+      expect(chipText(manual)).toBe('Stopped');
+    });
   });
 
   it('shows the owner only for rooms of someone else', () => {
@@ -155,11 +274,11 @@ describe('PlayroomCardComponent', () => {
     fixture.componentRef.setInput('room', {
       ...room,
       status: 'failed',
-      rawStatus: 'ImagePullBackOff',
+      rawStatus: 'CrashLoopBackOff',
     });
     fixture.detectChanges();
     expect(note().textContent).toContain('Provisioning failed');
-    expect(note().textContent).toContain('Reported status: ImagePullBackOff');
+    expect(note().textContent).toContain('Reported status: CrashLoopBackOff');
     expect(note().querySelector('.pi-exclamation-triangle')).not.toBeNull();
 
     fixture.componentRef.setInput('room', room);
@@ -333,7 +452,9 @@ describe('PlayroomCardComponent', () => {
     expect(editorButton().textContent?.trim()).toBe('');
     expect(stopButton().textContent?.trim()).toBe('');
     expect(editorButton().querySelector('.pi-code')).not.toBeNull();
-    expect(stopButton().querySelector('.pi-stop')).not.toBeNull();
+    // The same Stop icon as the list and the details screen, never the empty square that reads as a checkbox.
+    expect(stopButton().querySelector('.pi-stop-circle')).not.toBeNull();
+    expect(stopButton().querySelector('.pi-stop')).toBeNull();
     expect(tooltipOf(fixture, editorButton())).toBe('Open in editor');
     expect(tooltipOf(fixture, stopButton())).toBe('Stop');
     expect(root.textContent).not.toContain('demo.example');
@@ -520,6 +641,192 @@ describe('Card image name', () => {
   });
 });
 
+describe('Failed room card', () => {
+  function failedCard(extra: Partial<Playroom>) {
+    const fixture = TestBed.createComponent(PlayroomCardComponent);
+    fixture.componentRef.setInput('room', { ...room, status: 'failed', ...extra });
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const buttons = () =>
+      [...root.querySelectorAll('.card-actions button')].map((b) => b.textContent?.trim());
+    return { fixture, root, buttons };
+  }
+
+  it.each(['ImagePullBackOff', 'ErrImagePull', 'InvalidImageName'])(
+    'names the image and offers Choose another image for %s, keeping the raw status',
+    (rawStatus) => {
+      const { fixture, root, buttons } = failedCard({ rawStatus, image: 'custom-image:missing' });
+      const note = root.querySelector('.card-note-bad') as HTMLElement;
+      expect(
+        note.querySelector('.card-failure-sentence')?.textContent?.replace(/\s+/g, ' ').trim(),
+      ).toBe('The image custom-image:missing can’t be pulled.');
+      expect(note.querySelector('strong')?.textContent).toBe('custom-image:missing');
+      expect(note.querySelector('code')?.textContent).toBe(rawStatus);
+      expect(
+        buttons().filter((label) => label?.includes('Edit') || label?.includes('image')),
+      ).toEqual(['Choose another image']);
+      const edit = vi.fn();
+      fixture.componentInstance.editRoom.subscribe(edit);
+      (
+        root.querySelector('[aria-label="Choose another image for playroom demo"]') as HTMLElement
+      ).click();
+      expect(edit).toHaveBeenCalledWith('demo');
+    },
+  );
+
+  it('does not name an image for a status that is not an image pull problem', () => {
+    const { root, buttons } = failedCard({ rawStatus: 'CrashLoopBackOff' });
+    expect(root.querySelector('.card-note-bad')?.textContent).toContain(
+      'Reported status: CrashLoopBackOff',
+    );
+    expect(root.textContent).not.toContain('can’t be pulled');
+    expect(buttons()).toContain('Edit');
+    expect(buttons()).not.toContain('Choose another image');
+  });
+
+  it('leaves the image out of the sentence when none is reported', () => {
+    const { root } = failedCard({ rawStatus: 'ErrImagePull', image: '' });
+    const sentence = root.querySelector('.card-failure-sentence');
+    expect(sentence?.textContent?.replace(/\s+/g, ' ').trim()).toBe('The image can’t be pulled.');
+  });
+
+  it('shows Create similar as a button and not in the overflow menu', () => {
+    const { fixture, root, buttons } = failedCard({ rawStatus: 'ErrImagePull' });
+    expect(buttons()).toContain('Create similar');
+    expect(fixture.componentInstance.menuItems().map((item) => item.label)).not.toContain(
+      'Create similar',
+    );
+    const emitted = vi.fn();
+    fixture.componentInstance.createSimilarRoom.subscribe(emitted);
+    (root.querySelector('[aria-label="Create a playroom similar to demo"]') as HTMLElement).click();
+    expect(emitted).toHaveBeenCalledWith('demo');
+  });
+
+  it('keeps Create similar in the menu of a room that has not failed', () => {
+    const fixture = TestBed.createComponent(PlayroomCardComponent);
+    fixture.componentRef.setInput('room', room);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.menuItems().map((item) => item.label)).toContain(
+      'Create similar',
+    );
+    expect(fixture.nativeElement.textContent).not.toContain('Create similar');
+  });
+});
+
+describe('Resize card action', () => {
+  function readyCard(extra: Partial<Playroom>, currentUser = 'me') {
+    const fixture = TestBed.createComponent(PlayroomCardComponent);
+    fixture.componentRef.setInput('room', { ...room, ...extra });
+    fixture.componentRef.setInput('currentUser', currentUser);
+    fixture.detectChanges();
+    return fixture;
+  }
+  const resize = (fixture: ComponentFixture<PlayroomCardComponent>) =>
+    fixture.nativeElement.querySelector(
+      '[aria-label="Resize playroom demo"]',
+    ) as HTMLElement | null;
+
+  it('opens Edit from an almost full room you own', () => {
+    const fixture = readyCard({ memUsed: '1.6Gi' });
+    const edit = vi.fn();
+    fixture.componentInstance.editRoom.subscribe(edit);
+    resize(fixture)!.click();
+    expect(edit).toHaveBeenCalledWith('demo');
+  });
+
+  it('shows from 80% used, not below', () => {
+    expect(resize(readyCard({ memUsed: '1.5Gi' }))).toBeNull(); // 75%
+    expect(resize(readyCard({ memUsed: '1.6Gi' }))).not.toBeNull(); // 80%
+  });
+
+  it('is not offered on a room someone else owns, or when the user is unknown', () => {
+    expect(resize(readyCard({ memUsed: '1.9Gi', owner: 'sam' }))).toBeNull();
+    expect(resize(readyCard({ memUsed: '1.9Gi' }, ''))).toBeNull();
+  });
+});
+
+describe('One-click connect on the card', () => {
+  function card(extra: Partial<Playroom>, currentUser = 'me') {
+    const fixture = TestBed.createComponent(PlayroomCardComponent);
+    fixture.componentRef.setInput('room', { ...room, ...extra });
+    fixture.componentRef.setInput('currentUser', currentUser);
+    fixture.detectChanges();
+    return fixture;
+  }
+  const names = (fixture: ComponentFixture<PlayroomCardComponent>, selector: string) =>
+    [...fixture.nativeElement.querySelectorAll(selector)].map((element) =>
+      (element as HTMLElement).getAttribute('aria-label'),
+    );
+
+  it('connects from the main button and names the arrow for screen readers', () => {
+    const fixture = card({});
+    const connect = vi.fn();
+    fixture.componentInstance.connectRoom.subscribe(connect);
+    const root = fixture.nativeElement as HTMLElement;
+    (root.querySelector('[aria-label="Connect to playroom demo"]') as HTMLElement).click();
+    expect(connect).toHaveBeenCalledWith('demo');
+    const arrow = root.querySelector(
+      '[aria-label="More ways to connect to playroom demo"]',
+    ) as HTMLElement;
+    expect(arrow.getAttribute('aria-haspopup')).not.toBeNull();
+    expect(names(fixture, '.card-connect button')).toContain(
+      'More ways to connect to playroom demo',
+    );
+  });
+
+  it('holds Copy SSH command, Copy host and Connect with other options behind the arrow', () => {
+    const fixture = card({});
+    expect(fixture.componentInstance.connectMenuItems().map((item) => item.label)).toEqual([
+      'Copy SSH command',
+      'Copy host',
+      'Connect with other options…',
+    ]);
+    const withOptions = vi.fn();
+    fixture.componentInstance.connectWithOptions.subscribe(withOptions);
+    fixture.componentInstance
+      .connectMenuItems()
+      .find((item) => item.label === 'Connect with other options…')
+      ?.command?.({});
+    expect(withOptions).toHaveBeenCalledWith('demo');
+  });
+
+  it('says under each menu item what it does', () => {
+    const items = card({ host: 'demo.example.ts.net' }).componentInstance.connectMenuItems();
+    expect(items.map((item) => item['description'])).toEqual([
+      'ssh playroom-demo',
+      'demo.example.ts.net',
+      'User, terminal, route, ports',
+    ]);
+  });
+
+  it('says Start and connect on your own stopped room and keeps Start in the menu', () => {
+    const fixture = card({ status: 'stopped' });
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.card-connect')?.textContent).toContain('Start and connect');
+    expect(root.querySelector('[aria-label="Start playroom demo"]')).toBeNull();
+    expect(fixture.componentInstance.menuItems().map((item) => item.label)).toContain('Start');
+    expect(fixture.componentInstance.connectMenuItems().map((item) => item.label)).toEqual([
+      'Connect with other options…',
+    ]);
+    const connect = vi.fn();
+    const start = vi.fn();
+    fixture.componentInstance.connectRoom.subscribe(connect);
+    fixture.componentInstance.startRoom.subscribe(start);
+    (
+      root.querySelector('[aria-label="Start and connect to playroom demo"]') as HTMLElement
+    ).click();
+    expect(connect).toHaveBeenCalledWith('demo');
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it('keeps Start where acloud would refuse a stopped room that someone else owns', () => {
+    const fixture = card({ status: 'stopped', owner: 'sam' });
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('[aria-label="Start playroom demo"]')).not.toBeNull();
+    expect(root.textContent).not.toContain('Start and connect');
+  });
+});
+
 describe('Create similar card action', () => {
   it('emits the source room name from the overflow menu', () => {
     const fixture = TestBed.createComponent(PlayroomCardComponent);
@@ -532,6 +839,70 @@ describe('Create similar card action', () => {
       .find((item) => item.label === 'Create similar')
       ?.command?.({});
     expect(emitted).toHaveBeenCalledWith(room.name);
+  });
+});
+
+describe('Keep running card actions', () => {
+  const available = { Available: true, Hint: '' };
+  const idleStop = (extra: Partial<IdleStop> = {}): IdleStop => ({
+    state: 'on',
+    timeout: '1h',
+    lastActivity: null,
+    lastReason: '',
+    holdUntil: null,
+    stopsAt: null,
+    stoppedAt: null,
+    ...extra,
+  });
+  const labels = (component: PlayroomCardComponent) =>
+    component.menuItems().map((item) => item.label);
+
+  function render(extra: Partial<Playroom>, support: typeof available | null = available) {
+    const fixture = TestBed.createComponent(PlayroomCardComponent);
+    fixture.componentRef.setInput('room', { ...room, idleStop: idleStop(), ...extra });
+    fixture.componentRef.setInput('holdSupport', support);
+    fixture.detectChanges();
+    return fixture.componentInstance;
+  }
+
+  it('offers Keep running… and emits the room name', () => {
+    const component = render({});
+    const emitted = vi.fn();
+    component.keepRoomRunning.subscribe(emitted);
+    expect(labels(component)).toContain('Keep running…');
+    expect(labels(component)).not.toContain('Stop keeping running');
+    component
+      .menuItems()
+      .find((item) => item.label === 'Keep running…')
+      ?.command?.({});
+    expect(emitted).toHaveBeenCalledWith('demo');
+  });
+
+  it('offers Stop keeping running while a hold is active', () => {
+    const holdUntil = new Date(Date.now() + 60 * 60_000).toISOString();
+    const component = render({ idleStop: idleStop({ holdUntil, stopsAt: holdUntil }) });
+    const emitted = vi.fn();
+    component.stopKeepingRoomRunning.subscribe(emitted);
+    component
+      .menuItems()
+      .find((item) => item.label === 'Stop keeping running')
+      ?.command?.({});
+    expect(emitted).toHaveBeenCalledWith('demo');
+  });
+
+  it('shows it disabled with the acloud it needs when acloud is too old', () => {
+    const component = render(
+      { idleStop: null },
+      { Available: false, Hint: 'Needs acloud 0.42.0-beta.3 or later' },
+    );
+    const item = component.menuItems().find((entry) => entry.label === 'Keep running…');
+    expect(item?.disabled).toBe(true);
+    expect(item?.['title']).toBe('Needs acloud 0.42.0-beta.3 or later');
+  });
+
+  it('has no hold entries on a stopped room or before the acloud features are known', () => {
+    expect(labels(render({ status: 'stopped' }))).not.toContain('Keep running…');
+    expect(labels(render({}, null))).not.toContain('Keep running…');
   });
 });
 

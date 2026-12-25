@@ -28,3 +28,31 @@ export function describeWaitTimeout(waitTimeout: string): string {
   const minutes = waitTimeoutMinutes(waitTimeout);
   return minutes === null ? waitTimeout : `${minutes} min`;
 }
+
+export const DONT_WAIT = 'none';
+const WAIT_CHOICE_MINUTES = [5, 10, 20, 30];
+
+export interface WaitChoice {
+  /** `none`, or the value sent as the wait timeout, such as `10m`. */
+  value: string;
+  label: string;
+}
+
+/** Don't wait, or up to 5, 10, 20 or 30 minutes; a timeout from your defaults that is not among them stays a choice, in its place. */
+export function waitChoices(waitTimeout: string): WaitChoice[] {
+  const choices: WaitChoice[] = WAIT_CHOICE_MINUTES.map((minutes) => ({
+    value: `${minutes}m`,
+    label: `Up to ${minutes} min`,
+  }));
+  const kept = waitTimeout.trim();
+  if (kept && !choices.some((choice) => choice.value === kept)) {
+    const minutes = waitTimeoutMinutes(kept);
+    const keptChoice = { value: kept, label: `Up to ${describeWaitTimeout(kept)}` };
+    const index =
+      minutes === null
+        ? choices.length
+        : choices.findIndex((choice) => (waitTimeoutMinutes(choice.value) ?? 0) > minutes);
+    choices.splice(index === -1 ? choices.length : index, 0, keptChoice);
+  }
+  return [{ value: DONT_WAIT, label: "Don't wait" }, ...choices];
+}

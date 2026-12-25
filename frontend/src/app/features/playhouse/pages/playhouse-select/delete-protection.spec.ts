@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { dummyClusterDetails, dummyPlayhouses } from '../../../../core/dummy/fixtures';
@@ -33,8 +33,14 @@ describe('Playhouse delete protection', () => {
     return fixture;
   }
 
-  function deleteButton(root: HTMLElement, slug: string): HTMLButtonElement {
-    return root.querySelector<HTMLButtonElement>(`button[aria-label="Delete playhouse ${slug}"]`)!;
+  /** Opens the row's ⋯ menu like a click does and returns its Delete item. */
+  function deleteItem(fixture: ComponentFixture<PlayhouseSelectPageComponent>, slug: string) {
+    const more = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      `button[aria-label="More actions for playhouse ${slug}"]`,
+    )!;
+    more.click();
+    fixture.detectChanges();
+    return fixture.componentInstance.menuItems().find((item) => item.label === 'Delete playhouse')!;
   }
 
   function pendingClusterRead() {
@@ -61,12 +67,12 @@ describe('Playhouse delete protection', () => {
       return dummyClusterDetails(playhouses.find((playhouse) => playhouse.Identity === id)!);
     });
     const fixture = await render();
-    const root: HTMLElement = fixture.nativeElement;
 
-    expect(deleteButton(root, protectedPlayhouse.Slug).disabled).toBe(true);
-    expect(deleteButton(root, protectedPlayhouse.Slug).getAttribute('aria-disabled')).toBe('true');
+    expect(deleteItem(fixture, protectedPlayhouse.Slug).disabled).toBe(true);
+    expect(fixture.componentInstance.menuTargetProtected()).toBe(true);
     for (const playhouse of playhouses.slice(1)) {
-      expect(deleteButton(root, playhouse.Slug).disabled).toBe(false);
+      expect(deleteItem(fixture, playhouse.Slug).disabled).toBe(false);
+      expect(fixture.componentInstance.menuTargetProtected()).toBe(false);
     }
     expect(readCluster).toHaveBeenCalledTimes(4);
     expect(readCluster).not.toHaveBeenCalledWith('');
@@ -84,16 +90,16 @@ describe('Playhouse delete protection', () => {
     const deleteJob = vi.spyOn(TestBed.inject(PlayhouseJobsService), 'delete');
     const fixture = await render();
     const page = fixture.componentInstance;
-    const control = deleteButton(fixture.nativeElement, protectedPlayhouse.Slug);
+    const control = deleteItem(fixture, protectedPlayhouse.Slug);
 
     expect(control.disabled).toBe(false);
-    control.click();
+    control.command!({ originalEvent: new MouseEvent('click'), item: control });
     expect(page.showDelete).toBe(true);
     clusterRead.resolve(protectedCluster);
     await vi.waitFor(() => expect(page.showDelete).toBe(false));
     fixture.detectChanges();
 
-    expect(control.disabled).toBe(true);
+    expect(deleteItem(fixture, protectedPlayhouse.Slug).disabled).toBe(true);
     page.askDelete(protectedPlayhouse, new MouseEvent('click'));
     expect(page.showDelete).toBe(false);
     page.confirmDelete();

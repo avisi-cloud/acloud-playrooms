@@ -1,18 +1,18 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { EveningStopService } from '../../../core/services/evening-stop';
+import { IdleStopNotice, IdleStopWarningService } from '../../../core/services/idle-stop-warning';
 import { UpdatesService } from '../../../core/services/updates';
-import { ScheduleEvent, wailsApi } from '../../../core/services/wails-api';
+import { wailsApi } from '../../../core/services/wails-api';
 import { updateCache } from '../../utils/cache';
 import { UpdateNoticesComponent } from './update-notices';
 
 describe('UpdateNoticesComponent', () => {
-  const reminders = signal<ScheduleEvent[]>([]);
+  const reminders = signal<IdleStopNotice[]>([]);
   beforeEach(() => {
     localStorage.clear();
     reminders.set([]);
     TestBed.configureTestingModule({
-      providers: [{ provide: EveningStopService, useValue: { notices: reminders } }],
+      providers: [{ provide: IdleStopWarningService, useValue: { notices: reminders } }],
     });
     vi.spyOn(wailsApi, 'getAppVersion').mockResolvedValue('1.0.0');
     vi.spyOn(wailsApi, 'checkUpdates').mockResolvedValue({
@@ -32,7 +32,7 @@ describe('UpdateNoticesComponent', () => {
     localStorage.clear();
   });
 
-  async function renderNotices(placement: 'sidebar' | 'page' = 'sidebar') {
+  async function renderNotices(placement: 'sidebar' | 'strip' | 'page' = 'sidebar') {
     const fixture = TestBed.createComponent(UpdateNoticesComponent);
     fixture.componentRef.setInput('placement', placement);
     await TestBed.inject(UpdatesService).start();
@@ -81,6 +81,26 @@ describe('UpdateNoticesComponent', () => {
     expect(fixture.nativeElement.querySelector('.sidebar-update')).toBeNull();
   });
 
+  it('is an icon with a dot and an accessible name in the collapsed strip, with the same details', async () => {
+    const fixture = await renderNotices('strip');
+    const button = fixture.nativeElement.querySelector('button.strip-update') as HTMLButtonElement;
+    expect(button.getAttribute('aria-label')).toBe('Update 1.1.0 available');
+    expect(button.textContent?.trim()).toBe('');
+    expect(fixture.nativeElement.querySelector('.sidebar-update')).toBeNull();
+    const details = await openDetails(fixture);
+    expect(details.textContent).toContain('Version 1.1.0 is available');
+  });
+
+  it('draws nothing in the strip while there is no update', async () => {
+    vi.mocked(wailsApi.checkUpdates).mockResolvedValue({
+      AppVersion: '',
+      AcloudVersion: '',
+      AcloudChannel: 'stable',
+    });
+    const fixture = await renderNotices('strip');
+    expect(fixture.nativeElement.querySelector('button')).toBeNull();
+  });
+
   it('shows the beta channel in the notice and how to switch, without a way to run it', async () => {
     vi.mocked(wailsApi.checkUpdates).mockResolvedValue({
       AppVersion: '',
@@ -112,7 +132,7 @@ describe('UpdateNoticesComponent', () => {
     expect(fixture.nativeElement.querySelectorAll('section')).toHaveLength(1);
     expect(fixture.nativeElement.textContent).toContain("What's new in 1.0.0");
     expect(fixture.nativeElement.textContent).not.toContain('brew upgrade');
-    reminders.set([{ ID: 'reminder' } as ScheduleEvent]);
+    reminders.set([{ id: 'reminder' } as IdleStopNotice]);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('section')).toBeNull();
     reminders.set([]);

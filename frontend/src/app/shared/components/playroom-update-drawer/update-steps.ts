@@ -1,20 +1,13 @@
 import { PlayroomUpdateField } from './describe-changes';
 
-export type UpdateStepKey = 'inside' | 'resources' | 'access' | 'safety' | 'review';
+export type UpdateStepKey = 'resources' | 'access' | 'safety' | 'review';
 
 export type UpdateStepWithSettings = Exclude<UpdateStepKey, 'review'>;
 
-export const UPDATE_STEP_KEYS: UpdateStepKey[] = [
-  'inside',
-  'resources',
-  'access',
-  'safety',
-  'review',
-];
+export const UPDATE_STEP_KEYS: UpdateStepKey[] = ['resources', 'access', 'safety', 'review'];
 
 export const UPDATE_STEP_LABELS: Record<UpdateStepKey, string> = {
-  inside: 'Inside',
-  resources: 'Resources',
+  resources: 'Tool and size',
   access: 'Access',
   safety: 'Safety',
   review: 'Review',
@@ -22,15 +15,19 @@ export const UPDATE_STEP_LABELS: Record<UpdateStepKey, string> = {
 
 /** The settings each step edits; the same steps as creating a playroom, with only what an update can change. */
 export const FIELDS_OF_UPDATE_STEP: Record<UpdateStepWithSettings, PlayroomUpdateField[]> = {
-  inside: ['image'],
-  resources: ['storage', 'cpuReq', 'cpuLim', 'memReq', 'memLim'],
+  resources: ['image', 'storage', 'cpuReq', 'cpuLim', 'memReq', 'memLim'],
   access: ['ports', 'moveToTailscale', 'nodePortSSH'],
   safety: [
     'capabilities',
     'capAdd',
     'readOnly',
     'ephemeral',
+    'idleTimeout',
     'workspaceNamespace',
+    'httpProxyImage',
+    'httpProxyEnv',
+    'httpProxyFiles',
+    'httpProxyCAMode',
     'noWait',
     'waitTimeout',
   ],

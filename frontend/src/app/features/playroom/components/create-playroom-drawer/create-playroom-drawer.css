@@ -13,6 +13,22 @@
   margin-top: 0;
 }
 
+/* One style for section headings and field labels in this drawer, so a label never looks like a different kind of text. */
+.easy-section-heading,
+.field-label {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.4;
+  text-transform: none;
+  color: var(--tx);
+}
+.has-error .field-label,
+.has-error .easy-section-heading {
+  color: var(--bad);
+}
+
 /* Easy has no steps and no card: sections sit on the drawer, 22px apart, and take the free height. */
 .easy-form,
 .easy-body {
@@ -151,38 +167,6 @@
   font-size: 12px;
   line-height: 1.45;
   color: var(--tx-2);
-}
-
-.size-options {
-  display: grid;
-  grid-template-columns: minmax(84px, 1.15fr) repeat(4, minmax(0, 1fr));
-  padding: 3px;
-  border-radius: 10px;
-  background: var(--surf-3);
-}
-
-.size-options button {
-  min-height: 34px;
-  padding: 3px 4px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--tx-2);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.size-options button[aria-pressed='true'] {
-  background: var(--surf-2);
-  color: var(--tx);
-  font-weight: 600;
-  box-shadow: var(--shadow-sm);
-}
-
-.size-options button:focus-visible {
-  outline: 2px solid var(--cyan);
-  outline-offset: -2px;
 }
 
 /* The panel belongs to the Size section: 10px under it instead of the 22px between sections. */
@@ -328,6 +312,21 @@
   line-height: 1.45;
   color: var(--tx-2);
 }
+.easy-bottom-action {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--link);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.easy-bottom-action:focus-visible {
+  border-radius: 3px;
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
 .easy-bottom-check {
   font-size: 13px;
   font-weight: 700;
@@ -342,65 +341,6 @@
 }
 
 /* The summary of a fold, as a row of the design: icon, title, state, chevron. */
-.fold-row > summary {
-  list-style: none;
-}
-.fold-row > summary::-webkit-details-marker,
-.fold-plain > summary::-webkit-details-marker {
-  display: none;
-}
-.fold-row-title {
-  flex: 1;
-  min-width: 0;
-}
-.fold-chevron {
-  flex: none;
-  color: var(--tx-3);
-  transition: transform 0.12s ease;
-}
-details[open] > summary .fold-chevron {
-  transform: rotate(90deg);
-}
-.fold-row > summary > svg:first-child {
-  color: var(--tx-2);
-}
-
-/* A fold with no frame, for settings that are rarely needed. */
-.fold-plain > summary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 32px;
-  color: var(--tx-2);
-  font-size: 12.5px;
-  cursor: pointer;
-  list-style: none;
-}
-
-/* A folded row that opens to more settings. */
-.fold-row {
-  border: 1px solid var(--border-2);
-  border-radius: 10px;
-  background: var(--surf-2);
-}
-.fold-row > summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 48px;
-  padding: 0 14px;
-  font-size: 13px;
-  cursor: pointer;
-  list-style-position: inside;
-}
-.fold-row-state {
-  font-size: 12px;
-  color: var(--tx-3);
-}
-.fold-row-body {
-  padding: 4px 14px 14px;
-}
 .review-row-group {
   color: var(--tx-3);
 }
@@ -475,4 +415,17 @@ details[open] > summary .fold-chevron {
 }
 .start-chip .pi {
   font-size: 12px;
+}
+
+.step-card > .proxy-namespace-hint {
+  margin-top: -14px;
+}
+
+/* The wait choice in Review sits in a row like the switches: a select that is as quiet as they are. */
+.stepper-row ::ng-deep .p-select {
+  height: 34px;
+  font-size: 13px;
+}
+.stepper-row ::ng-deep .p-select-label {
+  font-size: 13px;
 }

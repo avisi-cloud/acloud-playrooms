@@ -18,8 +18,8 @@ BUILD_DATE ?= $(shell date -u +"%Y-%m-%dT%H:%M:%SZ")
 BUILD_BY ?= make
 LDFLAGS = -X main.version=$(VERSION) -X main.commit=$(COMMIT) -X main.date=$(BUILD_DATE) -X main.builtBy="$(BUILD_BY)"
 
-# Flow tests do not need Go or Wails tooling.
-ifneq ($(filter-out e2e,$(or $(MAKECMDGOALS),build)),)
+# Flow tests and the acloud command check do not need Go or Wails tooling.
+ifneq ($(filter-out e2e check-acloud-commands,$(or $(MAKECMDGOALS),build)),)
 WAILS_VERSION := $(shell go list -m -f '{{.Version}}' github.com/wailsapp/wails/v3)
 GOBIN_DIR := $(shell go env GOBIN)
 ifeq ($(GOBIN_DIR),)
@@ -49,6 +49,10 @@ dev-dummy: tools
 
 e2e:
 	npm --prefix frontend run e2e
+
+# Local only, CI has no acloud. Runs `acloud ... --help` and nothing else.
+check-acloud-commands:
+	node scripts/check-acloud-commands.mjs
 
 dev-local: tools
 	@if [ ! -f "$(LOCAL_ACLOUD_ABS)" ] || [ ! -x "$(LOCAL_ACLOUD_ABS)" ]; then \
@@ -107,4 +111,4 @@ mac-icon-assets: tools
 clean:
 	-rm -rf bin node_modules frontend/node_modules frontend/dist frontend/.angular frontend/.vite frontend/coverage .angular .task icons.icns
 
-.PHONY: tools dev dev-dummy e2e dev-local build test vet fmt fmt-check check package dmg release-snapshot mac-icon-assets clean
+.PHONY: tools dev dev-dummy e2e check-acloud-commands dev-local build test vet fmt fmt-check check package dmg release-snapshot mac-icon-assets clean

@@ -87,6 +87,47 @@ describe('Activity entries', () => {
     expect(activity.entries()[1].output.map((line) => line.text)).toEqual(['second output']);
   });
 
+  it('shows the HTTP proxy wait as the step of the running command, and drops it with the next output', async () => {
+    const activity = TestBed.inject(CliConsoleService);
+    let stepWhileWaiting = '';
+    let stepAfterwards = 'unset';
+    await activity.run('Starting agent-1', async (operationId) => {
+      emit('cli:started', { operationId, startedAt, command: ['acloud', 'playroom', 'start'] });
+      expect(activity.currentStep()).toBe('');
+      emit('cli:output', {
+        operationId,
+        stream: 'stdout',
+        line: '⏳ Waiting for the HTTP proxy of playroom "agent-1" to become ready (timeout 10m0s)....',
+      });
+      stepWhileWaiting = activity.currentStep();
+      emit('cli:output', { operationId, stream: 'stdout', line: 'Playroom is ready' });
+      stepAfterwards = activity.currentStep();
+    });
+    expect(stepWhileWaiting).toBe('Waiting for the HTTP proxy (may start a new node)');
+    expect(stepAfterwards).toBe('');
+  });
+
+  it('replaces only the unfinished line for the matching operation and stream', () => {
+    const activity = TestBed.inject(CliConsoleService);
+    start('first');
+    start('second');
+    emit('cli:output', { operationId: 'first', stream: 'stdout', line: 'wait', partial: true });
+    emit('cli:output', { operationId: 'first', stream: 'stderr', line: 'warn', partial: true });
+    emit('cli:output', { operationId: 'second', stream: 'stdout', line: 'second', partial: true });
+    emit('cli:output', { operationId: 'first', stream: 'stdout', line: 'wait.', partial: true });
+    expect(activity.entries()[0].output.map((line) => line.text)).toEqual(['wait.', 'warn']);
+    emit('cli:output', { operationId: 'first', stream: 'stdout', line: 'wait..' });
+    emit('cli:output', { operationId: 'first', stream: 'stdout', line: 'ready' });
+    emit('cli:output', { operationId: 'first', stream: 'stderr', line: 'warning' });
+    emit('cli:output', { operationId: 'second', stream: 'stdout', line: 'second done' });
+    expect(activity.entries()[0].output.map((line) => line.text)).toEqual([
+      'wait..',
+      'warning',
+      'ready',
+    ]);
+    expect(activity.entries()[1].output.map((line) => line.text)).toEqual(['second done']);
+  });
+
   it('combines failures only with case-insensitive output search and resets filters for a linked command', () => {
     const activity = TestBed.inject(CliConsoleService);
     start('success');

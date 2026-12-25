@@ -18,15 +18,6 @@ export interface AppPreferences {
   readVariablesFromLoginShell: boolean;
 }
 
-export type EveningStopDays = 'weekdays' | 'every-day';
-
-export interface EveningStop {
-  enabled: boolean;
-  time: string;
-  days: EveningStopDays;
-  idleHours: number;
-}
-
 /** A saved path per tool; empty means automatic lookup. */
 export interface ToolPaths {
   acloud: string;
@@ -42,7 +33,6 @@ export interface SettingsFile {
   format: typeof SETTINGS_FILE_FORMAT;
   version: typeof SETTINGS_FILE_VERSION;
   appPreferences: AppPreferences;
-  eveningStop: EveningStop;
   toolPaths: ToolPaths;
   /** Only the configured `playroom config` defaults; missing keys use the built-in value. */
   playroomDefaults: Record<string, string>;
@@ -58,11 +48,7 @@ export interface PlayroomDefaultState {
 }
 
 export type SettingsSection =
-  | 'App preferences'
-  | 'Evening stop'
-  | 'Tool paths'
-  | 'Playroom defaults'
-  | 'Favourite repositories';
+  'App preferences' | 'Tool paths' | 'Playroom defaults' | 'Favourite repositories';
 
 export type SettingsChange =
   | {
@@ -75,13 +61,6 @@ export type SettingsChange =
   | {
       section: 'App preferences';
       key: keyof AppPreferences;
-      label: string;
-      currentText: string;
-      nextText: string;
-    }
-  | {
-      section: 'Evening stop';
-      key: keyof EveningStop;
       label: string;
       currentText: string;
       nextText: string;
@@ -119,10 +98,6 @@ const PREFERRED_ACTION_LABELS: Record<PreferredAction, string> = {
   connect: 'Connect',
   open: 'Open in editor',
   nothing: 'Nothing',
-};
-const EVENING_STOP_DAYS_LABELS: Record<EveningStopDays, string> = {
-  weekdays: 'Weekdays',
-  'every-day': 'Every day',
 };
 
 interface FieldRule<Value> {
@@ -178,36 +153,19 @@ const APP_PREFERENCE_RULES: Rules<AppPreferences> = {
   readVariablesFromLoginShell: toggleRule('Read variables from my login shell'),
 };
 
-const EVENING_STOP_RULES: Rules<EveningStop> = {
-  enabled: toggleRule('Stop my running playrooms'),
-  time: {
-    expected: 'a time as "HH:MM"',
-    isValid: (value): value is string =>
-      typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value),
-    label: 'Stop at',
-    describe: (time) => time,
-  },
-  days: choiceRule('On', EVENING_STOP_DAYS_LABELS),
-  idleHours: {
-    expected: 'a whole number from 1 to 168',
-    isValid: (value): value is number =>
-      Number.isInteger(value) && (value as number) >= 1 && (value as number) <= 168,
-    label: 'Idle reminder after hours',
-    describe: (hours) => String(hours),
-  },
-};
-
 const TOOL_PATH_RULES: Rules<ToolPaths> = {
   acloud: pathRule('Acloud command'),
   tailscale: pathRule('Tailscale command'),
   t3Code: pathRule('T3 Code'),
 };
 
+/** Written by app versions before the idle stop came from acloud; read and dropped. */
+const IGNORED_EVENING_STOP_KEY = 'eveningStop';
+
 const TOP_LEVEL_KEYS: (keyof SettingsFile)[] = [
   'format',
   'version',
   'appPreferences',
-  'eveningStop',
   'toolPaths',
   'playroomDefaults',
 ];
@@ -241,7 +199,13 @@ export function readSettingsFile(text: string, knownDefaultKeys: string[]): Sett
       `Settings file version ${JSON.stringify(file['version'])} is not supported. This app reads version ${SETTINGS_FILE_VERSION}${newer ? '. Update the app to import it.' : '.'}`,
     );
   }
-  const { favouriteGitRepositories, ...requiredFields } = file;
+  const { favouriteGitRepositories } = file;
+  // Files from before acloud's idle stop carry an `eveningStop` section; it is ignored.
+  const requiredFields = Object.fromEntries(
+    Object.entries(file).filter(
+      ([key]) => key !== 'favouriteGitRepositories' && key !== IGNORED_EVENING_STOP_KEY,
+    ),
+  );
   refuseUnknownAndMissingKeys(requiredFields, TOP_LEVEL_KEYS, 'the settings file');
   if (Object.hasOwn(file, 'favouriteGitRepositories'))
     validateFavouriteGitRepositories(favouriteGitRepositories);
@@ -256,7 +220,6 @@ export function readSettingsFile(text: string, knownDefaultKeys: string[]): Sett
     format: SETTINGS_FILE_FORMAT,
     version: SETTINGS_FILE_VERSION,
     appPreferences: readSection(file['appPreferences'], 'appPreferences', APP_PREFERENCE_RULES),
-    eveningStop: readSection(file['eveningStop'], 'eveningStop', EVENING_STOP_RULES),
     toolPaths: readSection(file['toolPaths'], 'toolPaths', TOOL_PATH_RULES),
     playroomDefaults: playroomDefaults as Record<string, string>,
     ...(Object.hasOwn(file, 'favouriteGitRepositories')
@@ -281,17 +244,6 @@ export function listSettingsChanges(
       label: rule.label,
       currentText: rule.describe(current.appPreferences[key]),
       nextText: rule.describe(next.appPreferences[key]),
-    });
-  }
-  for (const key of Object.keys(EVENING_STOP_RULES) as (keyof EveningStop)[]) {
-    if (current.eveningStop[key] === next.eveningStop[key]) continue;
-    const rule = EVENING_STOP_RULES[key] as FieldRule<EveningStop[typeof key]>;
-    changes.push({
-      section: 'Evening stop',
-      key,
-      label: rule.label,
-      currentText: rule.describe(current.eveningStop[key]),
-      nextText: rule.describe(next.eveningStop[key]),
     });
   }
   for (const key of Object.keys(TOOL_PATH_RULES) as (keyof ToolPaths)[]) {

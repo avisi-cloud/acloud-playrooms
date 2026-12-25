@@ -3,6 +3,10 @@
 .command-preview.tight {
   margin-top: 4px;
 }
+.command-text--wrap {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .command-block--readonly {
   cursor: default;
 }

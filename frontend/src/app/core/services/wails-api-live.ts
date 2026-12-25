@@ -10,15 +10,21 @@ import * as playhouseModels from '../../../../bindings/github.com/avisi-cloud/ac
 import * as playroomModels from '../../../../bindings/github.com/avisi-cloud/acloud-playrooms/backend/playroom/models.js';
 import * as localModels from '../../../../bindings/github.com/avisi-cloud/acloud-playrooms/backend/local/models.js';
 import * as configModels from '../../../../bindings/github.com/avisi-cloud/acloud-playrooms/backend/config/models.js';
+import * as authModels from '../../../../bindings/github.com/avisi-cloud/acloud-playrooms/backend/auth/models.js';
 import * as cliModels from '../../../../bindings/github.com/avisi-cloud/acloud-playrooms/backend/cli/models.js';
 import * as toolsModels from '../../../../bindings/github.com/avisi-cloud/acloud-playrooms/backend/tools/models.js';
 
+export type LoginOptions = authModels.LoginOptions;
+export type CredentialStorageKind = localModels.CredentialStorageKind;
+export type CredentialStorageOverview = localModels.CredentialStorageOverview;
+export type ContextOptions = authModels.ContextOptions;
 export type GitTokenPresence = localModels.GitTokenPresence;
 export type PlayroomCreateInput = playroomModels.CreateInput;
 export type PlayroomUpdateInput = playroomModels.UpdateInput;
 export type PlayroomDeleteInput = playroomModels.DeleteInput;
 export type PlayroomStartInput = playroomModels.StartInput;
 export type PlayroomStopInput = playroomModels.StopInput;
+export type PlayroomHoldInput = playroomModels.HoldInput;
 export type PlayroomOpenInput = playroomModels.OpenInput;
 export type PlayroomConnectInput = playroomModels.ConnectInput;
 export type PlayroomListInput = playroomModels.ListInput;
@@ -30,6 +36,7 @@ export type PlayhouseEntry = playhouseModels.PlayhouseEntry;
 export type ClusterDetails = playhouseModels.ClusterDetails;
 export type NodePoolDetails = playhouseModels.NodePoolDetails;
 export type ClusterVersionEntry = playhouseModels.ClusterVersionEntry;
+export type UpdateChannelEntry = playhouseModels.UpdateChannelEntry;
 export type CloudAccountEntry = playhouseModels.CloudAccountEntry;
 export type EnvironmentEntry = playhouseModels.EnvironmentEntry;
 export type OrganisationEntry = configModels.OrganisationEntry;
@@ -37,6 +44,8 @@ export type ContextEntry = configModels.ContextEntry;
 export type ImageEntry = localModels.ImageEntry;
 export type ToolStatus = localModels.ToolStatus;
 export type AcloudCompatibility = localModels.AcloudCompatibility;
+export type AcloudFeatures = localModels.AcloudFeatures;
+export type AcloudFeatureSupport = localModels.AcloudFeatureSupport;
 export type UpdateStatus = localModels.UpdateStatus;
 export type HealthCheck = localModels.HealthCheck;
 export type HealthCheckInput = localModels.HealthCheckInput;
@@ -48,9 +57,6 @@ export type GitLabProject = toolsModels.GitLabProject;
 export type GitHubSearch = toolsModels.GitHubSearch;
 export type GitHubRepository = toolsModels.GitHubRepository;
 export type GitBranches = toolsModels.GitBranches;
-export type ScheduleSettings = localModels.ScheduleSettings;
-export type ScheduleEvent = localModels.ScheduleEvent;
-export type ScheduleAction = localModels.ScheduleAction;
 export type MenuBarRooms = appModels.MenuBarRooms;
 
 /** An action chosen in the menu bar, for the scope it was built from. */
@@ -66,6 +72,9 @@ const playroomInput = playroomModels;
 const playhouseInput = playhouseModels;
 
 export const wailsApi = {
+  pickHttpProxyFile: (certificate: boolean): Promise<string> => app.PickHTTPProxyFile(certificate),
+  httpProxyFileSizes: (paths: string[]): Promise<Record<string, number | undefined>> =>
+    app.HTTPProxyFileSizes(paths),
   getPlayroomTemplates: async (): Promise<PlayroomTemplate[]> =>
     decodePlayroomTemplates(
       JSON.stringify({ version: 1, templates: await app.GetPlayroomTemplates() }),
@@ -91,19 +100,6 @@ export const wailsApi = {
     decodePlayroomTemplates(
       JSON.stringify({ version: 1, templates: await app.ImportPlayroomTemplates() }),
     ),
-  setSchedulePlayhouse: (playhouse: string): Promise<void> => app.SetSchedulePlayhouse(playhouse),
-  getScheduleSettings: (): Promise<ScheduleSettings> => app.GetScheduleSettings(),
-  setScheduleSettings: (settings: ScheduleSettings): Promise<void> =>
-    app.SetScheduleSettings(new localModels.ScheduleSettings(settings)),
-  getRoomKeepRunning: (playhouse: string, name: string): Promise<boolean> =>
-    app.GetRoomKeepRunning(playhouse, name),
-  setRoomKeepRunning: (playhouse: string, name: string, keep: boolean): Promise<void> =>
-    app.SetRoomKeepRunning(playhouse, name, keep),
-  getScheduleNotices: (): Promise<ScheduleEvent[]> => app.GetScheduleNotices(),
-  runScheduleAction: (id: string, action: ScheduleAction): Promise<void> =>
-    app.RunScheduleAction(id, action),
-  onScheduleNotice: (receive: (event: ScheduleEvent) => void): (() => void) =>
-    Events.On('schedule:notice', (event) => receive(event.data as ScheduleEvent)),
   checkGitTokens: (repositories: string[], entries: string[]): Promise<localModels.GitTokenCheck> =>
     app.CheckGitTokens(repositories, entries),
   getEnvironmentPresence: (
@@ -123,7 +119,10 @@ export const wailsApi = {
   // Session
   getAcloudVersion: (): Promise<string> => app.GetAcloudVersion(),
   isLoggedIn: (): Promise<boolean> => app.IsLoggedIn(),
+  getCurrentUserName: (): Promise<string> => app.GetCurrentUserName(),
   getCachedPlayhouse: (): Promise<string> => app.GetCachedPlayhouse(),
+  /** Quiet: sets acloud's default playhouse for the terminal, without an operation. */
+  usePlayhouse: (slug: string): Promise<void> => app.UsePlayhouse(slug),
   getCurrentUserEmail: (): Promise<string> => app.GetCurrentUserEmail(),
   getToolStatuses: (): Promise<ToolStatus[]> => app.GetToolStatuses(),
   /** Whether the running acloud is newer than the one this GUI was verified against. */
@@ -184,7 +183,13 @@ export const wailsApi = {
 
   // Auth
   /** Opens a terminal running the interactive login; poll isLoggedIn after. */
-  loginWithTerminal: (terminal: string): Promise<void> => app.LoginWithTerminal(terminal),
+  loginWithTerminal: (terminal: string, options: Partial<LoginOptions>): Promise<void> =>
+    app.LoginWithTerminal(terminal, new authModels.LoginOptions(options)),
+  loginWithToken: (
+    operationId: string,
+    options: Partial<LoginOptions>,
+    token: string,
+  ): Promise<void> => app.LoginWithToken(operationId, new authModels.LoginOptions(options), token),
   logout: (operationID: string): Promise<void> => app.Logout(operationID),
 
   exportActivityLog: (content: string): Promise<void> => app.ExportActivityLog(content),
@@ -202,6 +207,9 @@ export const wailsApi = {
   switchOrganisation: (operationID: string, slug: string): Promise<void> =>
     app.SwitchOrganisation(operationID, slug),
   listContexts: (): Promise<ContextEntry[]> => app.ListContexts(),
+  getCredentialStorage: (): Promise<CredentialStorageOverview> => app.GetCredentialStorage(),
+  moveCredentialsToSystemStore: (operationId: string): Promise<string[]> =>
+    app.MoveCredentialsToSystemStore(operationId),
   getCurrentContext: (): Promise<string> => app.GetCurrentContext(),
   switchContext: (operationID: string, name: string): Promise<void> =>
     app.SwitchContext(operationID, name),
@@ -223,6 +231,7 @@ export const wailsApi = {
   listPlayhouseNodePools: (identity: string): Promise<NodePoolDetails[]> =>
     app.ListPlayhouseNodePools(new playhouseInput.ClusterReadInput({ Identity: identity })),
   listClusterVersions: (): Promise<ClusterVersionEntry[]> => app.ListClusterVersions(),
+  listUpdateChannels: (): Promise<UpdateChannelEntry[]> => app.ListUpdateChannels(),
   listCloudAccounts: (): Promise<CloudAccountEntry[]> => app.ListCloudAccounts(),
   listEnvironments: (): Promise<EnvironmentEntry[]> => app.ListEnvironments(),
   createPlayhouse: (operationID: string, input: Partial<PlayhouseCreateInput>): Promise<void> =>
@@ -246,6 +255,8 @@ export const wailsApi = {
     app.StartPlayroom(operationID, new playroomInput.StartInput(input)),
   stopPlayroom: (operationID: string, input: Partial<PlayroomStopInput>): Promise<void> =>
     app.StopPlayroom(operationID, new playroomInput.StopInput(input)),
+  holdPlayroom: (operationID: string, input: Partial<PlayroomHoldInput>): Promise<void> =>
+    app.HoldPlayroom(operationID, new playroomInput.HoldInput(input)),
   openPlayroomInEditor: (operationID: string, input: Partial<PlayroomOpenInput>): Promise<void> =>
     app.OpenPlayroomInEditor(operationID, new playroomInput.OpenInput(input)),
   /** Hands the SSH session to the user's terminal; needs a real TTY. */
@@ -270,6 +281,7 @@ export const wailsApi = {
     app.PreviewDeletePlayroom(new playroomInput.DeleteInput(input)),
   previewOpenPlayroomInEditor: (input: Partial<PlayroomOpenInput>): Promise<string[]> =>
     app.PreviewOpenPlayroomInEditor(new playroomInput.OpenInput(input)),
+  busyLocalPorts: (ports: number[]): Promise<number[]> => app.BusyLocalPorts(ports),
   previewConnectPlayroom: (input: Partial<PlayroomConnectInput>): Promise<string[]> =>
     app.PreviewConnectPlayroom(new playroomInput.ConnectInput(input)),
   previewCreatePlayhouse: (input: Partial<PlayhouseCreateInput>): Promise<string[]> =>
@@ -278,6 +290,8 @@ export const wailsApi = {
     app.PreviewDeletePlayhouse(new playhouseInput.DeleteInput(input)),
   previewUpdatePlayhouse: (input: Partial<PlayhouseUpdateInput>): Promise<string[]> =>
     app.PreviewUpdatePlayhouse(new playhouseInput.UpdateInput(input)),
+  viewAcloudConfig: (): Promise<string> => app.ViewAcloudConfig(),
+  openAcloudConfigInEditor: (): Promise<void> => app.OpenAcloudConfigInEditor(),
   updateEphemeralShell: (
     operationID: string,
     value: EphemeralShellValue,

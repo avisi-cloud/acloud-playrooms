@@ -333,6 +333,17 @@ only launches the GUI from Finder.
 The emulator choice is a GUI concept and is never passed to acloud.
 `TestTerminalChoiceIsNeverSentToTheCLI` asserts that.
 
+**Port forwards** (`ConnectInput.Forwards`, `LocalForward{LocalPort, RemotePort}`)
+become `-- -L <local>:localhost:<remote>` per forward, appended by
+`buildConnectArguments`, so the preview matches the command. acloud passes
+everything after `--` to `ssh`. The values are integers from 1 to 65535 and a
+local port may appear once; `Connect` refuses anything else before a terminal
+opens. No free-form ssh argument can get through. The forward lasts as long as
+the session in the terminal does, because `ssh` is the process the terminal
+runs. `ssh` only warns when it cannot bind a local port and keeps the session,
+so `BusyLocalPorts` lets the GUI warn first: it tries to listen on
+`127.0.0.1:<port>` (where `ssh -L` binds) and closes again.
+
 ## `local` — the documented exceptions
 
 The only code here that does not go through a command. It is small on purpose,
@@ -392,7 +403,9 @@ it. `MinimumAcloudVersion` is the oldest acloud that has every command the
 screens run, and the same function reports a running acloud below it. Both stay
 silent for any version they cannot parse, so a development build never warns its
 own developer. Raise the verified constant when you have re-checked the screens,
-not when the release number moves. The reasoning is in
+not when the release number moves. Re-checking includes the commands the
+screens show as text: run `make check-acloud-commands`
+(see [ARCHITECTURE.md](ARCHITECTURE.md#coverage-and-its-limits)). The reasoning is in
 [DECISIONS.md](DECISIONS.md).
 
 The rule governing what is allowed in here is in
@@ -473,7 +486,7 @@ halves fit together.
 The house rule — a function name is a short sentence about what the caller gets
 — is written up in [FRONTEND.md](FRONTEND.md#naming), and it applies here too
 with one adjustment: **Go names are judged at the call site.** `cli.Run`,
-`playroom.Delete` and `local.CurrentUser` are already sentences because the
+`playroom.Delete` and `local.IsLoggedIn` are already sentences because the
 package qualifies them, and expanding them only stutters. It is the unexported
 helpers, which have no package prefix, where the rule earns its keep —
 `rejectArgumentsTheGUIMustNeverRun` rather than `validateArgs`,
@@ -617,33 +630,6 @@ Dock calls synchronously dispatch to the macOS main queue, so they must run off
 the main thread: Wails dispatches `WindowClosing` hooks on Go goroutines, and
 `showMainWindow` starts a goroutine even for native notification callbacks.
 The dummy preview has no native Dock behavior and needs no new fixtures.
-
-## Evening stop scheduler
-
-`local/schedule.go` owns the clock-injected schedule and observation state.
-`app_schedule.go` ticks it every 30 seconds for the frontend-selected current playhouse,
-using the CLI's own-room list and a matching current-user identity. Only reported
-Ready rooms qualify. It re-reads ownership and context/organisation before each
-stop, then uses `App.StopPlayroom` with an operation ID so normal CLI events
-record the command in Activity. In-app scope switches serialize with these
-checks; an external CLI changing configuration concurrently is still subject to
-the CLI's normal owner guard. Unknown ownership or status never authorizes a stop.
-
-`gui-schedule.json` in the GUI's acloud configuration directory saves the typed
-settings and context/organisation/user/playhouse/room opt-outs with an atomic
-rename. Invalid or unreadable preferences are reported and scheduling is disabled;
-no replacement file is silently written. Snooze, tonight's exemption, delivered
-notice IDs and idle observations stay in Go memory across webview reloads and
-end with the app session. Notice actions expire, cannot be replayed, and never
-switch scope to find a room. Explicit Stop revalidates ownership, including for
-idle reminders on rooms exempt from automatic stops.
-
-A wall-clock gap over 90 seconds crossing a deadline is treated as a missed stop
-(including across midnight). Clock gaps from slow or failed reads also take this
-conservative path. Native notifications reuse the notification permission service
-and registered action categories. Notification failures are logged; in-app
-reminders remain available. The scheduler does not use OS scheduled delivery or
-wake the Mac. Tests inject time and use fake commands and notification services.
 
 ## Open at login
 

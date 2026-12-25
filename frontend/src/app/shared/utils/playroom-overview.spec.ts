@@ -1,5 +1,5 @@
 import { listingToRoom } from './playroom-mappers';
-import { groupPlayroomsByOwner, sortPlayrooms } from './playroom-overview';
+import { sortPlayrooms, splitPlayroomsByOwnership } from './playroom-overview';
 
 const room = (name: string, owner = '', ageMin: number | null = 0, status = 'Ready') => ({
   ...listingToRoom({ Name: name, Owner: owner, Status: status }, 'playhouse-platform-dev'),
@@ -47,45 +47,50 @@ describe('sortPlayrooms', () => {
   });
 });
 
-describe('groupPlayroomsByOwner', () => {
-  it('puts Mine first, then full owners alphabetically, and unreported ownership last', () => {
+describe('splitPlayroomsByOwnership', () => {
+  it('puts your rooms first and everyone else’s, including unreported owners, among colleagues', () => {
     const rooms = [
       room('unknown'),
       room('other', 'z@example.test'),
       room('mine', 'me@example.test'),
       room('first', 'a@example.test'),
     ];
-    const groups = groupPlayroomsByOwner(rooms, 'me@example.test');
-    expect(groups.map((group) => [group.owner, group.label, group.rooms.length])).toEqual([
-      ['me@example.test', 'Mine', 1],
-      ['a@example.test', 'a@example.test', 1],
-      ['z@example.test', 'z@example.test', 1],
-      ['', 'Not reported', 1],
+    const split = splitPlayroomsByOwnership(rooms, 'me@example.test');
+    expect(split).toMatchObject({ known: true });
+    if (!split.known) return;
+    expect(split.yours.map((candidate) => candidate.name)).toEqual(['mine']);
+    expect(split.colleagues.map((candidate) => candidate.name)).toEqual([
+      'unknown',
+      'other',
+      'first',
     ]);
     expect(rooms[0].name).toBe('unknown');
   });
 
-  it('preserves sorted pin order inside each group and never combines different full owners', () => {
+  it('keeps the given order in both lists, so pins and the chosen sort carry over', () => {
     const rooms = [
       room('alpha', 'dev@b.test'),
-      room('zeta', 'dev@a.test'),
+      room('zeta', 'me@example.test'),
       room('beta', 'dev@a.test'),
+      room('gamma', 'me@example.test'),
     ];
     const sorted = sortPlayrooms(rooms, 'name', (candidate) => candidate.name === 'zeta');
-    const groups = groupPlayroomsByOwner(sorted, '');
-    expect(groups.map((group) => group.rooms.map((candidate) => candidate.name))).toEqual([
-      ['zeta', 'beta'],
-      ['alpha'],
-    ]);
+    const split = splitPlayroomsByOwnership(sorted, 'me@example.test');
+    if (!split.known) throw new Error('expected a known user');
+    expect(split.yours.map((candidate) => candidate.name)).toEqual(['zeta', 'gamma']);
+    expect(split.colleagues.map((candidate) => candidate.name)).toEqual(['alpha', 'beta']);
   });
 
-  it('does not call unknown ownership Mine when the current user is missing, and omits empty groups', () => {
-    expect(groupPlayroomsByOwner([room('unknown')], '')[0].label).toBe('Not reported');
-    expect(groupPlayroomsByOwner([], 'me@example.test')).toEqual([]);
-    expect(
-      groupPlayroomsByOwner([room('other', 'other@example.test')], 'me@example.test').map(
-        (group) => group.label,
-      ),
-    ).toEqual(['other@example.test']);
+  it('says nothing about ownership while the current user is unknown', () => {
+    const rooms = [room('a', 'me@example.test'), room('b', 'other@example.test'), room('c')];
+    expect(splitPlayroomsByOwnership(rooms, '')).toEqual({ known: false, rooms });
+  });
+
+  it('returns empty lists, not a missing split, when a known user has no rooms', () => {
+    expect(splitPlayroomsByOwnership([], 'me@example.test')).toEqual({
+      known: true,
+      yours: [],
+      colleagues: [],
+    });
   });
 });

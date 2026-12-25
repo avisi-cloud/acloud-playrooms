@@ -1,7 +1,9 @@
 import { listingToRoom } from './playroom-mappers';
 import {
+  failsToPullImage,
   forwardedPortUrl,
   hasTailnetHost,
+  ownerLabel,
   sshAlias,
   showsStartupProgress,
   statusIconClass,
@@ -69,5 +71,40 @@ describe('startup progress', () => {
     ['unknown', false],
   ] as const)('shows progress for %s: %s', (status, expected) => {
     expect(showsStartupProgress(status)).toBe(expected);
+  });
+});
+
+describe('ownerLabel', () => {
+  const owned = (owner: string, ephemeral = false) => ({
+    ...listingToRoom({ Owner: owner }, 'ph'),
+    ephemeral,
+  });
+
+  it('says you for the current user and the local part for anyone else', () => {
+    expect(ownerLabel(owned('me@example.test'), 'me@example.test')).toBe('you');
+    expect(ownerLabel(owned('dev@example.test'), 'me@example.test')).toBe('dev');
+    expect(ownerLabel(owned('dev@example.test', true), 'me@example.test')).toBe('dev · ephemeral');
+  });
+
+  it('never says you while the current user is unknown', () => {
+    expect(ownerLabel(owned('me@example.test'), '')).toBe('me');
+    expect(ownerLabel(owned(''), '')).toBe('');
+  });
+});
+
+describe('failsToPullImage', () => {
+  const failed = (Status: string) => listingToRoom({ Status }, 'ph');
+
+  it('recognises the three statuses Kubernetes reports for an image it cannot fetch', () => {
+    for (const status of ['ImagePullBackOff', 'ErrImagePull', 'InvalidImageName']) {
+      expect(failsToPullImage(failed(status))).toBe(true);
+    }
+  });
+
+  it('leaves every other failure, and a room that has not failed, unexplained', () => {
+    expect(failsToPullImage(failed('CrashLoopBackOff'))).toBe(false);
+    expect(failsToPullImage(failed('Failed'))).toBe(false);
+    expect(failsToPullImage(failed(''))).toBe(false);
+    expect(failsToPullImage({ ...failed('ErrImagePull'), status: 'ready' })).toBe(false);
   });
 });

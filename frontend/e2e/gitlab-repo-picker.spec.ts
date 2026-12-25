@@ -2,10 +2,10 @@ import { expect, test } from '@playwright/test';
 
 test('searches GitLab, stars a project and adds the picked one once', async ({ page }) => {
   await page.goto('/rooms');
-  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  await page.getByRole('button', { name: /\bCreate playroom$/ }).click();
   const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
   await drawer.getByRole('button', { name: 'Advanced', exact: true }).click();
-  await expect(drawer.getByRole('navigation', { name: 'Wizard steps' })).toBeVisible();
+  await expect(drawer.getByRole('navigation', { name: 'Create playroom settings' })).toBeVisible();
   await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill('picker-room');
 
   const search = drawer.getByRole('combobox', { name: 'Add a repository' });

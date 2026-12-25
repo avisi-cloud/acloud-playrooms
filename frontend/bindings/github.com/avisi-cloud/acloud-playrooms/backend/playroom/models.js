@@ -73,6 +73,14 @@ export class ConnectInput {
              */
             this["ForceInstall"] = false;
         }
+        if (!("Forwards" in $$source)) {
+            /**
+             * Forwards open local ports through the SSH session, `-L`, while it stays open.
+             * @member
+             * @type {LocalForward[]}
+             */
+            this["Forwards"] = [];
+        }
         if (!("Terminal" in $$source)) {
             /**
              * Terminal picks the emulator to open. Not a CLI flag.
@@ -91,7 +99,11 @@ export class ConnectInput {
      * @returns {ConnectInput}
      */
     static createFrom($$source = {}) {
+        const $$createField6_0 = $$createType1;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("Forwards" in $$parsedSource) {
+            $$parsedSource["Forwards"] = $$createField6_0($$parsedSource["Forwards"]);
+        }
         return new ConnectInput(/** @type {Partial<ConnectInput>} */($$parsedSource));
     }
 }
@@ -305,6 +317,55 @@ export class CreateInput {
              */
             this["ForceInstall"] = false;
         }
+        if (!("HTTPProxyImage" in $$source)) {
+            /**
+             * HTTPProxyImage runs as the room's proxy; the room then reaches the internet only through it.
+             * @member
+             * @type {string}
+             */
+            this["HTTPProxyImage"] = "";
+        }
+        if (!("HTTPProxyEnv" in $$source)) {
+            /**
+             * HTTPProxyEnv holds KEY=VAL or bare KEY (read from the host) entries that only the proxy sees.
+             * @member
+             * @type {string[]}
+             */
+            this["HTTPProxyEnv"] = [];
+        }
+        if (!("HTTPProxyFiles" in $$source)) {
+            /**
+             * HTTPProxyFiles holds LOCAL:PATH entries, mounted read-only in the proxy.
+             * @member
+             * @type {string[]}
+             */
+            this["HTTPProxyFiles"] = [];
+        }
+        if (!("HTTPProxyCAFile" in $$source)) {
+            /**
+             * HTTPProxyCAFile is the certificate of a proxy that inspects HTTPS and already has a CA.
+             * @member
+             * @type {string}
+             */
+            this["HTTPProxyCAFile"] = "";
+        }
+        if (!("HTTPProxyGenerateCADir" in $$source)) {
+            /**
+             * HTTPProxyGenerateCADir makes acloud generate that CA and put it in this directory of the proxy.
+             * @member
+             * @type {string}
+             */
+            this["HTTPProxyGenerateCADir"] = "";
+        }
+        if (!("IdleTimeout" in $$source)) {
+            /**
+             * IdleTimeout is how long the room may be idle before it stops: at least 15m, or "off". Blank keeps acloud's
+             * default, and a room with Ephemeral never stops.
+             * @member
+             * @type {string}
+             */
+            this["IdleTimeout"] = "";
+        }
 
         Object.assign(this, $$source);
     }
@@ -315,12 +376,14 @@ export class CreateInput {
      * @returns {CreateInput}
      */
     static createFrom($$source = {}) {
-        const $$createField9_0 = $$createType0;
-        const $$createField12_0 = $$createType0;
-        const $$createField13_0 = $$createType0;
-        const $$createField14_0 = $$createType0;
-        const $$createField15_0 = $$createType0;
-        const $$createField20_0 = $$createType0;
+        const $$createField9_0 = $$createType2;
+        const $$createField12_0 = $$createType2;
+        const $$createField13_0 = $$createType2;
+        const $$createField14_0 = $$createType2;
+        const $$createField15_0 = $$createType2;
+        const $$createField20_0 = $$createType2;
+        const $$createField29_0 = $$createType2;
+        const $$createField30_0 = $$createType2;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("EnvVars" in $$parsedSource) {
             $$parsedSource["EnvVars"] = $$createField9_0($$parsedSource["EnvVars"]);
@@ -339,6 +402,12 @@ export class CreateInput {
         }
         if ("CapAdd" in $$parsedSource) {
             $$parsedSource["CapAdd"] = $$createField20_0($$parsedSource["CapAdd"]);
+        }
+        if ("HTTPProxyEnv" in $$parsedSource) {
+            $$parsedSource["HTTPProxyEnv"] = $$createField29_0($$parsedSource["HTTPProxyEnv"]);
+        }
+        if ("HTTPProxyFiles" in $$parsedSource) {
+            $$parsedSource["HTTPProxyFiles"] = $$createField30_0($$parsedSource["HTTPProxyFiles"]);
         }
         return new CreateInput(/** @type {Partial<CreateInput>} */($$parsedSource));
     }
@@ -478,6 +547,178 @@ export const Exposure = {
     ExposureTailscale: "tailscale",
     ExposureNodePort: "nodeport",
     ExposurePortForward: "portforward",
+};
+
+/**
+ * HoldInput is what the GUI sends for `acloud playroom hold` (alpha in acloud).
+ */
+export class HoldInput {
+    /**
+     * Creates a new HoldInput instance.
+     * @param {Partial<HoldInput>} [$$source = {}] - The source object to create the HoldInput.
+     */
+    constructor($$source = {}) {
+        if (!("Name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["Name"] = "";
+        }
+        if (!("Playhouse" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["Playhouse"] = "";
+        }
+        if (!("For" in $$source)) {
+            /**
+             * For is how long to keep the room running, such as "4h", or HoldOff to clear the hold.
+             * @member
+             * @type {string}
+             */
+            this["For"] = "";
+        }
+        if (!("Force" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["Force"] = false;
+        }
+        if (!("ForceInstall" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["ForceInstall"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new HoldInput instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {HoldInput}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new HoldInput(/** @type {Partial<HoldInput>} */($$parsedSource));
+    }
+}
+
+/**
+ * IdleStop is the idle stop part of a room in `acloud playroom list -o json` (acloud 0.42.0-beta.3).
+ * A time that is missing or unreadable stays nil.
+ */
+export class IdleStop {
+    /**
+     * Creates a new IdleStop instance.
+     * @param {Partial<IdleStop>} [$$source = {}] - The source object to create the IdleStop.
+     */
+    constructor($$source = {}) {
+        if (!("State" in $$source)) {
+            /**
+             * @member
+             * @type {IdleStopState}
+             */
+            this["State"] = IdleStopState.$zero;
+        }
+        if (!("Timeout" in $$source)) {
+            /**
+             * Timeout is a duration such as "1h"; empty when idle stop is off or the room never got one.
+             * @member
+             * @type {string}
+             */
+            this["Timeout"] = "";
+        }
+        if (!("LastActivity" in $$source)) {
+            /**
+             * LastActivity is when the room was last in use, and LastReason what that was:
+             * "ssh", the name of a coding agent, or "started".
+             * @member
+             * @type {string | null}
+             */
+            this["LastActivity"] = null;
+        }
+        if (!("LastReason" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["LastReason"] = "";
+        }
+        if (!("HoldUntil" in $$source)) {
+            /**
+             * HoldUntil is set while the room is kept running on purpose.
+             * @member
+             * @type {string | null}
+             */
+            this["HoldUntil"] = null;
+        }
+        if (!("StopsAt" in $$source)) {
+            /**
+             * StopsAt already takes the hold into account; nil for a stopped room.
+             * @member
+             * @type {string | null}
+             */
+            this["StopsAt"] = null;
+        }
+        if (!("StoppedAt" in $$source)) {
+            /**
+             * StoppedAt is set while the room is stopped for having been idle.
+             * @member
+             * @type {string | null}
+             */
+            this["StoppedAt"] = null;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new IdleStop instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {IdleStop}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new IdleStop(/** @type {Partial<IdleStop>} */($$parsedSource));
+    }
+}
+
+/**
+ * IdleStopState says what idle stop does for one room, as `playroom list` reports it.
+ * @readonly
+ * @enum {string}
+ */
+export const IdleStopState = {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero: "",
+
+    /**
+     * IdleStopOn: the room stops at StopsAt.
+     */
+    IdleStopOn: "on",
+
+    /**
+     * IdleStopOff: idle stop is turned off for the room.
+     */
+    IdleStopOff: "off",
+
+    /**
+     * IdleStopNoReporter: the room never reported activity, so it does not stop.
+     */
+    IdleStopNoReporter: "no-reporter",
+
+    /**
+     * IdleStopUnknown: the playhouse has no working idle reaper yet, or the room just started.
+     */
+    IdleStopUnknown: "unknown",
 };
 
 /**
@@ -678,6 +919,14 @@ export class Listing {
              */
             this["Ports"] = [];
         }
+        if (!("Idle" in $$source)) {
+            /**
+             * Idle is nil when acloud is older than 0.42.0-beta.3 and does not report it.
+             * @member
+             * @type {IdleStop | null}
+             */
+            this["Idle"] = null;
+        }
 
         Object.assign(this, $$source);
     }
@@ -688,8 +937,9 @@ export class Listing {
      * @returns {Listing}
      */
     static createFrom($$source = {}) {
-        const $$createField17_0 = $$createType0;
-        const $$createField19_0 = $$createType2;
+        const $$createField17_0 = $$createType2;
+        const $$createField19_0 = $$createType4;
+        const $$createField20_0 = $$createType6;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("CapabilityAdditions" in $$parsedSource) {
             $$parsedSource["CapabilityAdditions"] = $$createField17_0($$parsedSource["CapabilityAdditions"]);
@@ -697,7 +947,49 @@ export class Listing {
         if ("Ports" in $$parsedSource) {
             $$parsedSource["Ports"] = $$createField19_0($$parsedSource["Ports"]);
         }
+        if ("Idle" in $$parsedSource) {
+            $$parsedSource["Idle"] = $$createField20_0($$parsedSource["Idle"]);
+        }
         return new Listing(/** @type {Partial<Listing>} */($$parsedSource));
+    }
+}
+
+/**
+ * LocalForward is one `ssh -L`: a port on this machine reaching a port inside
+ * the playroom. Plain integers, so no free-form ssh argument can get through.
+ */
+export class LocalForward {
+    /**
+     * Creates a new LocalForward instance.
+     * @param {Partial<LocalForward>} [$$source = {}] - The source object to create the LocalForward.
+     */
+    constructor($$source = {}) {
+        if (!("LocalPort" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["LocalPort"] = 0;
+        }
+        if (!("RemotePort" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["RemotePort"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new LocalForward instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {LocalForward}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new LocalForward(/** @type {Partial<LocalForward>} */($$parsedSource));
     }
 }
 
@@ -1099,6 +1391,96 @@ export class UpdateInput {
              */
             this["ForceInstall"] = false;
         }
+        if (!("HTTPProxyImage" in $$source)) {
+            /**
+             * HTTPProxyImage adds a proxy to the room or switches its image; RemoveHTTPProxy removes the proxy.
+             * @member
+             * @type {string}
+             */
+            this["HTTPProxyImage"] = "";
+        }
+        if (!("RemoveHTTPProxy" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["RemoveHTTPProxy"] = false;
+        }
+        if (!("ChangeHTTPProxyEnv" in $$source)) {
+            /**
+             * The proxy's variables and files replace the whole set, like Ports, and restart only the proxy.
+             * A bare KEY is read from the host, so those need the same missing-variable confirmation as create.
+             * @member
+             * @type {boolean}
+             */
+            this["ChangeHTTPProxyEnv"] = false;
+        }
+        if (!("HTTPProxyEnv" in $$source)) {
+            /**
+             * @member
+             * @type {string[]}
+             */
+            this["HTTPProxyEnv"] = [];
+        }
+        if (!("ReadVariablesFromLoginShell" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["ReadVariablesFromLoginShell"] = false;
+        }
+        if (!("MissingEnvironmentConfirmed" in $$source)) {
+            /**
+             * @member
+             * @type {string[]}
+             */
+            this["MissingEnvironmentConfirmed"] = [];
+        }
+        if (!("ChangeHTTPProxyFiles" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["ChangeHTTPProxyFiles"] = false;
+        }
+        if (!("HTTPProxyFiles" in $$source)) {
+            /**
+             * @member
+             * @type {string[]}
+             */
+            this["HTTPProxyFiles"] = [];
+        }
+        if (!("HTTPProxyCAFile" in $$source)) {
+            /**
+             * A new CA restarts the room as well as the proxy; the two ways to get one exclude each other.
+             * @member
+             * @type {string}
+             */
+            this["HTTPProxyCAFile"] = "";
+        }
+        if (!("HTTPProxyGenerateCADir" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["HTTPProxyGenerateCADir"] = "";
+        }
+        if (!("RemoveHTTPProxyCA" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["RemoveHTTPProxyCA"] = false;
+        }
+        if (!("IdleTimeout" in $$source)) {
+            /**
+             * IdleTimeout changes how long the room may be idle before it stops: at least 15m, or "off". Blank keeps the
+             * current value. It applies without a restart.
+             * @member
+             * @type {string}
+             */
+            this["IdleTimeout"] = "";
+        }
 
         Object.assign(this, $$source);
     }
@@ -1109,8 +1491,11 @@ export class UpdateInput {
      * @returns {UpdateInput}
      */
     static createFrom($$source = {}) {
-        const $$createField13_0 = $$createType0;
-        const $$createField15_0 = $$createType0;
+        const $$createField13_0 = $$createType2;
+        const $$createField15_0 = $$createType2;
+        const $$createField27_0 = $$createType2;
+        const $$createField29_0 = $$createType2;
+        const $$createField31_0 = $$createType2;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("Ports" in $$parsedSource) {
             $$parsedSource["Ports"] = $$createField13_0($$parsedSource["Ports"]);
@@ -1118,11 +1503,24 @@ export class UpdateInput {
         if ("CapAdd" in $$parsedSource) {
             $$parsedSource["CapAdd"] = $$createField15_0($$parsedSource["CapAdd"]);
         }
+        if ("HTTPProxyEnv" in $$parsedSource) {
+            $$parsedSource["HTTPProxyEnv"] = $$createField27_0($$parsedSource["HTTPProxyEnv"]);
+        }
+        if ("MissingEnvironmentConfirmed" in $$parsedSource) {
+            $$parsedSource["MissingEnvironmentConfirmed"] = $$createField29_0($$parsedSource["MissingEnvironmentConfirmed"]);
+        }
+        if ("HTTPProxyFiles" in $$parsedSource) {
+            $$parsedSource["HTTPProxyFiles"] = $$createField31_0($$parsedSource["HTTPProxyFiles"]);
+        }
         return new UpdateInput(/** @type {Partial<UpdateInput>} */($$parsedSource));
     }
 }
 
 // Private type creation functions
-const $$createType0 = $Create.Array($Create.Any);
-const $$createType1 = PortForward.createFrom;
-const $$createType2 = $Create.Array($$createType1);
+const $$createType0 = LocalForward.createFrom;
+const $$createType1 = $Create.Array($$createType0);
+const $$createType2 = $Create.Array($Create.Any);
+const $$createType3 = PortForward.createFrom;
+const $$createType4 = $Create.Array($$createType3);
+const $$createType5 = IdleStop.createFrom;
+const $$createType6 = $Create.Nullable($$createType5);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as playhouseModels from '../../../../bindings/github.com/avisi-cloud/acloud-playrooms/backend/playhouse/models';
 import * as playroomModels from '../../../../bindings/github.com/avisi-cloud/acloud-playrooms/backend/playroom/models';
+import * as authModels from '../../../../bindings/github.com/avisi-cloud/acloud-playrooms/backend/auth/models';
 import * as localModels from '../../../../bindings/github.com/avisi-cloud/acloud-playrooms/backend/local/models';
 
 /**
@@ -10,8 +11,15 @@ import * as localModels from '../../../../bindings/github.com/avisi-cloud/acloud
 
 /** Fields the UI sets, per input model. */
 const WIRED: Record<string, string[]> = {
+  'auth.LoginOptions': ['Force', 'InsecureStorage', 'ExistingContext', 'NewContext'],
+  'auth.ContextOptions': ['Name', 'Organisation', 'APIURL', 'IssuerURL', 'ClientID', 'HTTPProxy'],
   'local.PlayroomTemplate': ['name', 'options'],
   'local.PlayroomTemplateOptions': [
+    'httpProxyImage',
+    'httpProxyEnv',
+    'httpProxyFiles',
+    'httpProxyCAFile',
+    'httpProxyGenerateCADir',
     'image',
     'storage',
     'cpuReq',
@@ -28,6 +36,7 @@ const WIRED: Record<string, string[]> = {
     'capabilities',
     'capAdd',
     'ephemeral',
+    'idleTimeout',
     'readOnly',
     'privileged',
     'workspaceNamespace',
@@ -35,8 +44,12 @@ const WIRED: Record<string, string[]> = {
     'waitTimeout',
     'forceInstall',
   ],
-  'local.ScheduleSettings': ['Enabled', 'Time', 'Days', 'IdleHours'],
   'playroom.CreateInput': [
+    'HTTPProxyImage',
+    'HTTPProxyEnv',
+    'HTTPProxyFiles',
+    'HTTPProxyCAFile',
+    'HTTPProxyGenerateCADir',
     'Name',
     'Playhouse',
     'Image',
@@ -59,6 +72,7 @@ const WIRED: Record<string, string[]> = {
     'Capabilities',
     'CapAdd',
     'Ephemeral',
+    'IdleTimeout',
     'ReadOnly',
     'Privileged',
     'WorkspaceNamespace',
@@ -67,6 +81,17 @@ const WIRED: Record<string, string[]> = {
     'ForceInstall',
   ],
   'playroom.UpdateInput': [
+    'HTTPProxyImage',
+    'RemoveHTTPProxy',
+    'ChangeHTTPProxyEnv',
+    'HTTPProxyEnv',
+    'ReadVariablesFromLoginShell',
+    'MissingEnvironmentConfirmed',
+    'ChangeHTTPProxyFiles',
+    'HTTPProxyFiles',
+    'HTTPProxyCAFile',
+    'HTTPProxyGenerateCADir',
+    'RemoveHTTPProxyCA',
     'ForceInstall',
     'Name',
     'Playhouse',
@@ -77,6 +102,7 @@ const WIRED: Record<string, string[]> = {
     'MemoryLimit',
     'Exposure',
     'Storage',
+    'IdleTimeout',
     'Capabilities',
     'ChangeReadOnly',
     'ReadOnly',
@@ -94,6 +120,7 @@ const WIRED: Record<string, string[]> = {
   'playroom.DeleteInput': ['ForceInstall', 'Name', 'Playhouse', 'Force', 'NoWait', 'WaitTimeout'],
   'playroom.StartInput': ['ForceInstall', 'Name', 'Playhouse', 'NoWait'],
   'playroom.StopInput': ['ForceInstall', 'Name', 'Playhouse'],
+  'playroom.HoldInput': ['ForceInstall', 'Name', 'Playhouse', 'For'],
   'playroom.OpenInput': ['Name', 'Playhouse', 'Editor', 'Via'],
   'playroom.ConnectInput': [
     'ForceInstall',
@@ -103,8 +130,9 @@ const WIRED: Record<string, string[]> = {
     'ForwardAgent',
     'Via',
     'Terminal',
+    'Forwards',
   ],
-  'playroom.ListInput': ['ForceInstall', 'Playhouse'],
+  'playroom.ListInput': ['ForceInstall', 'Playhouse', 'Mine'],
   'playhouse.CreateInput': [
     'Name',
     'CloudAccount',
@@ -144,6 +172,11 @@ const WIRED: Record<string, string[]> = {
     'TailscaleOAuthClientSecret',
     'MaxPlayroomNodes',
     'MaxPrivilegedNodes',
+    'NodeType',
+    'SystemNodeType',
+    'PlayroomNodeType',
+    'PrivilegedNodeType',
+    'NodeCount',
     'WaitTimeout',
   ],
   'local.HealthCheckInput': ['Terminal', 'Editor', 'CheckTailscale'],
@@ -153,8 +186,8 @@ const WIRED: Record<string, string[]> = {
  * Fields with no control, and why. A reason is required; "not done yet" is a
  * reason, and an honest one.
  */
+
 const UNWIRED: Record<string, Record<string, string>> = {
-  'playroom.CreateInput': {},
   'playroom.UpdateInput': {
     Force: 'Update targets a room the user is looking at; the owner guard is wanted here.',
   },
@@ -166,11 +199,12 @@ const UNWIRED: Record<string, Record<string, string>> = {
   'playroom.StopInput': {
     Force: 'Stopping a room you do not own is not a flow the GUI offers.',
   },
+  'playroom.HoldInput': {
+    Force: 'Holding a room you do not own is not a flow the GUI offers, like stopping it.',
+  },
   'playroom.OpenInput': {},
   'playroom.ConnectInput': {},
-  'playroom.ListInput': {
-    Mine: 'Filtered client-side for an instant toggle; re-listing per keystroke would be worse.',
-  },
+  'playroom.ListInput': {},
   'playhouse.CreateInput': {},
   'playhouse.DeleteInput': {},
   'playhouse.UpdateInput': {},
@@ -179,14 +213,16 @@ const UNWIRED: Record<string, Record<string, string>> = {
 
 /** A zero-valued instance of each model, which is where the field names live. */
 const MODELS: Record<string, object> = {
+  'auth.LoginOptions': new authModels.LoginOptions({}),
+  'auth.ContextOptions': new authModels.ContextOptions({}),
   'local.PlayroomTemplate': new localModels.PlayroomTemplate({}),
   'local.PlayroomTemplateOptions': new localModels.PlayroomTemplateOptions({}),
-  'local.ScheduleSettings': new localModels.ScheduleSettings({}),
   'playroom.CreateInput': new playroomModels.CreateInput({}),
   'playroom.UpdateInput': new playroomModels.UpdateInput({}),
   'playroom.DeleteInput': new playroomModels.DeleteInput({}),
   'playroom.StartInput': new playroomModels.StartInput({}),
   'playroom.StopInput': new playroomModels.StopInput({}),
+  'playroom.HoldInput': new playroomModels.HoldInput({}),
   'playroom.OpenInput': new playroomModels.OpenInput({}),
   'playroom.ConnectInput': new playroomModels.ConnectInput({}),
   'playroom.ListInput': new playroomModels.ListInput({}),

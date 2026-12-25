@@ -18,15 +18,28 @@ test('finds installed versions, the release stage and feedback from the sidebar 
   ).toHaveAttribute('href', 'https://github.com/avisi-cloud/acloud-playrooms/issues');
 });
 
+test('stays quiet on acloud 0.41 when the config has no credential store items', async ({
+  page,
+}) => {
+  await page.goto('/rooms?compatibility=before-042');
+  await expect(page.getByRole('link', { name: 'acloud compatibility warning' })).toHaveCount(0);
+});
+
 for (const [scenario, explanation] of [
   ['older', 'This interface needs acloud 0.40.0 or later'],
-  ['newer', 'This interface was checked against acloud 0.41.0'],
+  ['newer', 'This interface was checked against acloud 0.42.0'],
+  ['mixed', 'Your acloud config keeps credentials in the system credential store'],
 ]) {
   test(`explains the ${scenario} acloud compatibility warning in About`, async ({ page }) => {
     await page.goto(`/rooms?compatibility=${scenario}`);
+    // Startup is done once the list says when it was read; the tooltip can close while it still loads.
+    await expect(page.getByText(/^Updated /).first()).toBeVisible();
     const warning = page.getByRole('link', { name: 'acloud compatibility warning' });
-    await warning.focus();
-    await expect(page.getByRole('tooltip')).toContainText(explanation);
+    await expect(async () => {
+      await warning.blur();
+      await warning.focus();
+      await expect(page.getByRole('tooltip')).toContainText(explanation, { timeout: 1000 });
+    }).toPass();
     await warning.press('Enter');
     await expect(page).toHaveURL('/settings/about');
     await expect(page.getByRole('heading', { name: 'Version information' })).toBeFocused();

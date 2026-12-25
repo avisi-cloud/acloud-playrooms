@@ -1,86 +1,25 @@
-<ng-template #playhouseVersions let-playhouse>
-  @let upgrade = facts.upgrade(playhouse);
-  <div class="version-summary">
-    <div class="version-layout-line">
-      <span class="layout-version"
-        >Layout
-        {{
-          (playhouse.LayoutVersion ?? null) === null ? 'unknown' : 'v' + playhouse.LayoutVersion
-        }}</span
-      >
-      @if (jobs.isConverging(playhouse.Slug)) {
-        <span class="layout-updating" role="status">Updating…</span>
-      } @else {
-        @let layout = describeLayout(playhouse.LayoutStatus);
-        @if (layout.opensUpdate && !jobs.canResume(playhouse.Slug) && !isDeleting(playhouse.Slug)) {
-          <button
-            type="button"
-            class="layout-badge-button"
-            [pTooltip]="layout.hint"
-            [attr.aria-label]="'Bring ' + playhouse.Slug + ' up to date'"
-            (click)="askUpdate(playhouse, $event)"
-            tooltipEvent="both"
-          >
-            <p-tag [value]="layout.label" [severity]="layout.severity" styleClass="ph-tag" />
-          </button>
-        } @else {
-          <p-tag
-            [value]="layout.label"
-            [severity]="layout.severity"
-            [pTooltip]="layout.hint"
-            styleClass="ph-tag"
-            tooltipEvent="both"
-            tabindex="0"
-          />
-        }
-      }
-    </div>
-    @if (facts.version(playhouse); as version) {
-      <span class="kubernetes-version">Kubernetes {{ version }}</span>
-    }
-    @if (upgrade.state === 'available') {
-      <p-tag
-        [value]="'AME ' + upgrade.version + ' available'"
-        severity="warn"
-        styleClass="ph-tag"
-      />
-    }
-  </div>
-</ng-template>
-
-<ng-template #playhouseSummary let-playhouse>
-  @let type = facts.type(playhouse);
-  @let playroomCount = facts.playroomCount(playhouse);
-  @if (type || playroomCount !== undefined) {
-    <div class="playhouse-summary">
-      @if (type) {
-        <span>{{ type }}</span>
-      }
-      @if (playroomCount !== undefined) {
-        <span>{{ playroomCount }} {{ playroomCount === 1 ? 'playroom' : 'playrooms' }}</span>
-      }
-    </div>
-  }
-</ng-template>
-
 <div class="page-shell select-view">
   <header class="page-header">
     <div>
       <h1 appPageHeading class="page-header-title">Playhouses<span class="punt">.</span></h1>
-      <p class="page-header-sub">Manage the cluster layer that hosts your playrooms.</p>
     </div>
     <div class="page-header-actions">
+      @if (updatedAgo(); as ago) {
+        <span class="refreshed-at">Updated {{ ago }}</span>
+      }
       <p-button
-        label="Refresh"
         icon="pi pi-refresh"
         severity="secondary"
-        [outlined]="true"
+        [text]="true"
         size="small"
+        ariaLabel="Refresh"
+        pTooltip="Refresh (⌘R)"
+        tooltipEvent="both"
         [disabled]="loading() || refreshing()"
         [loading]="refreshing()"
         (click)="refreshPlayhouses()"
       />
-      <p-button label="Create Playhouse" icon="pi pi-plus" size="small" (click)="openCreate()" />
+      <p-button label="Create playhouse" icon="pi pi-plus" size="small" (click)="openCreate()" />
     </div>
   </header>
 
@@ -154,340 +93,289 @@
           </div>
         </div>
       }
-      <section class="manager-layout">
-        <section class="table-panel">
-          <div class="table-toolbar">
-            <div>
-              <div class="table-title">Available playhouses</div>
-              <div class="table-sub">
-                {{ playhouses().length }} visible in the current organisation context
-              </div>
-            </div>
+      @if (playhouses().length === 0 && provisioningSlugs().length === 0) {
+        <div class="empty-state">
+          <div class="empty-state-icon">
+            <i class="pi pi-inbox" style="font-size: 1.75rem"></i>
           </div>
-
-          @if (playhouses().length === 0 && provisioningSlugs().length === 0) {
-            <div class="empty-state">
-              <div class="empty-state-icon">
-                <i class="pi pi-inbox" style="font-size: 1.75rem"></i>
-              </div>
-              <h3 class="empty-state-title">
-                No playhouses in {{ scope.currentOrganisation() || 'this organisation' }}
-              </h3>
-              <p class="empty-state-text">
-                A playhouse hosts your playrooms. Create one, or switch to the organisation that has
-                yours.
-              </p>
-              <div class="empty-state-actions">
-                <p-button
-                  label="Create a playhouse"
-                  icon="pi pi-plus"
-                  size="small"
-                  (click)="openCreate()"
-                />
-                <p-button
-                  label="Switch organisation"
-                  icon="pi pi-building"
-                  severity="secondary"
-                  [outlined]="true"
-                  size="small"
-                  (click)="showPlayhouseChooser = true"
-                />
-              </div>
-            </div>
-          } @else {
-            <div class="ph-table-wrap">
-              <table class="ph-table">
-                <thead>
-                  <tr>
-                    <th class="actions-col">Actions</th>
-                    <th>Playhouse</th>
-                    <th>Status</th>
-                    <th class="col-region">Region</th>
-                    <th class="col-version">Versions</th>
-                    <th class="col-identity">Identity</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (slug of provisioningSlugs(); track slug) {
-                    <tr class="provisioning-row">
-                      <td class="actions-col">
-                        <div class="row-actions">
-                          <i
-                            class="pi pi-spin pi-spinner"
-                            pTooltip="Provisioning"
-                            tooltipEvent="both"
-                            tabindex="0"
-                          ></i>
-                        </div>
-                      </td>
-                      <td>
-                        <div class="slug-cell">
-                          <div class="slug-text">
-                            <span class="slug-main">{{ slug }}</span>
-                          </div>
-                        </div>
-                      </td>
-                      <td><p-tag value="creating" severity="warn" styleClass="ph-tag" /></td>
-                      <td class="col-region">-</td>
-                      <td class="col-version">-</td>
-                      <td class="col-identity"><span class="mono muted">-</span></td>
-                    </tr>
-                  }
-                  @for (playhouse of playhouses(); track playhouse.Slug) {
-                    <tr
-                      [class.selected-row]="playhouse.Slug === state.playhouse()"
-                      [class.provisioning-row]="isDeleting(playhouse.Slug)"
-                    >
-                      <td class="actions-col">
-                        <div class="row-actions">
-                          @if (isDeleting(playhouse.Slug)) {
-                            <i
-                              class="pi pi-spin pi-spinner"
-                              pTooltip="Deleting"
-                              tooltipEvent="both"
-                              tabindex="0"
-                            ></i>
-                          } @else if (jobs.isConverging(playhouse.Slug)) {
-                            <i
-                              class="pi pi-spin pi-spinner"
-                              pTooltip="Updating"
-                              tooltipEvent="both"
-                              tabindex="0"
-                            ></i>
-                          } @else {
-                            <p-button
-                              icon="pi pi-arrow-right"
-                              severity="secondary"
-                              [outlined]="true"
-                              size="small"
-                              pTooltip="Use playhouse"
-                              [ariaLabel]="'Use playhouse ' + playhouse.Slug"
-                              (click)="selectPlayhouse(playhouse.Slug)"
-                              tooltipEvent="both"
-                            />
-                            <p-button
-                              icon="pi pi-sliders-h"
-                              severity="secondary"
-                              [outlined]="true"
-                              size="small"
-                              pTooltip="Edit playhouse"
-                              [ariaLabel]="'Edit playhouse ' + playhouse.Slug"
-                              (click)="askUpdate(playhouse, $event)"
-                              tooltipEvent="both"
-                            />
-                            @let deleteProtected = facts.isDeleteProtected(playhouse);
-                            @let deleteLabel = 'Delete playhouse ' + playhouse.Slug;
-                            @let deleteHintId = 'playhouse-delete-hint-' + playhouse.Identity;
-                            <span class="delete-action">
-                              <button
-                                pButton
-                                type="button"
-                                icon="pi pi-trash"
-                                severity="danger"
-                                [outlined]="true"
-                                size="small"
-                                [disabled]="deleteProtected"
-                                [attr.aria-disabled]="deleteProtected ? true : null"
-                                [attr.aria-label]="deleteLabel"
-                                [attr.aria-describedby]="deleteProtected ? deleteHintId : null"
-                                [pTooltip]="deleteProtected ? '' : 'Delete playhouse'"
-                                tooltipEvent="both"
-                                (click)="askDelete(playhouse, $event)"
-                              ></button>
-                              @if (deleteProtected) {
-                                <span
-                                  class="delete-protection-target"
-                                  role="group"
-                                  tabindex="0"
-                                  [attr.aria-label]="deleteLabel"
-                                  [attr.aria-describedby]="deleteHintId"
-                                  [pTooltip]="deleteProtectionHint"
-                                  tooltipEvent="both"
-                                  tooltipPosition="top"
-                                ></span>
-                                <span [id]="deleteHintId" hidden>{{ deleteProtectionHint }}</span>
-                              }
-                            </span>
-                          }
-                        </div>
-                      </td>
-                      <td>
-                        <div class="slug-cell">
-                          <div class="slug-text">
-                            @if (playhouse.Identity) {
-                              <a
-                                class="slug-main playhouse-detail-link"
-                                [routerLink]="['/playhouse', playhouse.Identity]"
-                                [attr.aria-label]="'View details for ' + playhouse.Slug"
-                                >{{ playhouse.Slug }}</a
-                              >
-                            } @else {
-                              <span class="slug-main">{{ playhouse.Slug }}</span>
-                            }
-                            <ng-container
-                              *ngTemplateOutlet="
-                                playhouseSummary;
-                                context: { $implicit: playhouse }
-                              "
-                            />
-                            <div class="slug-meta">
-                              @if (playhouse.Region) {
-                                <span class="muted folded-region">{{ playhouse.Region }}</span>
-                              }
-                              <ng-container
-                                *ngTemplateOutlet="
-                                  playhouseVersions;
-                                  context: { $implicit: playhouse }
-                                "
-                              />
-                              <span class="muted">{{ playhouse.Identity || '-' }}</span>
-                            </div>
-                          </div>
-                          @if (playhouse.Slug === state.playhouse()) {
-                            <span class="selected-pill">selected</span>
-                          }
-                        </div>
-                      </td>
-                      <td>
-                        @if (isDeleting(playhouse.Slug)) {
-                          <p-tag value="deleting" severity="danger" styleClass="ph-tag" />
-                        } @else {
-                          <div class="status-cell">
-                            @if (facts.status(playhouse); as status) {
-                              <p-tag
-                                [value]="status.label"
-                                [severity]="status.severity"
-                                styleClass="ph-tag"
-                              />
-                            }
-                            @if (jobs.canResume(playhouse.Slug)) {
-                              @if (!jobs.isConverging(playhouse.Slug)) {
-                                <button
-                                  type="button"
-                                  class="layout-badge-button"
-                                  pTooltip="The create stopped after the cluster was made. Resume runs acloud playhouse update to finish it."
-                                  [attr.aria-label]="'Resume the setup of ' + playhouse.Slug"
-                                  (click)="resumeSetup(playhouse.Slug, $event)"
-                                  tooltipEvent="both"
-                                >
-                                  <p-tag
-                                    value="setup incomplete · resume"
-                                    severity="warn"
-                                    styleClass="ph-tag"
-                                  />
-                                </button>
-                              }
-                            }
-                          </div>
-                        }
-                      </td>
-                      <td class="col-region">{{ playhouse.Region }}</td>
-                      <td class="col-version">
-                        <ng-container
-                          *ngTemplateOutlet="playhouseVersions; context: { $implicit: playhouse }"
-                        />
-                      </td>
-                      <td class="col-identity">
-                        <span
-                          class="mono muted identity-value"
-                          [pTooltip]="playhouse.Identity || ''"
-                          [tooltipDisabled]="!playhouse.Identity"
-                          tooltipEvent="both"
-                          >{{ playhouse.Identity || '-' }}</span
-                        >
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          }
-
-          <div class="select-footer-hint">
-            <i class="pi pi-info-circle"></i>
-            <span
-              >Missing a playhouse here usually means the CLI organisation context is different.
-              Check <code>acloud context list</code>.</span
-            >
-          </div>
-        </section>
-
-        <!-- Below the table, and side by side until the panel is too narrow for
-             two. The three-column layout put the table in a middle rail that only
-             paid off on a wide window. -->
-        <div class="manager-rail">
-          <aside class="manager-panel">
-            <div class="panel-label">Current playhouse</div>
-            @if (selectedPlayhouse(); as current) {
-              <div class="current-box">
-                <div class="current-head">
-                  <div class="current-icon"><i class="pi pi-home"></i></div>
-                  @if (facts.status(current); as status) {
-                    <p-tag
-                      [value]="status.label"
-                      [severity]="status.severity"
-                      styleClass="ph-tag"
-                    />
-                  }
-                </div>
-                <div class="current-slug">{{ current.Slug }}</div>
-                <div class="current-meta">
-                  <ng-container
-                    *ngTemplateOutlet="playhouseSummary; context: { $implicit: current }"
-                  />
-                  @if (current.Region) {
-                    <span
-                      ><i class="pi pi-map-marker" aria-hidden="true"></i>{{ current.Region }}</span
-                    >
-                  }
-                  <ng-container
-                    *ngTemplateOutlet="playhouseVersions; context: { $implicit: current }"
-                  />
-                </div>
-                <p-button
-                  label="Open playrooms"
-                  icon="pi pi-arrow-right"
-                  size="small"
-                  styleClass="w-full"
-                  (click)="selectPlayhouse(current.Slug)"
-                />
-              </div>
-            } @else {
-              <div class="empty-panel">
-                <div class="empty-panel-icon"><i class="pi pi-home"></i></div>
-                <div class="empty-panel-title">No playhouse selected</div>
-                <div class="empty-panel-text">
-                  Select one from the list or create a new playhouse.
-                </div>
-              </div>
-            }
-          </aside>
-
-          <aside class="manager-panel flow-panel">
-            <div class="panel-label">Create flow</div>
-            <div class="flow-list">
-              <div class="flow-item"><span>1</span>Name the playhouse</div>
-              <div class="flow-item"><span>2</span>Choose how playrooms connect</div>
-              <div class="flow-item"><span>3</span>Use inferred placement or advanced flags</div>
-              <div class="flow-item"><span>4</span>Review the equivalent CLI command</div>
-            </div>
+          <h3 class="empty-state-title">
+            No playhouses in {{ scope.currentOrganisation() || 'this organisation' }}
+          </h3>
+          <p class="empty-state-text">
+            A playhouse hosts your playrooms. Create one, or switch to the organisation that has
+            yours.
+          </p>
+          <div class="empty-state-actions">
             <p-button
-              label="Start create"
+              label="Create a playhouse"
               icon="pi pi-plus"
               size="small"
-              [outlined]="true"
-              styleClass="w-full"
               (click)="openCreate()"
             />
-          </aside>
+            <p-button
+              label="Switch organisation"
+              icon="pi pi-building"
+              severity="secondary"
+              [outlined]="true"
+              size="small"
+              (click)="openChooser('organisation')"
+            />
+            <p-button
+              label="Switch context"
+              icon="pi pi-link"
+              severity="secondary"
+              [outlined]="true"
+              size="small"
+              (click)="openChooser('context')"
+            />
+          </div>
         </div>
-      </section>
+      } @else {
+        <div class="ph-table-wrap">
+          <table class="ph-table">
+            <thead>
+              <tr>
+                <th>Playhouse</th>
+                <th class="col-rooms">Playrooms</th>
+                <th>Status</th>
+                <th class="col-version">Kubernetes</th>
+                <th class="actions-col"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (slug of provisioningSlugs(); track slug) {
+                <tr class="provisioning-row">
+                  <td>
+                    <span class="slug-main">{{ slug }}</span>
+                  </td>
+                  <td class="col-rooms">-</td>
+                  <td>
+                    <p-tag value="creating" severity="warn" styleClass="ph-tag" />
+                  </td>
+                  <td class="col-version">-</td>
+                  <td class="actions-col">
+                    <i
+                      class="pi pi-spin pi-spinner"
+                      pTooltip="Provisioning"
+                      tooltipEvent="both"
+                      tabindex="0"
+                    ></i>
+                  </td>
+                </tr>
+              }
+              @for (playhouse of playhouses(); track playhouse.Identity || playhouse.Slug) {
+                @let layout = describeLayout(playhouse);
+                @let busy = isDeleting(playhouse.Slug) || jobs.isConverging(playhouse.Slug);
+                @let layoutNote = layoutRowNote(playhouse);
+                @let playroomCount = facts.playroomCount(playhouse);
+                @let requested = requestedTotals(playhouse);
+                @let upgrade = facts.upgrade(playhouse);
+                <tr
+                  class="playhouse-row"
+                  [class.selected-row]="isSelected(playhouse)"
+                  [class.provisioning-row]="isDeleting(playhouse.Slug)"
+                  [class.has-layout-row]="!!layoutNote"
+                >
+                  <td>
+                    <div class="slug-text">
+                      @if (playhouse.Identity) {
+                        <a
+                          class="slug-main playhouse-detail-link"
+                          [routerLink]="['/playhouse', playhouse.Identity]"
+                          [attr.aria-label]="'View details for ' + playhouse.Slug"
+                          >{{ playhouse.Slug }}</a
+                        >
+                      } @else {
+                        <span class="slug-main">{{ playhouse.Slug }}</span>
+                      }
+                      @if (rowSubline(playhouse); as subline) {
+                        <span class="slug-scope">{{ subline }}</span>
+                      }
+                      @if (facts.version(playhouse); as version) {
+                        <span class="slug-scope slug-version">Kubernetes {{ version }}</span>
+                      }
+                    </div>
+                  </td>
+                  <td class="col-rooms">
+                    @if (playroomCount !== undefined) {
+                      <span class="rooms-count">{{ playroomCount }}</span>
+                    } @else {
+                      <span class="muted">-</span>
+                    }
+                    @if (requested; as total) {
+                      <span
+                        class="requested-totals"
+                        [pTooltip]="total.details.join('. ')"
+                        tooltipEvent="both"
+                        tabindex="0"
+                      >
+                        @if (total.hasUnknown) {
+                          <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+                        }
+                        <span class="sr-only">Requested </span>{{ total.summary }}
+                      </span>
+                    }
+                  </td>
+                  <td>
+                    @if (isDeleting(playhouse.Slug)) {
+                      <p-tag value="deleting" severity="danger" styleClass="ph-tag" />
+                    } @else {
+                      <div class="status-cell">
+                        @if (facts.status(playhouse); as status) {
+                          <p-tag
+                            [value]="status.label"
+                            [severity]="status.severity"
+                            styleClass="ph-tag"
+                          />
+                        }
+                        @if (jobs.isConverging(playhouse.Slug)) {
+                          <span class="layout-updating" role="status">Updating…</span>
+                        } @else if (jobs.canResume(playhouse.Slug)) {
+                          <button
+                            type="button"
+                            class="layout-badge-button"
+                            pTooltip="The create stopped after the cluster was made. Resume runs acloud playhouse update to finish it."
+                            [attr.aria-label]="'Resume the setup of ' + playhouse.Slug"
+                            (click)="resumeSetup(playhouse.Slug, $event)"
+                            tooltipEvent="both"
+                          >
+                            <p-tag
+                              value="setup incomplete · resume"
+                              severity="warn"
+                              styleClass="ph-tag"
+                            />
+                          </button>
+                        }
+                      </div>
+                    }
+                  </td>
+                  <td class="col-version">
+                    @if (facts.version(playhouse); as version) {
+                      <span class="kubernetes-version">{{ version }}</span>
+                    } @else {
+                      <span class="muted">-</span>
+                    }
+                    @if (upgrade.state === 'available') {
+                      <p-tag
+                        [value]="'AME ' + upgrade.version + ' available'"
+                        severity="warn"
+                        styleClass="ph-tag"
+                      />
+                    }
+                  </td>
+                  <td class="actions-col">
+                    @if (!busy) {
+                      <div class="row-actions">
+                        @if (isSelected(playhouse)) {
+                          <p-button
+                            label="Open playrooms"
+                            size="small"
+                            [ariaLabel]="'Open playrooms of ' + playhouse.Slug"
+                            (click)="selectPlayhouse(playhouse)"
+                          />
+                        } @else {
+                          <p-button
+                            label="Use"
+                            severity="secondary"
+                            [outlined]="true"
+                            size="small"
+                            [ariaLabel]="'Use playhouse ' + playhouse.Slug"
+                            (click)="selectPlayhouse(playhouse)"
+                          />
+                        }
+                        <p-button
+                          label="Edit"
+                          severity="secondary"
+                          [outlined]="true"
+                          size="small"
+                          [ariaLabel]="'Edit playhouse ' + playhouse.Slug"
+                          (click)="askUpdate(playhouse, $event)"
+                        />
+                        <p-button
+                          icon="pi pi-ellipsis-h"
+                          severity="secondary"
+                          [text]="true"
+                          size="small"
+                          [ariaLabel]="'More actions for playhouse ' + playhouse.Slug"
+                          pTooltip="More actions"
+                          tooltipEvent="both"
+                          (click)="openMenu(playhouse, $event)"
+                        />
+                      </div>
+                    } @else {
+                      <i
+                        class="pi pi-spin pi-spinner"
+                        [pTooltip]="isDeleting(playhouse.Slug) ? 'Deleting' : 'Updating'"
+                        tooltipEvent="both"
+                        tabindex="0"
+                      ></i>
+                    }
+                  </td>
+                </tr>
+                @if (layoutNote; as note) {
+                  <tr class="layout-row">
+                    <td colspan="5">
+                      <div class="layout-note">
+                        <i class="pi pi-info-circle" aria-hidden="true"></i>
+                        <span class="layout-note-text"
+                          ><strong>{{ note.title }}.</strong> {{ note.text }}</span
+                        >
+                        @if (layout.opensUpdate) {
+                          <p-button
+                            label="Bring up to date"
+                            severity="secondary"
+                            [outlined]="true"
+                            size="small"
+                            [ariaLabel]="'Bring ' + playhouse.Slug + ' up to date'"
+                            (click)="askUpdate(playhouse, $event)"
+                          />
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="select-footer-hint">
+          <span>Don’t see your playhouse? It may be in another organisation or context.</span>
+          <div class="select-footer-actions">
+            <p-button
+              label="Switch organisation"
+              severity="secondary"
+              [outlined]="true"
+              size="small"
+              (click)="openChooser('organisation')"
+            />
+            <p-button
+              label="Switch context"
+              severity="secondary"
+              [outlined]="true"
+              size="small"
+              (click)="openChooser('context')"
+            />
+          </div>
+        </div>
+      }
     }
   </div>
 </div>
 
+<p-menu #rowMenu [model]="menuItems()" [popup]="true" appendTo="body">
+  <ng-template #end>
+    @if (menuTargetProtected()) {
+      <p class="menu-hint">{{ deleteProtectionHint }}</p>
+    }
+  </ng-template>
+</p-menu>
+
 @defer (when showPlayhouseChooser) {
-  <app-playhouse-chooser [(visible)]="showPlayhouseChooser" />
+  <app-playhouse-chooser
+    [(visible)]="showPlayhouseChooser"
+    [initialField]="playhouseChooserField"
+  />
 }
 
 <!-- ── Create wizard ─────────────────────────────────────────────────────── -->

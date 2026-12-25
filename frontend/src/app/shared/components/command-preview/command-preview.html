@@ -43,7 +43,7 @@
     >
       <span class="command-prompt">❯</span>
       @if (resolvedCommand(); as resolved) {
-        <span class="command-text">
+        <span class="command-text" [class.command-text--wrap]="wrap">
           @for (part of splitCommandPreview(resolved); track $index) {
             <span [class.command-flag]="part.kind === 'flag'">{{ part.text }}</span>
           }

@@ -2,10 +2,20 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { ToolStatus } from '../../shared/models';
 import { CliConsoleService } from './cli-console';
 import { preferredTerminal } from './playroom-lifecycle';
-import { AcloudBinaryStatus, AcloudCompatibility, wailsApi } from './wails-api';
+import {
+  AcloudBinaryStatus,
+  AcloudCompatibility,
+  AcloudFeatureSupport,
+  AcloudFeatures,
+  LoginOptions,
+  wailsApi,
+} from './wails-api';
 import { PlayroomStateService } from './playroom-state';
 
-/** How long to wait for an interactive login to land, and how often to look. */
+/** A newer acloud feature a screen can depend on; the names are the fields of the backend feature table. */
+export type AcloudFeatureName = keyof AcloudFeatures;
+
+/** How long to wait for an interactive login that the backend does not wait for, and how often to look. */
 const LOGIN_TIMEOUT_MS = 120_000;
 const LOGIN_POLL_MS = 2_000;
 
@@ -20,10 +30,13 @@ export class AcloudSessionService {
 
   private readonly _version = signal<string>('');
   private readonly _compatibility = signal<AcloudCompatibility | null>(null);
+  private readonly _features = signal<AcloudFeatures | null>(null);
   private readonly _toolStatuses = signal<ToolStatus[]>([]);
   private readonly _signingInOrOut = signal<boolean>(false);
+  private readonly _userName = signal('');
   private readonly _binary = signal<AcloudBinaryStatus | null>(null);
 
+  readonly userName = this._userName.asReadonly();
   readonly version = this._version.asReadonly();
   readonly toolStatuses = this._toolStatuses.asReadonly();
   readonly signingInOrOut = this._signingInOrOut.asReadonly();
@@ -42,10 +55,19 @@ export class AcloudSessionService {
   readonly acloudIsMissing = computed<boolean>(() => this._binary()?.Found === false);
 
   /**
-   * Set only when the running acloud is older than this GUI needs, or newer than
-   * the version it was verified against. Null otherwise, unreadable versions included.
+   * Set only when the running acloud is older than this GUI needs, newer than the
+   * version it was verified against, or older than the credential store names in
+   * the config. Null otherwise, unreadable versions included.
    */
   readonly compatibility = this._compatibility.asReadonly();
+
+  /** What the running acloud can do. Null until it has been read, which is not the same as "cannot". */
+  readonly features = this._features.asReadonly();
+
+  /** One feature of the running acloud, or null while that is not known yet. */
+  featureSupport(feature: AcloudFeatureName): AcloudFeatureSupport | null {
+    return this._features()?.[feature] ?? null;
+  }
 
   /**
    * Everything the sidebar reports about the local installation. The binary is
@@ -97,13 +119,16 @@ export class AcloudSessionService {
   private async loadCompatibilityWarning(): Promise<void> {
     try {
       const compatibility = await wailsApi.getAcloudCompatibility();
+      this._features.set(compatibility.Features);
       this._compatibility.set(
         compatibility.RunningVersionIsOlderThanMinimum ||
-          compatibility.RunningVersionIsNewerThanVerified
+          compatibility.RunningVersionIsNewerThanVerified ||
+          compatibility.ConfigHasCredentialStoreItemsForNewerAcloud
           ? compatibility
           : null,
       );
     } catch {
+      this._features.set(null);
       this._compatibility.set(null);
     }
   }
@@ -140,48 +165,34 @@ export class AcloudSessionService {
 
     if (!signedIn) {
       this.state.setUser('');
+      this._userName.set('');
       return;
     }
-    try {
-      this.state.setUser(await wailsApi.getCurrentUserEmail());
-    } catch {
-      this.state.setUser('');
-    }
+    const email = await wailsApi.getCurrentUserEmail().catch(() => '');
+    this.state.setUser(email);
+    this._userName.set(email ? '' : await wailsApi.getCurrentUserName().catch(() => ''));
   }
 
   /**
-   * Opens the interactive login in the user's terminal and returns immediately,
-   * so this is not success — `waitForCredentialsToAppear` is the other half.
+   * Runs the terminal login and reports whether credentials appeared. On macOS the
+   * backend waits for the command to finish; elsewhere it returns once the terminal
+   * opens, so the credentials are polled until the login lands or LOGIN_TIMEOUT_MS passes.
    */
-  async openLoginInTerminal(): Promise<void> {
-    await wailsApi.loginWithTerminal(preferredTerminal());
-  }
-
-  /**
-   * Polls the stored credentials until a login lands, and reports whether one
-   * did. LOGIN_TIMEOUT_MS is generous for an OIDC round-trip.
-   */
-  async waitForCredentialsToAppear(): Promise<boolean> {
-    const deadline = Date.now() + LOGIN_TIMEOUT_MS;
-    while (Date.now() < deadline) {
-      await new Promise((resolve) => setTimeout(resolve, LOGIN_POLL_MS));
-      await this.refreshSignedInUser();
-      if (this.state.loggedIn()) return true;
-    }
-    await this.refreshSignedInUser();
-    return this.state.loggedIn();
-  }
-
-  /**
-   * Both halves of the login as one busy period, so the account button and
-   * setup cannot start a second one. Resolves to whether credentials appeared.
-   */
-  async signInThroughTerminal(onTerminalOpened: () => void): Promise<boolean> {
+  async signInThroughTerminal(
+    onLoginStarted: () => void,
+    options: Partial<LoginOptions> = {},
+  ): Promise<boolean> {
     this.markSigningInOrOut(true);
     try {
-      await this.openLoginInTerminal();
-      onTerminalOpened();
-      return await this.waitForCredentialsToAppear();
+      onLoginStarted();
+      const deadline = Date.now() + LOGIN_TIMEOUT_MS;
+      await wailsApi.loginWithTerminal(preferredTerminal(), options);
+      await this.refreshSignedInUser();
+      while (!this.state.loggedIn() && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, LOGIN_POLL_MS));
+        await this.refreshSignedInUser();
+      }
+      return this.state.loggedIn();
     } finally {
       this.markSigningInOrOut(false);
     }

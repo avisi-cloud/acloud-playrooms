@@ -5,6 +5,7 @@ import {
   describeSizeInPlainWords,
   resourcesOfSize,
   sizeMatchingResources,
+  sizeTileLines,
 } from './playroom-size';
 
 const yourDefaults = { cpuReq: '250m', cpuLim: '4', memReq: '2Gi', memLim: '2Gi' };
@@ -95,5 +96,24 @@ describe('describeResourcesInPlainWords', () => {
     expect(
       describeResourcesInPlainWords({ cpuReq: 'lots', cpuLim: '2', memReq: '2GB', memLim: '2GB' }),
     ).toBe('lots–2 CPU · 2GB memory');
+  });
+});
+
+describe('sizeTileLines', () => {
+  it('gives a size one value per line, from the plain words', () => {
+    expect(sizeTileLines('small', resourcesOfSize('small', yourDefaults))).toEqual([
+      '0.25–2 CPU',
+      '2 GiB memory',
+    ]);
+  });
+
+  it('says Whole machine for Max with no cap, without a number', () => {
+    expect(sizeTileLines('max', resourcesOfSize('max', yourDefaults))).toEqual(['Whole machine']);
+  });
+
+  it('keeps an unknown value unknown', () => {
+    expect(
+      sizeTileLines('custom', { cpuReq: 'none', cpuLim: 'none', memReq: 'none', memLim: 'none' }),
+    ).toEqual(['CPU not set', 'memory not set']);
   });
 });

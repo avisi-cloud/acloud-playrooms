@@ -372,6 +372,12 @@ describe('MenuBarService', () => {
     Version: '1',
     LayoutVersion: null,
     LayoutStatus: '',
+    Organisation: '',
+    Environment: '',
+    Context: '',
+    CloudAccount: '',
+    HTTPProxySupport: 'unknown',
+    IdleStopSupport: 'unknown',
   });
 
   it('reads playhouses at startup and again after a scope change, without polling on playhouse changes', async () => {
@@ -445,6 +451,7 @@ describe('MenuBarService', () => {
       false,
       '',
       false,
+      [],
     );
     expect(wailsApi.showMainWindow).not.toHaveBeenCalled();
   });

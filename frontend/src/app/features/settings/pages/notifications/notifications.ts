@@ -1,7 +1,7 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { PageHeadingDirective } from '../../../../shared/directives/page-heading';
-import { EveningStopService } from '../../../../core/services/evening-stop';
-import { InputTextModule } from 'primeng/inputtext';
+import { AcloudSessionService } from '../../../../core/services/acloud-session';
+import { IdleStopWarningService } from '../../../../core/services/idle-stop-warning';
 import { DesktopNotificationsService } from '../../../../core/services/desktop-notifications';
 import { DockBadge } from '../../../../shared/models';
 import { FormsModule } from '@angular/forms';
@@ -10,17 +10,18 @@ import { ToggleSwitchModule } from 'primeng/toggleswitch';
 
 @Component({
   selector: 'app-notifications-settings',
-  imports: [PageHeadingDirective, FormsModule, InputTextModule, SelectModule, ToggleSwitchModule],
+  imports: [PageHeadingDirective, FormsModule, SelectModule, ToggleSwitchModule],
   templateUrl: './notifications.html',
   styleUrl: '../settings/settings-sections.css',
 })
 export class NotificationsSettingsComponent {
   readonly desktop = inject(DesktopNotificationsService);
-  readonly schedule = inject(EveningStopService);
-  readonly scheduleDays = [
-    { label: 'Weekdays', value: 'weekdays' },
-    { label: 'Every day', value: 'every-day' },
-  ];
+  readonly idleStopWarning = inject(IdleStopWarningService);
+  private readonly session = inject(AcloudSessionService);
+  /** An acloud older than 0.42.0-beta.3 has no idle stop: rooms just keep running. */
+  readonly idleStopMissing = computed(
+    () => this.session.featureSupport('IdleStop')?.Available === false,
+  );
   readonly dockBadgeOptions: { label: string; value: DockBadge }[] = [
     { label: 'Failed rooms', value: 'failed' },
     { label: 'Running rooms', value: 'running' },

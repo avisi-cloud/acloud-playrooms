@@ -49,6 +49,11 @@ export function blankCreateForm(playhouse: string, defaults?: DefaultsLookup): C
     noWait: false,
     waitTimeout: value('wait-timeout', DEFAULTS.waitTimeout),
     forceInstall: false,
+    httpProxyImage: '',
+    httpProxyEnv: [''],
+    httpProxyFiles: [''],
+    httpProxyCAFile: '',
+    httpProxyGenerateCADir: '',
   };
 }
 
@@ -81,6 +86,15 @@ export function blankUpdateForm(room: Playroom): UpdateForm {
     nodePortSSH: true,
     noWait: false,
     waitTimeout: DEFAULTS.waitTimeout,
+    httpProxyImageAction: 'keep',
+    httpProxyImage: '',
+    httpProxyEnvAction: 'keep',
+    httpProxyEnv: [''],
+    httpProxyFilesAction: 'keep',
+    httpProxyFiles: [],
+    httpProxyCAMode: 'keep',
+    httpProxyCAFile: '',
+    httpProxyGenerateCADir: '',
   };
 }
 

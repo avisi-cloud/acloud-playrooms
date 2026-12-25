@@ -17,9 +17,9 @@ import {
 } from '../../shared/utils/playroom-connection';
 import { CommandFixService } from './command-fix';
 import { PlayroomConnectService } from './playroom-connect';
-import { PlayroomDefaultsService } from './playroom-defaults';
 import { PlayroomLifecycleService } from './playroom-lifecycle';
 import { PlayroomSelection, PlayroomStateService } from './playroom-state';
+import { TerminalPlayhouseService } from './terminal-playhouse';
 import { ScopeService } from './scope';
 import { ToastService } from './toast';
 import { MenuBarRequest, MenuBarRooms, wailsApi } from './wails-api';
@@ -102,9 +102,9 @@ export function describeMenuBarRooms(
 export class MenuBarService {
   private readonly scope = inject(ScopeService);
   private readonly state = inject(PlayroomStateService);
+  private readonly terminalPlayhouse = inject(TerminalPlayhouseService);
   private readonly lifecycle = inject(PlayroomLifecycleService);
   private readonly connections = inject(PlayroomConnectService);
-  private readonly defaults = inject(PlayroomDefaultsService);
   private readonly fixes = inject(CommandFixService);
   private readonly notify = inject(ToastService);
   private readonly router = inject(Router);
@@ -184,7 +184,9 @@ export class MenuBarService {
     }
     switch (request.action) {
       case 'connect':
-        return this.connect(room);
+        return this.connections.connectDirectly(room, {
+          beforeFailureShown: () => this.showMainWindow(),
+        });
       case 'open-in-editor':
         return this.openInEditor(room);
       case 'start':
@@ -208,7 +210,7 @@ export class MenuBarService {
       return;
     }
     if (slug === this.state.playhouse()) return;
-    this.state.selectPlayhouse(slug);
+    void this.terminalPlayhouse.choose(slug);
     await this.router.navigate(['/rooms']);
   }
 
@@ -220,29 +222,6 @@ export class MenuBarService {
     });
   }
 
-  /** Connects with the choices the connect dialog would open on. */
-  private async connect(room: Playroom, forceInstall = false): Promise<void> {
-    const selection = this.state.captureSelection();
-    const terminal = readCache().lastTerminal || 'terminal';
-    try {
-      await this.defaults.loadConfiguredDefaultsOnce();
-    } catch (error) {
-      console.warn('Connecting with the built-in user and agent forwarding', error);
-    }
-    try {
-      await this.connections.connect(
-        room,
-        this.defaults.configuredText('user', 'playroom'),
-        terminal,
-        this.defaults.configuredToggle('forward-agent', true),
-        '',
-        forceInstall,
-      );
-    } catch (error) {
-      this.reportFailure(room, error, selection, () => this.connect(room, true));
-    }
-  }
-
   private async openInEditor(room: Playroom): Promise<void> {
     const selection = this.state.captureSelection();
     try {
@@ -252,12 +231,7 @@ export class MenuBarService {
     }
   }
 
-  private reportFailure(
-    room: Playroom,
-    error: unknown,
-    selection: PlayroomSelection,
-    signIn?: () => Promise<void>,
-  ): void {
+  private reportFailure(room: Playroom, error: unknown, selection: PlayroomSelection): void {
     if (!this.state.isCurrentSelection(selection)) return;
     this.showMainWindow();
     this.notify.failure(
@@ -265,7 +239,6 @@ export class MenuBarService {
       error,
       '',
       this.fixes.action(error, {
-        ...(signIn ? { signIn } : {}),
         ...(!room.ephemeral ? { updatePlayroom: () => this.lifecycle.updateOutdated(room) } : {}),
       }),
     );

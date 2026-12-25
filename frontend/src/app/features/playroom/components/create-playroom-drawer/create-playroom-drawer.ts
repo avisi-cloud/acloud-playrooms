@@ -1,3 +1,23 @@
+import { IdleStopFieldComponent } from '../../../../shared/components/idle-stop-field/idle-stop-field';
+import { IDLE_TIMEOUT_SUPPORT_UNKNOWN } from '../../../../shared/data/playroom-options';
+import { idleTimeoutProblem } from '../../../../shared/utils/idle-timeout';
+import { ConnectWhenReadyService } from '../../../../core/services/connect-when-ready';
+import { AcloudSessionService } from '../../../../core/services/acloud-session';
+import { ScopeService } from '../../../../core/services/scope';
+import { EnvironmentEditorComponent } from '../../../../shared/components/environment-editor/environment-editor';
+import { HttpProxyCAComponent } from '../../../../shared/components/http-proxy/http-proxy-ca';
+import type { HttpProxyCAAction } from '../../../../shared/models/playroom';
+import { HttpProxyFilesComponent } from '../../../../shared/components/http-proxy/http-proxy-files';
+import { NeedsAcloudHintComponent } from '../../../../shared/components/needs-acloud-hint/needs-acloud-hint';
+import {
+  createHttpProxyCAMode,
+  createHttpProxyEnabled,
+  httpProxyCAProblem,
+  httpProxyEnvironmentProblem,
+  httpProxyFilesProblem,
+  httpProxyLayoutProblem,
+  HTTP_PROXY_PRIVILEGED_WARNING,
+} from '../../../../shared/utils/http-proxy';
 import {
   GUARANTEED_STOPS,
   ResourceSliderComponent,
@@ -38,6 +58,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { SelectModule } from 'primeng/select';
 import { ButtonModule } from 'primeng/button';
 import { DrawerModule } from 'primeng/drawer';
 import { InputTextModule } from 'primeng/inputtext';
@@ -66,9 +87,12 @@ import {
   inputFieldsDifferentFromDefaults,
   stepsWithFields,
 } from './create-steps';
-import { describeWaitTimeout, steppedWaitTimeout } from '../../../../shared/utils/wait-timeout';
+import { DONT_WAIT, waitChoices } from '../../../../shared/utils/wait-timeout';
+import type { PlayhouseEntry } from '../../../../shared/models/playhouse';
+import { findPlayhouse } from '../../../../shared/utils/playhouse-reference';
 import { CommandPreviewComponent } from '../../../../shared/components/command-preview/command-preview';
-import { CodingToolChipComponent } from '../../../../shared/components/coding-tool-chip/coding-tool-chip';
+import { CodingToolTilesComponent } from '../../../../shared/components/coding-tool-tiles/coding-tool-tiles';
+import { SizeTilesComponent } from '../../../../shared/components/size-tiles/size-tiles';
 import { InfoTipComponent } from '../../../../shared/components/info-tip/info-tip';
 import { SwitchRowComponent } from '../../../../shared/components/switch-row/switch-row';
 import { StringListEditorComponent } from '../../../../shared/components/string-list-editor/string-list-editor';
@@ -96,8 +120,6 @@ import {
   blankCreateForm,
   CapacityHint,
   describePlayroomCapacity,
-  describeResourcesInPlainWords,
-  describeSizeInPlainWords,
   findImageEntry,
   firstFreePlayroomName,
   gitRepositoryHostAndPath,
@@ -176,12 +198,19 @@ const INPUT_FIELDS_SHOWN_IN_EASY_MODE: (keyof PlayroomCreateInput)[] = [
     DialogModule,
     MenuModule,
     InfoTipComponent,
-    CodingToolChipComponent,
+    IdleStopFieldComponent,
+    CodingToolTilesComponent,
+    SizeTilesComponent,
     SwitchRowComponent,
     EnvironmentListComponent,
+    EnvironmentEditorComponent,
+    HttpProxyCAComponent,
+    HttpProxyFilesComponent,
+    NeedsAcloudHintComponent,
     TokenListEditorComponent,
     GitRepositoryEditorComponent,
     FormsModule,
+    SelectModule,
     DrawerModule,
     ButtonModule,
     InputTextModule,
@@ -305,8 +334,18 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
   }
 
   async saveTemplate(): Promise<void> {
-    if (!this.templateName.trim() || this.templates.busy() || !this.templates.loaded()) return;
-    this.templateSaved = await this.templates.saveTemplate(this.templateName, this.form);
+    if (
+      !this.templateName.trim() ||
+      this.templates.busy() ||
+      !this.templates.loaded() ||
+      this.httpProxyFieldsProblem() ||
+      this.idleTimeoutError()
+    )
+      return;
+    this.templateSaved = await this.templates.saveTemplate(
+      this.templateName,
+      this.formForTemplate(this.form),
+    );
     if (this.templateSaved) {
       this.saveTemplateDialogOpen = false;
       this.toast.toast('Template saved.');
@@ -364,10 +403,14 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
   private readonly toast = inject(ToastService);
   private readonly state = inject(PlayroomStateService);
   private readonly actions = inject(PlayroomLifecycleService);
+  private readonly connectWhenReadyService = inject(ConnectWhenReadyService);
   private readonly defaults = inject(PlayroomDefaultsService);
   private readonly imageCatalog = inject(ImageCatalogService);
   private readonly session = inject(UiSessionService);
   private readonly environment = inject(EnvironmentService);
+  private readonly acloud = inject(AcloudSessionService);
+  private readonly scope = inject(ScopeService);
+  readonly httpProxyPrivilegedWarning = HTTP_PROXY_PRIVILEGED_WARNING;
   missingEnvironment: string[] = [];
   private pendingEnvironmentInput: Partial<PlayroomCreateInput> | null = null;
   checkingEnvironment = false;
@@ -419,6 +462,8 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
   step = 0;
   /** Both modes edit the same form; only how much of it is on screen differs. */
   mode: CreatePlayroomMode = readCache().createPlayroomMode;
+  /** The footer switch: open a terminal as soon as the new room is ready. */
+  connectWhenReady = readCache().connectWhenReady;
   readonly optionTexts = PLAYROOM_OPTION_TEXTS;
   readonly sizeLabels = PLAYROOM_SIZE_LABELS;
   /** Set by "Go to Safety" on the image error, so the privileged toggle is in view on arrival. */
@@ -515,7 +560,7 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
     const opened = this.playhouse;
     this.nodePools = null;
     try {
-      const playhouse = (await wailsApi.listPlayhouses()).find((entry) => entry.Slug === opened);
+      const playhouse = findPlayhouse(opened, await wailsApi.listPlayhouses());
       if (!playhouse) return;
       const pools = await wailsApi.listPlayhouseNodePools(playhouse.Identity);
       if (this.visible && this.playhouse === opened) this.nodePools = pools;
@@ -589,7 +634,10 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
   /** The same in both modes, so Easy sends exactly what Advanced would for this form. */
   toInput(): Partial<PlayroomCreateInput> {
     return {
-      ...createInputFor(this.form),
+      ...createInputFor(
+        this.idleTimeoutDisabledHint() ? { ...this.form, idleTimeout: undefined } : this.form,
+        this.defaultIdleTimeout(),
+      ),
       ...(this.environment.passGitTokens() ? { PassGitTokens: true } : {}),
       ...(this.environment.readVariablesFromLoginShell()
         ? { ReadVariablesFromLoginShell: true }
@@ -604,6 +652,12 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
     if (this.mode === 'advanced') return;
     this.rememberMode('advanced');
     this.step = 0;
+  }
+
+  /** Easy hides the other settings, so this opens Advanced on Review, which lists them. */
+  showSettingsOutsideEasy(): void {
+    this.switchToAdvancedMode();
+    this.goStep(this.stepKeys.indexOf('review'));
   }
 
   switchToEasyMode(): void {
@@ -635,6 +689,96 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
 
   workspaceNamespaceHint(): string {
     return `Lets the agent deploy to playroom-${this.form.name || 'NAME'}, with its own kubeconfig, up to 20 pods and 4 CPU / 8 GiB. Without it, the playroom has no Kubernetes access.`;
+  }
+
+  httpProxyEnabled(): boolean {
+    return createHttpProxyEnabled(this.form);
+  }
+
+  httpProxyCAMode() {
+    return createHttpProxyCAMode(this.form);
+  }
+
+  private defaultIdleTimeout(): string {
+    return this.defaults.configuredText('idle-timeout');
+  }
+
+  idleTimeout(): string | undefined {
+    return this.form.idleTimeout ?? (this.defaultIdleTimeout() || undefined);
+  }
+
+  idleTimeoutDisabledHint(): string {
+    const support = this.acloud.featureSupport('IdleStop');
+    return support?.Available ? '' : support?.Hint || IDLE_TIMEOUT_SUPPORT_UNKNOWN;
+  }
+
+  idleTimeoutError(): string {
+    return this.form.ephemeral || this.idleTimeoutDisabledHint()
+      ? ''
+      : idleTimeoutProblem(this.idleTimeout());
+  }
+
+  private formForTemplate(form: CreateForm): CreateForm {
+    return {
+      ...form,
+      idleTimeout: form.idleTimeout ?? (this.defaultIdleTimeout() || undefined),
+    };
+  }
+
+  httpProxyFeatureSupport() {
+    return this.acloud.featureSupport('HTTPProxy');
+  }
+
+  selectedPlayhouse(): PlayhouseEntry | undefined {
+    return findPlayhouse(this.form.playhouse, this.scope.playhouses());
+  }
+
+  httpProxyLayoutProblem(): string {
+    return httpProxyLayoutProblem(this.selectedPlayhouse());
+  }
+
+  setHttpProxyEnabled(enabled: boolean): void {
+    this.form.httpProxyEnabled = enabled || undefined;
+    if (enabled) {
+      this.form.workspaceNamespace = false;
+    } else {
+      this.form.httpProxyImage = '';
+      this.form.httpProxyEnv = [''];
+      this.form.httpProxyFiles = [''];
+      this.form.httpProxyCAFile = '';
+      this.form.httpProxyGenerateCADir = '';
+      this.form.httpProxyCAMode = undefined;
+    }
+  }
+
+  setHttpProxyCAMode(mode: HttpProxyCAAction): void {
+    if (mode === 'keep' || mode === 'remove') return;
+    this.form.httpProxyCAMode = mode;
+    if (mode !== 'certificate') this.form.httpProxyCAFile = '';
+    if (mode !== 'generate') this.form.httpProxyGenerateCADir = '';
+  }
+
+  httpProxyFieldsProblem(): string {
+    if (!this.httpProxyEnabled()) return '';
+    if (!this.form.httpProxyImage.trim()) return 'Enter a proxy image.';
+    return (
+      httpProxyFilesProblem(this.form.httpProxyFiles) ||
+      httpProxyEnvironmentProblem(this.form.httpProxyEnv) ||
+      httpProxyCAProblem(
+        this.httpProxyCAMode(),
+        this.form.httpProxyGenerateCADir,
+        this.form.httpProxyCAFile,
+      )
+    );
+  }
+
+  httpProxyProblem(): string {
+    if (!this.httpProxyEnabled()) return '';
+    if (!this.httpProxyFeatureSupport()?.Available)
+      return (
+        this.httpProxyFeatureSupport()?.Hint || 'HTTP proxy support is not reported by acloud.'
+      );
+    return this.httpProxyLayoutProblem() || this.httpProxyFieldsProblem();
   }
 
   /** What the form was seeded with: the values the Defaults screen shows. */
@@ -737,13 +881,26 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
     });
   }
 
-  /** A value that is not whole minutes stays as typed, so nothing is guessed. */
-  stepWaitTimeout(direction: 1 | -1): void {
-    const stepped = steppedWaitTimeout(this.form.waitTimeout, direction);
-    if (stepped) this.form.waitTimeout = stepped;
+  /** Waiting is one choice for the person, but two inputs for acloud: the timeout stays when Don't wait is chosen. */
+  /** The same array while the timeout stays the same, so the open select keeps its options. */
+  private waitChoiceCache?: { waitTimeout: string; choices: ReturnType<typeof waitChoices> };
+
+  waitChoices() {
+    const waitTimeout = this.form.waitTimeout;
+    if (this.waitChoiceCache?.waitTimeout !== waitTimeout) {
+      this.waitChoiceCache = { waitTimeout, choices: waitChoices(waitTimeout) };
+    }
+    return this.waitChoiceCache.choices;
   }
 
-  readonly describeWaitTimeout = describeWaitTimeout;
+  waitChoice(): string {
+    return this.form.noWait ? DONT_WAIT : this.form.waitTimeout.trim();
+  }
+
+  chooseWait(choice: string): void {
+    this.form.noWait = choice === DONT_WAIT;
+    if (choice !== DONT_WAIT) this.form.waitTimeout = choice;
+  }
 
   readonly sizeOptions: PlayroomSize[] = ['defaults', 'small', 'medium', 'max', 'custom'];
   customSizeOpen = false;
@@ -833,9 +990,8 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
     return 'Guaranteed is reserved. Maximum caps usage.';
   }
 
-  describeSize(size: PlayroomSize): string {
-    if (size === 'custom') return describeResourcesInPlainWords(this.form);
-    return describeSizeInPlainWords(size, resourcesOfSize(size, this.formFilledWithYourDefaults()));
+  sizeChoice(): PlayroomSize {
+    return this.customSizeOpen ? 'custom' : this.selectedSize();
   }
 
   // ── Step navigation ────────────────────────────────────────────────────────
@@ -888,7 +1044,13 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
    *  instead of leaving a disabled button with its reason on another step. */
   blockingError(): string {
     if (this.nameInvalid()) return this.nameError() || 'A name is required.';
-    return this.privilegedError() || this.imageError() || this.gitRepositoryError();
+    return (
+      this.privilegedError() ||
+      this.imageError() ||
+      this.gitRepositoryError() ||
+      this.httpProxyProblem() ||
+      this.idleTimeoutError()
+    );
   }
 
   canCreate(): boolean {
@@ -896,7 +1058,9 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
       !this.nameInvalid() &&
       !this.privilegedError() &&
       !this.imageError() &&
-      !this.gitRepositoryError()
+      !this.gitRepositoryError() &&
+      !this.httpProxyProblem() &&
+      !this.idleTimeoutError()
     );
   }
 
@@ -1142,7 +1306,9 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
     const input = this.toInput();
     if (
       (input.PassGitTokens && input.GitRepos?.some((entry) => entry.trim())) ||
-      this.form.env.some((entry) => entry.trim() && !entry.includes('='))
+      [...(input.EnvVars ?? []), ...(input.HTTPProxyEnv ?? [])].some(
+        (entry) => entry.trim() && !entry.includes('='),
+      )
     ) {
       void this.checkEnvironment(input);
       return;
@@ -1170,7 +1336,7 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
         }
       }
       const presence = await wailsApi.getEnvironmentPresence(
-        input.EnvVars ?? [],
+        [...(input.EnvVars ?? []), ...(input.HTTPProxyEnv ?? [])],
         !!input.ReadVariablesFromLoginShell,
       );
       if (
@@ -1236,7 +1402,12 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
       this.submitFailure = 'This room is already being changed, or the selected playhouse changed.';
       return;
     }
-    updateCache({ lastUsedCreate: templateFromCreateForm('Last used', submittedForm).options });
+    updateCache({
+      lastUsedCreate: templateFromCreateForm('Last used', this.formForTemplate(submittedForm))
+        .options,
+      connectWhenReady: this.connectWhenReady,
+    });
+    if (this.connectWhenReady) this.connectWhenReadyService.wait(submittedForm.name);
     this.visible = false;
     this.visibleChange.emit(false);
   }

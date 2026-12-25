@@ -7,42 +7,215 @@
   font-size: 14px;
 }
 
-/* ── Filter bar ───────────────────────────────────────────────────────────
-   Its own row under the header. Search, the Mine toggle, three buttons and a
-   shortcut legend all lived in .page-header-actions, which wrapped and grew
-   the header at the window's 900px minimum.
-   ───────────────────────────────────────────────────────────────────────── */
-.filter-bar {
-  container: rooms-filters / inline-size;
-  display: flex;
-  align-items: center;
+.page-header {
+  container: rooms-header / inline-size;
   flex-wrap: wrap;
   gap: 8px 12px;
-  padding: 12px 26px;
+  /* One line: title, search, View, Create playroom. */
+  min-height: 0;
+  padding-bottom: 12px;
+  border-bottom: 0;
+}
+.page-header-title {
+  flex-shrink: 0;
+}
+/* The playhouse's name, shown only while the sidebar is a strip. */
+.header-playhouse {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 260px;
+  margin-inline-start: -4px;
+  margin-inline-end: auto;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--link);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.header-playhouse:hover {
+  background: var(--surf-3);
+  border-color: var(--border-2);
+}
+.header-playhouse:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+.header-playhouse-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.search-field {
+  position: relative;
+  flex: 1 1 160px;
+  max-width: 440px;
+  min-width: 0;
+  margin-inline-start: 12px;
+}
+:host ::ng-deep .page-header .p-iconfield .p-inputtext.search-input {
+  height: 34px;
+  width: 100%;
+  padding-right: 34px;
+  font-size: 12.5px;
+  background: var(--surf-2);
+  border-color: var(--border-2);
+  color: var(--tx);
+  font-family: var(--font-sans);
+}
+:host ::ng-deep .page-header .p-iconfield .p-inputtext.search-input::placeholder {
+  color: var(--tx-3);
+}
+.page-header-actions {
+  margin-inline-start: auto;
+  flex-wrap: nowrap;
+}
+/* Narrow: the search gets a row of its own under the title and the buttons. */
+@container rooms-header (max-width: 640px) {
+  .search-field {
+    order: 3;
+    flex: 0 0 100%;
+    max-width: none;
+    margin-inline-start: 0;
+  }
+}
+/* With the sidebar a strip the title also carries the playhouse's name, so the
+   search moves down sooner. Above 1100px the header is the one it always was. */
+@media (max-width: 1099.98px) {
+  @container rooms-header (max-width: 860px) {
+    .search-field {
+      order: 3;
+      flex: 0 0 100%;
+      max-width: none;
+      margin-inline-start: 0;
+    }
+  }
+}
+:host ::ng-deep .page-header-actions .p-button {
+  height: 34px;
+  white-space: nowrap;
+}
+/* The shortcut sits on the control it belongs to. */
+.shortcut-key {
+  padding: 1px 5px;
+  border: 1px solid var(--border-2);
+  border-radius: 4px;
+  background: var(--surf-3);
+  color: var(--tx-2);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+.search-key {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.create-key {
+  margin-inline-start: 4px;
+  border-color: color-mix(in srgb, currentColor 45%, transparent);
+  background: transparent;
+  color: inherit;
+}
+:host ::ng-deep .page-header-actions .p-button .pi-sliders-h {
+  margin-inline-end: 6px;
+  font-size: 12px;
+}
+:host ::ng-deep .page-header-actions .p-button .pi-plus {
+  margin-inline-end: 6px;
+  font-size: 12px;
+}
+.section-heading .section-toggle {
+  margin-inline-start: -2px;
+}
+
+.status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 0 26px 12px;
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
   position: relative;
   z-index: 1;
 }
-
+.status-bar-end {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: auto;
+}
 .refreshed-at {
   color: var(--tx-3);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-
-.filter-select {
-  height: 34px;
-  flex-shrink: 0;
-  border: 1px solid var(--border-2);
-  border-radius: var(--r-sm);
-  background: var(--surf-2);
-  color: var(--tx-2);
-  padding: 0 8px;
-  font: inherit;
-  font-size: 12px;
+:host ::ng-deep .status-bar-end .p-button {
+  width: 28px;
+  height: 28px;
+  padding: 0;
 }
+
+.view-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 180px;
+  font-size: 12.5px;
+}
+.view-options fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.view-options legend {
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--tx-3);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.view-options label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.view-select-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: transparent;
+  color: var(--tx);
+  font: inherit;
+  cursor: pointer;
+}
+.view-select-button:hover:not(:disabled) {
+  color: var(--link);
+}
+.view-select-button:disabled {
+  color: var(--tx-3);
+  cursor: default;
+}
+
 .read-failure {
   max-width: 56ch;
   margin: 24px auto;
@@ -63,35 +236,6 @@
   overflow-wrap: anywhere;
 }
 
-.mine-toggle {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 12.5px;
-  color: var(--tx-2);
-  cursor: pointer;
-  user-select: none;
-  flex-shrink: 0;
-  white-space: nowrap;
-}
-
-.filter-bar > p-iconfield {
-  flex: 0 0 clamp(180px, 30cqi, 216px);
-  max-width: 100%;
-}
-:host ::ng-deep .filter-bar .p-iconfield .p-inputtext.search-input {
-  height: 34px;
-  width: 100%;
-  font-size: 12.5px;
-  background: var(--surf-2);
-  border-color: var(--border-2);
-  color: var(--tx);
-  font-family: var(--font-sans);
-}
-:host ::ng-deep .filter-bar .p-iconfield .p-inputtext.search-input::placeholder {
-  color: var(--tx-3);
-}
-
 .room-grid {
   display: grid;
   /* Keep the same tracks when filters or owner groups leave empty cells. */
@@ -100,56 +244,10 @@
   align-items: stretch;
 }
 
-/* Discoverability for the keyboard shortcuts this screen binds. Quiet enough
-   to ignore, present enough to learn from. */
-.shortcut-hint {
-  display: none;
-  align-items: center;
-  gap: 5px;
-  margin-inline-start: auto;
-  color: var(--tx-3);
-  font-size: 11px;
-  white-space: nowrap;
-}
-.shortcut-hint kbd {
-  padding: 1px 5px;
-  border: 1px solid var(--border-2);
-  border-radius: 4px;
-  background: var(--surf-3);
-  color: var(--tx-2);
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  line-height: 1.5;
-}
-.shortcut-sep {
-  opacity: 0.5;
-}
-
-/* The five controls and shortcut legend need about 900px of inner width. */
-@container rooms-filters (min-width: 920px) {
-  .shortcut-hint {
-    display: inline-flex;
-  }
-}
-
-/* Leave room for Mine and Sort on the search row when the controls wrap. */
-@container rooms-filters (max-width: 660px) {
-  .filter-bar > p-iconfield {
-    flex-basis: max(180px, calc(100% - 225px));
-  }
-}
-
-@media (max-width: 720px) {
-  .filter-bar {
-    padding: 10px 16px;
-  }
-}
-
 .status-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 8px;
 }
 .status-chip {
   border: 1px solid var(--border-2);
@@ -196,60 +294,101 @@
   padding-left: 20px;
 }
 
-.view-toggle {
-  display: flex;
-  flex-shrink: 0;
+.room-section + .room-section {
+  margin-top: 24px;
 }
-.view-toggle button {
-  height: 34px;
-  padding: 0 10px;
-  border: 1px solid var(--border-2);
-  background: var(--surf-2);
-  color: var(--tx-2);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-.view-toggle button:first-child {
-  border-radius: var(--r-sm) 0 0 var(--r-sm);
-}
-.view-toggle button:last-child {
-  border-radius: 0 var(--r-sm) var(--r-sm) 0;
-}
-.view-toggle button[aria-pressed='true'] {
-  background: var(--surf-3);
-  color: var(--link);
-  border-color: var(--link);
-  font-weight: 600;
-}
-.owner-heading {
-  margin: 24px 0 12px;
-  font-size: 14px;
-}
-.owner-heading:first-child {
-  margin-top: 0;
-}
-.owner-toggle {
+.section-heading {
   display: flex;
   align-items: center;
   gap: 8px;
-  max-width: 100%;
-  padding: 6px 2px;
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+/* The Yours heading with the search for your rooms elsewhere at the far end. */
+.section-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+.section-head .section-heading {
+  margin: 0;
+}
+.find-mine {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+  padding: 3px 6px;
   border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--link);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+.find-mine .pi {
+  font-size: 12px;
+}
+.find-mine:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.find-mine[aria-disabled='true'] {
+  cursor: progress;
+  text-decoration: none;
+}
+.find-mine:focus-visible,
+.elsewhere-hide:focus-visible,
+.elsewhere-open:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+.empty-state-actions .find-mine {
+  margin-inline-start: 0;
+}
+.section-count {
+  color: var(--tx-2);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.section-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px;
+  border: 0;
+  border-radius: var(--r-sm);
   background: transparent;
   color: var(--tx);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
 }
-.owner-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.owner-count {
+.section-toggle .pi {
   color: var(--tx-2);
-  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+}
+.section-toggle:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+.section-empty {
+  margin: 0;
+  color: var(--tx-2);
+}
+.colleague-list {
+  container: colleagues / inline-size;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-2);
+  border-radius: var(--r);
+  list-style: none;
 }
 .room-table-scroll {
   container: playroom-table / inline-size;
@@ -270,178 +409,149 @@
   font-weight: 600;
   text-align: left;
 }
-.room-table th:nth-child(2) {
+/* Name, Status, Size, Actions, and Owner only while acloud has not said who
+   you are. The image and the age sit under the name; the ports are in the room
+   details. */
+.room-table th.col-status {
   width: 118px;
 }
-.room-table th:nth-child(3) {
+.room-table th.col-owner {
   width: 112px;
 }
-.room-table th:nth-child(4) {
-  width: 92px;
+.room-table th.col-size {
+  width: 140px;
 }
-.room-table th:nth-child(5) {
-  width: 120px;
-}
-.room-table th:nth-child(6) {
-  width: 40px;
-}
-.room-table th:nth-child(7) {
-  width: 112px;
-}
-.room-table th:nth-child(8) {
+.room-table th.col-actions {
   width: 170px;
   text-align: right;
 }
 @container playroom-table (max-width: 900px) {
-  .room-table th:nth-child(5) {
-    display: none;
-  }
-}
-@container playroom-table (max-width: 760px) {
-  .room-table th:nth-child(4) {
+  .room-table th.col-size {
     display: none;
   }
 }
 @container playroom-table (max-width: 650px) {
-  .room-table th:nth-child(3) {
+  .room-table th.col-owner {
     width: 70px;
-  }
-  .room-table th:nth-child(6) {
-    width: 44px;
-  }
-  .room-table th:nth-child(7) {
-    width: 90px;
   }
 }
 @container playroom-table (max-width: 540px) {
-  .room-table th:nth-child(3),
-  .room-table th:nth-child(7) {
+  .room-table th.col-owner {
     display: none;
   }
 }
-.page-header {
-  container: rooms-header / inline-size;
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: 8px 12px;
+
+/* Your rooms in the other playhouses, as they arrive. */
+.elsewhere {
+  margin: 16px 0 20px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-2);
+  border-radius: var(--r);
+  background: var(--surf-2);
 }
-.page-header-stack {
-  width: 100%;
-  container-type: inline-size;
-}
-.rooms-title-row {
+.elsewhere-head {
   display: flex;
-  align-items: center;
-  column-gap: 12px;
-  min-width: 0;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
 }
-.rooms-title-row h1 {
-  flex-shrink: 0;
+.elsewhere-head h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
 }
-.requested-resources {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.elsewhere-summary {
+  flex: 1 1 200px;
+  margin: 0;
+  color: var(--tx-2);
+  font-size: 12px;
+}
+.elsewhere-hide {
+  padding: 2px 6px;
   border: 0;
   border-radius: var(--r-sm);
-  padding: 2px;
   background: transparent;
-  color: var(--tx-2);
+  color: var(--link);
   font: inherit;
   font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  text-align: left;
   cursor: pointer;
 }
-.requested-resources .pi {
-  margin-right: 4px;
-  color: var(--warn);
-  font-size: 11px;
+.elsewhere-group {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
 }
-.requested-resources-label {
-  color: var(--tx-3);
+.elsewhere-group h4 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 12.5px;
+  font-weight: 600;
 }
-.requested-resources-narrow {
-  display: none;
-}
-/* At the 900px window minimum the column is title-wide: wrap under it, CPU and memory only. */
-@container (max-width: 320px) {
-  .rooms-title-row {
-    flex-wrap: wrap;
-  }
-  .requested-resources-label,
-  .requested-resources-wide {
-    display: none;
-  }
-  .requested-resources-narrow {
-    display: inline;
-  }
-}
-/* Below two-column width, give the title and status chips a full row. */
-@container rooms-header (max-width: 930px) {
-  .page-header-left,
-  .page-header-stack {
-    display: contents;
-    container-type: normal;
-  }
-  .rooms-title-row {
-    order: 1;
-    flex: 0 0 100%;
-    flex-wrap: wrap;
-  }
-  app-playroom-breadcrumb {
-    order: 2;
-    flex: 0 0 100%;
-    margin-top: 0;
-  }
-  .page-header-actions {
-    order: 3;
-    flex: 0 0 100%;
-    gap: 6px;
-  }
-  .status-chips {
-    order: 4;
-    flex: 0 0 100%;
-    margin-top: 0;
-  }
-  p-popover {
-    display: contents;
-  }
-}
-
-@container rooms-header (670px <= width <= 930px) {
-  app-playroom-breadcrumb {
-    flex: 1 1 0;
-  }
-  .page-header-actions {
-    flex: 0 0 auto;
-  }
-}
-
-/* The Refresh tooltip already shows this time. */
-@container rooms-header (max-width: 830px) {
-  .refreshed-at {
-    display: none;
-  }
-}
-.requested-resources:hover {
-  color: var(--link);
-}
-.requested-resources:focus-visible {
-  outline: 2px solid var(--link);
-  outline-offset: 2px;
-}
-.requested-resources-details {
-  max-width: min(440px, 70vw);
-  color: var(--tx-2);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
+.elsewhere-playhouse {
+  min-width: 0;
   overflow-wrap: anywhere;
 }
-.requested-resources-details p {
-  margin: 0 0 8px;
+.elsewhere-note,
+.elsewhere-error {
+  margin: 0;
+  font-size: 12px;
 }
-.requested-resources-details p:last-child {
-  margin-bottom: 0;
+.elsewhere-note {
+  color: var(--tx-2);
+}
+.elsewhere-error {
+  color: var(--bad);
+  overflow-wrap: anywhere;
+}
+.elsewhere-rooms {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.elsewhere-rooms li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 48px;
+  align-items: center;
+  gap: 12px;
+  padding: 3px 0;
+  font-size: 12.5px;
+}
+.elsewhere-open {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--link);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.elsewhere-open:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.elsewhere-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--tx-2);
+  font-size: 12px;
+}
+.elsewhere-status[data-tone='bad'] {
+  color: var(--bad);
+}
+.elsewhere-status .pi {
+  font-size: 11px;
+}
+.elsewhere-age {
+  color: var(--tx-2);
+  font-size: 12px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }

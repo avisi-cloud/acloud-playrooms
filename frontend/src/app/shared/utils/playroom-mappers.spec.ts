@@ -4,6 +4,7 @@ import {
   createFormFromRoom,
   settingsNotCopiedFromRoom,
   listingToRoom,
+  mapIdleStopState,
   mapStatus,
   renderPortForwards,
 } from './playroom-mappers';
@@ -270,5 +271,89 @@ describe('createFormFromRoom', () => {
     ]) {
       expect(hint).toContain(text);
     }
+  });
+});
+
+describe('idle stop', () => {
+  const base: ListingDto = { Name: 'demo' };
+
+  it('stays null for a room acloud reported no idle stop for, which is not "off"', () => {
+    expect(listingToRoom(base, 'ph').idleStop).toBeNull();
+    expect(listingToRoom({ ...base, Idle: null }, 'ph').idleStop).toBeNull();
+  });
+
+  it('maps a room that stops at a time', () => {
+    const room = listingToRoom(
+      {
+        ...base,
+        Idle: {
+          State: 'on',
+          Timeout: '1h',
+          LastActivity: '2026-12-24T10:00:00Z',
+          LastReason: 'claude',
+          HoldUntil: null,
+          StopsAt: '2026-12-24T11:00:00Z',
+          StoppedAt: null,
+        },
+      },
+      'ph',
+    );
+    expect(room.idleStop).toEqual({
+      state: 'on',
+      timeout: '1h',
+      lastActivity: '2026-12-24T10:00:00.000Z',
+      lastReason: 'claude',
+      holdUntil: null,
+      stopsAt: '2026-12-24T11:00:00.000Z',
+      stoppedAt: null,
+    });
+  });
+
+  it('keeps the hold and the time the room was stopped for being idle', () => {
+    const held = listingToRoom(
+      { ...base, Idle: { State: 'on', HoldUntil: '2026-12-24T12:00:00Z' } },
+      'ph',
+    ).idleStop;
+    expect(held?.holdUntil).toBe('2026-12-24T12:00:00.000Z');
+    const stopped = listingToRoom(
+      { ...base, Status: 'Stopped', Idle: { State: 'on', StoppedAt: '2026-12-24T09:30:00Z' } },
+      'ph',
+    ).idleStop;
+    expect(stopped?.stoppedAt).toBe('2026-12-24T09:30:00.000Z');
+    expect(stopped?.stopsAt).toBeNull();
+  });
+
+  it.each(['on', 'off', 'no-reporter', 'unknown'] as const)('maps the %s state', (State) => {
+    expect(listingToRoom({ ...base, Idle: { State } }, 'ph').idleStop?.state).toBe(State);
+  });
+
+  it('keeps a blank or unrecognised state unknown, never off', () => {
+    for (const state of [undefined, '', 'paused', 'ON']) {
+      expect(mapIdleStopState(state)).toBe('unknown');
+    }
+  });
+
+  it('leaves a missing, malformed or zero time null instead of guessing', () => {
+    const idle = listingToRoom(
+      {
+        ...base,
+        Idle: {
+          State: 'on',
+          StopsAt: 'tomorrow',
+          StoppedAt: '0001-01-01T00:00:00Z',
+          LastActivity: '',
+        },
+      },
+      'ph',
+    ).idleStop;
+    expect(idle).toMatchObject({
+      state: 'on',
+      timeout: '',
+      lastActivity: null,
+      lastReason: '',
+      holdUntil: null,
+      stopsAt: null,
+      stoppedAt: null,
+    });
   });
 });

@@ -1,0 +1,74 @@
+<button
+  type="button"
+  class="colleague-pin"
+  [attr.aria-label]="(pinned ? 'Unpin' : 'Pin') + ' playroom ' + room.name"
+  [attr.aria-pressed]="pinned"
+  (click)="pinRoom.emit(room.name)"
+>
+  <i [class]="pinned ? 'pi pi-star-fill' : 'pi pi-star'" aria-hidden="true"></i>
+</button>
+<span
+  tabindex="0"
+  role="link"
+  class="colleague-name"
+  [pTooltip]="room.name"
+  [attr.aria-label]="'Open playroom ' + room.name"
+  (click)="onCardClick($event)"
+  (keydown)="onCardKeydown($event)"
+  tooltipEvent="both"
+  >{{ room.name }}</span
+>
+<span
+  class="colleague-meta"
+  [pTooltip]="room.image"
+  [tooltipDisabled]="!room.image"
+  tooltipEvent="both"
+  >{{ ownerText() }} · {{ shortImage() || 'Not reported' }}</span
+>
+<span class="colleague-status">
+  <app-playroom-status-chip [room]="room" />
+</span>
+<div class="colleague-actions">
+  @if (pendingOperation) {
+    <span role="status">{{ pendingOperation }}…</span>
+  } @else if (room.status === 'ready') {
+    <p-button
+      label="Connect"
+      icon="pi pi-desktop"
+      size="small"
+      severity="secondary"
+      [outlined]="true"
+      [ariaLabel]="'Connect to playroom ' + room.name"
+      (click)="connectRoom.emit(room.name)"
+    />
+  } @else if (room.status === 'stopped') {
+    <p-button
+      label="Start"
+      icon="pi pi-power-off"
+      size="small"
+      severity="secondary"
+      [outlined]="true"
+      [ariaLabel]="'Start playroom ' + room.name"
+      (click)="startRoom.emit(room.name)"
+    />
+  }
+  <p-button
+    icon="pi pi-ellipsis-h"
+    [disabled]="!!pendingOperation"
+    size="small"
+    severity="secondary"
+    [text]="true"
+    [ariaLabel]="'More actions for playroom ' + room.name"
+    pTooltip="More actions"
+    (click)="menu.toggle($event)"
+    tooltipEvent="both"
+  />
+  <p-menu #menu [model]="menuItems()" [popup]="true" appendTo="body">
+    <ng-template #item let-item>
+      <app-described-menu-item [item]="item" />
+    </ng-template>
+    <ng-template #end>
+      <p class="ssh-menu-hint">SSH works after the first Connect or Open.</p>
+    </ng-template>
+  </p-menu>
+</div>

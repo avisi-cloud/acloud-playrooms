@@ -706,6 +706,38 @@ export class EnvironmentEntry {
 }
 
 /**
+ * HTTPProxySupport says whether a playhouse's layout lets a playroom have an HTTP proxy.
+ * @readonly
+ * @enum {string}
+ */
+export const HTTPProxySupport = {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero: "",
+
+    HTTPProxySupported: "supported",
+    HTTPProxyNeedsLayoutUpdate: "needs-layout-update",
+    HTTPProxySupportUnknown: "unknown",
+};
+
+/**
+ * IdleStopSupport says whether a playhouse's layout stops idle playrooms.
+ * @readonly
+ * @enum {string}
+ */
+export const IdleStopSupport = {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero: "",
+
+    IdleStopSupported: "supported",
+    IdleStopNeedsLayoutUpdate: "needs-layout-update",
+    IdleStopSupportUnknown: "unknown",
+};
+
+/**
  * LayoutStatus compares a playhouse's layout with the one the installed acloud ships.
  * @readonly
  * @enum {string}
@@ -925,6 +957,37 @@ export class PlayhouseEntry {
              */
             this["Version"] = "";
         }
+        if (!("Organisation" in $$source)) {
+            /**
+             * Organisation, Environment, Context and CloudAccount stay empty on an acloud
+             * older than 0.42, whose list does not report them; callers treat empty as unknown.
+             * @member
+             * @type {string}
+             */
+            this["Organisation"] = "";
+        }
+        if (!("Environment" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["Environment"] = "";
+        }
+        if (!("Context" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["Context"] = "";
+        }
+        if (!("CloudAccount" in $$source)) {
+            /**
+             * CloudAccount is acloud's own "DisplayName (provider)" text.
+             * @member
+             * @type {string}
+             */
+            this["CloudAccount"] = "";
+        }
         if (!("LayoutVersion" in $$source)) {
             /**
              * LayoutVersion is null when the playhouse carries no layout stamp or it could not be read.
@@ -939,6 +1002,23 @@ export class PlayhouseEntry {
              * @type {LayoutStatus}
              */
             this["LayoutStatus"] = LayoutStatus.$zero;
+        }
+        if (!("HTTPProxySupport" in $$source)) {
+            /**
+             * HTTPProxySupport is worked out here, not read from acloud, so create and edit
+             * screens gate their proxy fields on one rule.
+             * @member
+             * @type {HTTPProxySupport}
+             */
+            this["HTTPProxySupport"] = HTTPProxySupport.$zero;
+        }
+        if (!("IdleStopSupport" in $$source)) {
+            /**
+             * IdleStopSupport is worked out the same way, from the idle reaper's layout.
+             * @member
+             * @type {IdleStopSupport}
+             */
+            this["IdleStopSupport"] = IdleStopSupport.$zero;
         }
 
         Object.assign(this, $$source);
@@ -971,11 +1051,57 @@ export const PodSecurityStandardsProfile = {
 };
 
 /**
+ * UpdateChannelEntry is one update channel, from `update-channels get -o json`.
+ * Available stays nil when acloud does not report it.
+ */
+export class UpdateChannelEntry {
+    /**
+     * Creates a new UpdateChannelEntry instance.
+     * @param {Partial<UpdateChannelEntry>} [$$source = {}] - The source object to create the UpdateChannelEntry.
+     */
+    constructor($$source = {}) {
+        if (!("name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["name"] = "";
+        }
+        if (!("available" in $$source)) {
+            /**
+             * @member
+             * @type {boolean | null}
+             */
+            this["available"] = null;
+        }
+        if (!("kubernetesClusterVersion" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["kubernetesClusterVersion"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new UpdateChannelEntry instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {UpdateChannelEntry}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new UpdateChannelEntry(/** @type {Partial<UpdateChannelEntry>} */($$parsedSource));
+    }
+}
+
+/**
  * UpdateInput is what the GUI sends for `acloud playhouse update`. A blank or
  * zero field is omitted, which keeps the playhouse's current value.
  * 
- * The update's node-type flags and --node-count are left out: they only size a
- * node pool that has to be added, and acloud picks the same defaults as create.
+ * The node type fields and NodeCount only apply to a node pool the update has
+ * to add; existing pools are never resized or retyped, so send them only then.
  */
 export class UpdateInput {
     /**
@@ -1072,6 +1198,43 @@ export class UpdateInput {
              * @type {number}
              */
             this["MaxPrivilegedNodes"] = 0;
+        }
+        if (!("NodeType" in $$source)) {
+            /**
+             * NodeType is the fallback for any added pool; a pool's own type wins over it.
+             * @member
+             * @type {string}
+             */
+            this["NodeType"] = "";
+        }
+        if (!("SystemNodeType" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["SystemNodeType"] = "";
+        }
+        if (!("PlayroomNodeType" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["PlayroomNodeType"] = "";
+        }
+        if (!("PrivilegedNodeType" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["PrivilegedNodeType"] = "";
+        }
+        if (!("NodeCount" in $$source)) {
+            /**
+             * NodeCount is the size of the system pool, if it has to be added.
+             * @member
+             * @type {number}
+             */
+            this["NodeCount"] = 0;
         }
         if (!("WaitTimeout" in $$source)) {
             /**

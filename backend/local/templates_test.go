@@ -3,18 +3,20 @@ package local
 import (
 	"os"
 	"path/filepath"
+	"reflect"
+	"regexp"
 	"strings"
 	"testing"
 )
 
 func TestTemplatesRoundTripAndPrivateStorage(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "config", "templates.json")
-	templates := []PlayroomTemplate{{Name: "Web", Options: PlayroomTemplateOptions{Image: "base", Env: []string{"TOKEN"}, Privileged: true, Ports: []string{"8080:80"}}}}
+	templates := []PlayroomTemplate{{Name: "Web", Options: PlayroomTemplateOptions{Image: "base", Env: []string{"TOKEN"}, Privileged: true, IdleTimeout: "off", Ports: []string{"8080:80"}}}}
 	if err := WritePlayroomTemplates(path, templates); err != nil {
 		t.Fatal(err)
 	}
 	got, err := ReadPlayroomTemplates(path)
-	if err != nil || len(got) != 1 || got[0].Options.Env[0] != "TOKEN" || !got[0].Options.Privileged {
+	if err != nil || len(got) != 1 || got[0].Options.Env[0] != "TOKEN" || !got[0].Options.Privileged || got[0].Options.IdleTimeout != "off" {
 		t.Fatalf("round trip: %+v %v", got, err)
 	}
 	info, _ := os.Stat(path)
@@ -82,7 +84,7 @@ func TestTemplateValidationUsesAllProvidedOptions(t *testing.T) {
 		}
 	}
 	for _, options := range []PlayroomTemplateOptions{
-		{Env: []string{"TOKEN=value"}}, {Exposure: "public"}, {Capabilities: "all"}, {Exposure: TemplateExposureNodeport, NodePortSSH: true},
+		{IdleTimeout: "5m"}, {Env: []string{"TOKEN=value"}}, {Exposure: "public"}, {Capabilities: "all"}, {Exposure: TemplateExposureNodeport, NodePortSSH: true},
 	} {
 		if err := ValidatePlayroomTemplates([]PlayroomTemplate{{Name: "Web", Options: options}}); err == nil {
 			t.Errorf("accepted %+v", options)
@@ -90,5 +92,60 @@ func TestTemplateValidationUsesAllProvidedOptions(t *testing.T) {
 	}
 	if _, err := EncodePlayroomTemplates([]PlayroomTemplate{template, template}); err == nil {
 		t.Fatal("accepted duplicate names")
+	}
+}
+
+func TestTemplatesKeepTheHTTPProxyOptionsAndOnlyKeysOfItsVariables(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "templates.json")
+	options := PlayroomTemplateOptions{
+		Env: []string{}, Git: []string{}, Copy: []string{}, Ports: []string{}, CapAdd: []string{},
+		HTTPProxyImage: "registry.example.com/proxy:1", HTTPProxyEnv: []string{"PROXY_TOKEN"},
+		HTTPProxyFiles: []string{"./proxy.yaml:/etc/proxy/proxy.yaml"}, HTTPProxyGenerateCADir: "/etc/proxy/ca",
+	}
+	if err := WritePlayroomTemplates(path, []PlayroomTemplate{{Name: "Proxied", Options: options}}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := ReadPlayroomTemplates(path)
+	if err != nil || len(got) != 1 || !reflect.DeepEqual(got[0].Options, options) {
+		t.Fatalf("round trip: %+v %v", got, err)
+	}
+	for _, invalid := range []PlayroomTemplateOptions{
+		{HTTPProxyImage: "proxy", HTTPProxyEnv: []string{"PROXY_TOKEN=value"}},
+		{HTTPProxyImage: "proxy", HTTPProxyFiles: []string{"proxy.yaml"}},
+		{HTTPProxyImage: "proxy", HTTPProxyFiles: []string{"proxy.yaml:relative/path"}},
+		{HTTPProxyImage: "proxy", HTTPProxyCAFile: "ca.pem", HTTPProxyGenerateCADir: "/etc/proxy/ca"},
+		{HTTPProxyEnv: []string{"PROXY_TOKEN"}},
+		{HTTPProxyGenerateCADir: "/etc/proxy/ca"},
+		{HTTPProxyImage: "proxy", WorkspaceNamespace: true},
+	} {
+		if err := ValidatePlayroomTemplates([]PlayroomTemplate{{Name: "Web", Options: invalid}}); err == nil {
+			t.Errorf("accepted %+v", invalid)
+		}
+	}
+}
+
+func TestTemplateFilesWithoutHTTPProxyOrIdleTimeoutOptionsStillImport(t *testing.T) {
+	content, err := EncodePlayroomTemplates([]PlayroomTemplate{{Name: "Old", Options: PlayroomTemplateOptions{Image: "base"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	older := string(content)
+	for _, key := range []string{"idleTimeout", "httpProxyImage", "httpProxyEnv", "httpProxyFiles", "httpProxyCAFile", "httpProxyGenerateCADir"} {
+		older = regexp.MustCompile(`(?m)^\s*"`+key+`":.*\n`).ReplaceAllString(older, "")
+	}
+	older = strings.Replace(older, `"forceInstall": false,`, `"forceInstall": false`, 1)
+	if strings.Contains(older, "httpProxy") {
+		t.Fatalf("test setup left proxy options in: %s", older)
+	}
+	templates, err := DecodePlayroomTemplates([]byte(older))
+	if err != nil || len(templates) != 1 || templates[0].Options.HTTPProxyImage != "" || templates[0].Options.IdleTimeout != "" {
+		t.Fatalf("older file: %+v %v", templates, err)
+	}
+	reencoded, err := EncodePlayroomTemplates(templates)
+	if err != nil || !strings.Contains(string(reencoded), `"httpProxyEnv": []`) {
+		t.Fatalf("a new write must spell out the empty proxy lists: %s %v", reencoded, err)
+	}
+	if _, err := DecodePlayroomTemplates([]byte(strings.Replace(string(content), `"httpProxyEnv": []`, `"httpProxyEnv": null`, 1))); err == nil {
+		t.Fatal("a null proxy option must still be refused")
 	}
 }

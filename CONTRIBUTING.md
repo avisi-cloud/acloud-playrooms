@@ -45,6 +45,16 @@ Open the HTML report with `cd frontend && npx playwright show-report`.
 CI runs Chromium tests on Ubuntu and uploads the report on failure, with a trace
 from the first retry.
 
+## Check the acloud commands in the app
+
+Run `make check-acloud-commands` after you add or change an `acloud` command or
+flag that the app shows or runs. It needs `acloud` on your `PATH` (or
+`ACLOUD=/path/to/acloud`), so CI does not run it; the CI check
+`npm --prefix frontend run test:acloud-commands` only tests the script itself.
+It reads the texts in `frontend/src` and the command builders in `backend`, and
+asks `acloud ... --help` whether each command and flag exists. It never runs the
+command itself, changes nothing and needs no sign-in.
+
 ## Before opening a pull request
 
 ```sh

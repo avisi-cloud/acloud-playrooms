@@ -139,7 +139,7 @@ func checkT3CodePath(status T3CodePathStatus) T3CodePathStatus {
 		return status
 	}
 	status.Found, status.Version = true, strings.TrimPrefix(version, "v")
-	status.Message = "Found the T3 Code command. It is not used by this app yet."
+	status.Message = "Found the T3 Code command."
 	return status
 }
 
@@ -186,7 +186,7 @@ func checkT3CodeApplication(status T3CodePathStatus) T3CodePathStatus {
 		return status
 	}
 	status.Found, status.IsApplication, status.Version = true, true, metadata.version
-	status.Message = "Found the T3 Code app. It is not launched by this app yet."
+	status.Message = "Found the T3 Code app."
 	return status
 }
 

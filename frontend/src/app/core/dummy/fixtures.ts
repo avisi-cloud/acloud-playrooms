@@ -1,9 +1,12 @@
+import { IDLE_TIMEOUT_DEFAULT } from '../../shared/data/playroom-options';
 import { templateFromCreateForm } from '../../shared/utils/playroom-template';
 import { blankCreateForm } from '../../shared/utils/forms';
-import type { ListingDto } from '../../shared/models';
+import type { IdleStopDto, ListingDto } from '../../shared/models';
 import type {
+  AcloudFeatures,
   ClusterDetails,
   ClusterVersionEntry,
+  UpdateChannelEntry,
   ContextEntry,
   NodePoolDetails,
   OrganisationEntry,
@@ -14,12 +17,37 @@ import type {
 
 export const dummyLoginShellEnvironmentKeys = ['DEMO_API_KEY', 'ANTHROPIC_API_KEY'];
 
+export const allFeaturesAvailable: AcloudFeatures = {
+  HTTPProxy: { Available: true, FirstVersion: '0.42.0', Hint: '' },
+  CredentialStore: { Available: true, FirstVersion: '0.42.0', Hint: '' },
+  IdleStop: { Available: true, FirstVersion: '0.42.0-beta.3', Hint: '' },
+};
+
+export const featuresNeedingAcloud042: AcloudFeatures = {
+  HTTPProxy: { Available: false, FirstVersion: '0.42.0', Hint: 'Needs acloud 0.42 or later' },
+  CredentialStore: { Available: false, FirstVersion: '0.42.0', Hint: 'Needs acloud 0.42 or later' },
+  IdleStop: {
+    Available: false,
+    FirstVersion: '0.42.0-beta.3',
+    Hint: 'Needs acloud 0.42.0-beta.3 or later',
+  },
+};
+
 export const dummyUser = 'alex@example.test';
 
 export const dummyContexts: ContextEntry[] = [
   { Name: 'development', Organisation: 'platform' },
   { Name: 'staging', Organisation: 'sandbox' },
+  { Name: 'archive', Organisation: 'sandbox' },
+  { Name: 'sandbox', Organisation: 'sandbox' },
 ];
+
+export const dummyCredentialStorage = {
+  development: 'credential-store',
+  staging: 'plain-text-by-choice',
+  archive: 'plain-text',
+  sandbox: 'signed-out',
+} as const;
 
 export const dummyOrganisations: Record<string, OrganisationEntry[]> = {
   development: [
@@ -28,38 +56,78 @@ export const dummyOrganisations: Record<string, OrganisationEntry[]> = {
     { Slug: 'new-team', Name: 'New team (empty)' },
   ],
   staging: [{ Slug: 'sandbox', Name: 'Integration sandbox' }],
+  archive: [{ Slug: 'sandbox', Name: 'Archive sandbox' }],
+  sandbox: [{ Slug: 'sandbox', Name: 'Sandbox' }],
 };
 
-function playhouse(slug: string, region = 'eu-west-1', layoutStatus = 'current'): PlayhouseEntry {
+/**
+ * Real acloud 0.42 numbers: layout 5 is the first one that can confine a room to an HTTP proxy,
+ * and layout 6 the first one with the idle reaper.
+ */
+export const dummyCurrentLayoutVersion = 6;
+export const dummyOutdatedLayoutVersion = 4;
+
+function playhouse(
+  slug: string,
+  region = 'eu-west-1',
+  layoutStatus = 'current',
+  environment = 'development',
+): PlayhouseEntry {
   return {
     Slug: slug,
-    Identity: `demo-${slug}`,
+    Identity: environment === 'development' ? `demo-${slug}` : `demo-${environment}-${slug}`,
     Status: slug === 'playhouse-platform-shared' ? 'starting' : 'running',
     Region: region,
     Version: 'v1.34.1',
-    LayoutVersion: layoutStatus === 'outdated' ? 11 : 12,
+    Organisation: '',
+    Environment: environment,
+    Context: '',
+    CloudAccount: 'Demo AWS account (aws)',
+    LayoutVersion:
+      layoutStatus === 'outdated' ? dummyOutdatedLayoutVersion : dummyCurrentLayoutVersion,
     LayoutStatus: layoutStatus,
+    HTTPProxySupport: layoutStatus === 'outdated' ? 'needs-layout-update' : 'supported',
+    IdleStopSupport: layoutStatus === 'outdated' ? 'needs-layout-update' : 'supported',
   };
 }
 
 // Keys include the complete scope, so switching never leaks data between contexts.
-export const dummyPlayhouses: Record<string, PlayhouseEntry[]> = {
+const dummyPlayhousesByScope: Record<string, PlayhouseEntry[]> = {
   'development/platform': [
     playhouse('playhouse-platform-dev'),
     playhouse('playhouse-platform-shared', 'eu-central-1', 'outdated'),
     playhouse('playhouse-platform-infrastructure-experiments-with-a-long-name'),
+    playhouse('playhouse-platform-sandbox', 'eu-west-1'),
   ],
   'development/product': [
     playhouse('playhouse-product-dev'),
-    playhouse('playhouse-product-preview'),
+    {
+      ...playhouse('playhouse-product-preview', 'eu-west-1', 'outdated'),
+      LayoutVersion: 5,
+      HTTPProxySupport: 'supported',
+    },
     playhouse('playhouse-product-integration', 'eu-central-1'),
     { ...playhouse('playhouse-product-load-test', 'eu-central-1'), Status: 'stopped' },
     { ...playhouse('playhouse-product-release'), Status: 'starting' },
     playhouse('playhouse-product-staging'),
   ],
   'development/new-team': [],
-  'staging/sandbox': [playhouse('playhouse-integration-staging')],
+  'staging/sandbox': [
+    playhouse('playhouse-integration-staging', 'eu-west-1', 'current', 'staging'),
+    // Same slug in another environment, so the GUI has to tell them apart.
+    playhouse('playhouse-integration-staging', 'eu-central-1', 'current', 'acceptance'),
+  ],
 };
+
+export const dummyPlayhouses: Record<string, PlayhouseEntry[]> = Object.fromEntries(
+  Object.entries(dummyPlayhousesByScope).map(([scope, entries]) => {
+    const [context, organisation] = scope.split('/');
+    return [
+      scope,
+      entries.map((entry) => ({ ...entry, Context: context, Organisation: organisation })),
+    ];
+  }),
+);
 
 function room(name: string, extra: Partial<ListingDto> = {}): ListingDto {
   return {
@@ -87,6 +155,23 @@ function room(name: string, extra: Partial<ListingDto> = {}): ListingDto {
   };
 }
 
+const minutesFromNow = (minutes: number): string =>
+  new Date(Date.now() + minutes * 60_000).toISOString();
+
+/** One room's idle stop, as acloud 0.42.0-beta.3 lists it; times are relative to now. */
+function idleStop(extra: IdleStopDto): IdleStopDto {
+  return {
+    State: 'on',
+    Timeout: IDLE_TIMEOUT_DEFAULT,
+    LastActivity: null,
+    LastReason: '',
+    HoldUntil: null,
+    StopsAt: null,
+    StoppedAt: null,
+    ...extra,
+  };
+}
+
 const platformDev = 'development/platform/playhouse-platform-dev';
 
 const dummyRooms: Record<string, ListingDto[]> = {
@@ -96,6 +181,12 @@ const dummyRooms: Record<string, ListingDto[]> = {
       CPUUsed: '120m',
       MemUsed: '1.1Gi',
       DiskUsed: '3.2Gi',
+      // Stops in 40 minutes.
+      Idle: idleStop({
+        LastActivity: minutesFromNow(-20),
+        LastReason: 'claude',
+        StopsAt: minutesFromNow(40),
+      }),
     }),
     room('frontend-redesign', {
       Image: 'claude-code',
@@ -105,18 +196,30 @@ const dummyRooms: Record<string, ListingDto[]> = {
       DiskUsed: '38Gi',
       Outdated: true,
       SSHHost: 'tunnel',
+      // On hold: kept running for two more hours.
+      Idle: idleStop({
+        Timeout: '2h',
+        LastActivity: minutesFromNow(-5),
+        LastReason: 'ssh',
+        HoldUntil: minutesFromNow(120),
+        StopsAt: minutesFromNow(120),
+      }),
     }),
     room('review-payments', {
       Owner: 'sam@example.test',
       Status: 'Stopped',
       SSHHost: '',
       Ports: [],
+      // Stopped for being idle.
+      Idle: idleStop({ StoppedAt: minutesFromNow(-90) }),
     }),
     room('integration-tests', {
       Status: 'Pending',
       SSHHost: '',
       DiskType: 'ephemeral',
       CapabilityProfile: 'privileged',
+      // An ephemeral room never stops by itself.
+      Idle: idleStop({ State: 'off', Timeout: '' }),
     }),
     room('failed-image-build', {
       Status: 'ImagePullBackOff',
@@ -124,6 +227,8 @@ const dummyRooms: Record<string, ListingDto[]> = {
       SSHHost: '',
       // Never started, so it reports no system files: this room shows the Show more fold.
       System: '',
+      // The playhouse has no working idle reaper yet, or the room just started.
+      Idle: idleStop({ State: 'unknown' }),
     }),
     room('workspace-with-a-long-name-for-layout-experiments', {
       Owner: 'jordan@example.test',
@@ -134,14 +239,23 @@ const dummyRooms: Record<string, ListingDto[]> = {
       MemRequest: '8Gi',
       MemLimit: '16Gi',
       MemUsed: '6400Mi',
+      // An older room that never reported activity, so it does not stop.
+      Idle: idleStop({ State: 'no-reporter', Timeout: '' }),
     }),
   ],
   'development/platform/playhouse-platform-shared': [
     room('shared-tooling', { Owner: 'sam@example.test' }),
   ],
+  // Rooms of yours in a second playhouse, for Find mine in all playhouses.
+  'development/platform/playhouse-platform-sandbox': [
+    room('load-experiment', { Image: 'claude-code' }),
+    room('terraform-spike', { Status: 'Stopped', SSHHost: '' }),
+    room('colleague-sandbox', { Owner: 'jordan@example.test' }),
+  ],
   'development/product/playhouse-product-dev': [
     room('product-api'),
-    room('design-system', { Image: 'claude-code' }),
+    // A running room whose owner turned idle stop off.
+    room('design-system', { Image: 'claude-code', Idle: idleStop({ State: 'off', Timeout: '' }) }),
     // Older acloud listing: details it did not report fold behind Show more.
     room('legacy-sandbox', {
       CreatedAt: null,
@@ -190,6 +304,31 @@ export function dummyRoomsForPreview(roomCount: string | null): Record<string, L
   }
 }
 
+/**
+ * `?idle=warning` makes api-development stop in 9 minutes. `?idle=stopped` does the same, and
+ * `idleStoppedRoom` then stops it for being idle on the first read of the list 3 seconds after the first one.
+ */
+export function applyIdleStopPreview(
+  rooms: Record<string, ListingDto[]>,
+  preview: string | null,
+): void {
+  if (preview !== 'warning' && preview !== 'stopped') return;
+  const room = rooms[platformDev].find((entry) => entry.Name === 'api-development');
+  if (!room?.Idle) return;
+  room.Idle.LastActivity = minutesFromNow(-51);
+  room.Idle.StopsAt = minutesFromNow(9);
+}
+
+/** What acloud lists after it stopped a room for being idle. */
+export function idleStoppedRoom(room: ListingDto): void {
+  room.Status = 'Stopped';
+  room.SSHHost = '';
+  if (room.Idle) {
+    room.Idle.StopsAt = null;
+    room.Idle.StoppedAt = new Date().toISOString();
+  }
+}
+
 export const dummyImages: ImageEntry[] = [
   {
     Name: 'opencode',
@@ -225,6 +364,7 @@ export const dummyDefaults: PlayroomDefaultEntry[] = Object.entries({
   'ssh-key': '',
   'forward-agent': 'false',
   'wait-timeout': '10m',
+  'idle-timeout': IDLE_TIMEOUT_DEFAULT,
   exposure: 'tailscale',
   via: '',
   'proxy-group': '',
@@ -241,6 +381,17 @@ export const dummyActivityOutput = Array.from(
   (_, index) => `Simulated output line ${index + 1} of 24. No external action was taken.`,
 );
 
+export const dummyProxyRepairFixture = {
+  playhouse: 'playhouse-platform-dev',
+  name: 'api-development',
+  image: 'registry.example.test/playrooms/proxy:1',
+};
+
+const dummyProxyFilePath = '/demo/proxy.conf';
+export const dummyProxyFileSizes = {
+  [dummyProxyFilePath]: 2048,
+};
+
 export const dummyTemplates = [
   templateFromCreateForm('Web development', {
     ...blankCreateForm(''),
@@ -251,6 +402,12 @@ export const dummyTemplates = [
     ...blankCreateForm(''),
     image: 'opencode',
     git: ['git@github.com:example/demo.git@main'],
+  }),
+  templateFromCreateForm('HTTP proxy example', {
+    ...blankCreateForm(''),
+    httpProxyImage: 'registry.example.test/playrooms/proxy:1',
+    httpProxyFiles: [dummyProxyFilePath + ':/etc/proxy/proxy.conf'],
+    httpProxyGenerateCADir: '/etc/proxy/ca',
   }),
 ];
 
@@ -332,6 +489,12 @@ export const dummyClusterVersions: ClusterVersionEntry[] = [
   { version: 'v1.35.0' },
 ];
 
+export const dummyUpdateChannels: UpdateChannelEntry[] = [
+  { name: 'regular', available: true, kubernetesClusterVersion: 'v1.34.1' },
+  { name: 'stable', available: true, kubernetesClusterVersion: 'v1.35.0' },
+  { name: 'rapid', available: false, kubernetesClusterVersion: 'v1.36.0' },
+];
+
 function playroomPool(
   clusterIdentity: string,
   settings: Pick<NodePoolDetails, 'autoScaling' | 'minSize' | 'maxSize'>,
@@ -347,6 +510,15 @@ function playroomPool(
     upgradeStrategy: 'REPLACE',
     securityUpdatesOnJoin: 'INSTALL_AND_REBOOT',
     volumeSize: null,
+  };
+}
+
+function systemPool(clusterIdentity: string): NodePoolDetails {
+  return {
+    ...playroomPool(clusterIdentity, { autoScaling: false, minSize: 1, maxSize: 1 }),
+    identity: `${clusterIdentity}-pool-system`,
+    name: 'system',
+    labels: {},
   };
 }
 
@@ -371,6 +543,11 @@ export const dummyNodePools: Record<string, NodePoolDetails[]> = {
       minSize: 0,
       maxSize: 0,
     }),
+  ],
+  // From before the privileged pool: its update adds only that one.
+  'demo-playhouse-product-dev': [
+    systemPool('demo-playhouse-product-dev'),
+    playroomPool('demo-playhouse-product-dev', { autoScaling: true, minSize: 0, maxSize: 3 }),
   ],
   [demoClusterIdentity]: [
     {

@@ -47,20 +47,20 @@ src/app/
 `/` redirects to `/setup` until setup has been completed once, and to `/rooms`
 after that.
 
-| Route                     | Screen                                        |
-| ------------------------- | --------------------------------------------- |
-| `/setup`                  | setup                                         |
-| `/playhouse`              | playhouse selection                           |
-| `/playhouse/:identity`    | playhouse cluster and node pool details       |
-| `/rooms`                  | playroom list (guarded)                       |
-| `/rooms/:name`            | playroom detail (guarded)                     |
-| `/settings/general`       | Appearance, Room cards and Menu bar           |
-| `/settings/notifications` | Notifications, Evening stop and Idle reminder |
-| `/settings/playrooms`     | Playroom templates and Defaults               |
-| `/settings/tools`         | Tool paths and Environment variables          |
-| `/settings/tools/health`  | Health check                                  |
-| `/settings/acloud`        | Ephemeral shell                               |
-| `/settings/about`         | Updates and Settings file                     |
+| Route                     | Screen                                  |
+| ------------------------- | --------------------------------------- |
+| `/setup`                  | setup                                   |
+| `/playhouse`              | playhouse selection                     |
+| `/playhouse/:identity`    | playhouse cluster and node pool details |
+| `/rooms`                  | playroom list (guarded)                 |
+| `/rooms/:name`            | playroom detail (guarded)               |
+| `/settings/general`       | Appearance, Room cards and Menu bar     |
+| `/settings/notifications` | Notifications, Warn before idle stops   |
+| `/settings/playrooms`     | Playroom templates and Defaults         |
+| `/settings/tools`         | Tool paths and Environment variables    |
+| `/settings/tools/health`  | Health check                            |
+| `/settings/acloud`        | Ephemeral shell                         |
+| `/settings/about`         | Updates and Settings file               |
 
 `/settings` opens General, `/defaults` opens Playrooms settings, and
 `/settings/health` opens Health check under Tools & environment. The Settings
@@ -99,8 +99,31 @@ Dummy mode accepts a `dummy:deep-link` window CustomEvent with the URL as its
 string detail, for browser tests without registering an operating system scheme.
 
 The Playhouses screen and chooser both link to playhouse details. Opening details
-preserves the current playhouse selection. The detail page shows configured cluster
-capacity and node pool settings.
+preserves the current playhouse selection.
+
+The Playhouses screen is one table and the hint under it ("Don’t see your playhouse?"
+with Switch organisation and Switch context). The header has the title, "Updated …",
+a Refresh icon and **Create playhouse**. The columns are **Playhouse**, **Playrooms**,
+**Status**, **Kubernetes** and the actions, which come last and have words: **Open
+playrooms** on the playhouse in use, **Use** on the others, **Edit**, and ⋯ with View
+details and Delete. Delete protection greys Delete out and the menu says why. Under the
+name, one line says where it runs ("In use now · environment · cloud account · region");
+long names wrap. The Playrooms cell holds the room count and, for the playhouse in use
+once its rooms are read, what they request. An outdated layout gets its own line under
+the row with its reason and **Bring up to date**, which opens the edit drawer; a layout
+from a newer acloud gets the same line without the button. While a playhouse is being
+created, updated or deleted its row shows the state instead of the actions, and an
+unfinished create offers **setup incomplete · resume**.
+
+The detail page has the same actions in its header: **Use this playhouse** and **Edit**
+next to Refresh, and the same layout line (with **Bring up to date**) above the cards.
+The sub-line under the name says the environment and how many playrooms it holds, and
+leaves the count out when it could not be read. The facts are in four cards, **Version**
+(Kubernetes, Next, update channel, auto-upgrade, layout), **Where it runs**,
+**Capacity** (type, configured size, multi-AZ, high availability, NAT gateway) and
+**Security**, with **Node pools** below. While the playhouse is being updated or deleted
+the actions give way to "Updating…", and the page reads the playhouse again when the
+update finishes.
 
 ## Talking to the backend
 
@@ -204,6 +227,17 @@ It shows the backend preview, then requires confirmation before running
 The app cannot inspect SSH errors in an external terminal or infer a room's
 unreported exposure; select NodePort explicitly when its path is otherwise unknown.
 
+When the room reports forwarded ports, the Connect tab has a **Bring ports to this
+Mac** group: one switch per reported port, labelled `localhost:<port> to <target>
+inside`, all off by default, with "Works while this connection stays open." There
+is no free-text entry. A switched-on port adds `-- -L <port>:localhost:<target>` to
+the command preview and the hand-off. When something on this Mac already listens
+on a switched-on port (`BusyLocalPorts`, checked when the dialog opens and on each
+switch), the row says so; Connect stays possible. A room without reported ports
+has no group, and the Open tab never has one. `PortForwardSessionService` keeps the
+switches per room for the session only; nothing is written to disk. Port chips in
+the room details stay as they were: links only on a reported tailnet host.
+
 Dummy mode supports `?failure=session` on the room list, `?failure=outdated`
 then starting a stopped room, and `?failure=privileged` then creating a room.
 Each simulates one failure per page load; fixes and allowlist updates stay simulated.
@@ -248,8 +282,8 @@ action chosen there
 comes back as a `menu-bar:action` event and runs through the room card's paths:
 start and stop through `PlayroomLifecycleService`, connect and open through
 `PlayroomConnectService`. Connect skips the dialog and uses what it would open
-on: the configured user and agent forwarding, and the last terminal. Open uses the
-last editor. Each room also carries `SSHCommand` (`sshCommand(name)`, the text the
+on: the remembered choices (see One-click Connect) or else the configured user and
+agent forwarding, and the last terminal. Open uses the last editor. Each room also carries `SSHCommand` (`sshCommand(name)`, the text the
 card copies) for the native Copy SSH command row. Create similar shows the window and
 navigates to `/rooms/<name>?create-similar=1`; the room details page opens the drawer
 once the room is known (`CREATE_SIMILAR_QUERY_PARAM`, read like the connect
@@ -318,7 +352,7 @@ values or "Unchanged". Blank fields and disabled replacement toggles keep the
 current setting. Each drawer's pure `describeChanges(current, form)` feeds the
 comparisons and the count, including drafts restored for a playroom. The playhouse
 drawer tints edited cards cyan like unsaved Defaults and counts changes above its
-submit buttons; the playroom drawer is described under Update playroom below.
+submit buttons; the playroom drawer is described under Edit playroom below.
 Unreported current values show "Not reported → proposed" only after a setting
 is edited; unchanged unknown settings have no comparison. Playhouse list reports
 no editable settings, so choosing one counts without assuming its current value.
@@ -329,6 +363,45 @@ and appear by name in the summary when used. Playroom spec changes (image, CPU, 
 outdated room layout, warn that the playroom may restart and disconnect SSH.
 Storage, forwarded ports and connectivity changes alone do not show that warning.
 Ephemeral storage cannot be changed here.
+
+### Create and Edit playhouse
+
+Both playhouse drawers follow the same quiet pattern as the playroom drawers
+([DESIGN.md](DESIGN.md)). The header is the title (Create adds "in <organisation>",
+Edit adds the slug) and there are no step subtitles. Labels are plain: no CLI flag names
+(the command preview is where flags show). Explanations sit behind an ⓘ
+(`app-info-tip`, "About <label>") beside the label. Format examples are placeholders
+("e.g. demo", "e.g. 198.51.100.0/24"); a placeholder that says what an empty field
+means ("Chosen for you", "Its own schedule") is the one other kind. What stays printed
+is state: an error under its field, and the "Currently X → Y" comparison in Edit. Both
+drawers use the footer of Create playroom: Copy command with its arrow, ⋯, and the
+primary action; the header's close button cancels.
+
+**Create playhouse** has Easy and Advanced over one `CreatePlayhouseForm`, as Create
+playroom does (the mode is not remembered: a playhouse is created rarely). Easy has the
+name after a fixed `playhouse-` (`demo` and `playhouse-demo` mean the same, and **create
+refuses a name that already exists**), the cloud account, **How playrooms are reached**
+(Tailscale, NodePort or Port-forward), the Tailscale OAuth client ID and secret when
+they are needed, **Playroom machines, at most**, and **Switch to it when it’s ready**.
+Its last line says that region, version and machine types use the defaults, or how many
+settings Advanced changed, with **Show them** opening Advanced on Review. Advanced has
+the tabs **Connection**, **Placement**, **Capacity** and **Review**, without numbers and
+with a dot while a tab holds a value that differs from the default. **Kubernetes
+version** is one choice first, **Follow a channel** or **Stay on one version**; the
+channel comes from `update-channels get`, the versions from `cluster-versions get`, and
+the fields still accept typing while a list loads or after a failed read. Tabs never
+block. **Create playhouse** is available on every tab once what it needs is filled in,
+and Review lists each problem with a **Fix in <tab>** button. An empty row in a list is
+ignored. NodePort without your IP address on the allowlist shows a warning that you
+cannot reach the playrooms. The client secret is never kept in the cache and is masked
+in the command. The same choices give the same command as the earlier form: the
+defaults of Easy are the defaults of the old form.
+
+**Edit playhouse** keeps its cards and its before and after comparison, with the
+labels and tips of Create. Its footer has Copy command, ⋯ (**Bring up to date**,
+**Clear changes**) and **Apply**; the number of changes is said above the footer. A
+playhouse whose layout is outdated gets a **Bring up to date** button in the note at the
+top of the drawer.
 
 ### Easy and Advanced create
 
@@ -355,75 +428,89 @@ the Size summary), stay. Switch lists use `app-switch-row` (label, ⓘ, switch).
 The **footer** holds a split button **Copy command** (copies the preview command and
 toasts "Command copied") whose arrow (`aria-expanded`) shows or hides the command
 panel above the footer, a **⋯** menu (More actions) with **Save as template…** (a small
-dialog with the name field) and **Discard draft**, then Cancel, Back/Next in
-Advanced, and Create. The command is built while the panel is folded away. A slim
+dialog with the name field) and **Discard draft**, then the **Connect when ready**
+switch (see Connect when ready), Back/Next in Advanced, and Create. There is no Cancel:
+the header's close button cancels. In Advanced the switch keeps the first row and Back,
+Next and Create drop to a row of their own when the footer is full. The command is built while the panel is folded away. A slim
 **draft bar** ("Picked up where you left off." with **Start fresh**) shows only when
 the drawer opened from a restored draft that holds more than the suggested name; it
 hides after Start fresh or Discard draft. Easy ends with one line: "Network, safety
-and everything else use your defaults.", or "N advanced settings changed from your
-defaults."
+and the rest use your defaults.", or "N advanced settings changed from your
+defaults.", with **Show them**, which opens Advanced on Review.
 
 Advanced has five steps, `CreateStepKey` in `create-steps.ts`, as horizontal tabs
-under the header (`app-step-tabs`: number circle, label, cyan underline on the active
-one). Create works on every step; Back shows from step 2 and **Next: <step>** names
+under the header (`app-step-tabs`: label and a cyan underline on the active one, no numbers, because
+Create works on every tab; the nav is named "Create playroom settings" or "Edit playroom
+settings"). Create works on every step; Back shows from step 2 and **Next: <step>** names
 where it goes. A cyan dot follows the label of a step whose inputs differ from the
 inputs built from your defaults, computed per step like the Easy count from
 `INPUT_FIELDS_OF_STEP`.
 
-- **Inside:** the name, the repositories and image chip (as in Easy), environment
+- **Inside:** the coding tool tiles and the repositories (as in Easy), the name, environment
   variables and copy paths.
-- **Resources:** Size and the resource sliders.
+- **Size and files:** Size and the resource sliders, then the disposable home folder
+  switch (its change puts the dot here).
 - **Access:** Exposure as a segmented control, forwarded ports, "Also allow SSH over a
   NodePort", the SSH key and a folded Proxy group.
 - **Safety:** Capabilities as a segmented control, a list of switches (read-only
-  system files, disposable home folder, own Kubernetes namespace), a folded row
+  system files, own Kubernetes namespace), idle stop, and a folded row
   "Extra capabilities and privileged mode" (added capabilities, the privileged switch,
-  its warning and the acknowledgement; open while any of it is in use) and **When
-  creating** (wait timeout stepper in five-minute steps, Don't wait, sign in again).
-  A wait timeout that is not whole minutes shows as typed and is not stepped.
+  its warning and the acknowledgement; open while any of it is in use).
 - **Review:** the name and image as a title, a "What's inside" list with Edit, and
-  "Changed from your defaults" with one row per differing step (Resources, Access,
-  Safety) and an Edit link each, then "Everything else uses your defaults." The
-  blocking error, if any, shows under the lists.
+  "Changed from your defaults" with one row per differing step (Size and files, Access,
+  Safety) and an Edit link each, then **When creating** (one select: Don't wait, or up
+  to 5, 10, 20 or 30 minutes, with a timeout from your defaults that is not in the list
+  kept as a choice; and "Sign in to the playhouse again first"), then "Everything else
+  uses your defaults." The blocking error, if any, shows under the lists. Waiting is one
+  choice on screen but two inputs for acloud (`NoWait`, `WaitTimeout`), which belong to
+  no step, so they never put a dot on a tab.
 
 `goToPrivilegedModeOnSafetyStep()` (the image error and the failed-create return) opens
 Safety with the folded row open.
 
-### Update playroom
+### Edit playroom
 
-The update drawer is Advanced mode for an existing room: the same header, step tabs,
+The edit drawer (opened by **Edit**; it runs `acloud playroom update`) is Advanced mode for an existing room: the same header, step tabs,
 footer and look, with only the settings `acloud update` can change. Its styles are
 shared with create in `shared/styles/_step-drawer.css`; `resource-slider` and the wait
 timeout steps (`shared/utils/wait-timeout.ts`) are shared too. `update-steps.ts` maps
 each `describeChanges` field to a step, and a cyan dot follows a step's label while a
 setting in it differs from the room.
 
-- **Inside:** the image chip.
-- **Resources:** the CPU and Memory sliders with Guaranteed and Maximum, and a Disk
-  slider that starts at the room's size. Storage can only grow; a smaller size shows
-  "Storage can only grow" and blocks Update.
+- **Tool and size:** the **Coding tool** tiles first (the same `app-coding-tool-tiles`
+  as Create; the image the room runs now says "In use now"), then the **Size** tiles
+  (`app-size-tiles`; Custom stays chosen while its sliders are used), then the CPU and
+  Memory sliders with Guaranteed and Maximum, and a Disk slider that starts at the room's size.
+  Storage can only grow; a smaller size shows "Storage can only grow" and blocks
+  **Save changes**. An image change is listed in Review with an Edit link to this step.
 - **Access:** "Replace the forwarded ports" (with "Remove every forwarded port" and the
   port chips), Move to Tailscale, and "Change SSH over a NodePort".
 - **Safety:** the capability profile as a segmented control (Keep current first), then
   switches that make a change explicit: change the read-only setting, replace the added
   capabilities, change the namespace setting (turning it off shows the danger note and
-  needs the acknowledgement). **When updating** has the wait timeout stepper and Don't wait.
+  needs the acknowledgement). **When saving** has the wait timeout stepper and Don't wait.
 - **Review:** one row per changed setting with was → now and an Edit link to its step,
   then the restart note, "Closing keeps your changes for this room until you quit or
-  switch scope." and the blocking error. Update keeps its label and danger style while
-  the namespace is being removed.
+  switch scope." and the blocking error. **Save changes** becomes **Save and delete
+  namespace**, in the danger style, while the namespace is being removed.
 
 Footer: Copy command with the show-command arrow, a ⋯ menu with **Discard draft**, Back,
-**Next: <step>** and Update. The header's close button cancels and keeps the draft.
+**Next: <step>** and **Save changes**. The header's subtitle is only the room name. The
+header's close button cancels and keeps the draft.
 
-Easy leads with what is inside the playroom. Top to bottom: the template row, the
-**What's inside** section, **Size** and **Name**. What's inside holds the
-repository search and cards (`app-git-repository-editor`), an **image chip** at
-the right of the heading, and the API key line. The chip is the same editable
-select as Advanced Inside, in its small size, named "Image". The image error
-("needs privileged mode") and its **Go to Safety** button sit under the section.
+Easy leads with the coding tool. Top to bottom: the template row, **Coding tool**,
+**Repositories**, **Size** and **Name**, all with one heading style. Coding tool is
+`app-coding-tool-tiles`: up to three catalog images (your default first, with "Your
+default" and, in the warning colour, "Needs privileged"), then **Other image…**, which
+opens the whole catalog and the registry field (id `create-image`, named "Image"). Under
+the tiles come the API key line, the image error ("needs privileged mode") and its
+**Go to Safety** button. The same tool section is on Advanced Inside, above the
+repositories (`app-git-repository-editor`). The tiles are built on `app-choice-tiles`, one
+radio group (arrow keys, Home and End move and choose).
 
-**Size** offers Your default, Small, Medium, Max and Custom. Small and Medium are
+**Size** is `app-size-tiles`: Your default, Small, Medium, Max and Custom, each tile
+showing its values (`sizeTileLines`, from `describeSizeInPlainWords`; Max says "Whole
+machine"). A ⓘ next to the heading holds the line about the machine. Small and Medium are
 parts of the playroom machine; Max sets no CPU or memory cap, so it can use the
 whole machine, and reserves 1 CPU and 4 GiB. The presets set
 CPU and memory together; disk keeps its current value. Custom in Easy opens
@@ -432,7 +519,7 @@ maximum falls below your default guaranteed value, the guaranteed value follows
 it down to a supported stop and the panel shows the adjustment. Raising the
 maximum restores the default guaranteed value when it fits again.
 
-Advanced **Resources** has a two-handle slider for each of CPU and memory and a
+Advanced **Size and files** has a two-handle slider for each of CPU and memory and a
 single slider for disk. Each handle uses its own Defaults stops from
 `shared/data/playroom-resource-settings.ts`. Both handles offer **None** as their
 first stop. Existing values outside the lists are shown with their current
@@ -525,13 +612,15 @@ storage. `PlayroomTemplatesService` exposes async state through signals.
 
 ### Requested resources
 
-The overview's title row shows requested CPU, memory and storage for all loaded
-rooms, including stopped rooms. Search, status, Mine and owner grouping do not
-change these totals. The row uses short labels (`4.5 CPU · 18 GiB · 140 GiB`,
-rounded to 2 decimals); at the 900px window minimum it wraps under the title and
-keeps CPU and memory. Click it for the full totals, yours, and counts such as
-**2 rooms without a CPU request**; a warning icon marks that some are missing.
-Missing ownership says **Not reported** for yours.
+The Playhouses table shows requested CPU, memory and storage under the room
+count of the playhouse in use (`Requested 4.5 CPU · 18 GiB · 140 GiB`, rounded to
+2 decimals), for all rooms of that playhouse including stopped rooms. The
+overview no longer shows them. The line appears once the rooms of that
+playhouse have been read (open the overview first); before that nothing is shown,
+never zero, and the other playhouses show nothing. Hover or focus it for the full
+totals, yours, and counts such as **2 rooms without a CPU request**; a warning
+icon marks that some are missing. Missing ownership says **Not reported** for
+yours. `describeRequestedTotals()` builds the texts for the page, and
 `shared/utils/requested-resources.ts` parses Kubernetes decimal, binary and
 exponent quantities into cores and bytes, then shows memory and storage in GiB.
 Missing, malformed, negative or non-finite quantities stay unknown; explicit
@@ -548,6 +637,77 @@ and the used fraction. At 80% used (`ALMOST_FULL_FRACTION`) a metric turns to th
 warning tone, through the meter's `tone` input, and says **Almost full**. Missing or unreadable usage is
 omitted in the overview and shown as **Not reported** in details, including
 for stopped rooms.
+
+On your own ready room, a card with an Almost full meter also shows **Resize**, which opens
+Edit on **Tool and size**. Rooms owned by someone else, and an unknown current user, get no
+Resize.
+
+### One-click Connect
+
+**Connect** does not open the dialog. `PlayroomConnectService.connectDirectly(room)`
+connects at once, with the same choices the menu bar uses: the remembered choices
+or else the configured user, route and agent forwarding, the last terminal
+(`readCache().lastTerminal`, else Terminal), and the ports switched on earlier this
+session for that room (`rememberedForwards`). The card, the list row, the colleague
+row, the room details, the command palette (**Connect**) and the menu bar all call it.
+A failure shows the same toast and fixes as the dialog.
+
+### Connect when ready
+
+The Create footer has a **Connect when ready** switch, and the card of your own room
+that is being created has the same switch ("Connect when it's ready"). The Create
+switch starts off and is remembered on this Mac (`CacheState.connectWhenReady`); the
+card switch starts off for every room and is not saved.
+
+`ConnectWhenReadyService` only says which rooms wait, in the app's memory, each with the
+playhouse, context and organisation it was asked in. `ConnectWhenReadyWatcher` (started
+by the app shell) reads the room list: a waiting room that is **ready** gets one
+`connectDirectly` (the one-click Connect above, so the remembered choices and the
+"Opened "<name>" in <terminal>" toast) and is forgotten before it connects, so a
+terminal never opens twice. A **failed** room is forgotten and opens nothing. These also
+forget the room: turning the switch off on the card, deleting the room, a failed create
+command, and choosing another playhouse, context or organisation. Closing the app forgets
+them all. A room missing from a read is not treated as deleted (the list can lag behind a
+create), so a room deleted outside the app waits until the app closes. When the switch is
+off nothing else changes: the `Created "<name>"` toast (or the desktop notification for a
+no-wait create) still says the room is ready. The switch is on cards only, not on list
+rows or the details screen.
+
+Everything else sits one step away. On the card, the details page and the list row's
+⋯ menu, an arrow next to **Connect** (accessible name "More ways to connect",
+reachable and operable by keyboard) opens **Copy SSH command**, **Copy host** (when
+the room has a copyable host) and **Connect with other options…**, which opens the
+Connect dialog. The colleague row has no arrow; its ⋯ menu holds the same
+**Connect with other options…**. The palette says **Connect with options**.
+**Open in editor** still opens the dialog on its Open tab: the editor has no other
+place to be chosen. Menu-bar Open uses the last editor.
+
+**Use these choices next time** is a switch on the dialog's Connect tab. When it is on,
+executing Connect saves user, route and agent forwarding in `CacheState.connectChoices`
+(on this Mac only, like the other cached choices), and the next one-click Connect uses
+them. Turning it off and connecting clears them. Ports are never saved: they stay
+session-only per room (`PortForwardSessionService`).
+
+**Start and connect.** acloud's `playroom connect` and `playroom open` start a stopped
+room first (`ensureStarted`), so a stopped room you own shows **Start and connect**
+(card, row and details) and the dialog says "Stopped. Connecting starts it first."
+After the hand-off the room is shown as Starting and a toast says "Starting "<name>"
+and opening it in <terminal>"; the next list read confirms it. **Start** stays in the ⋯
+menu. acloud refuses to start a room owned by someone else without `--force`
+(`ensureOwned`), which the GUI never passes, so a colleague's stopped room keeps
+**Start** (which acloud refuses too) and has no **Start and connect**.
+
+### Failed rooms
+
+A failed card and the details banner say what acloud reports and nothing more. For
+`ImagePullBackOff`, `ErrImagePull` and `InvalidImageName` (`failsToPullImage()` in
+`shared/utils/playroom-display.ts`) the sentence is "The image **<image>** can’t be
+pulled." with the raw status beside it, and the primary button is **Choose another image**
+(**Change image** in the list); both open Edit. Every other failure keeps "Provisioning
+failed. Reported status: <status>" and **Edit**; no cause is guessed. **Create similar** is
+a visible second button on the card and the details screen, so it leaves their ⋯ menus
+while the room is failed (the list row keeps it in its menu). There is still no Retry; see
+Decisions.
 
 ### Repository picker
 
@@ -629,9 +789,10 @@ a typed path, a native file picker, checking again, and returning to automatic
 lookup. The Tailscale choice is remembered across launches and applies to acloud
 subprocesses and terminal connections. Saving or clearing it refreshes the sidebar
 tool status. The cards live in `features/settings/components` and use
-`shared/styles/_binary-card.css`; setup reuses the Acloud card. T3 Code is optional:
-the saved app or CLI path is reserved for future integration and is not launched
-or added to the command environment. Defaults remains dedicated to playroom defaults.
+`shared/styles/_binary-card.css`. Setup reuses the Acloud card. The optional
+T3 Code path is used to detect whether to show the T3 Code row in room details.
+Users open T3 Code separately to add the SSH environment. Defaults remains
+dedicated to playroom defaults.
 
 Settings → **Settings file** exports and imports one JSON file
 (`acloud-playrooms-settings.json`). The schema, its validation and the change list
@@ -716,6 +877,18 @@ the computer’s appearance, including the native window background. Theme contr
 live in Settings. AME Robot defaults to on and can be hidden from Appearance.
 Activity and Notifications share one row in the sidebar footer.
 
+**Narrow windows.** Below 1100px (`COMPACT_SHELL_MAX_WIDTH` in
+`core/services/shell-layout.ts`, kept in step with the media query at the end of
+`app-sidebar.css`) the sidebar is a 64px strip of icons, by width alone. Three
+helper classes in `app.html` say what each element does in the strip:
+`strip-hide` (drawn as one pixel but still read out, so the icon keeps its
+accessible name), `strip-gone` (removed) and `strip-only` (exists only in the
+strip: the compatibility warning and `<app-update-notices placement="strip">`,
+an icon with a dot). `ShellLayoutService.compact` is the same breakpoint as a
+signal, for what CSS cannot do: tooltips are on only while collapsed, and the
+Playrooms header shows the playhouse name as a button opening the chooser. See
+[`DECISIONS.md`](DECISIONS.md#the-sidebar-becomes-an-icon-strip-below-1100px--2026-12-25).
+
 ## Scope: context and organisation
 
 The sidebar reads top-down as a hierarchy — context → organisation → playhouse →
@@ -747,8 +920,8 @@ Signed out, the block says so and leads to setup instead; see
 
 Switching writes to `~/.acloud.yaml`, so it moves the user's terminal too.
 
-The overview uses one active status chip, with counts after Search and Mine but
-before the status filter. Only matching statuses appear, plus an active zero-count
+The overview uses one active status chip, with counts after Search but before
+the status filter. The counts include every room, yours and your colleagues'. Only matching statuses appear, plus an active zero-count
 status so the current filter remains visible. Search matches name, owner, image
 and both forwarded port numbers. Stars on cards and details pin rooms per
 playhouse; pins come first within every sort and persist across launches. A
@@ -766,35 +939,78 @@ with **SSH host**, combining the path label and reported address on one line,
 with the description below. Missing hosts keep **not yet assigned** there.
 Both copy actions preserve the host exactly as reported by acloud.
 
-The overview's **Grid / List** buttons and **Group by owner** checkbox are saved
-in `CacheState` as `playroomView` and `groupByOwner`. Existing caches open an
-ungrouped grid. Both views use the same filters, sorting, pins, selection and
-`PlayroomActionsHostComponent` overlays. The table's `PlayroomRowComponent`
-inherits the card's presentational inputs, outputs and action behavior; its Size
+The overview has one line of controls: the title, search (`/` shown inside the
+field), **View** and **Create playroom** (`C` shown inside the button). The
+shortcut legend is gone; the shortcuts dialog stays. **View** is a popover with
+the sort (Name, Newest first, Status), the layout (Grid, List) and **Select
+playrooms**. The second line holds the status chips on the left and **Updated …**
+with a refresh icon on the right. At 1280×800 the first card starts at most 180px
+from the top. There is no breadcrumb on this screen, because the sidebar shows
+the playhouse.
+
+When acloud reports who you are, the rooms are split in two. **Yours** shows
+your rooms as cards (or the table in List), pinned first and then the chosen
+sort. **Colleagues** is a compact list below it, with the owner and image, the
+status, **Connect** (or **Start** for a stopped room, because acloud refuses to start
+someone else's room) and a ⋯ menu that holds Connect with other options…,
+Open details, Open in editor, Stop, Edit, Keep running, Create similar and
+Delete. Its heading folds the list; the choice is saved in `CacheState` as
+`colleaguesCollapsed`, like the layout (`playroomView`). A room whose owner acloud
+did not report is listed under Colleagues, with owner **Not reported**. When
+acloud does not report who you are nothing says anything about ownership: one
+list, as the cards or the table, with no headings. `splitPlayroomsByOwnership()`
+is the pure helper; it keeps the order it is given, so pins and the chosen sort
+carry into both lists. Search and the status chips filter both lists. Select
+playrooms, **Select all mine** and Shift ranges only ever cover your own rooms
+(`canSelect`); Colleagues' rows have no checkbox. Old caches with `groupByOwner`
+ignore it and open the Colleagues list unfolded.
+
+Both views use the same filters, sorting, pins, selection and
+`PlayroomActionsHostComponent` overlays. The table's `PlayroomRowComponent` and
+the Colleagues row (`PlayroomColleagueRowComponent`) inherit the card's
+presentational inputs, outputs and action behavior; the table's Size
 column shows CPU and memory request / limit plus disk allocation. Missing row
 metadata says **Not reported**; reported empty ports say **None**. Owners use
 the same **you** / owner label as cards, with full owner names in title tooltips.
-Name and Image truncate with title tooltips. Cards and rows show the short image
+Names wrap to a second line before they are cut, and the full name is in the
+tooltip. Cards and rows show the short image
 name from `shortImageName` (last path segment plus tag, for example
 `opencode:latest`); the full reference stays in the tooltip, and search, Create
-similar, copy details and room details keep the full value. The table fits its
-container with compact icon actions always at the right; below 850px of table
-space, Size is hidden and remains available in room details.
+similar, copy details and room details keep the full value. In the table the
+image and the age sit under the name, with **Disposable** after them for a room
+whose disk is discarded (columns: Name, Status, Size, Actions; Owner only while
+acloud has not reported who you are; ports are in room details), followed by three small usage meters (CPU, Mem, Disk): the exact
+numbers are in one tooltip on the group, and a meter at 80% or more is amber and
+shows its percent. A metric without a known limit has no bar and shows its
+value. The table fits its container with compact icon actions always at the
+right; below 900px of table space, Size is hidden and remains available in room
+details.
 
-`sortPlayrooms` and `groupPlayroomsByOwner` are pure helpers. Sorting by age puts rooms with an unknown age (`ageMin` is `null`, shown as
-Not reported) last. Groups show Mine
-first only for a known current user, then full owner names alphabetically and
-unreported ownership last. Counts reflect the current filters, and pins stay
-first within each group. Groups collapse independently for the current screen;
-a playhouse or scope change expands them again. Shift-selection follows the
-expanded groups' displayed order. Select all mine still selects all matching
-owned rooms, including collapsed ones. Grid/List changes preserve selection.
+**Find mine in all playhouses.** A link beside **Yours** (and under "No playrooms
+yet" in an empty playhouse) lists your rooms in the other playhouses of this
+organisation. Nothing runs until it is clicked. `MyRoomsElsewhereService`
+(`core/services/my-rooms-elsewhere.ts`) lists the playhouses, then runs
+`playroom list --mine` once per playhouse, one after the other, because acloud has
+no call for all of them. It reads the first 25 and says how many it skipped, and
+reads a slug once even when two environments share it. Results fill in per
+playhouse as they arrive, with status and age. A playhouse that cannot be read
+shows acloud's message and does not hide the others. Opening a room does what a
+link from outside does: `TerminalPlayhouseService.choose()` switches playhouse,
+then the room's details open. The results are forgotten when the context or
+organisation changes (`scopeRevision`) or on Hide, not when you only switch
+playhouse. The link is only there once acloud has said who you are, because
+`--mine` needs that. See
+[`DECISIONS.md`](DECISIONS.md#find-mine-in-all-playhouses-reads-one-playhouse-at-a-time--2026-12-25).
+
+`sortPlayrooms` is a pure helper. Sorting by age puts rooms with an unknown age
+(`ageMin` is `null`, shown as Not reported) last. Grid/List changes preserve
+selection.
 
 ## Playroom status
 
-The Playrooms and room detail headers share an organisation → playhouse breadcrumb;
-details add the room name. It reads `ScopeService` and `PlayroomStateService` directly.
-The playhouse button opens the same chooser as the sidebar. Names truncate within
+The room detail header has a back arrow, the name with the status chip next to
+it, and one line with the image, the owner (`yours` for you) and the age. It has
+no breadcrumb, because the sidebar shows the playhouse. Names truncate within
 the header, with full names in tooltips available on hover and keyboard focus.
 
 `mapStatus()` in `shared/utils/playroom-mappers.ts` folds backend status strings
@@ -816,16 +1032,36 @@ supported. Room cards show update availability, and room details show configurat
 status. Outdated disposable rooms say Recreate to update; no numeric room version
 is inferred from the CLI's `Outdated` flag.
 
-Room details open with a full-width How to reach it block (SSH host with
-its connection path, SSH command and forwarded ports as chips), then separate
-Connection, Resources, Storage & security, and Metadata.
-The header has icon-only Refresh and Pin buttons with tooltips; the actions row
-has one filled status action, outlined secondary actions and a ⋯ menu. They
-retain the reported creation time and individual port mappings, show CLI
-failure reasons, and explain disposable home-folder retention. The copyable
-connection command comes from the backend builder with agent forwarding off;
-preview failures are visible and retryable. Resource requests and limits appear
-alongside the latest reported usage. Room Activity jumps to the latest retained
+Room details put getting in first. The actions row has **Connect** with its
+arrow, **Open in editor**, **Edit** and **Stop**, and on the right **Keep running…**
+(`app-room-keep-running`) with an ⓘ for what the hold does; it says **Kept
+running until …** while a hold is active, and is only there for a running room.
+Under it are three usage tiles (CPU, memory, home folder) with the reservation
+and limit. At 1280×800 the actions and all three tiles are in view. A **“none”
+means …** note shows only when a reservation or limit is `none`.
+
+Below are two columns. **In your browser** has one button per forwarded port: a
+tailnet room opens `http://<host>:<Port>` in the default browser, other rooms
+list the port as text, and each has a copy button. **From your own terminal**
+has the SSH command (with _Works after the first Connect or Open._), the host
+with its connection type, the `acloud playroom connect` command from the backend
+builder (agent forwarding off; preview failures are visible and retryable) and,
+when Settings → Tools finds T3 Code, the copyable `playroom-<room>` SSH alias
+with steps for adding it to T3 Code. Acloud writes the SSH configuration on
+Connect or Open; T3 Code uses the path of the most recent connection from the
+app. In the dummy preview, append `?t3-code=missing` to see the card without T3
+Code. **Latest command** jumps to the room's latest retained command. **About**
+has the image, configuration, created, storage, system files, capabilities, the
+owner when it is not you, and the disposable-storage warning; **Idle stop** sits
+under it. A failed room shows no browser or terminal card and no hold, because
+none of them work. A colleague's stopped room offers **Start**, not **Start and
+connect**, because acloud refuses to connect a room that someone else owns.
+
+The header has icon-only Pin, Refresh and ⋯ buttons with tooltips; the ⋯ menu
+holds Copy link, Copy details, Start (stopped room), Create similar and Delete.
+The page keeps the reported creation time, shows CLI failure reasons and explains
+disposable home-folder retention. Resource requests and limits appear alongside
+the latest reported usage. Latest command jumps to the latest retained
 command for that room, playhouse and scope revision in this app session; it is
 not a durable history. Switching scope never reassigns an in-flight command's
 association.
@@ -836,17 +1072,17 @@ below the sections (`unreportedDetailFields()` in
 
 1. A row is _unreported_ when acloud gave no value for it.
 2. Unreported rows are folded, except rows about reaching or acting on the room:
-   Connection type, SSH host, Forwarded ports and Room configuration. These
+   the connection type, SSH host, forwarded ports and Configuration. These
    always show, also when unknown.
 3. Notices are never folded: the status banner, the disposable home folder
    warning, the ports hint and section notes.
-4. A reported value is never folded, including "None", "none" and "No commands
-   this session".
+4. A reported value is never folded, including "None", "none" and "None this
+   session".
 5. Copy details keeps every field.
 
 Age folds together with Created, because it is derived from it. Unknown values
-say **Not reported**. A section whose rows are all folded keeps its heading and
-shows one **Not reported** line. The button says **Hide details that are not
+say **Not reported**. When all the usage tiles, or all of storage, system files
+and capabilities, are folded, one **Not reported** line stands for them. The button says **Hide details that are not
 reported** when open, uses `aria-expanded` and `aria-controls`, and is not
 shown when nothing is folded. Open or closed is page state only: it folds again
 when another room opens.
@@ -896,7 +1132,7 @@ a toast instead, and stay available while an operation runs. Copy details
 exports the reported configuration, app launch version and the same acloud
 version as the sidebar as plain text; missing facts say Not reported.
 
-Forwarded ports are chips in How to reach it. A chip links to
+Forwarded ports are buttons in In your browser. A button links to
 `http://<host>:<Port>` in the default browser and has a copy button. The CLI listing has no exposure field: only a reported MagicDNS
 host ending in `.ts.net` enables a link and identifies Tailscale in copied details.
 Other ports retain their numbers and say Reachable on the tailnet only; copying
@@ -972,7 +1208,10 @@ An empty screen offers one next step. An empty playhouse offers "Create your
 first playroom", which opens the create drawer in Easy mode whatever mode was
 remembered; with a search or filter active it says nothing matches and offers
 Clear filters instead. An organisation without playhouses offers "Create a
-playhouse" and "Switch organisation", which opens the playhouse chooser.
+playhouse", "Switch organisation" and "Switch context". Each opens the playhouse
+chooser with its own field focused, through the chooser's `initialField` input.
+The hint under the playhouse table ("Don’t see your playhouse? It may be in
+another organisation or context.") offers the same two switch buttons.
 
 The playroom delete dialog lists what goes with the room, one line each, through
 the dialog's `consequences` input: the home folder with its size, and whether its
@@ -1053,7 +1292,7 @@ function the way you would name its test.**
 Two limits worth knowing.
 
 **Go reads at the call site, not the declaration.** A Go name is package-
-qualified, so `cli.Run`, `playroom.Delete` and `local.CurrentUser` are already
+qualified, so `cli.Run`, `playroom.Delete` and `local.IsLoggedIn` are already
 sentences and renaming them to `playroom.DeletePlayroom` only stutters. The rule
 bites on unexported helpers, which have no package prefix to lean on — that is
 where `validateArgs` became `rejectArgumentsTheGUIMustNeverRun` and `binary()` became
@@ -1204,40 +1443,40 @@ native title through `wailsApi`: `demo — Playrooms` for a room,
 It also updates the list title when the playhouse changes without navigation.
 The dummy API sets `document.title` and opens Help links in a browser tab.
 
-## Evening stop and idle reminders
+## Idle stop warning
 
-Settings → Evening stop saves a device-local schedule (off by default, 22:00
-on weekdays) and idle reminder threshold (4 hours). Only your own Ready rooms
-in the current playhouse are considered, while the app runs and the Mac is
-awake. Times use the Mac's local timezone. Keep running on room details skips
-automatic evening stops for that room on this Mac; idle reminders still apply.
+`core/services/idle-stop-warning.ts` warns before acloud stops one of your idle
+playrooms. It reads the room list the app already polls (`PlayroomStateService`)
+and checks the clock every 30 seconds in between. For your own Ready rooms with
+`idleStop.state = on` and a `stopsAt` less than 10 minutes away it shows one
+notice per room and `stopsAt`, and a desktop notification: **my-room stops at
+14:30 if it stays idle**, with **Keep running 2 hours** (`playroom hold --for 2h`
+through `PlayroomLifecycleService.hold`) and **Dismiss**. A warning disappears
+when the stop moves (a hold, new activity) or passes. Rooms of other users and
+the states `off`, `no-reporter` and `unknown` never warn.
 
-Ten minutes before the stop, a desktop notification and an in-app reminder name
-the rooms and actual stop time (including snooze). A top-right notice overlays
-the page without shifting its header, separate from bottom-right task toasts. Both offer
-**Snooze 1 hour** and **Keep running tonight**. A missed deadline after sleep
-asks **Evening stop was missed**, with **Stop**, instead of catching up. Native
-notification actions are checked in Go even when the webview reloads. An in-app
-Stop waits for the command and refreshes the current selection through the room
-lifecycle service, so its signal-backed room list redraws immediately. Reminders
-are available in the app when macOS notification permission is denied; task
-completion notification preferences do not suppress these explicit reminders.
+When a room changes to Stopped (idle) between two reads (`idleStop.stoppedAt`
+set), a notice says **my-room was stopped for being idle at 14:30**, with
+**Start** and **Connect** (the room's connect flow, which starts a stopped room
+itself). A room that was already stopped when the app first read it says
+nothing, so a laptop that wakes up after the stop shows only this notice. The
+notices use `shared/components/idle-stop-notices/`. The polling delays in
+`playroom-lifecycle.ts` stay under half the 10-minute lead (a spec checks it).
 
-An idle reminder counts from the first running observation in this app session,
-or the latest successful Connect/Open handoff. It says **No connection from this
-app for 4 hours**; outside connections and actual SSH activity are unknown.
-Restarting the app starts a fresh observation period. A new connection allows
-another reminder; an unchanged idle period reminds once. Settings and per-room
-opt-outs persist; snooze, tonight's exemption and observations are session-only.
+Settings → Notifications → **Warn before idle stops** (on by default, stored in
+the local cache) turns the warning off; the "was stopped" notice stays. With an
+acloud older than 0.42.0-beta.3 the section also says **Update acloud to let
+idle playrooms stop by themselves**; nothing else changes, the room just does
+not stop. Keeping a room running is the hold in the room menu (**Keep
+running…**) or the idle timeout in the edit drawer; the app has no schedule of
+its own.
 
-Dummy preview uses simulated stops and localStorage preferences. Add
-`?schedule=fast` to start a Monday clock at 21:49, one minute per second;
-`?schedule=idle` advances an hour per second; `?schedule=missed` advances two hours
-per second. Enable the schedule before its deadline to try warning and missed
-stop actions. Enabling the fast preview resets its clock to 21:49. Editor opens
-are simulated successfully only in these explicit scheduling previews; the normal
-dummy editor-open failure still offers the health check. No native notification
-or real acloud command runs in these modes.
+Settings files from before this change carry an `eveningStop` section: import
+reads and ignores it, and export no longer writes it.
+
+In the dummy preview `?idle=warning` makes api-development stop in 9 minutes;
+`?idle=stopped` does the same and stops it for being idle on the first read
+more than 3 seconds after the first one.
 
 ### Command palette
 
@@ -1268,7 +1507,7 @@ an **Available updates** popover with release notes, a copyable
 `brew upgrade --cask acloud-playrooms`, and Dismiss for each update. acloud updates
 are labelled **according to Homebrew**. **What's new** is the only page-level
 update notice: it floats at the top right without shifting the header or page,
-and waits while an evening-stop reminder is visible.
+and waits while an idle stop notice is visible.
 Settings → Updates → **Check for app updates** defaults to on and saves locally;
 turning it off hides app update notices and prevents GitHub checks. Homebrew
 checks remain local and read-only. `CacheState.lastSeenAppVersion` records the

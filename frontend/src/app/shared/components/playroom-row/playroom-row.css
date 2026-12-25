@@ -24,12 +24,14 @@ td {
   gap: 4px;
   min-width: 0;
 }
+/* A long name wraps onto a second line before it is cut; the tooltip has the rest. */
 .row-name {
-  display: block;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   color: var(--link);
   cursor: pointer;
   font-weight: 600;
@@ -38,15 +40,47 @@ td {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+/* Image and age under the name, lined up with the name after the pin. */
+.row-sub {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+  margin: 1px 0 0 23px;
+  color: var(--tx-2);
+  font-size: 11px;
+  line-height: 1.3;
+}
+.row-sub .row-image {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.row-sub-age {
+  flex: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
 .row-usage {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 10px;
-  margin: 2px 0 0 23px;
+  gap: 2px 10px;
+  margin: 4px 0 0 23px;
   color: var(--tx-2);
+  font-size: 10.5px;
   line-height: 1.3;
-  font-size: 11px;
   font-variant-numeric: tabular-nums;
+}
+.row-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.row-meter app-usage-meter {
+  width: 32px;
+}
+.row-meter.warning .row-meter-figure {
+  color: var(--warn);
+  font-weight: 600;
 }
 .row-pin {
   flex-shrink: 0;
@@ -71,19 +105,19 @@ td {
   color: var(--tx-2);
   overflow-wrap: anywhere;
 }
-.room-size,
-.room-age,
-.row-ports {
+.room-size {
   font-variant-numeric: tabular-nums;
 }
-.room-age {
-  overflow-wrap: anywhere;
-}
-.row-ports {
-  display: block;
-  font-size: 11px;
-}
-.row-port-mapping {
+/* The disk is discarded with the room; the card says the same in the same words. */
+.row-tag {
+  flex: none;
+  padding: 0 6px;
+  border: 1px solid var(--border-2);
+  border-radius: 5px;
+  color: var(--tx-2);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.5;
   white-space: nowrap;
 }
 .row-status-cell {
@@ -142,14 +176,8 @@ button.row-outdated:focus-visible {
     display: none;
   }
 }
-@container playroom-table (max-width: 760px) {
-  .room-image {
-    display: none;
-  }
-}
 @container playroom-table (max-width: 540px) {
-  .room-owner,
-  .room-ports {
+  .room-owner {
     display: none;
   }
 }

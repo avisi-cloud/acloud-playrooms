@@ -1,2 +1,22 @@
 /* Dialog chrome (.av-dialog, .dialog-*, .tab-bar) is global in
-   shared/styles/_overlays.css and _surfaces.css. No local styles needed. */
+   shared/styles/_overlays.css and _surfaces.css. Only the port switches live here. */
+.port-switches {
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surf-2);
+}
+.port-switches strong {
+  font-family: var(--font-mono);
+  color: var(--tx);
+}
+.port-busy {
+  margin: -4px 0 6px;
+  color: var(--warn);
+}
+.owner-only {
+  margin: 0;
+  color: var(--tx-2);
+  font-size: 13px;
+  line-height: 1.5;
+}

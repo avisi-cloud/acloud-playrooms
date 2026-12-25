@@ -1,6 +1,7 @@
 import { Injectable, WritableSignal, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { commandFix, CommandFix } from '../../shared/utils/cli-error';
+import { CredentialStoreHelpService } from './credential-store-help';
 import { PlayroomSelection, PlayroomStateService } from './playroom-state';
 import { ToastService } from './toast';
 
@@ -21,12 +22,15 @@ export class CommandFixService {
   private readonly state = inject(PlayroomStateService);
   private readonly notify = inject(ToastService);
   private readonly router = inject(Router);
+  private readonly credentialStoreHelp = inject(CredentialStoreHelpService);
 
   action(
     error: unknown,
     handlers: Partial<Record<CommandFix, () => void | Promise<unknown>>>,
     selection: PlayroomSelection = this.state.captureSelection(),
   ): FailureAction | undefined {
+    const credentialStoreAction = this.credentialStoreHelp.actionFor(error);
+    if (credentialStoreAction) return credentialStoreAction;
     const fix = commandFix(error);
     const handler = fix ? handlers[fix] : undefined;
     if (!fix || !handler) return undefined;

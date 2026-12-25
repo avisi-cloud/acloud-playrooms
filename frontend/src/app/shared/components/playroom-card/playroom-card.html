@@ -134,6 +134,24 @@
       </div>
     } @else if (keptFilesNote(); as note) {
       <p class="card-note">{{ note }}</p>
+    } @else if (imagePullFailure()) {
+      <div class="card-note card-note-bad">
+        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+        <div>
+          <p class="card-failure-sentence">
+            The image
+            @if (room.image) {
+              <strong class="card-failure-image">{{ room.image }}</strong>
+            }
+            can’t be pulled.
+          </p>
+          <code
+            class="card-failure-status"
+            [attr.aria-label]="'Reported status: ' + room.rawStatus"
+            >{{ room.rawStatus }}</code
+          >
+        </div>
+      </div>
     } @else if (failureNote(); as failure) {
       <p class="card-note card-note-bad">
         <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>{{ failure }}
@@ -142,18 +160,49 @@
       <!-- Keeps the divider where the meters would start, so it lines up across cards. -->
       <div class="card-usage card-usage-none" aria-hidden="true"></div>
     }
+    @if (idleStopLine(); as idleLine) {
+      <p class="card-note card-idle-stop">{{ idleLine }}</p>
+    }
     <div class="card-actions">
+      <!-- Only for your own room that is being created; the Rooms page keeps who is waiting. -->
+      @if (room.status === 'creating' && room.owner === currentUser) {
+        <span
+          class="card-connect-when-ready"
+          role="presentation"
+          (click)="$event.stopPropagation()"
+        >
+          <p-toggleswitch
+            [inputId]="'connect-when-ready-' + room.name"
+            [ngModel]="connectWhenReady"
+            (ngModelChange)="connectWhenReadyChange.emit($event)"
+          />
+          <label [attr.for]="'connect-when-ready-' + room.name">Connect when it's ready</label>
+        </span>
+      }
       @if (pendingOperation) {
         <span role="status">{{ pendingOperation }}…</span>
       } @else if (room.status === 'ready') {
-        <p-button
-          label="Connect"
-          icon="pi pi-desktop"
-          size="small"
-          styleClass="card-primary-btn"
-          [ariaLabel]="'Connect to playroom ' + room.name"
-          (click)="$event.stopPropagation(); connectRoom.emit(room.name)"
-        />
+        @if (connectArrow) {
+          <span class="card-connect" role="presentation" (click)="$event.stopPropagation()">
+            <app-connect-split-button
+              label="Connect"
+              buttonClass="card-primary-btn"
+              [items]="connectMenuItems()"
+              [buttonAriaLabel]="'Connect to playroom ' + room.name"
+              [arrowAriaLabel]="'More ways to connect to playroom ' + room.name"
+              (connect)="connectRoom.emit(room.name)"
+            />
+          </span>
+        } @else {
+          <p-button
+            label="Connect"
+            icon="pi pi-desktop"
+            size="small"
+            styleClass="card-primary-btn"
+            [ariaLabel]="'Connect to playroom ' + room.name"
+            (click)="$event.stopPropagation(); connectRoom.emit(room.name)"
+          />
+        }
         <p-button
           icon="pi pi-code"
           size="small"
@@ -166,7 +215,7 @@
           tooltipEvent="both"
         />
         <p-button
-          icon="pi pi-stop"
+          icon="pi pi-stop-circle"
           size="small"
           severity="secondary"
           [outlined]="true"
@@ -189,27 +238,79 @@
             tooltipEvent="both"
           />
         }
+        @if (showsResize()) {
+          <!-- Edit opens on Tool and size, where the sizes are. -->
+          <p-button
+            label="Resize"
+            size="small"
+            severity="warn"
+            [outlined]="true"
+            styleClass="card-secondary-btn"
+            [ariaLabel]="'Resize playroom ' + room.name"
+            (click)="$event.stopPropagation(); editRoom.emit(room.name)"
+          />
+        }
       } @else if (room.status === 'stopped') {
-        <p-button
-          label="Start"
-          icon="pi pi-power-off"
-          size="small"
-          styleClass="card-primary-btn"
-          [ariaLabel]="'Start playroom ' + room.name"
-          (click)="$event.stopPropagation(); startRoom.emit(room.name)"
-        />
+        @if (startsAndConnects()) {
+          <!-- acloud starts a stopped room as part of the connect; Start stays in the ⋯ menu. -->
+          @if (connectArrow) {
+            <span class="card-connect" role="presentation" (click)="$event.stopPropagation()">
+              <app-connect-split-button
+                label="Start and connect"
+                buttonClass="card-primary-btn"
+                [items]="connectMenuItems()"
+                [buttonAriaLabel]="'Start and connect to playroom ' + room.name"
+                [arrowAriaLabel]="'More ways to connect to playroom ' + room.name"
+                (connect)="connectRoom.emit(room.name)"
+              />
+            </span>
+          } @else {
+            <p-button
+              label="Start and connect"
+              icon="pi pi-desktop"
+              size="small"
+              styleClass="card-primary-btn"
+              [ariaLabel]="'Start and connect to playroom ' + room.name"
+              (click)="$event.stopPropagation(); connectRoom.emit(room.name)"
+            />
+          }
+        } @else {
+          <p-button
+            label="Start"
+            icon="pi pi-power-off"
+            size="small"
+            styleClass="card-primary-btn"
+            [ariaLabel]="'Start playroom ' + room.name"
+            (click)="$event.stopPropagation(); startRoom.emit(room.name)"
+          />
+        }
       } @else if (room.status === 'failed') {
         <!-- Edit, not Retry. A failed room usually failed for a reason you can
              change — the image, the resource requests — and `playroom update`
              is a real command that reconciles it. There is no `retry`. -->
         <p-button
-          label="Edit"
+          [label]="imagePullFailure() ? 'Choose another image' : 'Edit'"
           icon="pi pi-pencil"
           size="small"
           styleClass="card-primary-btn"
-          [ariaLabel]="'Edit playroom ' + room.name"
+          [ariaLabel]="
+            (imagePullFailure() ? 'Choose another image for playroom ' : 'Edit playroom ') +
+            room.name
+          "
           (click)="$event.stopPropagation(); editRoom.emit(room.name)"
         />
+        @if (createSimilarButtonOnFailedRoom) {
+          <p-button
+            label="Create similar"
+            icon="pi pi-plus"
+            size="small"
+            severity="secondary"
+            [outlined]="true"
+            styleClass="card-secondary-btn"
+            [ariaLabel]="'Create a playroom similar to ' + room.name"
+            (click)="$event.stopPropagation(); createSimilarRoom.emit(room.name)"
+          />
+        }
       }
 
       <div class="card-actions-end">
@@ -227,15 +328,7 @@
         />
         <p-menu #menu [model]="menuItems()" [popup]="true" appendTo="body">
           <ng-template #item let-item>
-            <a class="p-menu-item-link" tabindex="-1" [attr.title]="item.title">
-              <span [class]="'p-menu-item-icon ' + item.icon"></span>
-              <span class="menu-item-text">
-                <span class="p-menu-item-label">{{ item.label }}</span>
-                @if (item.secondary) {
-                  <span class="menu-item-secondary">{{ item.secondary }}</span>
-                }
-              </span>
-            </a>
+            <app-described-menu-item [item]="item" />
           </ng-template>
           <ng-template #end>
             <p class="ssh-menu-hint">SSH works after the first Connect or Open.</p>

@@ -1,6 +1,5 @@
 import { PageHeadingDirective } from '../../../../shared/directives/page-heading';
 import { TooltipModule } from 'primeng/tooltip';
-import { RoomKeepRunningComponent } from '../../../../shared/components/room-keep-running/room-keep-running';
 import { roomDeepLink } from '../../../../shared/utils/deep-link';
 import { ShortcutsService } from '../../../../core/services/shortcuts';
 import { CommonModule } from '@angular/common';
@@ -8,7 +7,9 @@ import {
   ChangeDetectorRef,
   Component,
   DestroyRef,
+  ElementRef,
   OnDestroy,
+  OnInit,
   viewChild,
   computed,
   effect,
@@ -22,18 +23,24 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { MenuItem } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { MenuModule } from 'primeng/menu';
+import { PopoverModule } from 'primeng/popover';
 import { TagModule } from 'primeng/tag';
 import { AcloudSessionService } from '../../../../core/services/acloud-session';
 import { ToastService } from '../../../../core/services/toast';
+import { PlayroomConnectService } from '../../../../core/services/playroom-connect';
 import { PlayroomLifecycleService } from '../../../../core/services/playroom-lifecycle';
 import { PageLoadingService } from '../../../../core/services/page-loading';
 import { CliConsoleService } from '../../../../core/services/cli-console';
 import { wailsApi } from '../../../../core/services/wails-api';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
 import { PlayroomNodeStartService } from '../../../../core/services/playroom-node-start';
-import { PlayroomActionsHostComponent } from '../../../../shared/components';
+import {
+  ConnectSplitButtonComponent,
+  InfoTipComponent,
+  PlayroomActionsHostComponent,
+  RoomKeepRunningComponent,
+} from '../../../../shared/components';
 import { PlayroomStatusChipComponent } from '../../../../shared/components/playroom-status-chip/playroom-status-chip';
-import { PlayroomBreadcrumbComponent } from '../../components/playroom-breadcrumb/playroom-breadcrumb';
 import {
   CONNECT_PLAYROOM_QUERY_PARAM,
   CREATE_SIMILAR_QUERY_PARAM,
@@ -42,10 +49,12 @@ import {
 import { ConnectTab, Playroom } from '../../../../shared/models';
 import { UsageMeterComponent } from '../../../../shared/components/usage-meter/usage-meter';
 import { measurePlayroomUsage } from '../../../../shared/utils/playroom-usage';
+import { describeIdleStopDetails } from '../../../../shared/utils/idle-stop';
 import { repeatWhileTheWindowIsVisible } from '../../../../shared/utils/repeat-while-visible';
 import {
   sshAlias,
   sshCommand,
+  CONNECT_WITH_OPTIONS_DESCRIPTION,
   forwardedPortUrl,
   hasTailnetHost,
   describeRoomAsText,
@@ -57,6 +66,8 @@ import {
   statusDescription,
   ownerLabel as formatOwnerLabel,
   describeError,
+  failsToPullImage,
+  startsAsPartOfConnect,
 } from '../../../../shared/utils';
 import { describeSshHost } from '../../../../shared/utils/playroom-connection';
 import {
@@ -75,22 +86,25 @@ import {
     UsageMeterComponent,
     PageHeadingDirective,
     TooltipModule,
-    RoomKeepRunningComponent,
     CommonModule,
     ButtonModule,
     MenuModule,
+    ConnectSplitButtonComponent,
+    PopoverModule,
     TagModule,
     PlayroomActionsHostComponent,
-    PlayroomBreadcrumbComponent,
+    InfoTipComponent,
+    RoomKeepRunningComponent,
     PlayroomStatusChipComponent,
   ],
   templateUrl: './room-detail.html',
   styleUrl: './room-detail.css',
 })
-export class RoomDetailPageComponent implements OnDestroy {
+export class RoomDetailPageComponent implements OnDestroy, OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   readonly actions = inject(PlayroomLifecycleService);
+  private readonly connections = inject(PlayroomConnectService);
   private readonly notify = inject(ToastService);
   private readonly pageLoading = inject(PageLoadingService);
   private readonly changeDetector = inject(ChangeDetectorRef);
@@ -98,6 +112,7 @@ export class RoomDetailPageComponent implements OnDestroy {
   readonly state = inject(PlayroomStateService);
   private readonly nodeStart = inject(PlayroomNodeStartService);
   private readonly roomActions = viewChild<PlayroomActionsHostComponent>('roomActions');
+  readonly t3CodeHelpButton = viewChild<ElementRef<HTMLButtonElement>>('t3CodeHelpButton');
   private readonly connectRequested = signal(false);
   private readonly createSimilarRequested = signal(false);
 
@@ -116,7 +131,15 @@ export class RoomDetailPageComponent implements OnDestroy {
   readonly sshAlias = sshAlias;
   readonly forwardedPortUrl = forwardedPortUrl;
   readonly hasTailnetHost = hasTailnetHost;
+  /** Moves on the page's own refresh, so the idle times stay current without another timer. */
+  readonly now = signal(Date.now());
+  readonly idleStopRows = computed(() => {
+    const room = this.room();
+    return room ? describeIdleStopDetails(room, this.now()) : [];
+  });
+  readonly holdSupport = computed(() => this.session.featureSupport('IdleStop'));
   readonly sshCopied = signal(false);
+  readonly t3CodeFound = signal(false);
   readonly hostCopied = signal(false);
   readonly copiedPort = signal<number | null>(null);
 
@@ -125,6 +148,17 @@ export class RoomDetailPageComponent implements OnDestroy {
     if (!room) return;
     await copyToClipboard(sshCommand(room.name));
     this.sshCopied.set(true);
+  }
+
+  async copyT3CodeAlias(): Promise<void> {
+    const room = this.room();
+    if (!room) return;
+    try {
+      await copyToClipboard(sshAlias(room.name));
+      this.notify.toast('Copied the T3 Code SSH alias', 'ok');
+    } catch (error) {
+      this.notify.failure('Could not copy the T3 Code SSH alias', error);
+    }
   }
 
   async copyDetails(): Promise<void> {
@@ -161,6 +195,7 @@ export class RoomDetailPageComponent implements OnDestroy {
 
   readonly roomName = signal('');
   readonly describeOutdated = describeOutdated;
+  readonly failsToPullImage = failsToPullImage;
   readonly renderCapabilities = renderCapabilities;
   readonly room = computed<Playroom | null>(
     () =>
@@ -196,7 +231,13 @@ export class RoomDetailPageComponent implements OnDestroy {
         label: 'Home folder',
         measurement: usage.disk,
         // The usage text already carries the size.
-        note: homeFolderSize && !usage.disk ? `Size ${homeFolderSize}` : null,
+        note:
+          [
+            homeFolderSize && !usage.disk ? `Size ${homeFolderSize}` : null,
+            room.diskType === 'persistent' ? 'Kept when you stop' : null,
+          ]
+            .filter(Boolean)
+            .join(' · ') || null,
       },
     ] satisfies {
       field: FoldableDetailField;
@@ -339,10 +380,22 @@ export class RoomDetailPageComponent implements OnDestroy {
     });
     // No read of its own when shown again: the room list service already reads then.
     this.stopPolling = repeatWhileTheWindowIsVisible(
-      () => void this.refreshRooms(true),
+      () => {
+        this.now.set(Date.now());
+        void this.refreshRooms(true);
+      },
       10000,
       false,
     );
+  }
+
+  async ngOnInit(): Promise<void> {
+    try {
+      const status = await wailsApi.getT3CodePathStatus();
+      this.t3CodeFound.set(status.Found);
+    } catch {
+      this.t3CodeFound.set(false);
+    }
   }
 
   ngOnDestroy(): void {
@@ -358,6 +411,47 @@ export class RoomDetailPageComponent implements OnDestroy {
     return formatRoomAge(room?.ageMin ?? null);
   }
 
+  /** Image, owner and age on one line; what acloud did not report is left out here and folded below. */
+  readonly headerFacts = computed(() => {
+    const room = this.room();
+    if (!room) return [];
+    const user = this.state.user();
+    const owner =
+      room.owner && (user !== '' && room.owner === user ? 'yours' : room.owner.split('@')[0]);
+    return [room.image, owner, room.createdAt ? this.ageLabel() : ''].filter(Boolean);
+  });
+
+  /** The owner is only a row when it is someone else; yours is in the header. */
+  readonly ownerRowValue = computed(() => {
+    const owner = this.room()?.owner ?? '';
+    return owner && owner !== this.state.user() ? owner : null;
+  });
+
+  readonly sshCommandText = computed(() => sshCommand(this.roomName()));
+
+  /** The note about "none" is only useful when one of the reservations or limits says it. */
+  readonly showsNoneNote = computed(() =>
+    this.resourceTiles().some((tile) => tile.note?.includes('none')),
+  );
+
+  /** Whether the row has anything to show: an action, or the command that is running. */
+  readonly showsActions = computed(
+    () =>
+      !!this.actions.pendingOperation(this.roomName()) ||
+      ['ready', 'stopped', 'failed'].includes(this.room()?.status ?? ''),
+  );
+
+  /** A colleague's stopped room only offers Start; see startsAsPartOfConnect. */
+  startsAsPartOfConnect(): boolean {
+    const room = this.room();
+    return !room || startsAsPartOfConnect(room, this.state.user());
+  }
+
+  openHold(): void {
+    const room = this.room();
+    if (room) this.roomActions()?.openHold(room);
+  }
+
   /** The status's tone, so the transitional banner can be coloured by it. */
   statusTone(): string {
     return STATUS[this.room()?.status ?? 'creating']?.tone ?? 'busy';
@@ -368,15 +462,27 @@ export class RoomDetailPageComponent implements OnDestroy {
     { label: 'Copy link', icon: 'pi pi-link', command: () => void this.copyLink() },
     { label: 'Copy details', icon: 'pi pi-copy', command: () => void this.copyDetails() },
     { separator: true },
-    {
-      label: 'Create similar',
-      icon: 'pi pi-plus',
-      disabled: !!this.actions.pendingOperation(this.roomName()),
-      command: () => {
-        const room = this.room();
-        if (room) this.roomActions()?.openCreateSimilar(room);
-      },
-    },
+    ...(this.room()?.status === 'stopped'
+      ? [
+          {
+            label: 'Start',
+            icon: 'pi pi-power-off',
+            disabled: !!this.actions.pendingOperation(this.roomName()),
+            command: () => this.startRoom(),
+          },
+        ]
+      : []),
+    // A failed room has Create similar as a button, so the menu would only repeat it.
+    ...(this.room()?.status === 'failed'
+      ? []
+      : [
+          {
+            label: 'Create similar',
+            icon: 'pi pi-plus',
+            disabled: !!this.actions.pendingOperation(this.roomName()),
+            command: () => this.openCreateSimilar(),
+          },
+        ]),
     {
       label: 'Delete playroom',
       icon: 'pi pi-trash',
@@ -403,9 +509,50 @@ export class RoomDetailPageComponent implements OnDestroy {
 
   // ── Connect / update ───────────────────────────────────────────────────────
 
+  /** One click: connects with the last choices, and starts a stopped room first. */
+  connect(): void {
+    const room = this.room();
+    if (room && !this.actions.pendingOperation(room.name))
+      void this.connections.connectDirectly(room);
+  }
+
+  /** What sits behind the arrow next to Connect. */
+  readonly connectMenuItems = computed<MenuItem[]>(() => {
+    const items: MenuItem[] = [];
+    if (this.room()?.status === 'ready') {
+      items.push({
+        label: this.sshCopied() ? 'Copied' : 'Copy SSH command',
+        icon: 'pi pi-copy',
+        description: sshCommand(this.roomName()),
+        command: () => void this.copySshCommand(),
+      });
+      const host = this.connection().copyableHost;
+      if (host) {
+        items.push({
+          label: this.hostCopied() ? 'Copied' : 'Copy host',
+          icon: 'pi pi-copy',
+          description: host,
+          command: () => void this.copyHost(),
+        });
+      }
+    }
+    items.push({
+      label: 'Connect with other options…',
+      icon: 'pi pi-sliders-h',
+      description: CONNECT_WITH_OPTIONS_DESCRIPTION,
+      command: () => this.openConnect('connect'),
+    });
+    return items;
+  });
+
   openConnect(tab: ConnectTab): void {
     const room = this.room();
     if (room) this.roomActions()?.openConnect(room, tab);
+  }
+
+  openCreateSimilar(): void {
+    const room = this.room();
+    if (room) this.roomActions()?.openCreateSimilar(room);
   }
 
   openUpdate(): void {

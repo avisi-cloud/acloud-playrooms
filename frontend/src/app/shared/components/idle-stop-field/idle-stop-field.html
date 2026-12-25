@@ -1,0 +1,41 @@
+@if (showLabel()) {
+  <div class="label-with-tip">
+    <label class="field-label" [for]="inputId()">{{ optionText.label }}</label>
+    <app-info-tip [label]="optionText.label" [text]="optionText.hint" />
+  </div>
+}
+<div class="idle-stop-controls">
+  <p-select
+    [inputId]="inputId()"
+    [ariaLabel]="optionText.label"
+    [options]="options"
+    optionLabel="label"
+    optionValue="value"
+    [placeholder]="placeholder()"
+    [disabled]="!!disabledHint()"
+    [ngModel]="selection()"
+    (ngModelChange)="choose($event)"
+    appendTo="body"
+  />
+  @if (selection() === customChoice) {
+    <input
+      pInputText
+      type="text"
+      aria-label="Custom idle timeout"
+      [attr.aria-invalid]="problem() ? 'true' : null"
+      [attr.aria-describedby]="problem() ? inputId() + '-problem' : null"
+      placeholder="e.g. 90m or 1h30m"
+      [disabled]="!!disabledHint()"
+      [ngModel]="timeout()"
+      (ngModelChange)="setCustomTimeout($event)"
+    />
+  }
+</div>
+@if (disabledHint()) {
+  <span class="field-hint">{{ disabledHint() }}</span>
+} @else if (problem()) {
+  <span class="field-hint error" [id]="inputId() + '-problem'" aria-live="polite">{{
+    problem()
+  }}</span>
+}
+<app-idle-stop-layout-hint [playhouse]="playhouse()" />

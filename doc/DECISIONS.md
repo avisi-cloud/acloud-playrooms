@@ -21,7 +21,6 @@ it, update the entry.
 
 - [A settings file replaces, it does not merge](#a-settings-file-replaces-it-does-not-merge)
 - [The GUI knows which API key an image needs](#the-gui-knows-which-api-key-an-image-needs)
-- [Evening stops run inside the app](#evening-stops-run-inside-the-app)
 - [Open at login starts in the menu bar](#open-at-login-starts-in-the-menu-bar)
 
 - [A hidden window refreshes the room list slowly](#a-hidden-window-refreshes-the-room-list-slowly)
@@ -42,11 +41,17 @@ it, update the entry.
 
 **Settled**
 
+- [Find mine in all playhouses reads one playhouse at a time](#find-mine-in-all-playhouses-reads-one-playhouse-at-a-time--2026-12-25)
+- [The sidebar becomes an icon strip below 1100px](#the-sidebar-becomes-an-icon-strip-below-1100px--2026-12-25)
+- [Yours and Colleagues replace Mine and Group by owner](#yours-and-colleagues-replace-mine-and-group-by-owner--2026-12-24)
+- [Idle stops come from acloud](#idle-stops-come-from-acloud--2026-12-24)
+- [Evening stops run inside the app](#evening-stops-run-inside-the-app) (replaced by acloud's idle stop)
 - [Create and Defaults share resource stops](#create-and-defaults-share-resource-stops)
 
 - [`glab` and `gh` are read-only extras](#glab-and-gh-are-read-only-extras--2026-12-12)
 - [Signing in to a playhouse again](#signing-in-to-a-playhouse-again)
 
+- [Checked against acloud 0.42; the minimum stays 0.40](#checked-against-acloud-042-the-minimum-stays-040--2026-12-20)
 - [Releases are tagged by hand and published by GoReleaser](#releases-are-tagged-by-hand-and-published-by-goreleaser--2026-11-03)
 - [acloud 0.40 is the minimum: the default connection path](#acloud-040-is-the-minimum-the-default-connection-path--2026-11-02)
 - [Playhouse edits run `playhouse update`; acloud 0.39 is the minimum](#playhouse-edits-run-playhouse-update-acloud-039-is-the-minimum--2026-10-23) (superseded: the minimum is now 0.40)
@@ -94,7 +99,7 @@ reads the key instead of keeping a copy. Revisit when acloud reports it.
 
 ### A settings file replaces, it does not merge
 
-**Export settings…** writes the Settings screen's preferences, the evening stop,
+**Export settings…** writes the Settings screen's preferences,
 the saved tool paths and only the `playroom config` defaults whose source is
 `config`. Values from `cache` or built-ins are left out, so a new Mac keeps
 following its own built-ins. Credentials, tokens and environment variable values
@@ -116,12 +121,15 @@ partial file, such as defaults only.
 
 Explanations sit behind ⓘ tooltips instead of hint lines, and the command is behind
 the footer's arrow, because users found the drawer bloated even though every
-function worked. Advanced steps follow what a person thinks about (Inside,
-Resources, Access, Safety, Review), not the CLI's flag groups, so repositories no
-longer sit under "Forwarding". Create works on every step and Review lists only what
-is inside and what differs from your defaults. A step's dot and Review rows come
+function worked. Advanced steps follow what a person thinks about (Inside, Size and
+files, Access, Safety, Review), not the CLI's flag groups, so repositories no
+longer sit under "Forwarding". The tabs have no numbers, because Create works on
+every tab and numbers say "walk through these". Review lists what is inside, what
+differs from your defaults and **When creating** (wait, sign in again), which is how
+the command runs and not a setting of the room. A step's dot and Review rows come
 from the same comparison with your defaults as the Easy count. The name stays on
-the Inside step because it is required and has no other home.
+the Inside step because it is required and has no other home. The disposable home
+folder is under Size and files, next to disk, because it is about your files.
 
 ### Playroom templates use a strict versioned JSON file
 
@@ -138,28 +146,6 @@ applying requires acknowledgement again. Copy paths and repository URLs remain
 as entered, so review them before sharing. Playhouse capabilities are not
 reported by the list command: the CLI owns their validation at create time and
 its refusal is shown through the existing failure path.
-
-### Evening stops run inside the app
-
-The app owns a device-local evening stop schedule and remembers only connections
-and editor opens it handed off itself. This helps with forgotten running rooms
-without claiming to know SSH activity outside the app. Only the current
-playhouse's own Ready rooms are eligible; unknown status or ownership refuses
-an automatic stop. Per-room opt-outs are scoped to context, organisation, user
-and playhouse, so a reused room name cannot inherit another scope's preference.
-
-The Go scheduler survives webview reloads, but runs only while the app runs and
-the Mac is awake. It uses local time and offers a warning ten minutes before the
-deadline, a one-hour snooze, and an exemption for tonight. No launch agent, wake
-request, cloud-side policy or CLI change is involved. Only device preferences
-persist across app restarts; observation periods restart conservatively.
-
-A deadline crossed during sleep is **never executed later automatically**:
-conditions may have changed while the user was away. Instead, a missed-stop
-notification offers an explicit Stop action that rechecks ownership and scope.
-A wall-clock tick gap over 90 seconds also treats a delayed read as missed rather
-than guessing that a late automatic stop is safe. Revisit if the CLI gains a
-server-side scheduler or reliable connection activity.
 
 ### Open at login starts in the menu bar
 
@@ -242,7 +228,7 @@ choice; an unchanged import makes no hidden change to the choice marker.
 
 Only the signed-in user's own rooms in the selected, loaded playhouse affect the
 tray icon. Ownership must be reported and exactly match the current user, using
-the same comparison as Mine in the room list. Unreported ownership does not count.
+the same comparison as Yours in the room list. Unreported ownership does not count.
 Failed wins over busy, even when a failed room has a running task, and persists
 until the room list changes. Busy means creating, starting, deleting, or a running
 task (including stopping). No-host and unknown alone leave the icon normal.
@@ -408,6 +394,101 @@ should be confirmed or replaced deliberately.**
 
 ## Settled
 
+### Find mine in all playhouses reads one playhouse at a time — 2026-12-25
+
+You can forget a room that is still running in another playhouse, and the only
+way to find it was to switch to each playhouse. A link beside **Yours** now lists
+your rooms in the other playhouses of the organisation.
+
+acloud has no call that lists rooms across playhouses: `playroom list` takes one
+`--playhouse`, logs in to that playhouse and lists it, and `--mine` filters by who
+you are. So the GUI runs it once per playhouse, one after the other, and only when
+the link is clicked. One at a time because each read logs in to a different
+playhouse and a burst of them would be slow and noisy; at most 25 playhouses, with
+the number skipped said on screen, so a large organisation cannot start hundreds of
+commands. Results are shown as they arrive, grouped by playhouse. A playhouse that
+cannot be read (stopped, still provisioning, unreachable) says so with acloud's own
+message and the others carry on; a playhouse that answers with nothing says "None
+of yours", which is not the same as not knowing.
+
+The playhouse you are in is left out (it is the list above), and so is a repeated
+slug. Opening a result switches playhouse the way a deep link does, then opens the
+room. The results belong to a context and an organisation, so they are dropped when
+either changes, but not when you only switch playhouse. They are not kept across a
+restart and nothing is read in the background.
+
+Without a known current user there is no link, like there is no Yours: `--mine`
+would have to guess.
+
+### The sidebar becomes an icon strip below 1100px — 2026-12-25
+
+At the 900px minimum width the sidebar took 265px, room names shrank to "api-…"
+and the usage text wrapped one word per line, so a row grew taller than a card.
+Below 1100px the sidebar is now a 64px strip of icons; from 1100px it is exactly
+what it was. The window width alone decides: there is no setting, because a
+preference would only be one more thing to find for a problem that goes away
+when the window is wider.
+
+The strip keeps the logo, the playhouse switch, Playrooms, the tool warning,
+Activity, Notifications, Settings and the account. Every icon has a tooltip and
+an accessible name; the text it replaces stays in the page, drawn as one pixel,
+so a screen reader still reads "Playhouse playhouse-platform-dev, Switch
+playhouse". What the strip has no room for as text (the acloud compatibility
+warning, "Acloud not found", an available update) becomes an icon with a dot.
+Things that only describe the preview (the Dummy data note) and the mascot are
+left out.
+
+With the sidebar collapsed the playhouse's name would be nowhere on screen, so
+the Playrooms header shows it as a button with a chevron that opens the same
+chooser. It only exists while collapsed. The other pages keep what they had:
+room details named it in the breadcrumb until that was removed (2026-12-25), so
+with the sidebar collapsed they do not show it.
+
+The list puts the image and the age under the room name and drops the Image and
+Age columns; the Image column's tooltip moved to the image, so a long registry
+path is still readable in full. Usage is three small meters. Below 80% the exact
+numbers are in the tooltip; from 80% the meter is amber and shows the percent,
+the same limit as the cards. A metric without a known limit has no bar and says
+its value, because a bar would be a guess. A long name wraps to a second line
+before it is cut.
+
+Owner and Ports left the list afterwards: every row under Yours is yours, and
+the Colleagues rows already name the owner. Ports stay on the room details. The
+Owner column returns only while acloud has not said who you are, because then the
+one list mixes owners. A disposable room says so under its name (it used to say
+"ephemeral" in the Owner cell).
+
+### Yours and Colleagues replace Mine and Group by owner — 2026-12-24
+
+The overview had two filter rows and 16 controls before the first room, your
+rooms were mixed with everyone's by name, and **Mine** was off again at every
+launch. It is now one line of controls (title, search, View, Create playroom) and
+a second line with the status chips and the refresh time. **Yours** shows your
+rooms as cards first, without touching a filter; **Colleagues** is a compact list
+below it that can be folded, and the fold is remembered like the layout. This
+replaces the Mine switch and Group by owner, so `groupByOwner` left the cache.
+
+Colleagues' rooms have **Connect**; Stop, Edit and Delete sit in the ⋯ menu. Bulk
+actions and Select playrooms still only cover your own rooms, so Colleagues' rows
+have no checkbox. Search and the status chips filter both lists, and the chips
+count every room.
+
+When acloud does not report who you are the list stays one list and says nothing
+about ownership: there is no Yours, because guessing would put someone else's
+rooms under that name. A room whose owner is not reported belongs to Colleagues
+for a known user.
+
+Because the sidebar already shows the playhouse, the breadcrumb left this screen
+(and later room details too). The requested totals moved to the Playhouses table,
+under the room count of the playhouse in use, shown only once that playhouse's
+rooms have been read. The shortcuts are shown on the controls they belong to
+(`/` in search, `C` in Create playroom) and the legend is gone; the shortcuts
+dialog stays. **Create playroom** is written the same way, and has the same
+green, on the screen and in the drawer.
+
+Colleagues' rows use the existing Connect. When one-click connect (#397) lands it
+changes Connect itself, not this layout.
+
 ### Create and Defaults share resource stops
 
 The create drawer and Defaults use one set of resource lists so the GUI offers
@@ -462,6 +543,62 @@ as the toolkit does, so a release cannot skip the cask without failing.
 cannot write the `app` stanza a Wails `.app` needs. That stanza is a Pro
 feature. Moving to GoReleaser Pro would let
 `homebrew_casks` replace `generate-homebrew-cask.mjs`.
+
+### Idle stops come from acloud — 2026-12-24
+
+acloud 0.42.0-beta.3 stops idle playrooms in the playhouse itself. Its idle
+reaper sees SSH and coding agent activity, and it works when the laptop is
+closed. That was the condition for revisiting [Evening stops run inside the
+app](#evening-stops-run-inside-the-app), so the app's own evening stop, idle
+reminder, per-room "Keep running" switch and the `gui-schedule.json` file are
+gone.
+
+What the app does now: it shows each room's idle stop state from `playroom list`,
+warns ten minutes before a stop of one of your own rooms with **Keep running 2
+hours** (`playroom hold --for 2h`), and says when a room was stopped for being
+idle. It never stops a room by itself. Keeping a room running is the hold (alpha
+in acloud) or the idle timeout, both set through acloud.
+
+Old settings files that still have an `eveningStop` section import without an
+error (the section is ignored); export no longer writes it. An existing
+`gui-schedule.json` is left on disk and no longer read. With an acloud older
+than beta.3 nothing stops a room by itself; Settings → Notifications says to
+update acloud. Revisit the hold wording when acloud's hold leaves alpha.
+
+### Evening stops run inside the app
+
+_Replaced by [Idle stops come from acloud](#idle-stops-come-from-acloud--2026-12-24): the app no longer has a scheduler. The reasoning below is kept as history._
+
+The app owns a device-local evening stop schedule and remembers only connections
+and editor opens it handed off itself. This helps with forgotten running rooms
+without claiming to know SSH activity outside the app. Only the current
+playhouse's own Ready rooms are eligible; unknown status or ownership refuses
+an automatic stop. Per-room opt-outs are scoped to context, organisation, user
+and playhouse, so a reused room name cannot inherit another scope's preference.
+
+The Go scheduler survives webview reloads, but runs only while the app runs and
+the Mac is awake. It uses local time and offers a warning ten minutes before the
+deadline, a one-hour snooze, and an exemption for tonight. No launch agent, wake
+request, cloud-side policy or CLI change is involved. Only device preferences
+persist across app restarts; observation periods restart conservatively.
+
+A deadline crossed during sleep is **never executed later automatically**:
+conditions may have changed while the user was away. Instead, a missed-stop
+notification offers an explicit Stop action that rechecks ownership and scope.
+A wall-clock tick gap over 90 seconds also treats a delayed read as missed rather
+than guessing that a late automatic stop is safe. Revisit if the CLI gains a
+server-side scheduler or reliable connection activity.
+
+### Checked against acloud 0.42; the minimum stays 0.40 — 2026-12-20
+
+The screens were checked against acloud 0.42 (`v0.42.0-beta.2`): the credential
+store, the HTTP proxy per playroom, playhouse layout 5, the playhouse list
+fields, `config current-playhouse` / `use-playhouse` and `config view`. The
+verified version is 0.42.0, so a 0.42 beta does not warn.
+
+The minimum stays 0.40. Everything 0.41 or 0.42 added is feature-gated: a
+screen that needs it says "Needs acloud 0.42 or later" instead of failing, and
+`config current-playhouse` falls back to reading the yaml on an older acloud.
 
 ### acloud 0.40 is the minimum: the default connection path — 2026-11-02
 
@@ -679,6 +816,11 @@ thing this design exists to prevent.
 Failed rooms now offer **Edit**, which is a real command (`playroom update`) and
 usually the actual fix: the image or the resource requests are wrong. Delete is
 the other honest answer.
+
+Round 9 made the way out clearer without adding a Retry: an image pull failure
+names the image and the button says **Choose another image**, and **Create similar**
+is a visible button on a failed room. Any other failure still shows its reported
+status and **Edit**, because only the reported status is known.
 
 If a first-class retry is wanted, it belongs in the CLI as `playroom recreate`,
 and the GUI would then call it like anything else.

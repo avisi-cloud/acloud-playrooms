@@ -9,9 +9,11 @@ import {
   computed,
   signal,
 } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { MenuItem } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { MenuModule } from 'primeng/menu';
+import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { STATUS } from '../../data';
 import { Playroom } from '../../models';
 import {
@@ -19,6 +21,8 @@ import {
   formatQuantity,
   measurePlayroomUsage,
 } from '../../utils/playroom-usage';
+import { ConnectSplitButtonComponent } from '../connect-split-button/connect-split-button';
+import { DescribedMenuItemComponent } from '../described-menu-item/described-menu-item';
 import { PlayroomStatusChipComponent } from '../playroom-status-chip/playroom-status-chip';
 import { UsageMeterComponent, UsageTone } from '../usage-meter/usage-meter';
 import {
@@ -33,7 +37,12 @@ import {
   statusDescription as formatStatusDescription,
   showsStartupProgress,
   ownerLabel as formatOwnerLabel,
+  startsAsPartOfConnect,
+  CONNECT_WITH_OPTIONS_DESCRIPTION,
+  failsToPullImage,
 } from '../../utils';
+import { describeIdleStopOnCard } from '../../utils/idle-stop';
+import { HoldSupport, describeHoldMenu } from '../../utils/room-hold';
 import { describeSshHost } from '../../utils/playroom-connection';
 
 /** Disk sizes read like the rest of the page (GiB); an unreadable value stays as reported. */
@@ -57,8 +66,12 @@ interface UsageItem {
   imports: [
     TooltipModule,
     CommonModule,
+    FormsModule,
     ButtonModule,
+    ToggleSwitchModule,
     MenuModule,
+    ConnectSplitButtonComponent,
+    DescribedMenuItemComponent,
     UsageMeterComponent,
     PlayroomStatusChipComponent,
   ],
@@ -104,19 +117,42 @@ export class PlayroomCardComponent {
     return this.roomSignal();
   }
 
+  /** The page's clock in milliseconds: the idle line counts down from it, so no card runs a timer. */
+  @Input()
+  set now(value: number) {
+    this.nowSignal.set(value);
+  }
+  /** What the running acloud says about playroom hold; null until that is known. */
+  @Input()
+  set holdSupport(value: HoldSupport | null) {
+    this.holdSupportSignal.set(value);
+  }
   @Input() pinned = false;
   @Output() pinRoom = new EventEmitter<string>();
-  @Input() currentUser = '';
+  @Input()
+  set currentUser(value: string) {
+    this.currentUserSignal.set(value);
+  }
+  get currentUser(): string {
+    return this.currentUserSignal();
+  }
+  private readonly currentUserSignal = signal('');
   @Input() pendingOperation = '';
+  /** Whether a terminal opens by itself when this room that is being created is ready. */
+  @Input() connectWhenReady = false;
+  @Output() connectWhenReadyChange = new EventEmitter<boolean>();
   @Input() nodeStartHint: string | null = null;
 
   @Output() openRoom = new EventEmitter<string>();
   @Output() connectRoom = new EventEmitter<string>();
+  @Output() connectWithOptions = new EventEmitter<string>();
   @Output() openInEditor = new EventEmitter<string>();
   @Output() startRoom = new EventEmitter<string>();
   @Output() stopRoom = new EventEmitter<string>();
   @Output() createSimilarRoom = new EventEmitter<string>();
   @Output() editRoom = new EventEmitter<string>();
+  @Output() keepRoomRunning = new EventEmitter<string>();
+  @Output() stopKeepingRoomRunning = new EventEmitter<string>();
   @Output() deleteRoom = new EventEmitter<string>();
 
   readonly statusMap = STATUS;
@@ -169,6 +205,60 @@ export class PlayroomCardComponent {
     return disk ? `Your files are kept (${disk}).` : 'Your files are kept.';
   });
 
+  readonly imagePullFailure = computed(() => failsToPullImage(this.roomSignal()));
+
+  /** Whether Connect has an arrow with the rest; the list row keeps those in its ⋯ menu. */
+  protected readonly connectArrow: boolean = true;
+
+  /** Whether Connect starts this stopped room first; a colleague's room only offers Start. */
+  readonly startsAndConnects = computed(() =>
+    startsAsPartOfConnect(this.roomSignal(), this.currentUserSignal()),
+  );
+
+  /** What sits behind the arrow next to Connect, from the same pieces as the ⋯ menu. */
+  readonly connectMenuItems = computed<MenuItem[]>(() => {
+    const room = this.roomSignal();
+    const items: MenuItem[] = [];
+    if (room.status === 'ready') {
+      items.push({
+        label: this.sshCopied() ? 'Copied' : 'Copy SSH command',
+        icon: 'pi pi-copy',
+        description: sshCommand(room.name),
+        command: () => void this.copySshCommand(),
+      });
+      const host = this.connection().copyableHost;
+      if (host) {
+        items.push({
+          label: this.hostCopied() ? 'Copied' : 'Copy host',
+          icon: 'pi pi-copy',
+          description: host,
+          command: () => void this.copyHost(),
+        });
+      }
+    }
+    items.push({
+      label: 'Connect with other options…',
+      icon: 'pi pi-sliders-h',
+      description: CONNECT_WITH_OPTIONS_DESCRIPTION,
+      command: () => this.connectWithOptions.emit(room.name),
+    });
+    return items;
+  });
+
+  /** Whether Create similar is a button on a failed room, so its menu entry would only repeat it. */
+  protected readonly createSimilarButtonOnFailedRoom: boolean = true;
+
+  /** Resize only on your own room, from the same 80% limit the meters use. */
+  readonly showsResize = computed(() => {
+    const room = this.roomSignal();
+    return (
+      room.status === 'ready' &&
+      !!this.currentUserSignal() &&
+      room.owner === this.currentUserSignal() &&
+      this.reportedUsage().some((metric) => metric.tone === 'warning')
+    );
+  });
+
   /** What the room reports about a failure; null when it reports nothing. */
   readonly failureNote = computed(() => {
     const room = this.roomSignal();
@@ -176,6 +266,12 @@ export class PlayroomCardComponent {
   });
 
   private readonly roomSignal = signal<Playroom>({} as Playroom);
+  private readonly nowSignal = signal(Date.now());
+  private readonly holdSupportSignal = signal<HoldSupport | null>(null);
+  /** Why the room will or will not stop for being idle; null when acloud says nothing. */
+  readonly idleStopLine = computed(() =>
+    describeIdleStopOnCard(this.roomSignal(), this.nowSignal()),
+  );
 
   get initial(): string {
     return (this.room.name?.[0] || 'P').toUpperCase();
@@ -222,6 +318,9 @@ export class PlayroomCardComponent {
     else this.openRoom.emit(this.room.name);
   }
 
+  /** Set by a view that has no Stop or Open in editor button of its own. */
+  protected readonly runActionsInMenu: boolean = false;
+
   /** Details and secondary actions are available from the overflow menu. */
   readonly menuItems = computed<MenuItem[]>(() => {
     const room = this.roomSignal();
@@ -236,10 +335,40 @@ export class PlayroomCardComponent {
     items.push({
       label: this.sshCopied() ? 'Copied' : 'Copy SSH command',
       icon: 'pi pi-copy',
-      secondary: sshCommand(room.name),
+      description: sshCommand(room.name),
       title: 'Works after the first Connect or Open.',
       command: () => void this.copySshCommand(),
     });
+
+    if (room.status === 'stopped') {
+      items.push({
+        label: 'Start',
+        icon: 'pi pi-power-off',
+        command: () => this.startRoom.emit(room.name),
+      });
+    }
+    if (!this.connectArrow && (room.status === 'ready' || room.status === 'stopped')) {
+      items.push({
+        label: 'Connect with other options…',
+        icon: 'pi pi-sliders-h',
+        description: CONNECT_WITH_OPTIONS_DESCRIPTION,
+        command: () => this.connectWithOptions.emit(room.name),
+      });
+    }
+    if (this.runActionsInMenu && room.status === 'ready') {
+      items.push(
+        {
+          label: 'Open in editor',
+          icon: 'pi pi-code',
+          command: () => this.openInEditor.emit(room.name),
+        },
+        {
+          label: 'Stop',
+          icon: 'pi pi-stop-circle',
+          command: () => this.stopRoom.emit(room.name),
+        },
+      );
+    }
 
     if (room.status !== 'failed') {
       items.push({
@@ -249,11 +378,25 @@ export class PlayroomCardComponent {
       });
     }
 
-    items.push({
-      label: 'Create similar',
-      icon: 'pi pi-plus',
-      command: () => this.createSimilarRoom.emit(room.name),
-    });
+    for (const entry of describeHoldMenu(room, this.holdSupportSignal(), this.nowSignal())) {
+      items.push({
+        label: entry.label,
+        icon: entry.action === 'choose' ? 'pi pi-clock' : 'pi pi-history',
+        disabled: entry.disabled,
+        title: entry.hint,
+        command: () =>
+          (entry.action === 'choose' ? this.keepRoomRunning : this.stopKeepingRoomRunning).emit(
+            room.name,
+          ),
+      });
+    }
+    if (!(room.status === 'failed' && this.createSimilarButtonOnFailedRoom)) {
+      items.push({
+        label: 'Create similar',
+        icon: 'pi pi-plus',
+        command: () => this.createSimilarRoom.emit(room.name),
+      });
+    }
     items.push({ separator: true });
     items.push({
       label: 'Delete',

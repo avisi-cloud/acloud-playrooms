@@ -25,7 +25,7 @@
         ariaLabel="Save"
         icon="pi pi-check"
         size="small"
-        [disabled]="loading() || saving() || !hasDirty()"
+        [disabled]="loading() || saving() || !hasDirty() || hasInvalidIdleTimeout()"
         [loading]="saving()"
         (click)="saveDefaults()"
       />
@@ -78,7 +78,7 @@
                 <span class="option-name" [id]="'default-' + row.Key" tabindex="-1">{{
                   row.label
                 }}</span>
-                @if (row.Source !== 'built-in') {
+                @if (row.Source && row.Source !== 'built-in') {
                   <p-tag
                     [value]="row.Source"
                     [severity]="sourceSeverity(row.Source)"
@@ -86,7 +86,7 @@
                     styleClass="source-tag"
                   />
                 }
-                @if (row.dirty) {
+                @if (row.dirty && (row.Key !== 'idle-timeout' || !idleTimeoutDisabledHint())) {
                   <button
                     class="reset-btn"
                     type="button"
@@ -107,6 +107,16 @@
             <!-- Control -->
             <div class="row-control">
               @switch (row.field.kind) {
+                @case ('idle-stop') {
+                  <app-idle-stop-field
+                    inputId="defaults-idle-timeout-select"
+                    [showLabel]="false"
+                    [timeout]="row.Source ? row.draft : undefined"
+                    [disabledHint]="idleTimeoutDisabledHint()"
+                    (timeoutChange)="markDirty(row.Key, $event)"
+                  />
+                }
+
                 @case ('slider') {
                   <div class="slider-wrap">
                     <div class="slider-value-row">
@@ -177,7 +187,9 @@
             <!-- The reference the control is being measured against, so it
                        carries weight once the value has moved away from it. -->
             <div class="row-builtin">
-              built-in: <code>{{ row.Builtin || '(empty)' }}</code>
+              @if (row.Source) {
+                built-in: <code>{{ row.Builtin || '(empty)' }}</code>
+              }
             </div>
           </div>
         }

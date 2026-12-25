@@ -1,5 +1,59 @@
+<section class="acloud-contexts" aria-labelledby="acloud-contexts-title">
+  <h2 appPageHeading class="settings-section-title" id="acloud-contexts-title">Contexts</h2>
+  <p-button
+    label="Add context"
+    ariaLabel="Add context"
+    icon="pi pi-plus"
+    size="small"
+    [disabled]="session.signingInOrOut() || session.acloudIsMissing()"
+    (onClick)="contextLogin.request.set({ kind: 'add' })"
+  />
+</section>
+
+@if (session.featureSupport('CredentialStore')?.Available) {
+  <app-credential-storage />
+}
+
+<section class="config-settings" aria-labelledby="acloud-config-title">
+  <h2 class="settings-section-title" id="acloud-config-title">Acloud config</h2>
+  @if (supportsConfigView()) {
+    <div class="config-actions">
+      <p-button
+        label="View acloud config"
+        size="small"
+        [loading]="loadingConfig()"
+        (onClick)="viewConfig()"
+      />
+      @if (configOutput() !== null) {
+        <p-button
+          label="Copy"
+          ariaLabel="Copy acloud config"
+          size="small"
+          severity="secondary"
+          [outlined]="true"
+          (onClick)="copyConfig()"
+        />
+        <p-button
+          label="Open in editor"
+          size="small"
+          severity="secondary"
+          [outlined]="true"
+          (onClick)="openConfigInEditor()"
+        />
+      }
+    </div>
+    @if (configOutput() !== null) {
+      <pre class="config-output" role="region" aria-label="Acloud config output" tabindex="0">{{
+        configOutput()
+      }}</pre>
+    }
+  } @else {
+    <app-needs-acloud-hint feature="CredentialStore" />
+  }
+</section>
+
 <section aria-labelledby="ephemeral-shell-title">
-  <h2 appPageHeading class="settings-section-title" id="ephemeral-shell-title">Ephemeral shell</h2>
+  <h2 class="settings-section-title" id="ephemeral-shell-title">Ephemeral shell</h2>
   <p class="settings-section-description">
     By default, <code>acloud shell</code> keeps credentials in memory. You can choose to write a
     kubeconfig to <code>~/.kube</code> instead.
@@ -68,4 +122,26 @@
       Requires acloud 0.41 or later. Installed version: {{ version() || 'Not reported' }}.
     </p>
   }
+</section>
+<section class="default-playhouse" aria-labelledby="default-playhouse-title">
+  <h2 class="settings-section-title" id="default-playhouse-title">Default playhouse</h2>
+  <div class="field-group">
+    <label class="field-label" for="follow-terminal-playhouse"
+      >Use the same playhouse as the terminal</label
+    >
+    <div class="appearance-toggle">
+      <p-toggleswitch
+        inputId="follow-terminal-playhouse"
+        [ngModel]="terminalPlayhouse.followTerminal()"
+        (ngModelChange)="terminalPlayhouse.setFollowTerminal($event)"
+        appFieldDescription="follow-terminal-playhouse-hint"
+      />
+      <span>{{ terminalPlayhouse.followTerminal() ? 'On' : 'Off' }}</span>
+    </div>
+    <p class="field-hint" id="follow-terminal-playhouse-hint">
+      Picking a playhouse here also sets the default of <code>acloud playroom</code> in your
+      terminal, and this app opens on the playhouse you chose there. Turn it off to keep the two
+      apart.
+    </p>
+  </div>
 </section>

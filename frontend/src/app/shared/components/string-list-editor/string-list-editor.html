@@ -17,6 +17,8 @@
         [attr.aria-label]="itemLabel + ' ' + ($index + 1)"
         pInputText
         class="flex-1"
+        [type]="maskAssignments && value.includes('=') ? 'password' : 'text'"
+        [attr.autocomplete]="maskAssignments ? 'off' : null"
         [ngModel]="value"
         (ngModelChange)="replaceValueAt($index, $event)"
         (paste)="pasteLinesAt($index, $event)"

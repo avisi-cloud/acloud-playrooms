@@ -1,8 +1,9 @@
 import { TooltipModule } from 'primeng/tooltip';
 import { UpdateNoticesComponent } from './shared/components/update-notices/update-notices';
-import { ScheduleNoticesComponent } from './shared/components/schedule-notices/schedule-notices';
+import { IdleStopNoticesComponent } from './shared/components/idle-stop-notices/idle-stop-notices';
 import { DeepLinksService } from './core/services/deep-links';
 import { CommandPaletteComponent } from './shared/components/command-palette/command-palette';
+import { ConnectWhenReadyWatcher } from './core/services/connect-when-ready-watcher';
 import { DesktopNotificationsService } from './core/services/desktop-notifications';
 import { MenuBarService } from './core/services/menu-bar';
 import { DialogModule } from 'primeng/dialog';
@@ -28,13 +29,19 @@ import { ButtonModule } from 'primeng/button';
 import { OverlayFocusDirective } from './shared/directives';
 import { ToastExpiryDirective } from './shared/directives/toast-expiry';
 import { RELEASE_STAGE, SETUP_STEP_QUERY_PARAM } from './shared/data';
-import { CliConsoleComponent } from './shared/components';
+import { CliConsoleComponent } from './shared/components/cli-console/cli-console';
+import { CredentialStoreHelpComponent } from './shared/components/credential-store-help/credential-store-help';
+import { ContextLoginComponent } from './features/settings/components/context-login/context-login';
+import { ContextLoginDialogService } from './core/services/context-login-dialog';
+import { CredentialStoreHelpService } from './core/services/credential-store-help';
+import type { LoginOptions } from './core/services/wails-api';
 import { PlayroomStateService } from './core/services/playroom-state';
 import { CliConsoleService } from './core/services/cli-console';
 import { ToastService } from './core/services/toast';
 import { PageLoadingService } from './core/services/page-loading';
 import { AcloudSessionService } from './core/services/acloud-session';
 import { ScopeService } from './core/services/scope';
+import { ShellLayoutService } from './core/services/shell-layout';
 import { SetupService } from './core/services/setup';
 import { WindowChromeService } from './core/services/window-chrome';
 import { PlayhouseChooserComponent } from './features/playhouse/components/playhouse-chooser/playhouse-chooser';
@@ -63,7 +70,7 @@ export type CurrentScopeState = 'signed-out' | 'no-playhouse' | 'playhouse-selec
   // The sidebar has its own dark theme boundary, including when the workspace is light.
   imports: [
     TooltipModule,
-    ScheduleNoticesComponent,
+    IdleStopNoticesComponent,
     UpdateNoticesComponent,
     CommandPaletteComponent,
     DialogModule,
@@ -80,6 +87,8 @@ export type CurrentScopeState = 'signed-out' | 'no-playhouse' | 'playhouse-selec
     MenuModule,
     CliConsoleComponent,
     PlayhouseChooserComponent,
+    CredentialStoreHelpComponent,
+    ContextLoginComponent,
   ],
   templateUrl: './app.html',
   // Component styles, split up rather than one 780-line stylesheet.
@@ -88,13 +97,17 @@ export type CurrentScopeState = 'signed-out' | 'no-playhouse' | 'playhouse-selec
 export class App implements OnInit {
   private readonly deepLinks = inject(DeepLinksService);
   private readonly desktopNotifications = inject(DesktopNotificationsService);
+  private readonly connectWhenReadyWatcher = inject(ConnectWhenReadyWatcher);
   private readonly menuBar = inject(MenuBarService);
   readonly shortcuts = inject(ShortcutsService);
+  private readonly contextLogin = inject(ContextLoginDialogService);
+  readonly credentialStoreHelp = inject(CredentialStoreHelpService);
   readonly state = inject(PlayroomStateService);
   readonly console = inject(CliConsoleService);
   readonly pageLoading = inject(PageLoadingService);
   readonly session = inject(AcloudSessionService);
   readonly scope = inject(ScopeService);
+  readonly layout = inject(ShellLayoutService);
   readonly releaseStage = RELEASE_STAGE;
   readonly dummyMode = runtimeMode.dummy;
   showPlayhouseChooser = false;
@@ -130,6 +143,11 @@ export class App implements OnInit {
       `${this.state.playhouse() || 'None chosen yet'} (${this.scope.currentContext() || 'Not reported'} · ${this.scope.currentOrganisation() || 'Not reported'})`,
   );
 
+  /** In the icon strip the button has no text, so signed out it still says so on hover. */
+  readonly scopeButtonTooltip = computed(() =>
+    this.currentScopeState() === 'signed-out' ? 'Not signed in' : this.currentScopeTooltip(),
+  );
+
   readonly currentScopeAction = computed(() => {
     const state = this.currentScopeState();
     if (state === 'signed-out') return 'Set up Acloud';
@@ -161,16 +179,50 @@ export class App implements OnInit {
       .join('');
   });
 
+  readonly accountName = computed(() => {
+    if (!this.state.loggedIn()) return 'Not signed in';
+    const name = this.session.userName();
+    return this.accountEmail() || (name ? `Signed in (${name})` : 'Signed in');
+  });
+
   readonly accountLabel = computed(() => {
     if (!this.state.loggedIn()) return 'Not signed in, log in';
     const email = this.accountEmail();
-    return email ? `Account: ${email}, options` : 'Account options';
+    return email ? `Account: ${email}, options` : `${this.accountName()}, account options`;
   });
 
   readonly authMenuItems = computed<MenuItem[]>(() => [
     this.state.loggedIn()
       ? { label: 'Log out', icon: 'pi pi-sign-out', command: () => void this.signOut() }
       : { label: 'Log in', icon: 'pi pi-sign-in', command: () => void this.signIn() },
+    ...(this.state.loggedIn()
+      ? [
+          {
+            label: 'Sign in again',
+            icon: 'pi pi-refresh',
+            command: () => void this.signIn({ Force: true }),
+          },
+          {
+            label: 'Set personal access token for this context',
+            icon: 'pi pi-key',
+            disabled: !this.scope.currentContext() || this.scope.switching(),
+            command: () =>
+              this.contextLogin.request.set({
+                kind: 'token',
+                context: this.scope.currentContext(),
+              }),
+          },
+        ]
+      : []),
+    ...(!this.state.loggedIn() && this.session.featureSupport('CredentialStore')?.Available
+      ? [
+          {
+            label: 'Credential storage',
+            icon: 'pi pi-lock',
+            command: () => this.credentialStoreHelp.show(),
+          },
+        ]
+      : []),
     { separator: true },
     { label: 'Settings', icon: 'pi pi-cog', routerLink: '/settings' },
     {
@@ -299,19 +351,21 @@ export class App implements OnInit {
   // ── Signing in and out ───────────────────────────────────────────────────
 
   /**
-   * Starts the interactive login and polls for the credentials, since opening
-   * the terminal returns long before the browser round-trip is done.
+   * Waits for the terminal login before reporting the result.
    */
-  async signIn(): Promise<void> {
+  async signIn(options: Partial<LoginOptions> = {}): Promise<void> {
     try {
-      const signedIn = await this.session.signInThroughTerminal(() =>
-        this.notify.show({
-          severity: 'info',
-          summary: 'Complete the login in your terminal',
-          detail: 'This window updates once the credentials are stored.',
-        }),
+      const signedIn = await this.session.signInThroughTerminal(
+        () =>
+          this.notify.show({
+            severity: 'info',
+            summary: 'Complete the login in your terminal',
+            detail: 'This window updates once the credentials are stored.',
+          }),
+        options,
       );
       if (signedIn) {
+        await this.scope.loadContextAndOrganisation();
         this.notify.show({
           severity: 'success',
           summary: 'Signed in',
@@ -323,10 +377,24 @@ export class App implements OnInit {
         severity: 'warn',
         summary: 'Still not signed in',
         detail: 'No credentials were stored. Finish the login in your terminal, then try again.',
+        data: {
+          operationId: '',
+          action: {
+            label: 'No credential store?',
+            busy: signal(false),
+            run: async () => this.credentialStoreHelp.show(),
+          },
+        },
       });
     } catch (error) {
       this.notify.failure('Login failed', error);
     }
+  }
+
+  /** Closes the explanation first, so the sign-in's own messages are not behind it. */
+  signInWithPlainTextStorage(): Promise<void> {
+    this.credentialStoreHelp.close();
+    return this.signIn({ InsecureStorage: true });
   }
 
   /**

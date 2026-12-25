@@ -74,17 +74,17 @@ describe('playroom overview preferences', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => localStorage.clear());
 
-  it('defaults to an ungrouped grid for new and old caches', () => {
-    expect(readCache()).toMatchObject({ playroomView: 'grid', groupByOwner: false });
-    localStorage.setItem(CACHE_KEY, JSON.stringify({ lastTheme: 'light' }));
-    expect(readCache()).toMatchObject({ playroomView: 'grid', groupByOwner: false });
+  it('defaults to a grid with the colleagues list open for new and old caches', () => {
+    expect(readCache()).toMatchObject({ playroomView: 'grid', colleaguesCollapsed: false });
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ lastTheme: 'light', groupByOwner: true }));
+    expect(readCache()).toMatchObject({ playroomView: 'grid', colleaguesCollapsed: false });
   });
 
-  it('retains view and grouping independently when other preferences change', () => {
+  it('retains view and the colleagues list independently when other preferences change', () => {
     updateCache({ playroomView: 'list' });
-    updateCache({ groupByOwner: true });
+    updateCache({ colleaguesCollapsed: true });
     updateCache({ lastTheme: 'light' });
-    expect(readCache()).toMatchObject({ playroomView: 'list', groupByOwner: true });
+    expect(readCache()).toMatchObject({ playroomView: 'list', colleaguesCollapsed: true });
   });
 });
 

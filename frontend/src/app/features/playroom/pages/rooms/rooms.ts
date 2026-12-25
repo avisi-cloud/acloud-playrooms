@@ -25,7 +25,8 @@ import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
 import { InputTextModule } from 'primeng/inputtext';
 import { PopoverModule } from 'primeng/popover';
-import { ToggleSwitchModule } from 'primeng/toggleswitch';
+import { AcloudSessionService } from '../../../../core/services/acloud-session';
+import { HOLD_OFF } from '../../../../shared/utils/room-hold';
 import { ToastService } from '../../../../core/services/toast';
 import {
   BulkOperation,
@@ -35,29 +36,48 @@ import {
 } from '../../../../core/services/playroom-lifecycle';
 import { PageLoadingService } from '../../../../core/services/page-loading';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
+import { PlayroomConnectService } from '../../../../core/services/playroom-connect';
+import { ConnectWhenReadyService } from '../../../../core/services/connect-when-ready';
+import { ShellLayoutService } from '../../../../core/services/shell-layout';
+import {
+  ElsewhereRead,
+  MAX_PLAYHOUSES_READ,
+  MyRoomsElsewhereService,
+} from '../../../../core/services/my-rooms-elsewhere';
+import { TerminalPlayhouseService } from '../../../../core/services/terminal-playhouse';
+import { PlayhouseChooserComponent } from '../../../playhouse/components/playhouse-chooser/playhouse-chooser';
 import { PlayroomNodeStartService } from '../../../../core/services/playroom-node-start';
 import { wailsApi } from '../../../../core/services/wails-api';
 import { UiSessionService } from '../../../../core/services/ui-session';
 import {
   PlayroomActionsHostComponent,
   PlayroomCardComponent,
+  PlayroomColleagueRowComponent,
   PlayroomRowComponent,
 } from '../../../../shared/components';
 import { CREATE_PLAYROOM_QUERY_PARAM } from '../../../../shared/data';
 import { STATUS } from '../../../../shared/data/status';
-import { groupPlayroomsByOwner, sortPlayrooms } from '../../../../shared/utils/playroom-overview';
 import {
-  totalRequestedResources,
-  describeRequestedResourceParts,
-  describeRequestedResources,
-  describeUnknownRequests,
-} from '../../../../shared/utils/requested-resources';
+  sortPlayrooms,
+  splitPlayroomsByOwnership,
+} from '../../../../shared/utils/playroom-overview';
 import { buildSearchableRoomText } from '../../../../shared/utils/playroom-search';
-import { ConnectTab, Playroom, StatusKey } from '../../../../shared/models';
-import { describeError, formatTimeSince } from '../../../../shared/utils';
+import {
+  ConnectTab,
+  Playroom,
+  PlayroomSort,
+  PlayroomView,
+  StatusKey,
+} from '../../../../shared/models';
+import {
+  describeError,
+  formatRoomAge,
+  formatTimeSince,
+  statusIconClass,
+  statusLabel,
+} from '../../../../shared/utils';
 import { CreatePlayroomDrawerComponent } from '../../components/create-playroom-drawer/create-playroom-drawer';
 import { ConfirmDeleteDialog } from '../../../../shared/components/confirm-delete-dialog/confirm-delete-dialog';
-import { PlayroomBreadcrumbComponent } from '../../components/playroom-breadcrumb/playroom-breadcrumb';
 
 /**
  * Playroom overview: search, the card grid, and the create/connect/update/
@@ -75,13 +95,13 @@ import { PlayroomBreadcrumbComponent } from '../../components/playroom-breadcrum
     InputTextModule,
     IconFieldModule,
     InputIconModule,
-    ToggleSwitchModule,
     PopoverModule,
     PlayroomCardComponent,
     PlayroomRowComponent,
+    PlayroomColleagueRowComponent,
     PlayroomActionsHostComponent,
     CreatePlayroomDrawerComponent,
-    PlayroomBreadcrumbComponent,
+    PlayhouseChooserComponent,
   ],
   templateUrl: './rooms.html',
   styleUrl: './rooms.css',
@@ -91,54 +111,59 @@ export class RoomsPageComponent implements OnInit, OnDestroy {
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly route = inject(ActivatedRoute);
   readonly actions = inject(PlayroomLifecycleService);
+  private readonly connections = inject(PlayroomConnectService);
+  readonly connectWhenReady = inject(ConnectWhenReadyService);
   private readonly notify = inject(ToastService);
   private readonly pageLoading = inject(PageLoadingService);
   readonly state = inject(PlayroomStateService);
+  readonly layout = inject(ShellLayoutService);
+  showPlayhouseChooser = false;
   readonly nodeStart = inject(PlayroomNodeStartService);
   @ViewChild('roomActions') private roomActions?: PlayroomActionsHostComponent;
 
   readonly session = inject(UiSessionService);
+  private readonly acloud = inject(AcloudSessionService);
+  readonly idleStopSupport = computed(() => this.acloud.featureSupport('IdleStop'));
   readonly query = this.session.query;
-  readonly mineOnly = this.session.mineOnly;
   readonly statusFilter = this.session.status;
   readonly sort = this.session.sort;
   readonly playroomView = this.session.playroomView;
-  readonly groupByOwner = this.session.groupByOwner;
-  readonly collapsedOwners = signal<string[]>([]);
-  readonly requestedResources = computed(() => {
-    const all = totalRequestedResources(this.state.rooms());
-    const user = this.state.user();
-    const yours = totalRequestedResources(
-      this.state.rooms().filter((room) => !!user && room.owner === user),
-    );
-    const summaryParts = describeRequestedResourceParts(all, 'compact');
-    return {
-      summary: summaryParts.join(' · '),
-      // At the 900px window minimum only CPU and memory fit under the title.
-      narrowSummary: summaryParts.slice(0, 2).join(' · '),
-      all: describeRequestedResources(all),
-      yours: user ? describeRequestedResources(yours) : 'Not reported',
-      unknown: describeUnknownRequests(all),
-      yourUnknown: user ? describeUnknownRequests(yours) : [],
-    };
+  readonly sortOptions: { value: PlayroomSort; label: string }[] = [
+    { value: 'name', label: 'Name' },
+    { value: 'age', label: 'Newest first' },
+    { value: 'status', label: 'Status' },
+  ];
+  readonly layoutOptions: { value: PlayroomView; label: string }[] = [
+    { value: 'grid', label: 'Grid' },
+    { value: 'list', label: 'List' },
+  ];
+  readonly colleaguesCollapsed = this.session.colleaguesCollapsed;
+  /** Yours and Colleagues once acloud says who you are; one list until then. */
+  readonly ownership = computed(() =>
+    splitPlayroomsByOwnership(this.filteredRooms(), this.state.user()),
+  );
+  /** The rooms on screen in order, for a shift-click range. Only your own rooms can be selected. */
+  readonly visibleRooms = computed(() => {
+    const ownership = this.ownership();
+    return ownership.known ? ownership.yours : ownership.rooms;
   });
-  readonly roomGroups = computed(() =>
-    this.groupByOwner()
-      ? groupPlayroomsByOwner(this.filteredRooms(), this.state.user())
-      : [{ owner: '', label: 'Playrooms', rooms: this.filteredRooms() }],
-  );
-  readonly visibleRooms = computed(() =>
-    this.roomGroups().flatMap((group) =>
-      this.groupByOwner() && this.collapsedOwners().includes(group.owner) ? [] : group.rooms,
-    ),
-  );
 
-  toggleOwner(owner: string): void {
-    this.collapsedOwners.update((owners) =>
-      owners.includes(owner)
-        ? owners.filter((candidate) => candidate !== owner)
-        : [...owners, owner],
-    );
+  @ViewChild('viewButton') private viewButton?: ElementRef<HTMLButtonElement>;
+
+  /** The popover is appended to the body, so Tab would not reach it from the View button. */
+  focusViewOptions(): void {
+    document.querySelector<HTMLElement>('.view-options input:checked')?.focus();
+  }
+
+  /** After Escape or a choice focus would be lost with the popover; a click elsewhere keeps its own focus. */
+  returnFocusToView(): void {
+    const active = document.activeElement;
+    if (!active || active === document.body || active.closest('.p-popover'))
+      this.viewButton?.nativeElement.focus();
+  }
+
+  toggleColleagues(): void {
+    this.session.setColleaguesCollapsed(!this.colleaguesCollapsed());
   }
 
   readonly failure = signal('');
@@ -250,6 +275,8 @@ export class RoomsPageComponent implements OnInit, OnDestroy {
   readonly loaded = computed(() => this.state.roomsLoadedFor() === this.state.playhouse());
 
   private readonly now = signal(Date.now());
+  /** Changes once a minute, so the idle countdown on the cards re-renders only then. */
+  readonly minuteClock = computed(() => Math.floor(this.now() / 60_000) * 60_000);
   /** "just now", "8s ago": how old the list on screen is, empty until it has loaded. */
   readonly updatedAgo = computed(() => {
     const refreshedAt = this.state.lastRefreshedAt();
@@ -292,7 +319,6 @@ export class RoomsPageComponent implements OnInit, OnDestroy {
         this.selectionAnchor = '';
         if (selectionWasObserved) this.closeOverlays();
         selectionWasObserved = true;
-        this.collapsedOwners.set([]);
         this.bulkDeleteNames.set([]);
         void this.refreshRooms();
       });
@@ -325,11 +351,10 @@ export class RoomsPageComponent implements OnInit, OnDestroy {
 
   /** Whether the empty state is "nothing here" or "nothing matches". */
   hasFilters(): boolean {
-    return this.mineOnly() || this.query().trim().length > 0 || !!this.statusFilter();
+    return this.query().trim().length > 0 || !!this.statusFilter();
   }
 
   clearFilters(): void {
-    this.mineOnly.set(false);
     this.query.set('');
     this.statusFilter.set('');
   }
@@ -341,7 +366,6 @@ export class RoomsPageComponent implements OnInit, OnDestroy {
       .filter(
         (room) =>
           room.playhouse === this.state.playhouse() &&
-          (!this.mineOnly() || room.owner === this.state.user()) &&
           (!query || buildSearchableRoomText(room).includes(query)),
       );
   });
@@ -378,6 +402,71 @@ export class RoomsPageComponent implements OnInit, OnDestroy {
 
   openRoom(name: string): void {
     void this.router.navigate(['/rooms', name]);
+  }
+
+  // ── Find mine in all playhouses ──────────────────────────────────────────
+
+  readonly elsewhere = inject(MyRoomsElsewhereService);
+  private readonly terminalPlayhouse = inject(TerminalPlayhouseService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  /** The playhouse you are in is the list above, so it is not repeated if you switched to it since. */
+  readonly elsewhereReads = computed(() =>
+    this.elsewhere.reads().filter((read) => read.playhouse.Slug !== this.state.playhouse()),
+  );
+
+  /** One line on how far the search is, or what it found. */
+  readonly elsewhereSummary = computed(() => {
+    const reads = this.elsewhereReads();
+    const finished = reads.filter((read) => read.state === 'read' || read.state === 'failed');
+    const failed = reads.filter((read) => read.state === 'failed').length;
+    const found = reads.reduce((total, read) => total + read.rooms.length, 0);
+    if (this.elsewhere.running())
+      return reads.length
+        ? `Reading playhouse ${Math.min(finished.length + 1, reads.length)} of ${reads.length}…`
+        : 'Looking for your playhouses…';
+    const parts = [
+      reads.length ? `Read ${finished.length - failed} of ${reads.length} playhouses` : '',
+      reads.length && !failed && !found ? 'none of your playrooms are in them' : '',
+      failed ? `${failed} could not be read` : '',
+      this.elsewhere.notRead()
+        ? `only the first ${MAX_PLAYHOUSES_READ} are read, ${this.elsewhere.notRead()} more were skipped`
+        : '',
+    ].filter(Boolean);
+    return reads.length
+      ? parts.join('. ') + '.'
+      : 'There are no other playhouses in this organisation.';
+  });
+
+  findMine(): void {
+    void this.elsewhere.find();
+  }
+
+  hideElsewhere(): void {
+    this.elsewhere.forget();
+    queueMicrotask(() => this.host.nativeElement.querySelector<HTMLElement>('.find-mine')?.focus());
+  }
+
+  statusOf(room: Playroom): { label: string; icon: string; tone: string } {
+    return {
+      label: statusLabel(room),
+      icon: statusIconClass(room.status),
+      tone: STATUS[room.status].tone,
+    };
+  }
+
+  ageOf(room: Playroom): string {
+    return formatRoomAge(room.ageMin);
+  }
+
+  trackRead(read: ElsewhereRead): string {
+    return read.playhouse.Identity || read.playhouse.Slug;
+  }
+
+  /** Switches to the room's playhouse, the way a link from outside does, and shows the room. */
+  openElsewhere(room: Playroom): void {
+    void this.terminalPlayhouse.choose(room.playhouse);
+    void this.router.navigate(['/rooms', room.name]);
   }
 
   /**
@@ -444,6 +533,18 @@ export class RoomsPageComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** The creating card's switch: waiting opens a terminal once the room is ready, off cancels it. */
+  setConnectWhenReady(name: string, on: boolean): void {
+    if (on) this.connectWhenReady.wait(name);
+    else this.connectWhenReady.cancel(name);
+  }
+
+  /** One click: connects with the last choices, and starts a stopped room first. */
+  connect(name: string): void {
+    const room = this.findRoomByName(name);
+    if (room && !this.actions.pendingOperation(name)) void this.connections.connectDirectly(room);
+  }
+
   openConnect(name: string, tab: ConnectTab): void {
     const room = this.findRoomByName(name);
     if (room) this.roomActions?.openConnect(room, tab);
@@ -470,6 +571,16 @@ export class RoomsPageComponent implements OnInit, OnDestroy {
   stopRoom(name: string): void {
     const room = this.findRoomByName(name);
     if (room) void this.actions.stop(room);
+  }
+
+  openHold(name: string): void {
+    const room = this.findRoomByName(name);
+    if (room) this.roomActions?.openHold(room);
+  }
+
+  stopKeepingRunning(name: string): void {
+    const room = this.findRoomByName(name);
+    if (room) void this.actions.hold(room, HOLD_OFF);
   }
 
   // ── Delete ─────────────────────────────────────────────────────────────────

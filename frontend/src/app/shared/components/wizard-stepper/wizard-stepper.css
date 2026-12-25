@@ -99,6 +99,15 @@
   color: var(--ok);
 }
 
+.wizard-step.attention {
+  color: var(--bad);
+}
+.wizard-step.attention .wizard-step-marker {
+  background: color-mix(in srgb, var(--bad) 12%, transparent);
+  border-color: color-mix(in srgb, var(--bad) 45%, transparent);
+  color: var(--bad);
+}
+
 @media (max-width: 720px) {
   .wizard-steps {
     grid-template-columns: repeat(5, minmax(0, 1fr));

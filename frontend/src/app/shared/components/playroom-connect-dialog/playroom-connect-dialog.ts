@@ -30,7 +30,17 @@ import { PlayroomDefaultsService } from '../../../core/services/playroom-default
 import { ToastService } from '../../../core/services/toast';
 import { CONNECTION_PATHS, EDITORS, TERMINALS } from '../../data';
 import { ConnectionPath, ConnectTab, Playroom } from '../../models';
-import { readCache } from '../../utils';
+import {
+  PortChoice,
+  forwardsOf,
+  portChoicesFor,
+  readCache,
+  rememberConnectChoices,
+  rememberForwards,
+  rememberedConnectChoices,
+  rememberedForwards,
+  startsAsPartOfConnect,
+} from '../../utils';
 import { CommandPreviewComponent } from '../command-preview/command-preview';
 import { OverlayFocusDirective } from '../../directives';
 
@@ -68,12 +78,23 @@ export class PlayroomConnectDialogComponent implements OnChanges {
   allowCurrentIPComplete = false;
   private allowCurrentIPSelection = this.state.captureSelection();
 
+  get stopped(): boolean {
+    return this.room?.status === 'stopped';
+  }
+
+  /** A colleague's stopped room: acloud refuses to start it, so the dialog does not offer to. */
+  get onlyOwnerCanStart(): boolean {
+    return !!this.room && this.stopped && !startsAsPartOfConnect(this.room, this.state.user());
+  }
+
+  get ownerName(): string {
+    return this.room?.owner.split('@')[0] ?? '';
+  }
+
   get executeLabel(): string {
-    return this.allowCurrentIPComplete
-      ? 'Connect again'
-      : this.tab === 'connect'
-        ? 'Connect'
-        : 'Open';
+    if (this.allowCurrentIPComplete) return 'Connect again';
+    const verb = this.tab === 'connect' ? 'connect' : 'open';
+    return this.stopped ? `Start and ${verb}` : verb === 'connect' ? 'Connect' : 'Open';
   }
 
   canAllowCurrentIP(): boolean {
@@ -143,8 +164,15 @@ export class PlayroomConnectDialogComponent implements OnChanges {
   @Output() visibleChange = new EventEmitter<boolean>();
   @Input() tab: ConnectTab = 'connect';
 
+  /** The room's reported ports, each a switch that brings it to this Mac; off until chosen. */
+  portChoices: PortChoice[] = [];
+  /** Local ports something on this Mac already listens on. A warning, not a block. */
+  busyPorts = new Set<number>();
+
   user = 'playroom';
   forwardAgent = true;
+  /** "Use these choices next time": only then are the user, route and agent forwarding kept on this Mac. */
+  rememberChoices = false;
   /** `--via`; blank lets acloud choose, starting from the user's `via` default. */
   via: ConnectionPath = '';
   /**
@@ -166,9 +194,16 @@ export class PlayroomConnectDialogComponent implements OnChanges {
     if (changes['visible'] && this.visible) {
       this.confirmingAllowCurrentIP = false;
       this.allowCurrentIPComplete = false;
-      this.user = 'playroom';
-      this.forwardAgent = true;
-      this.via = '';
+      const remembered = rememberedConnectChoices();
+      this.rememberChoices = !!remembered;
+      this.user = remembered?.user ?? 'playroom';
+      this.forwardAgent = remembered?.forwardAgent ?? true;
+      this.via = remembered?.via ?? '';
+      this.portChoices = this.room
+        ? portChoicesFor(this.room.portForwards, rememberedForwards(this.room))
+        : [];
+      this.busyPorts = new Set();
+      void this.refreshBusyPorts();
       void this.seedFromDefaults();
     }
   }
@@ -182,7 +217,22 @@ export class PlayroomConnectDialogComponent implements OnChanges {
       ForwardAgent: this.forwardAgent,
       Via: this.via,
       Terminal: this.terminal,
+      Forwards: forwardsOf(this.portChoices),
     };
+  }
+
+  /** Looks again each time a switch changes, since a port can free up or fill up meanwhile. */
+  async refreshBusyPorts(): Promise<void> {
+    const room = this.room;
+    if (!room || !this.portChoices.length) return;
+    try {
+      const busy = await wailsApi.busyLocalPorts(this.portChoices.map((c) => c.localPort));
+      if (this.room !== room || !this.visible) return;
+      this.busyPorts = new Set(busy);
+    } catch (error) {
+      console.warn('Could not check which local ports are in use', error);
+    }
+    this.changeDetector.markForCheck();
   }
 
   openInput(): Partial<PlayroomOpenInput> {
@@ -253,8 +303,10 @@ export class PlayroomConnectDialogComponent implements OnChanges {
       // Keep the dialog's built-in defaults if the CLI config cannot be read.
     }
     if (!this.visible) return;
-    this.user = this.defaults.configuredText('user', 'playroom');
-    this.forwardAgent = this.defaults.configuredToggle('forward-agent', true);
+    if (!this.rememberChoices) {
+      this.user = this.defaults.configuredText('user', 'playroom');
+      this.forwardAgent = this.defaults.configuredToggle('forward-agent', true);
+    }
     this.configuredVia = this.defaults.configuredText('via', '');
   }
 
@@ -267,6 +319,11 @@ export class PlayroomConnectDialogComponent implements OnChanges {
       terminal = this.terminal,
       forwardAgent = this.forwardAgent,
       via = this.via;
+    const forwards = tab === 'connect' ? forwardsOf(this.portChoices) : [];
+    if (tab === 'connect') {
+      rememberForwards(room, forwards);
+      rememberConnectChoices(this.rememberChoices ? { user, via, forwardAgent } : null);
+    }
     this.close();
     const runConnect = async (forceInstall: boolean) => {
       const operationId = await this.connectSvc.connect(
@@ -276,8 +333,9 @@ export class PlayroomConnectDialogComponent implements OnChanges {
         forwardAgent,
         via,
         forceInstall,
+        forwards,
       );
-      this.notify.toast(`Opened "${room.name}" in ${terminal}`, 'ok', operationId);
+      this.connectSvc.announceConnected(room, terminal, operationId);
     };
     try {
       if (tab === 'connect') {

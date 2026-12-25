@@ -23,6 +23,25 @@ export interface ImageEntry {
   RequiresPrivileged: boolean;
 }
 
+/** What idle stop does for a room; `unknown` also covers a state this app does not know. */
+export type IdleStopState = 'on' | 'off' | 'no-reporter' | 'unknown';
+
+/** Idle stop of one room. A time acloud did not report stays null. */
+export interface IdleStop {
+  state: IdleStopState;
+  /** A duration such as "1h"; empty when there is none to show. */
+  timeout: string;
+  /** ISO time the room was last in use, and what that was: "ssh", an agent name, or "started". */
+  lastActivity: string | null;
+  lastReason: string;
+  /** ISO time until which the room is kept running on purpose. */
+  holdUntil: string | null;
+  /** ISO time the room stops, with the hold already taken into account. */
+  stopsAt: string | null;
+  /** ISO time the room was stopped for being idle. */
+  stoppedAt: string | null;
+}
+
 export interface Playroom {
   name: string;
   owner: string;
@@ -49,6 +68,8 @@ export interface Playroom {
   capabilityAdditions: string[];
   /** Rendered by an older acloud; `playroom update` rolls out the new template. */
   outdated: boolean;
+  /** Null when acloud is older than 0.42.0-beta.3 and does not report it: not "off". */
+  idleStop: IdleStop | null;
   playhouse: string;
   ephemeral: boolean;
   env: string[];
@@ -58,6 +79,11 @@ export interface Playroom {
 
 /** Where the name in the create form came from: typed names are never replaced; the other two follow the repositories. */
 export type PlayroomNameSource = 'typed' | 'first-repository' | 'random';
+
+export type HttpProxyCAMode = 'none' | 'generate' | 'certificate';
+export type HttpProxyCAAction = HttpProxyCAMode | 'keep' | 'remove';
+export type HttpProxyImageAction = 'keep' | 'set' | 'remove';
+export type HttpProxyReplacementAction = 'keep' | 'replace' | 'clear';
 
 export interface CreateForm {
   name: string;
@@ -81,6 +107,7 @@ export interface CreateForm {
   /** `--cap-add`: Linux capabilities on top of the profile. */
   capAdd: string[];
   ephemeral: boolean;
+  idleTimeout?: string;
   readOnly: boolean;
   /** `--privileged`: all Linux capabilities and host device access. */
   privileged: boolean;
@@ -94,6 +121,18 @@ export interface CreateForm {
   noWait: boolean;
   waitTimeout: string;
   forceInstall: boolean;
+  httpProxyEnabled?: boolean;
+  httpProxyCAMode?: HttpProxyCAMode;
+  /** `--http-proxy-image`: the room reaches the internet only through this proxy. */
+  httpProxyImage: string;
+  /** `--http-proxy-env`: KEY=VAL or a bare KEY read from the host; a template keeps keys only. */
+  httpProxyEnv: string[];
+  /** `--http-proxy-file`: LOCAL:PATH, mounted read-only in the proxy. */
+  httpProxyFiles: string[];
+  /** `--http-proxy-ca`: certificate of a proxy that inspects HTTPS. */
+  httpProxyCAFile: string;
+  /** `--http-proxy-generate-ca`: directory in the proxy that gets a generated CA. */
+  httpProxyGenerateCADir: string;
 }
 
 /** The CPU and memory a playroom asks for; a size sets all four at once. */
@@ -112,6 +151,8 @@ export interface UpdateForm {
   memLim: string;
   /** Grows the volume; blank keeps the current size. */
   storage: string;
+  /** Undefined leaves idle stop as it is. */
+  idleTimeout?: string;
   /** Blank keeps the current profile. */
   capabilities: Capabilities;
   changeReadOnly: boolean;
@@ -133,6 +174,15 @@ export interface UpdateForm {
   nodePortSSH: boolean;
   noWait: boolean;
   waitTimeout: string;
+  httpProxyImageAction: HttpProxyImageAction;
+  httpProxyImage: string;
+  httpProxyEnvAction: HttpProxyReplacementAction;
+  httpProxyEnv: string[];
+  httpProxyFilesAction: HttpProxyReplacementAction;
+  httpProxyFiles: string[];
+  httpProxyCAMode: HttpProxyCAAction;
+  httpProxyCAFile: string;
+  httpProxyGenerateCADir: string;
 }
 
 export interface ListingDto {
@@ -156,6 +206,18 @@ export interface ListingDto {
   CapabilityAdditions?: string[] | null;
   Outdated?: boolean;
   Ports?: PortForwardDto[] | null;
+  Idle?: IdleStopDto | null;
+}
+
+/** Mirrors the Go IdleStop; every field may be missing from an older acloud. */
+export interface IdleStopDto {
+  State?: string;
+  Timeout?: string;
+  LastActivity?: string | Date | null;
+  LastReason?: string;
+  HoldUntil?: string | Date | null;
+  StopsAt?: string | Date | null;
+  StoppedAt?: string | Date | null;
 }
 
 export interface PortForwardDto {

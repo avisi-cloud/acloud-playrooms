@@ -1,5 +1,14 @@
 import { CAPABILITIES } from '../data/images';
-import { CreateForm, ListingDto, Playroom, PortForwardDto, StatusKey } from '../models/playroom';
+import {
+  CreateForm,
+  IdleStop,
+  IdleStopDto,
+  IdleStopState,
+  ListingDto,
+  Playroom,
+  PortForwardDto,
+  StatusKey,
+} from '../models/playroom';
 
 const FAILED_STATES = new Set([
   'CrashLoopBackOff',
@@ -66,12 +75,41 @@ export function listingToRoom(listing: ListingDto, playhouse: string): Playroom 
     capabilityProfile: listing.CapabilityProfile || '',
     capabilityAdditions: listing.CapabilityAdditions ?? [],
     outdated: listing.Outdated === true,
+    idleStop: listing.Idle ? listingToIdleStop(listing.Idle) : null,
     playhouse,
     ephemeral: listing.DiskType === 'ephemeral',
     env: [],
     git: [],
     copy: [],
   };
+}
+
+const IDLE_STOP_STATES: readonly IdleStopState[] = ['on', 'off', 'no-reporter', 'unknown'];
+
+/** A blank or unknown state stays `unknown`, never one of the states it could be mistaken for. */
+export function mapIdleStopState(state = ''): IdleStopState {
+  return IDLE_STOP_STATES.find((known) => known === state) ?? 'unknown';
+}
+
+export function listingToIdleStop(idle: IdleStopDto): IdleStop {
+  return {
+    state: mapIdleStopState(idle.State),
+    timeout: idle.Timeout || '',
+    lastActivity: readIdleTime(idle.LastActivity),
+    lastReason: idle.LastReason || '',
+    holdUntil: readIdleTime(idle.HoldUntil),
+    stopsAt: readIdleTime(idle.StopsAt),
+    stoppedAt: readIdleTime(idle.StoppedAt),
+  };
+}
+
+/** Null for a time that is missing, unreadable or Go's zero time. */
+function readIdleTime(time: string | Date | null | undefined): string | null {
+  if (!time) return null;
+  const parsed = new Date(time);
+  return Number.isFinite(parsed.getTime()) && parsed.getUTCFullYear() > 1
+    ? parsed.toISOString()
+    : null;
 }
 
 /** Rendered like acloud's PORTS column, which `parseRenderedPorts` reads back. */

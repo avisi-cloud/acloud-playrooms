@@ -113,6 +113,7 @@
   }
 </p-drawer>
 <app-cli-console />
+<app-context-login />
 <!-- Loaded on first open, to keep it out of the startup bundle. -->
 @defer (when showPlayhouseChooser) {
   <app-playhouse-chooser [(visible)]="showPlayhouseChooser" />
@@ -195,7 +196,7 @@
            switch to. This used to be a theme ternary with the same asset on
            both sides, which read like a bug. -->
       <img class="sidebar-brand-img" src="/brand/AvisiLetterWhite.svg" alt="Avisi" />
-      <div class="sidebar-brand-text">
+      <div class="sidebar-brand-text strip-gone">
         <span class="sidebar-brand-name">Avisi Playground<span class="punt">.</span></span>
         <span class="sidebar-brand-sub">
           Powered by AME
@@ -221,7 +222,7 @@
     <!-- Navigation scrolls independently in short windows; utilities stay below it. -->
     <div class="sidebar-scroll">
       <!-- Where you work, set apart from the screen navigation below it. -->
-      <span class="sidebar-label scope-label" id="current-scope-label">Working in</span>
+      <span class="sidebar-label scope-label strip-hide" id="current-scope-label">Working in</span>
       <button
         type="button"
         pButton
@@ -230,20 +231,22 @@
         class="current-playhouse"
         [class.signed-out]="currentScopeState() === 'signed-out'"
         aria-describedby="current-scope-label"
-        [pTooltip]="currentScopeTooltip()"
-        [tooltipDisabled]="currentScopeState() === 'signed-out'"
+        [pTooltip]="scopeButtonTooltip()"
+        [tooltipDisabled]="currentScopeState() === 'signed-out' && !layout.compact()"
+        tooltipPosition="right"
         tooltipEvent="both"
         [attr.aria-haspopup]="currentScopeState() === 'signed-out' ? null : 'dialog'"
         [attr.aria-expanded]="currentScopeState() === 'signed-out' ? null : showPlayhouseChooser"
         (click)="openCurrentScope()"
       >
+        <i class="pi pi-building scope-icon" aria-hidden="true"></i>
         @if (currentScopeState() === 'signed-out') {
-          <span class="scope-signed-out">
+          <span class="scope-signed-out strip-hide">
             <span class="scope-signed-out-title">Not signed in</span>
             <span class="scope-hint">Log in to see your playhouses.</span>
           </span>
         } @else {
-          <span class="scope-levels">
+          <span class="scope-levels strip-hide">
             <span
               class="scope-playhouse"
               [class.not-chosen]="currentScopeState() === 'no-playhouse'"
@@ -256,14 +259,14 @@
             >
           </span>
         }
-        <span class="scope-action">
+        <span class="scope-action strip-hide">
           <span>{{ currentScopeAction() }}</span>
           <i class="pi pi-angle-right" aria-hidden="true"></i>
         </span>
       </button>
 
       @if (dummyMode) {
-        <div class="dummy-mode-note">
+        <div class="dummy-mode-note strip-gone">
           <p-tag value="Dummy data" severity="warn" icon="pi pi-flask" />
           <span>Local preview · resets on reload</span>
         </div>
@@ -275,11 +278,15 @@
           routerLink="/rooms"
           routerLinkActive="active"
           ariaCurrentWhenActive="page"
+          pTooltip="Playrooms"
+          tooltipPosition="right"
+          tooltipEvent="both"
+          [tooltipDisabled]="!layout.compact()"
         >
-          <i class="pi pi-desktop"></i>
-          <span>Playrooms</span>
+          <i class="pi pi-desktop" aria-hidden="true"></i>
+          <span class="strip-hide">Playrooms</span>
           @if (state.roomsCount() > 0) {
-            <span class="sidebar-badge">{{ state.roomsCount() }}</span>
+            <span class="sidebar-badge strip-hide">{{ state.roomsCount() }}</span>
           }
         </a>
       </nav>
@@ -288,21 +295,51 @@
            long gone by the time the user starts looking. This is the standing
            pointer to the one control that fixes it. -->
       @if (session.acloudIsMissing()) {
-        <div class="sidebar-divider"></div>
-        <a class="sidebar-link acloud-missing" routerLink="/settings">
-          <i class="pi pi-exclamation-triangle"></i>
-          <span>Acloud not found</span>
+        <div class="sidebar-divider strip-gone"></div>
+        <a
+          class="sidebar-link acloud-missing strip-alert"
+          routerLink="/settings"
+          pTooltip="Acloud not found"
+          tooltipPosition="right"
+          tooltipEvent="both"
+          [tooltipDisabled]="!layout.compact()"
+        >
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          <span class="strip-hide">Acloud not found</span>
         </a>
 
-        <div class="sidebar-divider"></div>
+        <div class="sidebar-divider strip-gone"></div>
       }
+      <!-- The strip has no room for the brand line, so the compatibility
+           warning and the update notice get an icon with a dot of their own. -->
+      @if (session.compatibility(); as compatibility) {
+        <a
+          class="sidebar-link strip-only strip-alert strip-warn"
+          routerLink="/settings/about"
+          aria-label="acloud compatibility warning"
+          [pTooltip]="compatibility.Explanation"
+          tooltipPosition="right"
+          tooltipEvent="both"
+          [tooltipDisabled]="!layout.compact()"
+        >
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+        </a>
+      }
+      <app-update-notices class="strip-only" placement="strip" />
     </div>
 
     <div class="sidebar-bottom">
       @if (localToolsWarning(); as warning) {
-        <a class="sidebar-link local-tools-warning" routerLink="/settings/tools">
+        <a
+          class="sidebar-link local-tools-warning"
+          routerLink="/settings/tools"
+          [pTooltip]="warning"
+          tooltipPosition="right"
+          tooltipEvent="both"
+          [tooltipDisabled]="!layout.compact()"
+        >
           <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
-          <span>{{ warning }}</span>
+          <span class="strip-hide">{{ warning }}</span>
         </a>
       }
       <div class="sidebar-footer">
@@ -315,6 +352,7 @@
             [attr.aria-label]="activityLabel()"
             [pTooltip]="activityTooltip()"
             (click)="console.toggle()"
+            tooltipPosition="right"
             tooltipEvent="both"
           >
             @if (console.isRunning()) {
@@ -332,6 +370,7 @@
             (click)="notify.historyVisible.set(true)"
             [attr.aria-expanded]="notify.historyVisible()"
             aria-haspopup="dialog"
+            tooltipPosition="right"
             tooltipEvent="both"
           >
             <i class="pi pi-bell utility-icon" aria-hidden="true"></i>
@@ -350,7 +389,7 @@
             [attr.aria-label]="accountLabel()"
             [attr.aria-expanded]="!!authMenu.visible"
             [attr.aria-controls]="authMenu.visible ? 'account-menu_list' : null"
-            [attr.title]="accountEmail() || null"
+            [attr.title]="accountName()"
             aria-haspopup="menu"
             (click)="authMenu.toggle($event)"
           >
@@ -365,13 +404,11 @@
                 <i class="pi pi-user"></i>
               }
             </span>
-            <span class="account-name">{{
-              state.loggedIn() ? accountEmail() || 'Signed in' : 'Not signed in'
-            }}</span>
+            <span class="account-name strip-gone">{{ accountName() }}</span>
             @if (session.signingInOrOut()) {
-              <i class="pi pi-spin pi-spinner account-indicator" aria-hidden="true"></i>
+              <i class="pi pi-spin pi-spinner account-indicator strip-gone" aria-hidden="true"></i>
             } @else {
-              <i class="pi pi-ellipsis-v account-indicator" aria-hidden="true"></i>
+              <i class="pi pi-ellipsis-v account-indicator strip-gone" aria-hidden="true"></i>
             }
           </button>
           <button
@@ -379,6 +416,7 @@
             class="utility-btn settings-btn"
             aria-label="Settings"
             pTooltip="Settings"
+            tooltipPosition="right"
             tooltipEvent="both"
             routerLink="/settings"
             routerLinkActive="active"
@@ -410,7 +448,7 @@
     [class.is-loading]="shellBusy()"
     [attr.aria-busy]="pageLoading.active()"
   >
-    <app-schedule-notices />
+    <app-idle-stop-notices />
     <app-update-notices placement="page" />
     <router-outlet />
   </main>
@@ -435,6 +473,27 @@
       </div>
     }
   </dl>
+</p-dialog>
+
+<p-dialog
+  appOverlayFocus="Credential storage"
+  [appOverlayVisible]="credentialStoreHelp.visible()"
+  header="Credential storage"
+  [visible]="credentialStoreHelp.visible()"
+  (visibleChange)="credentialStoreHelp.visible.set($event)"
+  [modal]="true"
+  [dismissableMask]="true"
+  [baseZIndex]="300"
+  [style]="{ width: '34rem', maxWidth: 'calc(100vw - 2rem)' }"
+  styleClass="av-dialog"
+  appendTo="body"
+>
+  <app-credential-store-help
+    [kind]="credentialStoreHelp.kind()"
+    [suggestedCommand]="credentialStoreHelp.suggestedCommand()"
+    [busy]="session.signingInOrOut()"
+    (plainTextLogin)="signInWithPlainTextStorage()"
+  />
 </p-dialog>
 
 @defer (when shortcuts.paletteOpen()) {

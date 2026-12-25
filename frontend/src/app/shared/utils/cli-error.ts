@@ -18,12 +18,64 @@ export interface FailureExplanation {
   remedy: string;
 }
 
+/** What acloud could not do with its credential store; the backend works it out, so nothing here reads messages. */
+export type CredentialStoreProblemKind =
+  'cannot-store' | 'cannot-read' | 'item-missing' | 'not-supported' | 'config-not-writable';
+
+export interface CredentialStoreProblem {
+  Kind: CredentialStoreProblemKind;
+  /** acloud's own suggested command, empty when it named none. */
+  SuggestedCommand: string;
+}
+
+const CREDENTIAL_STORE_PROBLEMS: Record<CredentialStoreProblemKind, string> = {
+  'cannot-store': 'Your system has no credential store, or it is locked.',
+  'cannot-read': 'Your system has no credential store, or it is locked.',
+  'item-missing': 'Your credentials are missing from the credential store.',
+  'not-supported': 'These credentials are in a credential store this system does not have.',
+  'config-not-writable': 'acloud could not write the config file to move your credentials.',
+};
+
+const CREDENTIAL_STORE_REMEDY =
+  'acloud can keep your credentials in plain text in ~/.acloud.yaml instead.';
+
+/** The problem the backend attached to a failed command, or null for any other failure. */
+export function credentialStoreProblemOf(value: unknown): CredentialStoreProblem | null {
+  const cause = (value as { cause?: unknown } | null)?.cause;
+  const problem = (cause as { CredentialStore?: Partial<CredentialStoreProblem> } | null)
+    ?.CredentialStore;
+  if (!problem?.Kind || !Object.hasOwn(CREDENTIAL_STORE_PROBLEMS, problem.Kind)) return null;
+  return { Kind: problem.Kind, SuggestedCommand: problem.SuggestedCommand ?? '' };
+}
+
+export function describeCredentialStoreProblem(
+  problem: CredentialStoreProblem,
+): FailureExplanation {
+  return {
+    problem: CREDENTIAL_STORE_PROBLEMS[problem.Kind],
+    remedy:
+      problem.Kind === 'config-not-writable'
+        ? 'To keep them in plain text, set insecure-storage: true on the acloud user in the config file.'
+        : CREDENTIAL_STORE_REMEDY,
+  };
+}
+
 /** What a command failed on, split into the problem and the way out of it. */
 export function explainFailure(value: unknown): FailureExplanation {
+  const credentialStoreProblem = credentialStoreProblemOf(value);
+  if (credentialStoreProblem) return describeCredentialStoreProblem(credentialStoreProblem);
   const lines = meaningfulLines(cliErrorText(value));
   if (lines.length === 0) return { problem: FAILED_WITHOUT_SAYING_WHY, remedy: '' };
 
   const [failure, ...continuation] = lines;
+  if (failureSaysMissingHttpProxyConfig(value))
+    return {
+      problem: 'The configuration of this playroom’s HTTP proxy is missing.',
+      remedy:
+        'Reopen Edit and go to Safety. Replace the proxy variables and files, or choose Remove all for an empty set. Generate a new CA if the proxy used one.',
+    };
+  const proxyTimeout = explainHttpProxyTimeout(failure);
+  if (proxyTimeout) return proxyTimeout;
   // The first "; " only: later clauses belong to the remedy.
   const clause = failure.indexOf('; ');
   const problem = clause === -1 ? failure : failure.slice(0, clause);
@@ -33,6 +85,22 @@ export function explainFailure(value: unknown): FailureExplanation {
 
   return {
     problem: truncate(asSentence(problem), MAX_PROBLEM_LENGTH),
+    remedy: truncate(asSentence(remedy), MAX_REMEDY_LENGTH),
+  };
+}
+
+// acloud: `timed out after 6m0s waiting for the HTTP proxy of playroom "x", so the playroom may
+// have no internet access: check that ...`; its remedy follows the colon, not a semicolon.
+const HTTP_PROXY_TIMEOUT =
+  /^timed out after (\S+) waiting for the HTTP proxy of playroom "([^"]+)", so the playroom may have no internet access:\s*(.*)$/i;
+
+/** The room itself came up, so this reads as a proxy problem, not a failed create. */
+function explainHttpProxyTimeout(failure: string): FailureExplanation | null {
+  const match = HTTP_PROXY_TIMEOUT.exec(failure);
+  if (!match) return null;
+  const [, waited, playroom, remedy] = match;
+  return {
+    problem: `The HTTP proxy of playroom "${playroom}" was not ready after ${waited}, so the playroom may have no internet access`,
     remedy: truncate(asSentence(remedy), MAX_REMEDY_LENGTH),
   };
 }
@@ -149,6 +217,10 @@ function asSentence(text: string): string {
 
 function truncate(text: string, limit: number): string {
   return text.length > limit ? `${text.slice(0, limit - 1).trimEnd()}…` : text;
+}
+
+export function failureSaysMissingHttpProxyConfig(value: unknown): boolean {
+  return /the configuration of this playroom['’]s HTTP proxy is missing/i.test(cliErrorText(value));
 }
 
 export type CommandFix = 'signIn' | 'updatePlayroom' | 'safety';

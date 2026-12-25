@@ -48,11 +48,24 @@ export const PLAYROOM_OPTION_TEXTS = {
     label: 'Connect via',
     hint: 'Which way connect and open reach the playroom when you choose none. A path a room cannot use falls back to how it is exposed.',
   },
+  'http-proxy-image': { label: 'Proxy image' },
+  'http-proxy-env': {
+    label: 'Proxy environment variables',
+    hint: 'Use a name to read a variable from your Mac, or enter NAME=value.',
+  },
+  'http-proxy-file': {
+    label: 'Proxy files',
+    hint: 'Files are read-only in the proxy. The 1 MiB limit includes files and environment variables.',
+  },
   'proxy-group': {
     label: 'Proxy group',
     hint: 'Only needed when the playhouse runs Tailscale in high-availability mode.',
   },
   editor: { label: 'Editor' },
+  'idle-timeout': {
+    label: 'Idle stop',
+    hint: 'Stops after this time without an SSH session or coding agent activity. Your home directory is kept.',
+  },
   'wait-timeout': { label: 'Wait timeout', hint: 'How long to wait for the playroom to be ready.' },
   'no-wait': { label: "Don't wait" },
   'force-install': { label: 'Sign in to the playhouse again' },
@@ -80,3 +93,14 @@ export const PLAYROOM_OPTION_TEXTS = {
 } as const;
 
 export type PlayroomOptionKey = keyof typeof PLAYROOM_OPTION_TEXTS;
+
+export const IDLE_TIMEOUT_DEFAULT = '1h';
+export const IDLE_TIMEOUT_OFF = 'off';
+export const IDLE_TIMEOUT_SUPPORT_UNKNOWN = 'Idle stop support is not reported by acloud.';
+export const IDLE_TIMEOUT_PRESETS = [
+  { label: '30 minutes', value: '30m' },
+  { label: '1 hour', value: IDLE_TIMEOUT_DEFAULT },
+  { label: '4 hours', value: '4h' },
+  { label: '8 hours', value: '8h' },
+  { label: 'Never', value: IDLE_TIMEOUT_OFF },
+] as const;

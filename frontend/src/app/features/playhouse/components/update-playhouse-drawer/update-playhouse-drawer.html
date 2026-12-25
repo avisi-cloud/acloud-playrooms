@@ -6,16 +6,33 @@
   position="right"
   [style]="{ width: 'var(--overlay-md)' }"
   styleClass="av-drawer update-comparison-drawer ph-update-drawer"
+  ariaCloseLabel="Close edit playhouse"
   appendTo="body"
 >
   <ng-template pTemplate="header">
     <div class="drawer-head">
       <div class="drawer-title">Edit playhouse<span class="punt">.</span></div>
       <div class="drawer-subtitle">
-        <code>{{ playhouse?.Slug }}</code> · review your changes before updating.
+        <code>{{ playhouse?.Slug }}</code>
       </div>
     </div>
   </ng-template>
+
+  @if (layoutBenefit; as benefit) {
+    <section class="ph-update-card ph-update-note" aria-label="What bringing it up to date adds">
+      <i class="pi pi-info-circle" aria-hidden="true"></i>
+      <div class="ph-update-note-text">
+        Bring up to date to move this playhouse to the new layout. {{ benefit }}.
+      </div>
+      <p-button
+        label="Bring up to date"
+        severity="secondary"
+        [outlined]="true"
+        size="small"
+        (click)="submitBringUpToDate()"
+      />
+    </section>
+  }
 
   <section
     class="ph-update-card"
@@ -25,7 +42,15 @@
   >
     <div class="ph-update-card-head">Connectivity</div>
     <div class="field-group">
-      <label class="field-label" for="update-playhouse-drawer-exposure">Exposure</label>
+      <div class="label-with-tip">
+        <label class="field-label" for="update-playhouse-drawer-exposure"
+          >How playrooms are reached</label
+        >
+        <app-info-tip
+          label="how playrooms are reached"
+          text="Existing playrooms keep the way they are reached now."
+        />
+      </div>
       <p-select
         inputId="update-playhouse-drawer-exposure"
         [options]="exposureOptions"
@@ -44,15 +69,18 @@
           </div>
         </ng-template>
       </p-select>
-      <small class="field-hint" id="update-playhouse-drawer-exposure-hint-1">{{
-        comparisonFor('exposure') || 'Existing playrooms keep their own exposure.'
-      }}</small>
+      @if (comparisonFor('exposure'); as comparison) {
+        <small class="field-hint" id="update-playhouse-drawer-exposure-hint-1">{{
+          comparison
+        }}</small>
+      }
     </div>
 
     <div class="field-group">
-      <label class="field-label" for="ph-update-default-via"
-        >Default connection path<small class="flag-ref">--default-via</small></label
-      >
+      <div class="label-with-tip">
+        <label class="field-label" for="ph-update-default-via">Default connection path</label>
+        <app-info-tip label="Default connection path" [text]="defaultConnectionPathHint" />
+      </div>
       <p-select
         inputId="ph-update-default-via"
         [options]="defaultViaOptions"
@@ -70,17 +98,19 @@
           </div>
         </ng-template>
       </p-select>
-      <small class="field-hint" id="ph-update-default-via-hint-1"
-        >{{ comparisonFor('defaultVia') }}{{ comparisonFor('defaultVia') ? ' · ' : ''
-        }}{{ defaultConnectionPathHint }}</small
-      >
+      @if (comparisonFor('defaultVia'); as comparison) {
+        <small class="field-hint" id="ph-update-default-via-hint-1">{{ comparison }}</small>
+      }
     </div>
 
     @if (showsTailscaleCredentials()) {
       <div class="field-group">
-        <label class="field-label" for="update-playhouse-drawer-tailscaleOAuthClientID"
-          >Tailscale OAuth client id</label
-        >
+        <div class="label-with-tip">
+          <label class="field-label" for="update-playhouse-drawer-tailscaleOAuthClientID"
+            >OAuth client ID</label
+          >
+          <app-info-tip label="OAuth client ID" text="From your Tailscale admin." />
+        </div>
         <input
           id="update-playhouse-drawer-tailscaleOAuthClientID"
           pInputText
@@ -97,9 +127,15 @@
         }
       </div>
       <div class="field-group">
-        <label class="field-label" for="update-playhouse-drawer-tailscaleOAuthClientSecret"
-          >Tailscale OAuth client secret</label
-        >
+        <div class="label-with-tip">
+          <label class="field-label" for="update-playhouse-drawer-tailscaleOAuthClientSecret"
+            >OAuth client secret</label
+          >
+          <app-info-tip
+            label="OAuth client secret"
+            text="Kept out of the app’s cache, and hidden in the command. Leave both blank for a playhouse already on Tailscale. Fill them in to switch a playhouse over, or to replace expired credentials."
+          />
+        </div>
         <input
           id="update-playhouse-drawer-tailscaleOAuthClientSecret"
           pInputText
@@ -109,12 +145,13 @@
           autocomplete="off"
           aria-describedby="update-playhouse-drawer-tailscaleOAuthClientSecret-hint-1"
         />
-        <small class="field-hint" id="update-playhouse-drawer-tailscaleOAuthClientSecret-hint-1"
-          >{{ comparisonFor('tailscaleOAuthClientSecret')
-          }}{{ comparisonFor('tailscaleOAuthClientSecret') ? ' · ' : '' }}Stored in the cluster on
-          first use, so leave both blank for a playhouse already on Tailscale. Fill them in to
-          switch a playhouse over, or to replace expired credentials.</small
-        >
+        @if (comparisonFor('tailscaleOAuthClientSecret'); as comparison) {
+          <small
+            class="field-hint"
+            id="update-playhouse-drawer-tailscaleOAuthClientSecret-hint-1"
+            >{{ comparison }}</small
+          >
+        }
       </div>
     }
   </section>
@@ -123,30 +160,38 @@
     class="ph-update-card"
     [class.is-dirty]="cardChanged('allowCurrentIP', 'allowIPs', 'removeIPs', 'resetAllowlist')"
   >
-    <div class="ph-update-card-head">IP allowlist</div>
-    <small class="field-hint">{{ ipAllowlistHint }}</small>
-    <label class="toggle-line mt-2" for="ph-update-allow-current-ip"
-      ><span>Add my current public IP<small class="flag-ref">--allow-current-ip</small></span
-      ><p-toggleswitch inputId="ph-update-allow-current-ip" [(ngModel)]="form.allowCurrentIP"
-    /></label>
+    <div class="ph-update-card-head card-head-with-tip">
+      IP allowlist
+      <app-info-tip label="IP allowlist" [text]="ipAllowlistHint" />
+    </div>
+    <div class="switch-list">
+      <app-switch-row
+        inputId="ph-update-allow-current-ip"
+        label="Add my current public IP"
+        [(checked)]="form.allowCurrentIP"
+      />
+    </div>
     <app-string-list-editor
       label="Add IP addresses or ranges"
       [(values)]="form.allowIPs"
-      placeholder="198.51.100.0/24"
+      placeholder="e.g. 198.51.100.0/24"
       addLabel="add address"
       itemLabel="IP address or range"
     />
     <app-string-list-editor
       label="Remove IP addresses or ranges"
       [(values)]="form.removeIPs"
-      placeholder="203.0.113.7"
+      placeholder="e.g. 203.0.113.7"
       addLabel="add address"
       itemLabel="IP address or range"
     />
-    <label class="toggle-line mt-2" for="ph-update-reset-allowlist"
-      ><span>Clear the allowlist first<small class="flag-ref">--reset-allowlist</small></span
-      ><p-toggleswitch inputId="ph-update-reset-allowlist" [(ngModel)]="form.resetAllowlist"
-    /></label>
+    <div class="switch-list">
+      <app-switch-row
+        inputId="ph-update-reset-allowlist"
+        label="Clear the allowlist first"
+        [(checked)]="form.resetAllowlist"
+      />
+    </div>
     @if (form.resetAllowlist) {
       <div class="danger-copy">
         <i class="pi pi-exclamation-triangle"></i>
@@ -161,17 +206,45 @@
   <section class="ph-update-card" [class.is-dirty]="cardChanged('updateChannel')">
     <div class="ph-update-card-head">Updates</div>
     <div class="field-group">
-      <label class="field-label" for="ph-update-channel">Update channel</label>
-      <input
-        pInputText
-        id="ph-update-channel"
-        class="w-full"
-        [(ngModel)]="form.updateChannel"
-        placeholder="keep the current channel"
-        spellcheck="false"
-        autocomplete="off"
-        aria-describedby="ph-update-channel-hint-1"
-      />
+      <div class="label-with-tip">
+        <label class="field-label" for="ph-update-channel">Update channel</label>
+        <app-info-tip
+          label="Update channel"
+          text="The Kubernetes release track this playhouse follows. Empty keeps the current channel."
+        />
+      </div>
+      <p-select
+        inputId="ph-update-channel"
+        ariaLabel="Update channel"
+        appTypeToFilter
+        [options]="updateChannelOptions"
+        [ngModel]="form.updateChannel"
+        (ngModelChange)="form.updateChannel = $event ?? ''"
+        optionValue="name"
+        optionLabel="name"
+        [editable]="true"
+        [showClear]="true"
+        [loading]="updateChannelsLoading"
+        [placeholder]="updateChannelsLoading ? 'Loading update channels…' : ''"
+        appendTo="body"
+        [style]="{ width: '100%' }"
+        appFieldDescription="ph-update-channel-hint-1 ph-update-channel-hint-2"
+      >
+        <ng-template let-channel pTemplate="item">
+          <div class="ca-option">
+            <span class="ca-name">{{ channel.name }}</span>
+            <span class="ca-meta">{{ channel.meta }}</span>
+          </div>
+        </ng-template>
+      </p-select>
+      @if (updateChannelsError) {
+        <small class="field-hint error" id="ph-update-channel-hint-2" role="alert"
+          >Could not load update channels, type one instead: {{ updateChannelsError }}
+          <a href="" class="link" (click)="$event.preventDefault(); loadUpdateChannels()"
+            >Retry</a
+          ></small
+        >
+      }
       @if (comparisonFor('updateChannel'); as comparison) {
         <small class="field-hint" id="ph-update-channel-hint-1">{{ comparison }}</small>
       }
@@ -185,9 +258,12 @@
     <div class="ph-update-card-head">Capacity</div>
     <div class="field-row">
       <div class="field-group">
-        <label class="field-label" for="update-playhouse-drawer-maxPlayroomNodes"
-          >Max playroom nodes</label
-        >
+        <div class="label-with-tip">
+          <label class="field-label" for="update-playhouse-drawer-maxPlayroomNodes"
+            >Playroom machines, at most</label
+          >
+          <app-info-tip label="Playroom machines" [text]="maxNodesTip" />
+        </div>
         <input
           id="update-playhouse-drawer-maxPlayroomNodes"
           pInputText
@@ -204,9 +280,12 @@
         }
       </div>
       <div class="field-group">
-        <label class="field-label" for="update-playhouse-drawer-maxPrivilegedNodes"
-          >Max privileged nodes</label
-        >
+        <div class="label-with-tip">
+          <label class="field-label" for="update-playhouse-drawer-maxPrivilegedNodes"
+            >Privileged machines, at most</label
+          >
+          <app-info-tip label="Privileged machines" [text]="maxNodesTip" />
+        </div>
         <input
           id="update-playhouse-drawer-maxPrivilegedNodes"
           pInputText
@@ -223,23 +302,140 @@
         }
       </div>
     </div>
-    <small class="field-hint">Zero keeps the current maximum of that node pool.</small>
   </section>
 
+  @if (missingPools().length) {
+    <section
+      class="ph-update-card"
+      [class.is-dirty]="
+        cardChanged('nodeType', 'systemNodeType', 'playroomNodeType', 'privilegedNodeType')
+      "
+    >
+      <div class="ph-update-card-head">Machine pools to add</div>
+      <p class="ph-update-card-intro">
+        This update adds the {{ missingPoolNames() }} machine
+        {{ missingPools().length === 1 ? 'pool' : 'pools' }}.
+      </p>
+      @if (addsSeveralPools()) {
+        <div class="field-group">
+          <div class="label-with-tip">
+            <label class="field-label" for="update-playhouse-drawer-nodeType">Machine type</label>
+            <app-info-tip
+              label="Machine type"
+              text="For every added pool that has no node type of its own. Blank uses the provider default."
+            />
+          </div>
+          <input
+            id="update-playhouse-drawer-nodeType"
+            pInputText
+            class="w-full"
+            [(ngModel)]="form.nodeType"
+            spellcheck="false"
+            autocomplete="off"
+          />
+        </div>
+      }
+      @if (addsPool('system')) {
+        <div class="field-row">
+          <div class="field-group">
+            <div class="label-with-tip">
+              <label class="field-label" for="update-playhouse-drawer-systemNodeType"
+                >System machine type</label
+              ><app-info-tip label="System machine type" text="Blank uses the provider default." />
+            </div>
+            <input
+              id="update-playhouse-drawer-systemNodeType"
+              pInputText
+              class="w-full"
+              [(ngModel)]="form.systemNodeType"
+              spellcheck="false"
+              autocomplete="off"
+            />
+          </div>
+          <div class="field-group">
+            <div class="label-with-tip">
+              <label class="field-label" for="update-playhouse-drawer-nodeCount"
+                >System machines</label
+              >
+              <app-info-tip label="System machines" text="Zero uses the default of one." />
+            </div>
+            <input
+              id="update-playhouse-drawer-nodeCount"
+              pInputText
+              class="w-full"
+              type="number"
+              min="0"
+              [(ngModel)]="form.nodeCount"
+            />
+          </div>
+        </div>
+      }
+      @if (addsPool('playrooms')) {
+        <div class="field-group">
+          <div class="label-with-tip">
+            <label class="field-label" for="update-playhouse-drawer-playroomNodeType"
+              >Playroom machine type</label
+            ><app-info-tip label="Playroom machine type" text="Blank uses the provider default." />
+          </div>
+          <input
+            id="update-playhouse-drawer-playroomNodeType"
+            pInputText
+            class="w-full"
+            [(ngModel)]="form.playroomNodeType"
+            spellcheck="false"
+            autocomplete="off"
+          />
+        </div>
+      }
+      @if (addsPool('privileged')) {
+        <div class="field-group">
+          <div class="label-with-tip">
+            <label class="field-label" for="update-playhouse-drawer-privilegedNodeType"
+              >Privileged machine type</label
+            >
+            <app-info-tip
+              label="Privileged machine type"
+              text="Blank uses the playroom node type."
+            />
+          </div>
+          <input
+            id="update-playhouse-drawer-privilegedNodeType"
+            pInputText
+            class="w-full"
+            [(ngModel)]="form.privilegedNodeType"
+            spellcheck="false"
+            autocomplete="off"
+          />
+        </div>
+      }
+    </section>
+  } @else if (nodePoolsError) {
+    <small class="field-hint error" role="alert"
+      >Could not read the node pools, so node types for an added pool cannot be chosen here:
+      {{ nodePoolsError }}</small
+    >
+  }
+
   <section class="ph-update-card" [class.is-dirty]="cardChanged('waitTimeout')">
-    <div class="ph-update-card-head">Behaviour</div>
+    <div class="ph-update-card-head">When updating</div>
     <div class="field-group">
-      <label class="field-label" for="ph-update-wait-timeout">Wait timeout</label>
-      <input
-        id="ph-update-wait-timeout"
-        pInputText
-        class="w-full"
+      <div class="label-with-tip">
+        <label class="field-label" for="ph-update-wait-timeout">Wait until it's ready</label>
+        <app-info-tip
+          label="waiting until it's ready"
+          text="How long to wait for the update to finish."
+        />
+      </div>
+      <p-select
+        inputId="ph-update-wait-timeout"
+        ariaLabel="Wait until it's ready"
+        [options]="waitOptions()"
+        optionLabel="label"
+        optionValue="value"
         [(ngModel)]="form.waitTimeout"
-        aria-describedby="ph-update-wait-timeout-hint-1"
+        appendTo="body"
+        [style]="{ width: '100%' }"
       />
-      <small class="field-hint" id="ph-update-wait-timeout-hint-1"
-        >How long to wait for the update to finish.</small
-      >
     </div>
   </section>
 
@@ -252,33 +448,98 @@
     </div>
   </section>
 
-  <app-command-preview [input]="previewInput()" [previewFn]="previewUpdate" [enabled]="visible" />
+  <div class="change-summary" aria-live="polite">
+    <strong>{{ changeCount() }} {{ changeCount() === 1 ? 'change' : 'changes' }}</strong>
+    @if (actionSummary()) {
+      <span>{{ actionSummary() }}</span>
+    }
+  </div>
+
+  <div class="command-panel-host" [hidden]="!commandShown">
+    <app-command-preview
+      [input]="previewInput()"
+      [previewFn]="previewUpdate"
+      [enabled]="visible"
+      [panel]="true"
+      label="Equivalent command"
+      (copiedToClipboard)="commandCopied()"
+    />
+  </div>
 
   <ng-template pTemplate="footer">
-    <div class="change-summary" aria-live="polite">
-      <strong>{{ changeCount() }} {{ changeCount() === 1 ? 'change' : 'changes' }}</strong>
-      @if (actionSummary()) {
-        <span>{{ actionSummary() }}</span>
-      }
+    <div class="footer-bar">
+      <div class="split-button">
+        <button
+          type="button"
+          class="footer-btn footer-btn--split-main"
+          [class.footer-btn--on]="commandShown"
+          (click)="copyCommand()"
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m8 7-5 5 5 5" />
+            <path d="m16 7 5 5-5 5" />
+          </svg>
+          Copy command
+        </button>
+        <button
+          type="button"
+          class="footer-btn footer-btn--split-arrow"
+          [class.footer-btn--on]="commandShown"
+          [attr.aria-label]="commandShown ? 'Hide command' : 'Show command'"
+          [attr.aria-expanded]="commandShown"
+          (click)="commandShown = !commandShown"
+        >
+          <i
+            class="pi"
+            [class.pi-chevron-down]="commandShown"
+            [class.pi-chevron-up]="!commandShown"
+            aria-hidden="true"
+          ></i>
+        </button>
+      </div>
+      <button
+        type="button"
+        class="footer-btn footer-btn--icon"
+        aria-label="More actions"
+        aria-haspopup="menu"
+        [attr.aria-expanded]="moreActionsOpen"
+        (click)="openMoreActions($event, moreActionsMenu)"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <circle cx="5" cy="12" r="1.6" />
+          <circle cx="12" cy="12" r="1.6" />
+          <circle cx="19" cy="12" r="1.6" />
+        </svg>
+      </button>
+      <div class="footer-spacer"></div>
+      <!-- The header's close button cancels (DESIGN.md §8), so there is no Cancel here. -->
+      <p-button
+        label="Apply"
+        icon="pi pi-check"
+        styleClass="footer-action"
+        [disabled]="!hasChanges()"
+        (click)="submit()"
+      />
     </div>
-
-    <p-button
-      label="Bring up to date"
-      icon="pi pi-refresh"
-      severity="secondary"
-      [outlined]="true"
-      size="small"
-      pTooltip="Update with no changes: converge to the playhouse layout this acloud ships"
-      (click)="submitBringUpToDate()"
-      tooltipEvent="both"
-    />
-    <p-button label="Cancel" severity="secondary" [text]="true" size="small" (click)="close()" />
-    <p-button
-      label="Apply"
-      icon="pi pi-check"
-      size="small"
-      [disabled]="!hasChanges()"
-      (click)="submit()"
-    />
   </ng-template>
 </p-drawer>
+
+<p-menu
+  #moreActionsMenu
+  [model]="moreActions"
+  [popup]="true"
+  appendTo="body"
+  ariaLabel="More actions"
+  (onShow)="moreActionsOpen = true"
+  (onHide)="moreActionsOpen = false"
+/>

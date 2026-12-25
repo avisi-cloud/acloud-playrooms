@@ -24,6 +24,7 @@ const room: Playroom = {
   capabilityProfile: 'minimal',
   capabilityAdditions: [],
   outdated: false,
+  idleStop: null,
   playhouse: 'playhouse-demo',
   ephemeral: false,
   env: [],
@@ -32,12 +33,13 @@ const room: Playroom = {
 };
 
 describe('PlayroomActionsHostComponent', () => {
-  const lifecycle = { delete: vi.fn() };
+  const lifecycle = { delete: vi.fn(), hold: vi.fn() };
 
   afterEach(() => vi.unstubAllGlobals());
 
   beforeEach(() => {
     lifecycle.delete.mockReset();
+    lifecycle.hold.mockReset();
     TestBed.configureTestingModule({
       imports: [PlayroomActionsHostComponent],
       providers: [MessageService, { provide: PlayroomLifecycleService, useValue: lifecycle }],
@@ -77,6 +79,20 @@ describe('PlayroomActionsHostComponent', () => {
     expect(host.notCopiedHint).toContain('Not copied:');
     host.close();
     expect(host.isOpen()).toBe(false);
+  });
+
+  it('opens the keep running dialog like the other overlays, and sends the choice for the room', async () => {
+    const host = create();
+    host.openUpdate(room);
+    host.openHold(room);
+    expect(host.showUpdate).toBe(false);
+    expect(host.showHold).toBe(true);
+    expect(host.isOpen()).toBe(true);
+
+    await host.confirmHold('8h');
+    expect(lifecycle.hold).toHaveBeenCalledExactlyOnceWith(room, '8h');
+    host.close();
+    expect(host.showHold).toBe(false);
   });
 
   it('resets and maps every delete option on open', () => {

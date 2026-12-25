@@ -4,6 +4,7 @@ import { MessageService } from 'primeng/api';
 import { PlayroomLifecycleService, nextRefreshDelay, updateInputFor } from './playroom-lifecycle';
 import { UpdateForm } from '../../shared/models';
 import { blankCreateForm, listingToRoom, readCache } from '../../shared/utils';
+import { ConnectWhenReadyService } from './connect-when-ready';
 import { PlayroomStateService } from './playroom-state';
 import { UiSessionService } from './ui-session';
 import { ToastService } from './toast';
@@ -37,11 +38,96 @@ function form(overrides: Partial<UpdateForm> = {}): UpdateForm {
     nodePortSSH: true,
     noWait: false,
     waitTimeout: '5m',
+    httpProxyImageAction: 'keep',
+    httpProxyImage: '',
+    httpProxyEnvAction: 'keep',
+    httpProxyEnv: [''],
+    httpProxyFilesAction: 'keep',
+    httpProxyFiles: [],
+    httpProxyCAMode: 'keep',
+    httpProxyCAFile: '',
+    httpProxyGenerateCADir: '',
     ...overrides,
   };
 }
 
 describe('updateInputFor', () => {
+  it('omits proxy flags for keep actions, including retained edits', () => {
+    const input = updateInputFor(
+      form({
+        httpProxyImage: 'proxy:2',
+        httpProxyEnv: ['KEY=value'],
+        httpProxyFiles: ['/local:/etc/proxy.conf'],
+        httpProxyCAFile: '/local/cert.pem',
+      }),
+    );
+    expect(Object.keys(input).filter((key) => key.includes('HTTPProxy'))).toEqual([]);
+  });
+
+  it('forces the namespace off and sends only the selected proxy settings', () => {
+    const input = updateInputFor(
+      form({
+        httpProxyImageAction: 'set',
+        httpProxyImage: 'proxy:2',
+        httpProxyEnvAction: 'replace',
+        httpProxyEnv: ['KEY=value', ''],
+        httpProxyFilesAction: 'clear',
+        httpProxyFiles: ['/local:/etc/proxy.conf'],
+        httpProxyCAMode: 'generate',
+        httpProxyGenerateCADir: '/etc/ca',
+        httpProxyCAFile: '/local/older.pem',
+      }),
+    );
+    expect(input).toMatchObject({
+      HTTPProxyImage: 'proxy:2',
+      ChangeWorkspaceNamespace: true,
+      WorkspaceNamespace: false,
+      ChangeHTTPProxyEnv: true,
+      HTTPProxyEnv: ['KEY=value'],
+      ChangeHTTPProxyFiles: true,
+      HTTPProxyFiles: [],
+      HTTPProxyGenerateCADir: '/etc/ca',
+    });
+    expect(input).not.toHaveProperty('HTTPProxyCAFile');
+  });
+
+  it('clears variables, replaces files and removes the CA independently', () => {
+    const input = updateInputFor(
+      form({
+        httpProxyEnvAction: 'clear',
+        httpProxyFilesAction: 'replace',
+        httpProxyFiles: ['/local:/etc/proxy.conf', ''],
+        httpProxyCAMode: 'remove',
+      }),
+    );
+    expect(input).toMatchObject({
+      ChangeHTTPProxyEnv: true,
+      HTTPProxyEnv: [],
+      ChangeHTTPProxyFiles: true,
+      HTTPProxyFiles: ['/local:/etc/proxy.conf'],
+      RemoveHTTPProxyCA: true,
+      ChangeWorkspaceNamespace: false,
+    });
+    expect(input).not.toHaveProperty('HTTPProxyImage');
+  });
+
+  it('uses the selected PEM, or removes only the proxy regardless of hidden actions', () => {
+    const certificate = form({ httpProxyCAMode: 'certificate', httpProxyCAFile: '/local/ca.pem' });
+    expect(updateInputFor(certificate).HTTPProxyCAFile).toBe('/local/ca.pem');
+    const input = updateInputFor({
+      ...certificate,
+      httpProxyImageAction: 'remove',
+      httpProxyEnvAction: 'clear',
+      httpProxyFilesAction: 'replace',
+      httpProxyFiles: ['/local:/etc/proxy.conf'],
+    });
+    expect(Object.keys(input).filter((key) => key.includes('HTTPProxy'))).toEqual([
+      'RemoveHTTPProxy',
+    ]);
+    expect(input.RemoveHTTPProxy).toBe(true);
+    expect(input.ChangeWorkspaceNamespace).toBe(false);
+  });
+
   // An empty exposure keeps the playroom's current one, so the toggle being off
   // must send nothing rather than a value.
   it('sends no exposure when the tailnet toggle is off', () => {
@@ -430,6 +516,154 @@ describe('room task desktop notifications', () => {
     });
     await actions.stop(demo());
     expect(finished).toHaveBeenCalledExactlyOnceWith('stop', 'demo', selection);
+  });
+});
+
+describe('rooms waiting to be connected', () => {
+  let waiting: ConnectWhenReadyService;
+  let actions: PlayroomLifecycleService;
+  const demo = () => listingToRoom({ Name: 'demo', Status: 'Ready' }, 'ph');
+
+  beforeEach(() => {
+    localStorage.clear();
+    TestBed.configureTestingModule({ providers: [MessageService] });
+    TestBed.inject(PlayroomStateService).selectPlayhouse('ph');
+    waiting = TestBed.inject(ConnectWhenReadyService);
+    actions = TestBed.inject(PlayroomLifecycleService);
+    vi.spyOn(TestBed.inject(CliConsoleService), 'run').mockImplementation(async (_title, run) =>
+      run('op'),
+    );
+    vi.spyOn(wailsApi, 'listPlayrooms').mockResolvedValue([]);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  it('stops waiting for a room that is deleted', async () => {
+    vi.spyOn(wailsApi, 'deletePlayroom').mockResolvedValue();
+    waiting.wait('demo');
+    await actions.delete(demo(), false, '5m');
+    expect(waiting.isWaiting('demo')).toBe(false);
+  });
+
+  it('stops waiting for a room whose create command failed', async () => {
+    vi.spyOn(wailsApi, 'createPlayroom').mockRejectedValue(new Error('no quota'));
+    const form = blankCreateForm('ph');
+    form.name = 'demo';
+    expect(actions.startCreate(form)).toBe(true);
+    waiting.wait('demo');
+    await vi.waitFor(() => expect(actions.pendingOperation('demo')).toBe(''));
+    expect(waiting.isWaiting('demo')).toBe(false);
+  });
+
+  it('keeps waiting while the create command is still running', async () => {
+    vi.spyOn(wailsApi, 'createPlayroom').mockReturnValue(new Promise(() => {}));
+    const form = blankCreateForm('ph');
+    form.name = 'demo';
+    actions.startCreate(form);
+    waiting.wait('demo');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(waiting.isWaiting('demo')).toBe(true);
+  });
+});
+
+describe('keeping a room running', () => {
+  let state: PlayroomStateService;
+  let actions: PlayroomLifecycleService;
+  let toast: ReturnType<typeof vi.spyOn>;
+  let failure: ReturnType<typeof vi.spyOn>;
+  beforeEach(() => {
+    localStorage.clear();
+    TestBed.configureTestingModule({ providers: [MessageService] });
+    state = TestBed.inject(PlayroomStateService);
+    state.selectPlayhouse('ph');
+    actions = TestBed.inject(PlayroomLifecycleService);
+    toast = vi.spyOn(TestBed.inject(ToastService), 'toast');
+    failure = vi.spyOn(TestBed.inject(ToastService), 'failure');
+    vi.spyOn(TestBed.inject(CliConsoleService), 'run').mockImplementation(async (_title, run) =>
+      run('op'),
+    );
+    vi.spyOn(wailsApi, 'listPlayrooms').mockResolvedValue([{ Name: 'demo', Status: 'Ready' }]);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+  const idle = (state: 'on' | 'off' = 'on') => ({ State: state, Timeout: '1h' }) as const;
+  const demo = (state: 'on' | 'off' = 'on') =>
+    listingToRoom({ Name: 'demo', Status: 'Ready', Idle: idle(state) }, 'ph');
+
+  it('sends the chosen length and says until when the room is kept running', async () => {
+    const hold = vi.spyOn(wailsApi, 'holdPlayroom').mockResolvedValue();
+    const holdUntil = new Date(2030, 0, 2, 18, 0).toISOString();
+    vi.mocked(wailsApi.listPlayrooms).mockResolvedValue([
+      {
+        Name: 'demo',
+        Status: 'Ready',
+        Idle: { ...idle(), HoldUntil: holdUntil, StopsAt: holdUntil },
+      },
+    ]);
+    expect(await actions.hold(demo(), '4h')).toBe(true);
+    expect(hold).toHaveBeenCalledExactlyOnceWith('op', {
+      Name: 'demo',
+      Playhouse: 'ph',
+      For: '4h',
+    });
+    expect(toast).toHaveBeenCalledWith(
+      'Holding "demo" until 18:00 on Jan 2. If it is idle then, it stops right away.',
+      'ok',
+      'op',
+    );
+    expect(state.rooms()[0].idleStop?.holdUntil).toBe(holdUntil);
+    expect(actions.pendingOperation('demo')).toBe('');
+  });
+
+  it('clears the hold with off', async () => {
+    const hold = vi.spyOn(wailsApi, 'holdPlayroom').mockResolvedValue();
+    expect(await actions.hold(demo(), 'off')).toBe(true);
+    expect(hold).toHaveBeenCalledExactlyOnceWith('op', {
+      Name: 'demo',
+      Playhouse: 'ph',
+      For: 'off',
+    });
+    expect(toast).toHaveBeenCalledWith('Cleared the hold on "demo".', 'ok', 'op');
+  });
+
+  it('explains that a hold is saved but changes nothing while idle stop is off', async () => {
+    vi.spyOn(wailsApi, 'holdPlayroom').mockResolvedValue();
+    await actions.hold(demo('off'), '2h');
+    expect(toast).toHaveBeenCalledWith(
+      'Idle stop is off for "demo", so the hold is saved but changes nothing in the playhouse.',
+      'warn',
+      'op',
+    );
+  });
+
+  it('reports a failed hold, keeps no success toast, and frees the room again', async () => {
+    vi.spyOn(wailsApi, 'holdPlayroom').mockRejectedValue(new Error('owned by someone else'));
+    expect(await actions.hold(demo(), '8h')).toBe(false);
+    expect(failure).toHaveBeenCalledWith(
+      'Could not keep "demo" running',
+      expect.any(Error),
+      'op',
+      undefined,
+    );
+    expect(toast).not.toHaveBeenCalled();
+    expect(actions.pendingOperation('demo')).toBe('');
+  });
+
+  it('does not start a second hold while one is running', async () => {
+    let finishHold = () => {};
+    const hold = vi
+      .spyOn(wailsApi, 'holdPlayroom')
+      .mockImplementation(() => new Promise<void>((resolve) => (finishHold = resolve)));
+    const first = actions.hold(demo(), '2h');
+    expect(actions.pendingOperation('demo')).toBe('Keeping running');
+    expect(await actions.hold(demo(), '4h')).toBe(false);
+    finishHold();
+    await first;
+    expect(hold).toHaveBeenCalledTimes(1);
   });
 });
 

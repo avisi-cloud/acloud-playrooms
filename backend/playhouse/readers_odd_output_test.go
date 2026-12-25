@@ -67,6 +67,13 @@ func TestListClusterVersionsHandlesOddOutput(t *testing.T) {
 	}, listCases("cluster-versions get", `[{"version":"v1.34.1","futureField":1}]`))
 }
 
+func TestListUpdateChannelsHandlesOddOutput(t *testing.T) {
+	runOddOutputCases(t, "update-channels get", func() (int, error) {
+		rows, err := ListUpdateChannels(context.Background())
+		return len(rows), err
+	}, listCases("update-channels get", `[{"name":"regular","futureField":1}]`))
+}
+
 func TestListNodePoolsHandlesOddOutput(t *testing.T) {
 	input := ClusterReadInput{Identity: testClusterIdentity}
 	pool := `[{"identity":"p","clusterIdentity":"` + testClusterIdentity + `","futureField":1}]`

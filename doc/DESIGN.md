@@ -14,10 +14,13 @@ screen quiet: no text that only repeats a label, no setting that is never change
 
 Order a form by what the user thinks about, not by how the CLI groups its flags.
 
-- **Create playroom:** what's inside first (repositories and image), then size, then the
-  name. Network, safety and behaviour have defaults and stay out of the way.
-- A section heading names the user's question ("What's inside"), not the data type
-  ("Git repositories").
+- **Create playroom:** Start from, then the **Coding tool** (it decides what the room is),
+  the **Repositories**, the **Size**, and the **Name**. Network, safety and behaviour have
+  defaults and stay out of the way.
+- A section heading names the user's question ("Coding tool", "Size"), not the data type
+  ("Image", "Resources").
+- The choice that decides the most is never a small control in a corner: show it as
+  tiles with a heading of its own (section 4).
 - The most used control is the largest one on screen. In Create, that is the repository
   search.
 
@@ -29,11 +32,16 @@ A long form gets **Easy** and **Advanced**, never two forms.
   drops a value. The switch is a small `Easy | Advanced` segmented control in the drawer
   header.
 - Easy shows the few fields that matter (section 1) and one line about the rest:
-  "Network, safety and everything else use your defaults.", or "2 advanced settings
-  changed from your defaults." when they differ.
-- Advanced is a short row of step tabs grouped by what the user thinks about. For Create:
-  **Inside · Resources · Access · Safety · Review**. A tab shows a dot when something on
-  that step differs from the defaults.
+  "Network, safety and the rest use your defaults.", or "2 advanced settings changed from
+  your defaults." when they differ. **Show them** on that line opens Advanced on Review.
+- Advanced is a short row of tabs grouped by what the user thinks about. For Create:
+  **Inside · Size and files · Access · Safety · Review**. The tabs have no numbers: numbers
+  say "walk through these", and Create works on every tab. A tab shows a dot when
+  something on it differs from the defaults. A setting sits under the name the user
+  would look for: the disposable home folder is about files, so it is under Size and
+  files, not Safety.
+- How Create runs (waiting, signing in again) is not a setting of the room: it is
+  **When creating** on Review, and waiting is one select, not a stepper plus a switch.
 - The primary action works on every step. Next is secondary and names the next step
   ("Next: Access").
 - **Review** lists what is inside plus only the settings that differ from the defaults,
@@ -43,7 +51,10 @@ A long form gets **Easy** and **Advanced**, never two forms.
 
 - **No permanent hint lines.** A field has a label and a control. An explanation lives in
   an ⓘ button next to the label: a focusable button named "About <label>", showing a
-  tooltip on hover and on focus.
+  tooltip on hover and on focus. For Size that is "Sizes are parts of one playroom
+  machine. Max can use all of it.", not a line under the tiles.
+- **One style for headings and labels** in a drawer: a section heading and a field label
+  look the same, so a label never reads as a different kind of text.
 - **Format examples go in the placeholder** ("e.g. 3000 or 8080:3000"), not in a hint.
 - **Errors appear inline,** directly under the field, in the error colour, in one line. When
   there is an obvious fix, offer it as a button right there ("Use api-service", "Use HTTPS
@@ -56,8 +67,20 @@ A long form gets **Easy** and **Advanced**, never two forms.
 
 ## 4. Pick, don't type
 
-- A fixed set of up to five values is a **segmented control** (Size: Your default · Small ·
-  Medium · Large · Custom). Longer sets use a select.
+- A fixed set of up to five values is a **segmented control** (Easy | Advanced). Longer
+  sets use a select.
+- A choice whose options differ in ways the user must compare shows each option as a
+  **tile** that carries its own facts, so nothing has to be clicked to find out:
+  - **Coding tool:** up to three images of the catalog (your default first), then
+    **Other image…**, which opens the whole catalog and the registry field. A tile says
+    "Your default" and, in the warning colour, "Needs privileged".
+  - **Size:** Your default · Small · Medium · Max · Custom, each with its values from
+    `describeSizeInPlainWords`. Max says "Whole machine". A value that is unknown stays
+    unknown ("CPU not set"), never a number made up for the tile.
+  - Tiles are one radio group: one tab stop, arrow keys and Home/End move and choose, a
+    visible focus ring, and a checked state that is not only a colour. They are the shared
+    `app-coding-tool-tiles` and `app-size-tiles` components (built on `app-choice-tiles`),
+    so Create and Edit look and behave the same.
 - A number with a unit is a **slider plus −/+ stepper** with the unit always shown. Its
   stops come from the supported settings list (the same list the Defaults screen uses),
   so a value can never be typed in the wrong unit.
@@ -102,8 +125,9 @@ For anything picked from a large list (repositories, and later images or branche
 - **Left:** a split button. "Copy command" copies the equivalent `acloud` command in one
   click, and its arrow shows the full command above the footer. Next to it, a ⋯ menu for
   secondary actions (Save as template…, Discard draft).
-- **Right:** Cancel and the primary action. In Advanced that is Back, Next: <step>, and
-  the primary action.
+- **Right:** the "Connect when ready" switch (Create only) and the primary action. The
+  header's close button cancels, so there is no Cancel button in Easy. In Advanced the
+  primary action has Back and Next: <step> with it, on a row of their own when the footer is full.
 - **A draft notice appears only when a draft was actually restored:** a slim bar at the top,
   "Picked up where you left off · Start fresh". Nothing is shown otherwise.
 
@@ -140,7 +164,7 @@ All values are tokens from `shared/styles/_tokens.css`; dark mode follows from t
 | Card (picked item)    | min 50px high, radius 10px, border `--border-2`, 10px gap between parts                 |
 | Segmented control     | `--surf-3` track, 3px padding; selected item `--surf-2`, weight 600, `--shadow-sm`      |
 | Badges                | pill, 11px weight 500; ok and warn use the status colours on a light tint of themselves |
-| Footer                | split button and ⋯ at the left, Cancel and primary at the right, 36px buttons           |
+| Footer                | split button and ⋯ at the left, the switch and primary at the right, 36px buttons       |
 | Drawer                | `--overlay-lg` wide, the dark gradient header from `_overlays.css`                      |
 
 ## Checklist for a new form
@@ -150,6 +174,6 @@ All values are tokens from `shared/styles/_tokens.css`; dark mode follows from t
 - [ ] No permanent hints: ⓘ tooltips, placeholders for formats, inline errors with a fix.
 - [ ] Fixed sets are segmented controls or selects; numbers are sliders with steppers.
 - [ ] Large lists use a search-first picker with Favourites, Recent and source tabs.
-- [ ] Footer: Copy command, ⋯ for secondary actions, Cancel and primary at the right.
+- [ ] Footer: Copy command, ⋯ for secondary actions, the switch and primary at the right.
 - [ ] Cards: status and the main action first, health as the body, details on the details screen.
 - [ ] Checked in light and dark, with a long name, and with the keyboard only.

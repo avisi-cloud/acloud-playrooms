@@ -10,13 +10,14 @@ import {
 } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { PopoverModule } from 'primeng/popover';
-import { EveningStopService } from '../../../core/services/evening-stop';
+import { TooltipModule } from 'primeng/tooltip';
+import { IdleStopWarningService } from '../../../core/services/idle-stop-warning';
 import { UpdatesService, UpdateNotice } from '../../../core/services/updates';
 import { wailsApi } from '../../../core/services/wails-api';
 
 @Component({
   selector: 'app-update-notices',
-  imports: [ButtonModule, PopoverModule],
+  imports: [ButtonModule, PopoverModule, TooltipModule],
   host: { '[class.page-notice]': "placement() === 'page'" },
   styles: `
     :host {
@@ -52,6 +53,45 @@ import { wailsApi } from '../../../core/services/wails-api';
     .sidebar-update:focus-visible {
       outline: 2px solid var(--cyan);
       outline-offset: 3px;
+    }
+    /* The icon strip's version: an icon with a dot, named by the same label. */
+    .strip-update {
+      --wails-draggable: no-drag;
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 36px;
+      padding: 0;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--side-tx);
+      font: inherit;
+      cursor: pointer;
+    }
+    .strip-update:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(245, 247, 250, 0.16);
+    }
+    .strip-update:focus-visible {
+      outline: 2px solid var(--busy-on-dark);
+      outline-offset: 3px;
+    }
+    .strip-update .pi {
+      font-size: 15px;
+    }
+    .strip-update::after {
+      content: '';
+      position: absolute;
+      top: 6px;
+      right: 8px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--busy-on-dark);
+      box-shadow: 0 0 0 2px rgb(10 18 40);
     }
     .update-details {
       width: min(340px, calc(100vw - 72px));
@@ -116,18 +156,35 @@ import { wailsApi } from '../../../core/services/wails-api';
     }
   `,
   template: `
-    @if (placement() === 'sidebar') {
+    @if (placement() !== 'page') {
       @if (updates.availableUpdates().length) {
-        <button
-          type="button"
-          #updateButton
-          class="sidebar-update"
-          aria-haspopup="dialog"
-          [attr.aria-expanded]="details.overlayVisible"
-          (click)="details.toggle($event)"
-        >
-          {{ updates.sidebarLabel() }}
-        </button>
+        @if (placement() === 'strip') {
+          <button
+            type="button"
+            #updateButton
+            class="strip-update"
+            aria-haspopup="dialog"
+            [attr.aria-expanded]="details.overlayVisible"
+            [attr.aria-label]="updates.sidebarLabel()"
+            [pTooltip]="updates.sidebarLabel()"
+            tooltipPosition="right"
+            tooltipEvent="both"
+            (click)="details.toggle($event)"
+          >
+            <i class="pi pi-arrow-circle-up" aria-hidden="true"></i>
+          </button>
+        } @else {
+          <button
+            type="button"
+            #updateButton
+            class="sidebar-update"
+            aria-haspopup="dialog"
+            [attr.aria-expanded]="details.overlayVisible"
+            (click)="details.toggle($event)"
+          >
+            {{ updates.sidebarLabel() }}
+          </button>
+        }
       }
       <p-popover
         #details
@@ -214,11 +271,12 @@ export class UpdateNoticesComponent implements OnInit {
     this.updateButton()?.nativeElement.focus({ preventScroll: true });
   }
 
-  readonly placement = input<'sidebar' | 'page'>('sidebar');
+  /** `strip` is the sidebar's icon-only form, shown while the sidebar is collapsed. */
+  readonly placement = input<'sidebar' | 'strip' | 'page'>('sidebar');
   readonly updates = inject(UpdatesService);
-  private readonly schedule = inject(EveningStopService);
+  private readonly idleNotices = inject(IdleStopWarningService);
   readonly whatsNew = computed(() =>
-    this.schedule.notices().length ? undefined : this.updates.whatsNew(),
+    this.idleNotices.notices().length ? undefined : this.updates.whatsNew(),
   );
   readonly copied = signal('');
   readonly error = signal('');

@@ -1,5 +1,6 @@
 import { STATUS } from '../data/status';
 import { Playroom, StatusKey } from '../models/playroom';
+import { STOPPED_IDLE_STATUS_LABEL, describeIdleStop, wasStoppedForBeingIdle } from './idle-stop';
 
 export type Severity = 'success' | 'info' | 'warn' | 'danger' | 'secondary';
 
@@ -30,9 +31,27 @@ export function statusSeverity(status: StatusKey): Severity {
 }
 
 export function statusLabel(room: Playroom): string {
+  if (wasStoppedForBeingIdle(room)) return STOPPED_IDLE_STATUS_LABEL;
   return room.status === 'unknown'
     ? room.rawStatus || STATUS.unknown.label
     : STATUS[room.status]?.label || room.status;
+}
+
+/** The statuses Kubernetes reports when it cannot fetch the room's image. */
+export type ImagePullStatus = 'ImagePullBackOff' | 'ErrImagePull' | 'InvalidImageName';
+
+const IMAGE_PULL_STATUSES: readonly ImagePullStatus[] = [
+  'ImagePullBackOff',
+  'ErrImagePull',
+  'InvalidImageName',
+];
+
+/** Only a status acloud reports as an image pull problem; any other failure stays unexplained. */
+export function failsToPullImage(room: Playroom): boolean {
+  return (
+    room.status === 'failed' &&
+    IMAGE_PULL_STATUSES.some((status) => status.toLowerCase() === room.rawStatus?.toLowerCase())
+  );
 }
 
 export function showsStartupProgress(status: StatusKey): boolean {
@@ -50,7 +69,9 @@ export function statusIconClass(status: StatusKey): string {
 }
 
 /** The raw CLI status goes here, so the visible label stays short and scannable. */
-export function statusTooltip(room: Playroom): string {
+export function statusTooltip(room: Playroom, now = Date.now()): string {
+  const stoppedForBeingIdle = describeIdleStop(room, now);
+  if (stoppedForBeingIdle) return stoppedForBeingIdle;
   const reportedStatus =
     room.rawStatus && room.rawStatus.toLowerCase() !== statusLabel(room).toLowerCase()
       ? `Reported status: ${room.rawStatus}`
@@ -59,11 +80,22 @@ export function statusTooltip(room: Playroom): string {
 }
 
 /** "you" for the current user, otherwise the local-part of the owner email,
-    with an "· ephemeral" suffix for ephemeral rooms. */
+    with an "· ephemeral" suffix for ephemeral rooms. An unknown current user is nobody's "you". */
 export function ownerLabel(room: Playroom, currentUser: string): string {
-  const owner = room.owner === currentUser ? 'you' : room.owner.split('@')[0];
+  const owner = currentUser !== '' && room.owner === currentUser ? 'you' : room.owner.split('@')[0];
   return `${owner}${room.ephemeral ? ' · ephemeral' : ''}`;
 }
+
+/**
+ * acloud starts a stopped room as part of Connect, but refuses one owned by someone else
+ * ("pass --force"), so only a room that is yours, or whose owner or user is unknown, starts then.
+ */
+export function startsAsPartOfConnect(room: Playroom, currentUser: string): boolean {
+  return !room.owner || !currentUser || room.owner === currentUser;
+}
+
+/** The grey line under "Connect with other options…" in every menu that has it. */
+export const CONNECT_WITH_OPTIONS_DESCRIPTION = 'User, terminal, route, ports';
 
 export function sshAlias(name: string): string {
   return `playroom-${name}`;

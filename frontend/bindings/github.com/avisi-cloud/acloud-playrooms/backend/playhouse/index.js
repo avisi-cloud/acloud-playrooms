@@ -14,6 +14,8 @@ export {
     CreateInput,
     DeleteInput,
     EnvironmentEntry,
+    HTTPProxySupport,
+    IdleStopSupport,
     LayoutStatus,
     NodePoolDetails,
     NodePoolSecurityUpdatesOnJoin,
@@ -21,5 +23,6 @@ export {
     NodePortAccess,
     PlayhouseEntry,
     PodSecurityStandardsProfile,
+    UpdateChannelEntry,
     UpdateInput
 } from "./models.js";

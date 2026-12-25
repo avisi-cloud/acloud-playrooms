@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/avisi-cloud/acloud-playrooms/backend/cli"
 	"github.com/avisi-cloud/acloud-playrooms/backend/local"
@@ -43,6 +45,19 @@ type CreateInput struct {
 	NoWait             bool
 	WaitTimeout        string
 	ForceInstall       bool
+	// HTTPProxyImage runs as the room's proxy; the room then reaches the internet only through it.
+	HTTPProxyImage string
+	// HTTPProxyEnv holds KEY=VAL or bare KEY (read from the host) entries that only the proxy sees.
+	HTTPProxyEnv []string
+	// HTTPProxyFiles holds LOCAL:PATH entries, mounted read-only in the proxy.
+	HTTPProxyFiles []string
+	// HTTPProxyCAFile is the certificate of a proxy that inspects HTTPS and already has a CA.
+	HTTPProxyCAFile string
+	// HTTPProxyGenerateCADir makes acloud generate that CA and put it in this directory of the proxy.
+	HTTPProxyGenerateCADir string
+	// IdleTimeout is how long the room may be idle before it stops: at least 15m, or "off". Blank keeps acloud's
+	// default, and a room with Ephemeral never stops.
+	IdleTimeout string
 }
 
 // Create runs `acloud playroom create`, streaming its progress to the UI.
@@ -50,7 +65,7 @@ func Create(ctx context.Context, operationID string, input CreateInput) error {
 	if err := validateCreateInput(input); err != nil {
 		return err
 	}
-	environment, err := local.ResolveEnvironment(ctx, input.EnvVars, input.ReadVariablesFromLoginShell)
+	environment, err := local.ResolveEnvironment(ctx, append(slices.Clone(input.EnvVars), input.HTTPProxyEnv...), input.ReadVariablesFromLoginShell)
 	if err != nil {
 		return err
 	}
@@ -59,21 +74,9 @@ func Create(ctx context.Context, operationID string, input CreateInput) error {
 			return err
 		}
 	}
-	unsetEnvironment := []string{}
-	for _, presence := range environment.Presence {
-		if presence.Set {
-			continue
-		}
-		unsetEnvironment = append(unsetEnvironment, presence.Key)
-		confirmed := false
-		for _, key := range input.MissingEnvironmentConfirmed {
-			if key == presence.Key {
-				confirmed = true
-			}
-		}
-		if !confirmed {
-			return fmt.Errorf("%s is not set. Create without it?", presence.Key)
-		}
+	unsetEnvironment, err := requireMissingEnvironmentConfirmed(environment, input.MissingEnvironmentConfirmed, "Create")
+	if err != nil {
+		return err
 	}
 	_, err = cli.Run(ctx, buildCreateArguments(input), cli.Options{OperationID: operationID, Environment: environment.ChildEnvironment(), UnsetEnvironment: unsetEnvironment})
 	return err
@@ -81,7 +84,32 @@ func Create(ctx context.Context, operationID string, input CreateInput) error {
 
 // validateCreateInput refuses a value acloud would reject, before anything runs.
 func validateCreateInput(input CreateInput) error {
-	return errors.Join(input.Exposure.Validate(), input.Capabilities.Validate())
+	choices := httpProxyChoices{
+		Image: input.HTTPProxyImage, Env: input.HTTPProxyEnv, Files: input.HTTPProxyFiles,
+		CAFile: input.HTTPProxyCAFile, GenerateCADir: input.HTTPProxyGenerateCADir,
+		WorkspaceNamespaceOn: input.WorkspaceNamespace,
+	}
+	problems := []error{input.Exposure.Validate(), input.Capabilities.Validate(), choices.validate(), validateCreateIdleTimeout(input)}
+	if strings.TrimSpace(input.HTTPProxyImage) == "" && (len(nonBlank(input.HTTPProxyEnv)) > 0 || len(nonBlank(input.HTTPProxyFiles)) > 0 ||
+		strings.TrimSpace(input.HTTPProxyCAFile) != "" || strings.TrimSpace(input.HTTPProxyGenerateCADir) != "") {
+		problems = append(problems, errors.New("the HTTP proxy settings need an HTTP proxy image"))
+	}
+	return errors.Join(problems...)
+}
+
+// requireMissingEnvironmentConfirmed lists the unset host variables and refuses any the user did not confirm.
+func requireMissingEnvironmentConfirmed(environment local.Environment, confirmedKeys []string, action string) ([]string, error) {
+	unsetEnvironment := []string{}
+	for _, presence := range environment.Presence {
+		if presence.Set {
+			continue
+		}
+		unsetEnvironment = append(unsetEnvironment, presence.Key)
+		if !slices.Contains(confirmedKeys, presence.Key) {
+			return nil, fmt.Errorf("%s is not set. %s without it?", presence.Key, action)
+		}
+	}
+	return unsetEnvironment, nil
 }
 
 // buildCreateArguments serializes a GUI input into the arguments for
@@ -111,6 +139,7 @@ func buildCreateArguments(input CreateInput) []string {
 		Repeat("--cap-add", input.CapAdd).
 		Str("--wait-timeout", input.WaitTimeout).
 		Flag("--ephemeral", input.Ephemeral).
+		Str("--idle-timeout", input.IdleTimeout).
 		// These can default to true, so a missing flag would mean "whatever is
 		// configured" where the GUI shows a definite on/off toggle.
 		Explicit("--read-only", input.ReadOnly).
@@ -118,5 +147,10 @@ func buildCreateArguments(input CreateInput) []string {
 		Explicit("--workspace-namespace", input.WorkspaceNamespace).
 		Flag("--no-wait", input.NoWait).
 		Flag("--force-install", input.ForceInstall).
+		Str("--http-proxy-image", input.HTTPProxyImage).
+		Repeat("--http-proxy-env", input.HTTPProxyEnv).
+		Repeat("--http-proxy-file", input.HTTPProxyFiles).
+		Str("--http-proxy-ca", input.HTTPProxyCAFile).
+		Str("--http-proxy-generate-ca", input.HTTPProxyGenerateCADir).
 		Build()
 }

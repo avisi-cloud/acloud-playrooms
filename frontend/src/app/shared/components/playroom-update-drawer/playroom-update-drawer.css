@@ -2,6 +2,17 @@
    (step tabs, sections, Review, footer) are global in shared/styles, shared with
    the create drawer's Advanced mode. */
 
+/* The same heading style as the create drawer, so tiles, sliders and switches read alike. */
+.easy-section-heading {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.4;
+  text-transform: none;
+  color: var(--tx);
+}
+
 /* Setting names here are longer than in create's Review, so the label column is wider. */
 .review-row-label {
   width: 170px;
@@ -9,4 +20,35 @@
 
 .review-note--warn {
   color: var(--warn);
+}
+
+.update-note {
+  margin: 0 0 10px;
+}
+
+.update-footer {
+  flex: 1;
+  min-width: 0;
+}
+
+.proxy-image-input {
+  width: min(100%, 342px);
+}
+
+.update-footer .footer-bar {
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-right: 0;
+}
+
+.update-footer .footer-btn--split-main {
+  padding-inline: 8px;
+}
+
+.update-footer .footer-btn--icon {
+  width: 30px;
+}
+
+.update-footer .footer-bar > p-button:last-child {
+  margin-inline-start: auto;
 }

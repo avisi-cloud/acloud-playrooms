@@ -27,13 +27,15 @@ test('searches commands, navigates with Enter and remembers recent choices', asy
   await expect(palette).toBeHidden();
 });
 
-test('hands connect to the existing dialog and closes it with Escape', async ({ page }) => {
+test('hands Connect with options to the existing dialog and closes it with Escape', async ({
+  page,
+}) => {
   await page.keyboard.press('Meta+k');
   const palette = page.getByRole('dialog', { name: 'Command palette', exact: true });
   const search = palette.getByRole('combobox', {
     name: 'Search playrooms, playhouses and actions',
   });
-  await search.fill('Connect api-development');
+  await search.fill('Connect with options api-development');
   await search.press('Enter');
   await expect(palette).toBeHidden();
   const connect = page.getByRole('dialog', { name: 'Connect to api-development', exact: true });
@@ -75,8 +77,9 @@ test('runs room lifecycle actions and switches to a matching playhouse', async (
     await page.locator('#main-content').focus();
     await page.keyboard.press('Meta+k');
     await search.fill(`${action} api-development`);
-    await expect(palette.getByRole('option')).toHaveCount(1);
-    await search.press('Enter');
+    const option = palette.getByRole('option', { name: new RegExp(`^${action} api-development`) });
+    await expect(option).toHaveCount(1);
+    await option.click();
     await expect(palette).toBeHidden();
     await expect(room).toContainText(status);
   }
@@ -100,7 +103,7 @@ test('opens acloud Settings from the command palette', async ({ page }) => {
   await search.fill('Settings: acloud');
   await search.press('Enter');
   await expect(page).toHaveURL('/settings/acloud');
-  await expect(page.getByRole('heading', { name: 'Ephemeral shell' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Contexts' })).toBeFocused();
 });
 
 test('opens Defaults from the command palette', async ({ page }) => {

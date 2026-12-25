@@ -42,21 +42,17 @@ func (app *App) StopPlayroom(operationID string, input playroom.StopInput) error
 	return playroom.Stop(app.commandContext(), operationID, input)
 }
 
+func (app *App) HoldPlayroom(operationID string, input playroom.HoldInput) error {
+	return playroom.Hold(app.commandContext(), operationID, input)
+}
+
 func (app *App) OpenPlayroomInEditor(operationID string, input playroom.OpenInput) error {
-	err := playroom.Open(app.commandContext(), operationID, input)
-	if err == nil {
-		app.recordScheduleConnection(input.Playhouse, input.Name)
-	}
-	return err
+	return playroom.Open(app.commandContext(), operationID, input)
 }
 
 // ConnectPlayroom opens an external terminal, so it has no cancellable operation.
 func (app *App) ConnectPlayroom(input playroom.ConnectInput) error {
-	err := playroom.Connect(input)
-	if err == nil {
-		app.recordScheduleConnection(input.Playhouse, input.Name)
-	}
-	return err
+	return playroom.Connect(input)
 }
 
 func (app *App) GetPlayroomDefaults() ([]playroom.DefaultEntry, error) {
@@ -91,6 +87,11 @@ func (app *App) PreviewDeletePlayroom(input playroom.DeleteInput) []string {
 
 func (app *App) PreviewOpenPlayroomInEditor(input playroom.OpenInput) []string {
 	return playroom.PreviewOpen(input)
+}
+
+// BusyLocalPorts names which of the ports are already in use on this machine.
+func (app *App) BusyLocalPorts(ports []int) ([]int, error) {
+	return playroom.BusyLocalPorts(ports)
 }
 
 func (app *App) PreviewConnectPlayroom(input playroom.ConnectInput) []string {

@@ -1,3 +1,6 @@
+import { AcloudSessionService } from '../../../../core/services/acloud-session';
+import { allFeaturesAvailable, featuresNeedingAcloud042 } from '../../../../core/dummy/fixtures';
+import { ConnectWhenReadyService } from '../../../../core/services/connect-when-ready';
 import { EnvironmentService } from '../../../../core/services/environment';
 import { templateFromCreateForm } from '../../../../shared/utils/playroom-template';
 import { vi } from 'vitest';
@@ -90,6 +93,89 @@ describe('Create playroom drawer', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it('prefills the configured idle timeout and sends only a different timeout', async () => {
+    vi.spyOn(TestBed.inject(AcloudSessionService), 'featureSupport').mockReturnValue(
+      allFeaturesAvailable.IdleStop,
+    );
+    await configureDefaults({ 'idle-timeout': '90m' });
+    const component = drawer();
+    component.form = { ...blankCreateForm('current'), name: 'new-room' };
+    expect(component.idleTimeout()).toBe('90m');
+    expect(component.toInput()).not.toHaveProperty('IdleTimeout');
+
+    component.form.idleTimeout = '1h30m';
+    expect(component.toInput()).not.toHaveProperty('IdleTimeout');
+    component.form.idleTimeout = ' 2h15m ';
+    expect(component.toInput().IdleTimeout).toBe('2h15m');
+    expect(component.reviewChangedSteps().find(({ key }) => key === 'safety')?.summary).toContain(
+      'Idle stop: 2h15m',
+    );
+
+    component.form.idleTimeout = 'off';
+    expect(component.toInput().IdleTimeout).toBe('off');
+    expect(component.canCreate()).toBe(true);
+    component.form.idleTimeout = '10m';
+    expect(component.canCreate()).toBe(false);
+    expect(component.blockingError()).toContain('at least 15 minutes');
+
+    component.form.ephemeral = true;
+    expect(component.canCreate()).toBe(true);
+    expect(component.toInput()).not.toHaveProperty('IdleTimeout');
+    component.form.ephemeral = false;
+    expect(component.idleTimeout()).toBe('10m');
+  });
+
+  it('leaves idle stop out of the command on an older acloud', () => {
+    const support = featuresNeedingAcloud042.IdleStop;
+    vi.spyOn(TestBed.inject(AcloudSessionService), 'featureSupport').mockReturnValue(support);
+    const component = drawer();
+    component.form = { ...blankCreateForm('current'), name: 'new-room', idleTimeout: 'off' };
+    expect(component.idleTimeoutDisabledHint()).toBe(support.Hint);
+    expect(component.canCreate()).toBe(true);
+    expect(component.toInput()).not.toHaveProperty('IdleTimeout');
+  });
+
+  it('switches the workspace namespace off and sends only the selected CA mode', () => {
+    const component = drawer();
+    component.form.workspaceNamespace = true;
+    expect(component.toInput()).not.toHaveProperty('HTTPProxyImage');
+    component.setHttpProxyEnabled(true);
+    expect(component.form.workspaceNamespace).toBe(false);
+    expect(component.httpProxyFieldsProblem()).toBe('Enter a proxy image.');
+    component.form.httpProxyImage = ' registry.example.test/proxy:latest ';
+    component.form.httpProxyEnv = ['TOKEN=sample', ''];
+    component.form.httpProxyFiles = ['/demo/proxy.conf:/etc/proxy/proxy.conf'];
+    component.setHttpProxyCAMode('generate');
+    component.form.httpProxyGenerateCADir = '/etc/proxy/ca';
+    expect(component.toInput()).toMatchObject({
+      WorkspaceNamespace: false,
+      HTTPProxyImage: 'registry.example.test/proxy:latest',
+      HTTPProxyEnv: ['TOKEN=sample'],
+      HTTPProxyFiles: ['/demo/proxy.conf:/etc/proxy/proxy.conf'],
+      HTTPProxyGenerateCADir: '/etc/proxy/ca',
+    });
+    expect(component.toInput()).not.toHaveProperty('HTTPProxyCAFile');
+    component.setHttpProxyCAMode('certificate');
+    component.form.httpProxyCAFile = '/demo/ca.pem';
+    expect(component.toInput().HTTPProxyCAFile).toBe('/demo/ca.pem');
+    expect(component.toInput()).not.toHaveProperty('HTTPProxyGenerateCADir');
+    component.setHttpProxyCAMode('none');
+    expect(component.toInput()).not.toHaveProperty('HTTPProxyCAFile');
+    component.setHttpProxyEnabled(false);
+    expect(component.toInput()).not.toHaveProperty('HTTPProxyImage');
+  });
+
+  it('validates the proxy path and missing certificate before creating', () => {
+    const component = drawer();
+    component.setHttpProxyEnabled(true);
+    component.form.httpProxyImage = 'test/proxy:1';
+    component.form.httpProxyFiles = ['/demo/proxy.conf:etc/proxy.conf'];
+    expect(component.httpProxyFieldsProblem()).toContain('absolute path');
+    component.form.httpProxyFiles = [];
+    component.setHttpProxyCAMode('certificate');
+    expect(component.httpProxyFieldsProblem()).toContain('Choose a PEM file');
   });
 
   // A blank profile leaves --capabilities off. Without an option for it, the
@@ -251,7 +337,7 @@ describe('Create playroom drawer', () => {
       expect(drawerText()).toContain('in playhouse-demo');
       expect(drawerText()).not.toContain('Guided wrapper');
       expect(drawerText()).not.toContain('Show advanced options');
-      expect(drawerText()).toContain('Network, safety and everything else use your defaults.');
+      expect(drawerText()).toContain('Network, safety and the rest use your defaults.');
       expect(modeButton('Easy').getAttribute('aria-pressed')).toBe('true');
       expect(document.body.querySelector('button[aria-label="About Name"]')).not.toBeNull();
       expect(document.body.querySelector('app-step-tabs')).toBeNull();
@@ -265,6 +351,49 @@ describe('Create playroom drawer', () => {
       modeButton('Easy').click();
       fixture.detectChanges();
       expect(fixture.componentInstance.mode).toBe('easy');
+      fixture.destroy();
+    });
+
+    it('opens Advanced on Review from Show them in the defaults line', () => {
+      const component = drawer();
+      component.form.name = 'my-room';
+      component.showSettingsOutsideEasy();
+      expect(component.mode).toBe('advanced');
+      expect(component.stepKey()).toBe('review');
+    });
+
+    it('stays on the Inside step when Show them is pressed with a name that is not valid yet', () => {
+      const component = drawer();
+      component.form.name = '';
+      component.showSettingsOutsideEasy();
+      expect(component.mode).toBe('advanced');
+      expect(component.stepKey()).toBe('inside');
+    });
+
+    it('shows the coding tool, repositories, size and name in that order, as tiles', async () => {
+      vi.spyOn(wailsApi, 'listPlayroomImages').mockResolvedValue([DIND_IMAGE]);
+      vi.spyOn(wailsApi, 'getPlayroomDefaults').mockResolvedValue([]);
+      vi.spyOn(wailsApi, 'getPlayroomTemplates').mockResolvedValue([]);
+      const fixture = TestBed.createComponent(CreatePlayroomDrawerComponent);
+      fixture.componentRef.setInput('playhouse', 'playhouse-demo');
+      fixture.componentRef.setInput('visible', true);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const headings = [...document.body.querySelectorAll('.easy-form .easy-section-heading')].map(
+        (heading) => heading.textContent?.trim(),
+      );
+      expect(headings).toEqual(['Coding tool', 'Repositories', 'Size', 'Name']);
+      expect(document.body.querySelector('app-coding-tool-tiles')).not.toBeNull();
+      expect(
+        document.body.querySelectorAll(
+          '[role="radiogroup"][aria-labelledby="create-size-label"] [role="radio"]',
+        ),
+      ).toHaveLength(5);
+      // The line about the machine moved into the ⓘ next to Size.
+      expect(document.body.querySelector('.size-meta')).toBeNull();
+      expect(document.body.querySelector('button[aria-label="About size"]')).not.toBeNull();
       fixture.destroy();
     });
 
@@ -559,9 +688,6 @@ describe('Create playroom drawer', () => {
 
       expect(component.form).toMatchObject({ cpuLim: 'none', memLim: 'none' });
       expect(component.selectedSize()).toBe('max');
-      expect(component.describeSize('max')).toBe(
-        'The whole machine, no cap · 1 CPU and 4 GiB memory reserved',
-      );
     });
 
     it('restores the values the form was seeded with when Your defaults is chosen', async () => {
@@ -848,6 +974,47 @@ describe('Create environment confirmation', () => {
     );
   });
 
+  describe('Connect when ready', () => {
+    function createWith(connectWhenReady: boolean, started = true) {
+      const component = readyDrawer();
+      component.form.env = [];
+      component.form.git = [];
+      component.connectWhenReady = connectWhenReady;
+      vi.spyOn(TestBed.inject(PlayroomLifecycleService), 'startCreate').mockReturnValue(started);
+      const waiting = TestBed.inject(ConnectWhenReadyService);
+      vi.spyOn(wailsApi, 'getEnvironmentPresence').mockResolvedValue([]);
+      return { component, waiting };
+    }
+
+    it('starts off', () => {
+      expect(drawer().connectWhenReady).toBe(false);
+    });
+
+    it('waits for the new room when the switch is on, and remembers the switch', async () => {
+      const { component, waiting } = createWith(true);
+      component.create();
+      await vi.waitFor(() => expect(waiting.isWaiting(component.form.name)).toBe(true));
+      expect(readCache().connectWhenReady).toBe(true);
+      expect(drawer().connectWhenReady).toBe(true);
+    });
+
+    it('waits for nothing when the switch is off, and remembers that too', async () => {
+      updateCache({ connectWhenReady: true });
+      const { component, waiting } = createWith(false);
+      component.create();
+      await vi.waitFor(() => expect(component.visible).toBe(false));
+      expect(waiting.isWaiting(component.form.name)).toBe(false);
+      expect(readCache().connectWhenReady).toBe(false);
+    });
+
+    it('waits for nothing when the create was refused', async () => {
+      const { component, waiting } = createWith(true, false);
+      component.create();
+      await vi.waitFor(() => expect(component.submitFailure).not.toBe(''));
+      expect(waiting.isWaiting(component.form.name)).toBe(false);
+    });
+  });
+
   it('ignores a stale Git token check after repository changes', async () => {
     const component = readyDrawer();
     component.form.env = [];
@@ -964,6 +1131,12 @@ describe('Create playroom capacity hint', () => {
     Version: '',
     LayoutVersion: 12,
     LayoutStatus: 'current',
+    Organisation: '',
+    Environment: '',
+    Context: '',
+    CloudAccount: '',
+    HTTPProxySupport: 'supported',
+    IdleStopSupport: 'supported',
   };
   const emptyPool = {
     identity: 'pool-1',
@@ -1486,12 +1659,12 @@ describe('Create playroom drawer: suggested name and API key line', () => {
       const component = drawer();
       expect(component.stepTabs().map((tab) => tab.label)).toEqual([
         'Inside',
-        'Resources',
+        'Size and files',
         'Access',
         'Safety',
         'Review',
       ]);
-      expect(component.nextStepLabel()).toBe('Resources');
+      expect(component.nextStepLabel()).toBe('Size and files');
       component.step = 3;
       expect(component.nextStepLabel()).toBe('Review');
       component.step = 4;
@@ -1564,14 +1737,54 @@ describe('Create playroom drawer: suggested name and API key line', () => {
       expect(component.reviewHasNothingInside()).toBe(false);
     });
 
-    it('steps the wait timeout and leaves a value it cannot step alone', () => {
+    it('merges waiting into one choice and keeps the timeout when waiting is turned off', () => {
       const component = drawer();
       component.form.waitTimeout = '10m';
-      component.stepWaitTimeout(1);
-      expect(component.form.waitTimeout).toBe('15m');
-      component.form.waitTimeout = '90s';
-      component.stepWaitTimeout(1);
-      expect(component.form.waitTimeout).toBe('90s');
+      expect(component.waitChoice()).toBe('10m');
+      component.chooseWait('none');
+      expect(component.form.noWait).toBe(true);
+      expect(component.form.waitTimeout).toBe('10m');
+      expect(component.waitChoice()).toBe('none');
+      component.chooseWait('20m');
+      expect(component.form.noWait).toBe(false);
+      expect(component.form.waitTimeout).toBe('20m');
+    });
+
+    it('keeps a wait timeout from your defaults that is not in the list as a choice', () => {
+      const component = drawer();
+      component.form.waitTimeout = '15m';
+      expect(component.waitChoices().map((choice) => choice.label)).toEqual([
+        "Don't wait",
+        'Up to 5 min',
+        'Up to 10 min',
+        'Up to 15 min',
+        'Up to 20 min',
+        'Up to 30 min',
+      ]);
+      expect(component.waitChoice()).toBe('15m');
+    });
+
+    it('sends the same wait inputs as before for the same choices', () => {
+      const component = drawer();
+      component.form.name = 'demo';
+      component.chooseWait('30m');
+      expect(component.toInput()).toMatchObject({ NoWait: false, WaitTimeout: '30m' });
+      component.chooseWait('none');
+      expect(component.toInput()).toMatchObject({ NoWait: true });
+    });
+
+    it('puts the dot on Size and files, not Safety, for a disposable home folder', async () => {
+      const fixture = await openAdvanced();
+      const component = fixture.componentInstance;
+      component.form.ephemeral = true;
+      fixture.detectChanges();
+      const tabs = [...document.body.querySelectorAll('.step-tab')];
+      const withDot = tabs.filter((tab) => tab.querySelector('.step-tab-dot'));
+      expect(withDot.map((tab) => tab.querySelector('.step-tab-label')?.textContent)).toEqual([
+        'Size and files',
+      ]);
+      expect(document.body.querySelector('.step-tab-number')).toBeNull();
+      fixture.destroy();
     });
 
     it('opens the extra capabilities row on the Safety step when the image needs privileged mode', async () => {
@@ -1599,7 +1812,7 @@ describe('Create playroom drawer: suggested name and API key line', () => {
       fixture.detectChanges();
       expect(document.body.textContent).toContain('Changed from your defaults');
       expect(document.body.textContent).toContain(
-        'Resources, Safety and everything else use your defaults.',
+        'Size and files, Safety and everything else use your defaults.',
       );
       fixture.destroy();
     });

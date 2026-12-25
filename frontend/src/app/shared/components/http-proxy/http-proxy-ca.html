@@ -1,0 +1,43 @@
+<div class="field-group">
+  <span class="field-label">HTTPS inspection</span>
+  <div class="segmented proxy-choices" role="group" aria-label="HTTPS inspection">
+    @for (choice of caChoices; track choice.mode) {
+      @if (
+        updating() ? choice.mode !== 'none' : choice.mode !== 'keep' && choice.mode !== 'remove'
+      ) {
+        <button
+          type="button"
+          [attr.aria-pressed]="mode() === choice.mode"
+          (click)="mode.set(choice.mode)"
+        >
+          {{ updating() && choice.mode === 'generate' ? 'Generate new CA' : choice.label }}
+        </button>
+      }
+    }
+  </div>
+  @if (mode() === 'generate') {
+    <label class="field-group">
+      <span class="field-label">CA directory in the proxy</span>
+      <input pInputText placeholder="/etc/proxy/ca" [(ngModel)]="directory" />
+    </label>
+  }
+  @if (mode() === 'certificate') {
+    <div class="proxy-file-actions">
+      <p-button
+        [label]="file() ? 'Change PEM file' : 'Choose PEM file'"
+        icon="pi pi-folder-open"
+        severity="secondary"
+        size="small"
+        [outlined]="true"
+        [disabled]="choosing()"
+        (click)="chooseCertificate()"
+      />
+      @if (file()) {
+        <span class="proxy-path" [title]="file()">{{ file() }}</span>
+      }
+    </div>
+    @if (pickerError()) {
+      <small class="field-hint error" role="alert">{{ pickerError() }}</small>
+    }
+  }
+</div>

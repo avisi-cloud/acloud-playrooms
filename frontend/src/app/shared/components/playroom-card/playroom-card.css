@@ -217,6 +217,18 @@
   flex-shrink: 0;
   margin-top: 2px;
 }
+.card-failure-sentence {
+  margin: 0;
+}
+.card-failure-image {
+  overflow-wrap: anywhere;
+}
+.card-failure-status {
+  display: block;
+  margin-top: 2px;
+  color: var(--tx-2);
+  font-size: 11px;
+}
 .card-note {
   margin: 0;
   color: var(--tx-2);
@@ -243,6 +255,16 @@
   border-top: 1px solid var(--border);
   padding-top: 10px;
 }
+.card-connect-when-ready {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--p-text-color);
+}
+.card-connect-when-ready label {
+  cursor: pointer;
+}
 .card-actions-end {
   display: flex;
   align-items: center;
@@ -251,6 +273,12 @@
 }
 
 :host ::ng-deep .card-primary-btn.p-button {
+  min-height: 34px;
+  font-size: 12.5px;
+  padding: 6px 12px;
+  flex-shrink: 0;
+}
+:host ::ng-deep .card-secondary-btn.p-button {
   min-height: 34px;
   font-size: 12.5px;
   padding: 6px 12px;
@@ -285,18 +313,6 @@ button.card-outdated {
 }
 button.card-outdated:focus-visible {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--cyan) 30%, transparent);
-}
-
-.menu-item-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.menu-item-secondary {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--tx-2);
-  overflow-wrap: anywhere;
 }
 
 .ssh-menu-hint {

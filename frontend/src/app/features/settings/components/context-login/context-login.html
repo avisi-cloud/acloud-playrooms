@@ -1,0 +1,164 @@
+<p-dialog
+  [header]="title()"
+  [appOverlayFocus]="title()"
+  [appOverlayVisible]="request() !== null"
+  [visible]="request() !== null"
+  (visibleChange)="!$event && close()"
+  [modal]="true"
+  [closable]="!submitting()"
+  [closeOnEscape]="!submitting()"
+  [draggable]="false"
+  [resizable]="false"
+  [baseZIndex]="300"
+  [pt]="{ header: { style: { flexDirection: 'row', justifyContent: 'space-between' } } }"
+  [style]="{ width: '34rem', maxWidth: 'calc(100vw - 2rem)' }"
+  styleClass="av-dialog"
+  appendTo="body"
+>
+  @if (request(); as current) {
+    <form #loginForm="ngForm" (ngSubmit)="submit(current)">
+      <fieldset [disabled]="submitting()" class="context-fields" [attr.aria-busy]="submitting()">
+        <legend class="sr-only">{{ title() }}</legend>
+        @if (current.kind === 'add') {
+          <div class="field-group">
+            <label for="new-context-name" class="field-label">Context name</label>
+            <input
+              id="new-context-name"
+              name="contextName"
+              pInputText
+              [(ngModel)]="context.Name"
+              required
+              data-initial-focus
+            />
+          </div>
+          <div class="field-group">
+            <label for="new-context-organisation" class="field-label">Organisation</label>
+            <input
+              id="new-context-organisation"
+              name="organisation"
+              pInputText
+              [(ngModel)]="context.Organisation"
+              required
+            />
+          </div>
+          <details class="context-advanced">
+            <summary>Advanced</summary>
+            <div class="context-advanced-fields">
+              <div class="field-group">
+                <label for="new-context-api" class="field-label">API URL</label>
+                <input
+                  id="new-context-api"
+                  name="apiUrl"
+                  type="url"
+                  pInputText
+                  [(ngModel)]="context.APIURL"
+                />
+              </div>
+              <div class="field-group">
+                <label for="new-context-issuer" class="field-label">Issuer URL</label>
+                <input
+                  id="new-context-issuer"
+                  name="issuerUrl"
+                  type="url"
+                  pInputText
+                  [(ngModel)]="context.IssuerURL"
+                />
+              </div>
+              <div class="field-group">
+                <label for="new-context-client" class="field-label">Client ID</label>
+                <input
+                  id="new-context-client"
+                  name="clientId"
+                  pInputText
+                  [(ngModel)]="context.ClientID"
+                />
+              </div>
+              <div class="field-group">
+                <label for="new-context-proxy" class="field-label">HTTP proxy</label>
+                <input
+                  id="new-context-proxy"
+                  name="httpProxy"
+                  type="url"
+                  pInputText
+                  [(ngModel)]="context.HTTPProxy"
+                  aria-describedby="new-context-proxy-hint"
+                />
+                <small class="field-hint" id="new-context-proxy-hint"
+                  >Used for API calls and acloud shell.</small
+                >
+              </div>
+            </div>
+          </details>
+          <fieldset class="context-methods">
+            <legend class="field-label">Sign-in method</legend>
+            <label class="context-choice">
+              <input type="radio" name="signInMethod" value="browser" [(ngModel)]="method" />
+              Browser
+            </label>
+            <label class="context-choice">
+              <input type="radio" name="signInMethod" value="token" [(ngModel)]="method" />
+              Personal access token
+            </label>
+          </fieldset>
+        } @else {
+          <p>
+            Set a personal access token for <strong>{{ current.context }}</strong>.
+          </p>
+        }
+        @if (usesToken(current)) {
+          <div class="field-group">
+            <label for="context-personal-access-token" class="field-label"
+              >Personal access token</label
+            >
+            <input
+              id="context-personal-access-token"
+              name="personalAccessToken"
+              type="password"
+              autocomplete="off"
+              pInputText
+              [(ngModel)]="token"
+              required
+            />
+          </div>
+        }
+        @if (canChoosePlainText()) {
+          <div class="field-group">
+            <label class="context-choice">
+              <input
+                type="checkbox"
+                name="insecureStorage"
+                [(ngModel)]="insecureStorage"
+                aria-describedby="context-storage-warning"
+              />
+              Store in plain text
+            </label>
+            <small class="field-hint" id="context-storage-warning">
+              Anyone who can read ~/.acloud.yaml can read these credentials.
+            </small>
+          </div>
+        }
+      </fieldset>
+      @if (failure()) {
+        <p class="error" role="alert">{{ failure() }}</p>
+      }
+      @if (status()) {
+        <p class="field-hint" role="status">{{ status() }}</p>
+      }
+      <div class="context-actions">
+        <p-button
+          label="Cancel"
+          severity="secondary"
+          [outlined]="true"
+          [disabled]="submitting()"
+          (onClick)="close()"
+        />
+        <p-button
+          type="submit"
+          [label]="current.kind === 'add' ? 'Add context' : 'Set token'"
+          [disabled]="submitting() || !!loginForm.invalid"
+          [loading]="submitting()"
+        />
+      </div>
+    </form>
+  }
+</p-dialog>

@@ -1,3 +1,4 @@
+import type { ConnectionPath } from './playroom';
 import type { PlayroomTemplateOptions } from './playroom-template';
 
 export type Theme = 'dark' | 'light';
@@ -8,6 +9,13 @@ export type ThemePreference = Theme | 'system';
 export type CreatePlayroomMode = 'easy' | 'advanced';
 
 export type PlayroomView = 'grid' | 'list';
+
+/** What Connect uses without asking, once "Use these choices next time" was on. Kept on this Mac only. */
+export interface RememberedConnectChoices {
+  user: string;
+  via: ConnectionPath;
+  forwardAgent: boolean;
+}
 
 export type PreferredAction = 'connect' | 'open' | 'nothing';
 
@@ -20,9 +28,12 @@ export interface CacheState {
   checkForUpdates: boolean;
   lastSeenAppVersion: string;
   playroomView: PlayroomView;
-  groupByOwner: boolean;
+  /** The Colleagues list on the playroom overview is folded away. */
+  colleaguesCollapsed: boolean;
   notifications: boolean;
   dockBadge: DockBadge;
+  /** Warn ten minutes before acloud stops an idle playroom. */
+  warnBeforeIdleStop: boolean;
   keepRunningInMenuBar: boolean;
   keepRunningInMenuBarChoiceMade: boolean;
   preferredAction: PreferredAction;
@@ -31,14 +42,20 @@ export interface CacheState {
   lastPlayroom: string;
   lastEditor: string;
   lastTerminal: string;
+  /** Null until the Connect dialog was used with "Use these choices next time" on. */
+  connectChoices: RememberedConnectChoices | null;
   lastTheme: ThemePreference;
   backgroundGrain: boolean;
   ameRobot: boolean;
   passGitTokens: boolean;
+  /** Picking a playhouse here also sets acloud's default playhouse, and this app follows that default. */
+  followTerminalPlayhouse: boolean;
   readVariablesFromLoginShell: boolean;
   createPlayroomMode: CreatePlayroomMode;
   /** The last submitted create form without name, playhouse and SSH key; null until one was submitted. */
   lastUsedCreate: PlayroomTemplateOptions | null;
+  /** The Create switch "Connect when ready", kept on this Mac. It starts off. */
+  connectWhenReady: boolean;
   /** Newest first, URLs only: offered as suggestions in the create drawer's git repositories. */
   recentGitRepositories: string[];
   /** Clone URLs starred in the GitLab repo picker; shown above search results. */

@@ -30,10 +30,54 @@
       >{{ room.name }}</span
     >
   </div>
-  @if (reportedUsage().length) {
-    <div class="row-usage" role="group" aria-label="Live usage">
-      @for (metric of reportedUsage(); track metric.label) {
-        <div>{{ metric.label }} {{ metric.text }}</div>
+  <!-- Image and age sit under the name, so the name keeps the width. The full
+       image path stays in the tooltip for a long registry path. -->
+  <div class="row-sub">
+    <span
+      class="row-image truncate"
+      [pTooltip]="room.image"
+      tooltipEvent="both"
+      [attr.tabindex]="room.image ? 0 : null"
+      >{{ shortImage() || 'Image not reported' }}</span
+    >
+    <span class="row-sub-age"
+      ><span aria-hidden="true">· </span><span class="sr-only">Age </span>{{ ageLabel() }}</span
+    >
+    @if (room.diskType === 'ephemeral') {
+      <span
+        class="row-tag"
+        pTooltip="The disk is discarded when the playroom goes"
+        tooltipEvent="both"
+        tabindex="0"
+        >Disposable</span
+      >
+    }
+  </div>
+  @if (usageMeters().length) {
+    <!-- Three small meters. Below 80% the exact numbers are in the tooltip. -->
+    <div
+      class="row-usage"
+      role="group"
+      aria-label="Live usage"
+      tabindex="0"
+      [pTooltip]="usageTooltip()"
+      tooltipEvent="both"
+    >
+      @for (meter of usageMeters(); track meter.label) {
+        <span class="row-meter" [class.warning]="meter.metric.tone === 'warning'">
+          <span class="row-meter-label">{{ meter.short }}</span>
+          @if (meter.metric.usedFraction !== null) {
+            <app-usage-meter
+              [label]="meter.metric.label"
+              [text]="meter.metric.text"
+              [fraction]="meter.metric.usedFraction"
+              [tone]="meter.metric.tone"
+            />
+          }
+          @if (meter.figure; as figure) {
+            <span class="row-meter-figure">{{ figure }}</span>
+          }
+        </span>
       }
     </div>
   }
@@ -61,31 +105,17 @@
     }
   </div>
 </td>
-<td class="room-owner">
-  <span class="truncate" [pTooltip]="room.owner" tooltipEvent="both" tabindex="0">{{
-    room.owner ? ownerLabel() : 'Not reported'
-  }}</span>
-</td>
-<td class="room-image">
-  <span class="truncate" [pTooltip]="room.image" tooltipEvent="both" tabindex="0">{{
-    shortImage() || 'Not reported'
-  }}</span>
-</td>
+@if (showOwner) {
+  <td class="room-owner">
+    <span class="truncate" [pTooltip]="room.owner" tooltipEvent="both" tabindex="0">{{
+      room.owner ? ownerLabel() : 'Not reported'
+    }}</span>
+  </td>
+}
 <td class="room-size">
   <span>CPU {{ room.cpuReq || 'Not reported' }} / {{ room.cpuLim || 'Not reported' }}</span>
   <span>Memory {{ room.memReq || 'Not reported' }} / {{ room.memLim || 'Not reported' }}</span>
   <span>Disk {{ room.disk || 'Not reported' }}</span>
-</td>
-<td class="room-age">{{ ageLabel() }}</td>
-<td class="room-ports">
-  <span class="row-ports" [pTooltip]="room.ports" tooltipEvent="both" tabindex="0">
-    @for (mapping of portMappings(); track $index) {
-      <span class="row-port-mapping">{{ mapping }}{{ $last ? '' : ',' }}</span
-      >&ngsp;
-    } @empty {
-      {{ room.portForwards === undefined ? 'Not reported' : 'None' }}
-    }
-  </span>
 </td>
 <td>
   <div class="row-actions">
@@ -122,21 +152,34 @@
         tooltipEvent="both"
       />
     } @else if (room.status === 'stopped') {
-      <p-button
-        label="Start"
-        icon="pi pi-power-off"
-        size="small"
-        styleClass="card-primary-btn"
-        [ariaLabel]="'Start playroom ' + room.name"
-        (click)="$event.stopPropagation(); startRoom.emit(room.name)"
-      />
+      @if (startsAndConnects()) {
+        <p-button
+          label="Start and connect"
+          icon="pi pi-desktop"
+          size="small"
+          styleClass="card-primary-btn"
+          [ariaLabel]="'Start and connect to playroom ' + room.name"
+          (click)="$event.stopPropagation(); connectRoom.emit(room.name)"
+        />
+      } @else {
+        <p-button
+          label="Start"
+          icon="pi pi-power-off"
+          size="small"
+          styleClass="card-primary-btn"
+          [ariaLabel]="'Start playroom ' + room.name"
+          (click)="$event.stopPropagation(); startRoom.emit(room.name)"
+        />
+      }
     } @else if (room.status === 'failed') {
       <p-button
-        label="Edit"
+        [label]="imagePullFailure() ? 'Change image' : 'Edit'"
         icon="pi pi-pencil"
         size="small"
         styleClass="card-primary-btn"
-        [ariaLabel]="'Edit playroom ' + room.name"
+        [ariaLabel]="
+          (imagePullFailure() ? 'Change image of playroom ' : 'Edit playroom ') + room.name
+        "
         (click)="$event.stopPropagation(); editRoom.emit(room.name)"
       />
     }
@@ -154,6 +197,9 @@
         tooltipEvent="both"
       />
       <p-menu #menu [model]="menuItems()" [popup]="true" appendTo="body">
+        <ng-template #item let-item>
+          <app-described-menu-item [item]="item" />
+        </ng-template>
         <ng-template #end>
           <p class="ssh-menu-hint">SSH works after the first Connect or Open.</p>
         </ng-template>
