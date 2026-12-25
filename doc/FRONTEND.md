@@ -985,10 +985,9 @@ selection.
 
 ## Playroom status
 
-The room detail header shows an organisation → playhouse breadcrumb, and adds the
-room name. The Playrooms overview has none, because the sidebar shows the
-playhouse. The breadcrumb reads `ScopeService` and `PlayroomStateService` directly.
-The playhouse button opens the same chooser as the sidebar. Names truncate within
+The room detail header has a back arrow, the name with the status chip next to
+it, and one line with the image, the owner (`yours` for you) and the age. It has
+no breadcrumb, because the sidebar shows the playhouse. Names truncate within
 the header, with full names in tooltips available on hover and keyboard focus.
 
 `mapStatus()` in `shared/utils/playroom-mappers.ts` folds backend status strings
@@ -1010,21 +1009,36 @@ supported. Room cards show update availability, and room details show configurat
 status. Outdated disposable rooms say Recreate to update; no numeric room version
 is inferred from the CLI's `Outdated` flag.
 
-Room details open with a full-width How to reach it block (SSH host with
-its connection path, SSH command and forwarded ports as chips), then separate
-Connection, Resources, Storage & security, and Metadata.
-When Settings → Tools finds T3 Code, How to reach it shows the copyable
-`playroom-<room>` SSH alias and steps for adding it to T3 Code. Acloud writes
-the SSH configuration on Connect or Open. T3 Code uses the path recorded by
-the most recent connection from the app. In the dummy preview, append
-`?t3-code=missing` to see the panel without T3 Code.
-The header has icon-only Refresh and Pin buttons with tooltips; the actions row
-has one filled status action, outlined secondary actions and a ⋯ menu. They
-retain the reported creation time and individual port mappings, show CLI
-failure reasons, and explain disposable home-folder retention. The copyable
-connection command comes from the backend builder with agent forwarding off;
-preview failures are visible and retryable. Resource requests and limits appear
-alongside the latest reported usage. Room Activity jumps to the latest retained
+Room details put getting in first. The actions row has **Connect** with its
+arrow, **Open in editor**, **Edit** and **Stop**, and on the right **Keep running…**
+(`app-room-keep-running`) with an ⓘ for what the hold does; it says **Kept
+running until …** while a hold is active, and is only there for a running room.
+Under it are three usage tiles (CPU, memory, home folder) with the reservation
+and limit. At 1280×800 the actions and all three tiles are in view. A **“none”
+means …** note shows only when a reservation or limit is `none`.
+
+Below are two columns. **In your browser** has one button per forwarded port: a
+tailnet room opens `http://<host>:<Port>` in the default browser, other rooms
+list the port as text, and each has a copy button. **From your own terminal**
+has the SSH command (with _Works after the first Connect or Open._), the host
+with its connection type, the `acloud playroom connect` command from the backend
+builder (agent forwarding off; preview failures are visible and retryable) and,
+when Settings → Tools finds T3 Code, the copyable `playroom-<room>` SSH alias
+with steps for adding it to T3 Code. Acloud writes the SSH configuration on
+Connect or Open; T3 Code uses the path of the most recent connection from the
+app. In the dummy preview, append `?t3-code=missing` to see the card without T3
+Code. **Latest command** jumps to the room's latest retained command. **About**
+has the image, configuration, created, storage, system files, capabilities, the
+owner when it is not you, and the disposable-storage warning; **Idle stop** sits
+under it. A failed room shows no browser or terminal card and no hold, because
+none of them work. A colleague's stopped room offers **Start**, not **Start and
+connect**, because acloud refuses to connect a room that someone else owns.
+
+The header has icon-only Pin, Refresh and ⋯ buttons with tooltips; the ⋯ menu
+holds Copy link, Copy details, Start (stopped room), Create similar and Delete.
+The page keeps the reported creation time, shows CLI failure reasons and explains
+disposable home-folder retention. Resource requests and limits appear alongside
+the latest reported usage. Latest command jumps to the latest retained
 command for that room, playhouse and scope revision in this app session; it is
 not a durable history. Switching scope never reassigns an in-flight command's
 association.
@@ -1035,17 +1049,17 @@ below the sections (`unreportedDetailFields()` in
 
 1. A row is _unreported_ when acloud gave no value for it.
 2. Unreported rows are folded, except rows about reaching or acting on the room:
-   Connection type, SSH host, Forwarded ports and Room configuration. These
+   the connection type, SSH host, forwarded ports and Configuration. These
    always show, also when unknown.
 3. Notices are never folded: the status banner, the disposable home folder
    warning, the ports hint and section notes.
-4. A reported value is never folded, including "None", "none" and "No commands
-   this session".
+4. A reported value is never folded, including "None", "none" and "None this
+   session".
 5. Copy details keeps every field.
 
 Age folds together with Created, because it is derived from it. Unknown values
-say **Not reported**. A section whose rows are all folded keeps its heading and
-shows one **Not reported** line. The button says **Hide details that are not
+say **Not reported**. When all the usage tiles, or all of storage, system files
+and capabilities, are folded, one **Not reported** line stands for them. The button says **Hide details that are not
 reported** when open, uses `aria-expanded` and `aria-controls`, and is not
 shown when nothing is folded. Open or closed is page state only: it folds again
 when another room opens.
@@ -1095,7 +1109,7 @@ a toast instead, and stay available while an operation runs. Copy details
 exports the reported configuration, app launch version and the same acloud
 version as the sidebar as plain text; missing facts say Not reported.
 
-Forwarded ports are chips in How to reach it. A chip links to
+Forwarded ports are buttons in In your browser. A button links to
 `http://<host>:<Port>` in the default browser and has a copy button. The CLI listing has no exposure field: only a reported MagicDNS
 host ending in `.ts.net` enables a link and identifies Tailscale in copied details.
 Other ports retain their numbers and say Reachable on the tailnet only; copying

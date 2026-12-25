@@ -305,18 +305,6 @@ button.card-outdated:focus-visible {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--cyan) 30%, transparent);
 }
 
-.menu-item-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.menu-item-secondary {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--tx-2);
-  overflow-wrap: anywhere;
-}
-
 .ssh-menu-hint {
   margin: 0;
   padding: 8px 12px;

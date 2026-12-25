@@ -67,7 +67,6 @@ describe('RoomsPageComponent', () => {
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
     expect(root.querySelector('[aria-label="Requested resources"]')).toBeNull();
-    expect(root.querySelector('app-playroom-breadcrumb')).toBeNull();
     expect(root.textContent).not.toContain('Requested');
     fixture.destroy();
   });

@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, Input, computed } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { MenuModule } from 'primeng/menu';
+import { DescribedMenuItemComponent } from '../described-menu-item/described-menu-item';
 import { PlayroomCardComponent } from '../playroom-card/playroom-card';
 import { PlayroomStatusChipComponent } from '../playroom-status-chip/playroom-status-chip';
 import { UsageMeterComponent } from '../usage-meter/usage-meter';
@@ -19,6 +20,7 @@ const SHORT_USAGE_LABEL: Record<string, string> = {
   // eslint-disable-next-line @angular-eslint/component-selector -- Keep native table row semantics.
   selector: 'tr[app-playroom-row]',
   imports: [
+    DescribedMenuItemComponent,
     TooltipModule,
     CommonModule,
     ButtonModule,

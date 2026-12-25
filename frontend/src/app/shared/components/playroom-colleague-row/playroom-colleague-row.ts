@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { MenuModule } from 'primeng/menu';
+import { DescribedMenuItemComponent } from '../described-menu-item/described-menu-item';
 import { PlayroomCardComponent } from '../playroom-card/playroom-card';
 import { PlayroomStatusChipComponent } from '../playroom-status-chip/playroom-status-chip';
 
@@ -14,7 +15,14 @@ import { PlayroomStatusChipComponent } from '../playroom-status-chip/playroom-st
 @Component({
   // eslint-disable-next-line @angular-eslint/component-selector -- Keep native list item semantics.
   selector: 'li[app-playroom-colleague-row]',
-  imports: [TooltipModule, CommonModule, ButtonModule, MenuModule, PlayroomStatusChipComponent],
+  imports: [
+    DescribedMenuItemComponent,
+    TooltipModule,
+    CommonModule,
+    ButtonModule,
+    MenuModule,
+    PlayroomStatusChipComponent,
+  ],
   templateUrl: './playroom-colleague-row.html',
   styleUrl: './playroom-colleague-row.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

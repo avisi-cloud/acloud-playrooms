@@ -441,7 +441,8 @@ left out.
 With the sidebar collapsed the playhouse's name would be nowhere on screen, so
 the Playrooms header shows it as a button with a chevron that opens the same
 chooser. It only exists while collapsed. The other pages keep what they had:
-room details already name it in the breadcrumb.
+room details named it in the breadcrumb until that was removed (2026-12-25), so
+with the sidebar collapsed they do not show it.
 
 The list puts the image and the age under the room name and drops the Image and
 Age columns; the Image column's tooltip moved to the image, so a long registry
@@ -478,7 +479,7 @@ rooms under that name. A room whose owner is not reported belongs to Colleagues
 for a known user.
 
 Because the sidebar already shows the playhouse, the breadcrumb left this screen
-(it stays on room details). The requested totals moved to the Playhouses table,
+(and later room details too). The requested totals moved to the Playhouses table,
 under the room count of the playhouse in use, shown only once that playhouse's
 rooms have been read. The shortcuts are shown on the controls they belong to
 (`/` in search, `C` in Create playroom) and the legend is gone; the shortcuts

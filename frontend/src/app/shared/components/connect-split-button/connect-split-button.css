@@ -1,0 +1,16 @@
+.connect-split {
+  display: inline-flex;
+  align-items: stretch;
+}
+:host ::ng-deep .connect-split-main.p-button {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+:host ::ng-deep .connect-split-arrow.p-button {
+  min-width: 34px;
+  padding-inline: 8px;
+  justify-content: center;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  border-inline-start: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+}
