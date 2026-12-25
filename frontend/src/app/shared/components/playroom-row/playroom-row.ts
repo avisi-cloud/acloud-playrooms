@@ -37,6 +37,7 @@ const SHORT_USAGE_LABEL: Record<string, string> = {
 })
 export class PlayroomRowComponent extends PlayroomCardComponent {
   protected override readonly createSimilarButtonOnFailedRoom = false;
+  protected override readonly connectArrow = false;
 
   /**
    * One small meter per reported metric. The figure only shows once the metric

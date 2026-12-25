@@ -16,7 +16,12 @@ import { ListingDto } from '../../../../shared/models';
 import { AcloudFeatureSupport, wailsApi } from '../../../../core/services/wails-api';
 import { AcloudSessionService } from '../../../../core/services/acloud-session';
 import { PlayroomLifecycleService } from '../../../../core/services/playroom-lifecycle';
-import { PlayroomColleagueRowComponent, PlayroomRowComponent } from '../../../../shared/components';
+import {
+  PlayroomCardComponent,
+  PlayroomColleagueRowComponent,
+  PlayroomRowComponent,
+} from '../../../../shared/components';
+import { PlayroomConnectService } from '../../../../core/services/playroom-connect';
 import { HOLD_OFF } from '../../../../shared/utils/room-hold';
 
 /**
@@ -661,6 +666,7 @@ describe('RoomsPageComponent', () => {
       expect(row.menuItems().map((item) => item.label)).toEqual([
         'Open details',
         'Copy SSH command',
+        'Connect with other options…',
         'Open in editor',
         'Stop',
         'Edit',
@@ -668,9 +674,45 @@ describe('RoomsPageComponent', () => {
         undefined,
         'Delete',
       ]);
+      // A stopped room of someone else is refused by acloud, so it keeps Start rather than Start and connect.
       expect(root.querySelectorAll('li[app-playroom-colleague-row]')[1].textContent).toContain(
         'Start',
       );
+      expect(root.querySelectorAll('li[app-playroom-colleague-row]')[1].textContent).not.toContain(
+        'Start and connect',
+      );
+      fixture.destroy();
+    });
+
+    it('connects with one click and opens the dialog only for other options', async () => {
+      const { root, fixture } = await open([mine('api'), theirs('db', 'Ready')]);
+      const connectDirectly = vi
+        .spyOn(TestBed.inject(PlayroomConnectService), 'connectDirectly')
+        .mockResolvedValue();
+      (
+        root.querySelector(
+          'li[app-playroom-colleague-row] button[aria-label="Connect to playroom db"]',
+        ) as HTMLButtonElement
+      ).click();
+      expect(connectDirectly).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ name: 'db' }),
+      );
+      const host = fixture.debugElement.query(By.directive(PlayroomActionsHostComponent))
+        .componentInstance as PlayroomActionsHostComponent;
+      expect(host.showConnect).toBe(false);
+      fixture.destroy();
+    });
+
+    it('says Start and connect on your own stopped room, with Start in its menu', async () => {
+      const { root, fixture } = await open([mine('mine-stopped', 'Stopped')]);
+      const card = root.querySelector('app-playroom-card') as HTMLElement;
+      expect(card.textContent).toContain('Start and connect');
+      const cardComponent = fixture.debugElement.query(By.directive(PlayroomCardComponent))
+        .componentInstance as PlayroomCardComponent;
+      expect(cardComponent.menuItems().map((item) => item.label)).toContain('Start');
+      expect(cardComponent.connectMenuItems().map((item) => item.label)).toEqual([
+        'Connect with other options…',
+      ]);
       fixture.destroy();
     });
 

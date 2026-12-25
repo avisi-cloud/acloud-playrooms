@@ -11,7 +11,7 @@ import { vi } from 'vitest';
 import { PlayroomConnectService } from '../../../core/services/playroom-connect';
 import { PlayroomDefaultsService } from '../../../core/services/playroom-defaults';
 import { CONNECTION_PATHS } from '../../data';
-import { rememberForwards } from '../../utils';
+import { readCache, rememberConnectChoices, rememberForwards } from '../../utils';
 import { Playroom } from '../../models';
 import { PlayroomConnectDialogComponent } from './playroom-connect-dialog';
 
@@ -120,6 +120,72 @@ describe('Playroom connect dialog', () => {
   });
 
   // Blank leaves --via off, so acloud reaches the room the way it is exposed.
+  describe('Use these choices next time', () => {
+    function open(extra: Partial<Playroom> = {}) {
+      const component = dialog();
+      component.room = { ...room, ...extra } as Playroom;
+      component.visible = true;
+      component.ngOnChanges({ visible: new SimpleChange(false, true, false) });
+      return component;
+    }
+
+    beforeEach(() => {
+      localStorage.clear();
+      vi.spyOn(wailsApi, 'busyLocalPorts').mockResolvedValue([]);
+      vi.spyOn(TestBed.inject(PlayroomConnectService), 'connect').mockResolvedValue('operation');
+    });
+
+    it('starts off, and on with the saved values once choices are remembered', () => {
+      expect(open().rememberChoices).toBe(false);
+      rememberConnectChoices({ user: 'dev', via: 'nodeport', forwardAgent: true });
+      const component = open();
+      expect(component.rememberChoices).toBe(true);
+      expect(component.user).toBe('dev');
+      expect(component.via).toBe('nodeport');
+      expect(component.forwardAgent).toBe(true);
+    });
+
+    it('keeps the user, route and agent forwarding on this Mac only when it is on', async () => {
+      const component = open();
+      component.user = 'dev';
+      component.via = 'portforward';
+      component.forwardAgent = false;
+      await component.execute();
+      expect(readCache().connectChoices).toBeNull();
+
+      component.rememberChoices = true;
+      await component.execute();
+      expect(readCache().connectChoices).toEqual({
+        user: 'dev',
+        via: 'portforward',
+        forwardAgent: false,
+      });
+    });
+
+    it('forgets them when it is switched off, and keeps them when only Open is used', async () => {
+      rememberConnectChoices({ user: 'dev', via: '', forwardAgent: true });
+      const component = open();
+      component.tab = 'open';
+      await component.execute();
+      expect(readCache().connectChoices).not.toBeNull();
+      component.tab = 'connect';
+      component.rememberChoices = false;
+      await component.execute();
+      expect(readCache().connectChoices).toBeNull();
+    });
+
+    it('says Start and connect, and why, for a stopped room', () => {
+      const component = open({ status: 'stopped' });
+      expect(component.executeLabel).toBe('Start and connect');
+      component.tab = 'open';
+      expect(component.executeLabel).toBe('Start and open');
+      const ready = open({ status: 'ready' });
+      expect(ready.executeLabel).toBe('Connect');
+      ready.tab = 'open';
+      expect(ready.executeLabel).toBe('Open');
+    });
+  });
+
   it('leaves the connection path to the room by default', () => {
     const component = dialog();
     expect(component.connectInput().Via).toBe('');

@@ -36,6 +36,7 @@ import {
 } from '../../../../core/services/playroom-lifecycle';
 import { PageLoadingService } from '../../../../core/services/page-loading';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
+import { PlayroomConnectService } from '../../../../core/services/playroom-connect';
 import { ShellLayoutService } from '../../../../core/services/shell-layout';
 import { PlayhouseChooserComponent } from '../../../playhouse/components/playhouse-chooser/playhouse-chooser';
 import { PlayroomNodeStartService } from '../../../../core/services/playroom-node-start';
@@ -97,6 +98,7 @@ export class RoomsPageComponent implements OnInit, OnDestroy {
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly route = inject(ActivatedRoute);
   readonly actions = inject(PlayroomLifecycleService);
+  private readonly connections = inject(PlayroomConnectService);
   private readonly notify = inject(ToastService);
   private readonly pageLoading = inject(PageLoadingService);
   readonly state = inject(PlayroomStateService);
@@ -450,6 +452,12 @@ export class RoomsPageComponent implements OnInit, OnDestroy {
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
+  }
+
+  /** One click: connects with the last choices, and starts a stopped room first. */
+  connect(name: string): void {
+    const room = this.findRoomByName(name);
+    if (room && !this.actions.pendingOperation(name)) void this.connections.connectDirectly(room);
   }
 
   openConnect(name: string, tab: ConnectTab): void {

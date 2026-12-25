@@ -23,10 +23,12 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { MenuItem } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { MenuModule } from 'primeng/menu';
+import { SplitButtonModule } from 'primeng/splitbutton';
 import { PopoverModule } from 'primeng/popover';
 import { TagModule } from 'primeng/tag';
 import { AcloudSessionService } from '../../../../core/services/acloud-session';
 import { ToastService } from '../../../../core/services/toast';
+import { PlayroomConnectService } from '../../../../core/services/playroom-connect';
 import { PlayroomLifecycleService } from '../../../../core/services/playroom-lifecycle';
 import { PageLoadingService } from '../../../../core/services/page-loading';
 import { CliConsoleService } from '../../../../core/services/cli-console';
@@ -83,6 +85,7 @@ import {
     CommonModule,
     ButtonModule,
     MenuModule,
+    SplitButtonModule,
     PopoverModule,
     TagModule,
     PlayroomActionsHostComponent,
@@ -96,6 +99,7 @@ export class RoomDetailPageComponent implements OnDestroy, OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   readonly actions = inject(PlayroomLifecycleService);
+  private readonly connections = inject(PlayroomConnectService);
   private readonly notify = inject(ToastService);
   private readonly pageLoading = inject(PageLoadingService);
   private readonly changeDetector = inject(ChangeDetectorRef);
@@ -427,6 +431,16 @@ export class RoomDetailPageComponent implements OnDestroy, OnInit {
     { label: 'Copy details', icon: 'pi pi-copy', command: () => void this.copyDetails() },
     ...this.holdMenuItems(),
     { separator: true },
+    ...(this.room()?.status === 'stopped'
+      ? [
+          {
+            label: 'Start',
+            icon: 'pi pi-power-off',
+            disabled: !!this.actions.pendingOperation(this.roomName()),
+            command: () => this.startRoom(),
+          },
+        ]
+      : []),
     // A failed room has Create similar as a button, so the menu would only repeat it.
     ...(this.room()?.status === 'failed'
       ? []
@@ -463,6 +477,38 @@ export class RoomDetailPageComponent implements OnDestroy, OnInit {
   }
 
   // ── Connect / update ───────────────────────────────────────────────────────
+
+  /** One click: connects with the last choices, and starts a stopped room first. */
+  connect(): void {
+    const room = this.room();
+    if (room && !this.actions.pendingOperation(room.name))
+      void this.connections.connectDirectly(room);
+  }
+
+  /** What sits behind the arrow next to Connect. */
+  readonly connectMenuItems = computed<MenuItem[]>(() => {
+    const items: MenuItem[] = [];
+    if (this.room()?.status === 'ready') {
+      items.push({
+        label: this.sshCopied() ? 'Copied' : 'Copy SSH command',
+        icon: 'pi pi-copy',
+        command: () => void this.copySshCommand(),
+      });
+      if (this.connection().copyableHost) {
+        items.push({
+          label: this.hostCopied() ? 'Copied' : 'Copy host',
+          icon: 'pi pi-copy',
+          command: () => void this.copyHost(),
+        });
+      }
+    }
+    items.push({
+      label: 'Connect with other options…',
+      icon: 'pi pi-sliders-h',
+      command: () => this.openConnect('connect'),
+    });
+    return items;
+  });
 
   openConnect(tab: ConnectTab): void {
     const room = this.room();

@@ -25,6 +25,7 @@ import { PlayroomStatusChipComponent } from '../playroom-status-chip/playroom-st
 })
 export class PlayroomColleagueRowComponent extends PlayroomCardComponent {
   protected override readonly runActionsInMenu = true;
+  protected override readonly connectArrow = false;
 
   /** Who owns it; an owner acloud did not report stays "Not reported". */
   ownerText(): string {

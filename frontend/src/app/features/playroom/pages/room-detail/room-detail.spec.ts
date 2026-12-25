@@ -6,6 +6,7 @@ import { By } from '@angular/platform-browser';
 import { PlayroomActionsHostComponent } from '../../../../shared/components';
 import { CliConsoleService } from '../../../../core/services/cli-console';
 import { AcloudSessionService } from '../../../../core/services/acloud-session';
+import { PlayroomConnectService } from '../../../../core/services/playroom-connect';
 import { PlayroomLifecycleService } from '../../../../core/services/playroom-lifecycle';
 import { ToastService } from '../../../../core/services/toast';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
@@ -316,7 +317,14 @@ describe('Playroom details', () => {
       [...root.querySelectorAll('.actions-row button')].map(
         (button) => button.textContent?.trim() || button.getAttribute('aria-label'),
       ),
-    ).toEqual(['Connect', 'Open in editor', 'Stop', 'Edit', 'More actions for playroom demo']);
+    ).toEqual([
+      'Connect',
+      'More ways to connect',
+      'Open in editor',
+      'Stop',
+      'Edit',
+      'More actions for playroom demo',
+    ]);
     expect(root.querySelectorAll('.port-chip')).toHaveLength(2);
     expect(root.querySelector('.port-chip')?.textContent).toContain('8080');
     expect(root.querySelector('time')?.getAttribute('datetime')).toBe('2026-10-23T09:00:00.000Z');
@@ -588,6 +596,25 @@ describe('Playroom details', () => {
     expect(fixture.componentInstance.moreMenuItems().map((item) => item.label)).not.toContain(
       'Create similar',
     );
+  });
+
+  it('says Start and connect on a stopped room and moves Start into the ⋯ menu', async () => {
+    const fixture = await render({ Status: 'Stopped' });
+    const root = fixture.nativeElement as HTMLElement;
+    const actions = [...root.querySelectorAll('.actions-row button')].map(
+      (button) => button.textContent?.trim() || button.getAttribute('aria-label'),
+    );
+    expect(actions.slice(0, 3)).toEqual(['Start and connect', 'More ways to connect', 'Edit']);
+    expect(fixture.componentInstance.moreMenuItems().map((item) => item.label)).toContain('Start');
+    const connectDirectly = vi
+      .spyOn(TestBed.inject(PlayroomConnectService), 'connectDirectly')
+      .mockResolvedValue();
+    (
+      [...root.querySelectorAll('.actions-row button')].find(
+        (button) => button.textContent?.trim() === 'Start and connect',
+      ) as HTMLElement
+    ).click();
+    expect(connectDirectly).toHaveBeenCalledWith(expect.objectContaining({ name: 'demo' }));
   });
 
   it('keeps Edit and the reported status for a failure that is not an image pull', async () => {

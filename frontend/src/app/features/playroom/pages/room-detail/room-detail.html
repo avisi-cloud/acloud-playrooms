@@ -148,11 +148,15 @@
           }
           @switch (actions.pendingOperation(roomName()) ? 'busy' : room()!.status) {
             @case ('ready') {
-              <p-button
+              <p-splitbutton
                 label="Connect"
                 icon="pi pi-desktop"
                 size="small"
-                (click)="openConnect('connect')"
+                appendTo="body"
+                [model]="connectMenuItems()"
+                [buttonProps]="{ ariaLabel: 'Connect' }"
+                [menuButtonProps]="{ ariaLabel: 'More ways to connect' }"
+                (onClick)="connect()"
               />
               <p-button
                 label="Open in editor"
@@ -180,7 +184,17 @@
               />
             }
             @case ('stopped') {
-              <p-button label="Start" icon="pi pi-power-off" size="small" (click)="startRoom()" />
+              <!-- acloud starts a stopped room as part of the connect; Start stays in the ⋯ menu. -->
+              <p-splitbutton
+                label="Start and connect"
+                icon="pi pi-desktop"
+                size="small"
+                appendTo="body"
+                [model]="connectMenuItems()"
+                [buttonProps]="{ ariaLabel: 'Start and connect' }"
+                [menuButtonProps]="{ ariaLabel: 'More ways to connect' }"
+                (onClick)="connect()"
+              />
               <p-button
                 label="Edit"
                 icon="pi pi-pencil"
