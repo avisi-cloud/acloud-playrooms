@@ -83,7 +83,9 @@ describe('PlayroomRowComponent', () => {
     expect(cells).toHaveLength(6);
     const sub = cells[0].querySelector('.row-sub') as HTMLElement;
     expect(sub.querySelector('.row-image')?.textContent?.trim()).toBe('ubuntu');
-    expect(sub.querySelector('.row-sub-age')?.textContent).toMatch(/\bAge \d+[mhd]|Age Not reported/);
+    expect(sub.querySelector('.row-sub-age')?.textContent).toMatch(
+      /\bAge \d+[mhd]|Age Not reported/,
+    );
     expect(cells.slice(1, 3).map((cell) => cell.textContent?.trim())).toEqual(['Ready', 'you']);
     expect(cells[3].textContent).toContain('CPU 1 / 2');
     expect(cells[3].textContent).toContain('Memory 1Gi / 2Gi');
