@@ -43,6 +43,15 @@
     <span class="row-sub-age"
       ><span aria-hidden="true">· </span><span class="sr-only">Age </span>{{ ageLabel() }}</span
     >
+    @if (room.diskType === 'ephemeral') {
+      <span
+        class="row-tag"
+        pTooltip="The disk is discarded when the playroom goes"
+        tooltipEvent="both"
+        tabindex="0"
+        >Disposable</span
+      >
+    }
   </div>
   @if (usageMeters().length) {
     <!-- Three small meters. Below 80% the exact numbers are in the tooltip. -->
@@ -96,25 +105,17 @@
     }
   </div>
 </td>
-<td class="room-owner">
-  <span class="truncate" [pTooltip]="room.owner" tooltipEvent="both" tabindex="0">{{
-    room.owner ? ownerLabel() : 'Not reported'
-  }}</span>
-</td>
+@if (showOwner) {
+  <td class="room-owner">
+    <span class="truncate" [pTooltip]="room.owner" tooltipEvent="both" tabindex="0">{{
+      room.owner ? ownerLabel() : 'Not reported'
+    }}</span>
+  </td>
+}
 <td class="room-size">
   <span>CPU {{ room.cpuReq || 'Not reported' }} / {{ room.cpuLim || 'Not reported' }}</span>
   <span>Memory {{ room.memReq || 'Not reported' }} / {{ room.memLim || 'Not reported' }}</span>
   <span>Disk {{ room.disk || 'Not reported' }}</span>
-</td>
-<td class="room-ports">
-  <span class="row-ports" [pTooltip]="room.ports" tooltipEvent="both" tabindex="0">
-    @for (mapping of portMappings(); track $index) {
-      <span class="row-port-mapping">{{ mapping }}{{ $last ? '' : ',' }}</span
-      >&ngsp;
-    } @empty {
-      {{ room.portForwards === undefined ? 'Not reported' : 'None' }}
-    }
-  </span>
 </td>
 <td>
   <div class="row-actions">

@@ -13,14 +13,7 @@ test('shows your rooms as dense rows, colleagues as a list, and remembers both o
   page,
 }) => {
   const table = page.getByRole('table', { name: 'Yours', exact: true });
-  await expect(table.getByRole('columnheader')).toHaveText([
-    'Name',
-    'Status',
-    'Owner',
-    'Size',
-    'Ports',
-    'Actions',
-  ]);
+  await expect(table.getByRole('columnheader')).toHaveText(['Name', 'Status', 'Size', 'Actions']);
   await expect(table.locator('tbody tr')).toHaveCount(4);
   const colleagues = page.getByRole('list', { name: 'Colleagues’ playrooms' });
   await expect(colleagues.getByRole('listitem')).toHaveCount(2);
@@ -93,7 +86,8 @@ for (const width of [1280, 900]) {
     expect(tableBox).not.toBeNull();
     expect(tableBox!.x + tableBox!.width).toBeLessThanOrEqual(width);
     const row = table.locator('tbody tr').filter({ hasText: 'api-development' });
-    await expect(row.locator('td').nth(2)).toHaveText('you');
+    // Every row in Yours is yours, and the ports are in the room details.
+    await expect(row.locator('td')).toHaveCount(4);
     const buttons = row.locator('td').last().getByRole('button');
     await expect(buttons).toHaveCount(4);
     for (const button of await buttons.all()) {
@@ -110,20 +104,10 @@ for (const width of [1280, 900]) {
   });
 }
 
-test('keeps port mappings, status chips and action buttons whole and aligned at 1280px', async ({
-  page,
-}) => {
+test('keeps status chips and action buttons whole and aligned at 1280px', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const table = page.getByRole('table', { name: 'Yours', exact: true });
   const row = table.locator('tbody tr').filter({ hasText: 'frontend-redesign' });
-  for (const mapping of await row.locator('.row-port-mapping').all()) {
-    // One line is shorter than two font sizes; line-height can be "normal", so it is not used.
-    const oneLine = await mapping.evaluate(
-      (element) =>
-        element.getBoundingClientRect().height < 2 * parseFloat(getComputedStyle(element).fontSize),
-    );
-    expect(oneLine).toBe(true);
-  }
   const outdated = row.locator('.row-outdated');
   await expect(outdated).toHaveText('Update available');
   const outdatedBox = await outdated.boundingBox();
@@ -138,14 +122,9 @@ test('keeps port mappings, status chips and action buttons whole and aligned at 
   expect(
     Math.abs(actionsHeader!.x + actionsHeader!.width - (lastButton!.x + lastButton!.width)),
   ).toBeLessThanOrEqual(8);
-  const owner = table
+  const disposable = table
     .locator('tbody tr')
     .filter({ hasText: 'integration-tests' })
-    .locator('td')
-    .nth(2)
-    .locator('.truncate');
-  await expect(owner).toHaveText('you · ephemeral');
-  await expect
-    .poll(() => owner.evaluate((element) => element.scrollWidth <= element.clientWidth))
-    .toBe(true);
+    .locator('.row-sub .row-tag');
+  await expect(disposable).toHaveText('Disposable');
 });

@@ -38,6 +38,12 @@ import { PageLoadingService } from '../../../../core/services/page-loading';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
 import { PlayroomConnectService } from '../../../../core/services/playroom-connect';
 import { ShellLayoutService } from '../../../../core/services/shell-layout';
+import {
+  ElsewhereRead,
+  MAX_PLAYHOUSES_READ,
+  MyRoomsElsewhereService,
+} from '../../../../core/services/my-rooms-elsewhere';
+import { TerminalPlayhouseService } from '../../../../core/services/terminal-playhouse';
 import { PlayhouseChooserComponent } from '../../../playhouse/components/playhouse-chooser/playhouse-chooser';
 import { PlayroomNodeStartService } from '../../../../core/services/playroom-node-start';
 import { wailsApi } from '../../../../core/services/wails-api';
@@ -62,7 +68,13 @@ import {
   PlayroomView,
   StatusKey,
 } from '../../../../shared/models';
-import { describeError, formatTimeSince } from '../../../../shared/utils';
+import {
+  describeError,
+  formatRoomAge,
+  formatTimeSince,
+  statusIconClass,
+  statusLabel,
+} from '../../../../shared/utils';
 import { CreatePlayroomDrawerComponent } from '../../components/create-playroom-drawer/create-playroom-drawer';
 import { ConfirmDeleteDialog } from '../../../../shared/components/confirm-delete-dialog/confirm-delete-dialog';
 
@@ -388,6 +400,71 @@ export class RoomsPageComponent implements OnInit, OnDestroy {
 
   openRoom(name: string): void {
     void this.router.navigate(['/rooms', name]);
+  }
+
+  // ── Find mine in all playhouses ──────────────────────────────────────────
+
+  readonly elsewhere = inject(MyRoomsElsewhereService);
+  private readonly terminalPlayhouse = inject(TerminalPlayhouseService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  /** The playhouse you are in is the list above, so it is not repeated if you switched to it since. */
+  readonly elsewhereReads = computed(() =>
+    this.elsewhere.reads().filter((read) => read.playhouse.Slug !== this.state.playhouse()),
+  );
+
+  /** One line on how far the search is, or what it found. */
+  readonly elsewhereSummary = computed(() => {
+    const reads = this.elsewhereReads();
+    const finished = reads.filter((read) => read.state === 'read' || read.state === 'failed');
+    const failed = reads.filter((read) => read.state === 'failed').length;
+    const found = reads.reduce((total, read) => total + read.rooms.length, 0);
+    if (this.elsewhere.running())
+      return reads.length
+        ? `Reading playhouse ${Math.min(finished.length + 1, reads.length)} of ${reads.length}…`
+        : 'Looking for your playhouses…';
+    const parts = [
+      reads.length ? `Read ${finished.length - failed} of ${reads.length} playhouses` : '',
+      reads.length && !failed && !found ? 'none of your playrooms are in them' : '',
+      failed ? `${failed} could not be read` : '',
+      this.elsewhere.notRead()
+        ? `only the first ${MAX_PLAYHOUSES_READ} are read, ${this.elsewhere.notRead()} more were skipped`
+        : '',
+    ].filter(Boolean);
+    return reads.length
+      ? parts.join('. ') + '.'
+      : 'There are no other playhouses in this organisation.';
+  });
+
+  findMine(): void {
+    void this.elsewhere.find();
+  }
+
+  hideElsewhere(): void {
+    this.elsewhere.forget();
+    queueMicrotask(() => this.host.nativeElement.querySelector<HTMLElement>('.find-mine')?.focus());
+  }
+
+  statusOf(room: Playroom): { label: string; icon: string; tone: string } {
+    return {
+      label: statusLabel(room),
+      icon: statusIconClass(room.status),
+      tone: STATUS[room.status].tone,
+    };
+  }
+
+  ageOf(room: Playroom): string {
+    return formatRoomAge(room.ageMin);
+  }
+
+  trackRead(read: ElsewhereRead): string {
+    return read.playhouse.Identity || read.playhouse.Slug;
+  }
+
+  /** Switches to the room's playhouse, the way a link from outside does, and shows the room. */
+  openElsewhere(room: Playroom): void {
+    void this.terminalPlayhouse.choose(room.playhouse);
+    void this.router.navigate(['/rooms', room.name]);
   }
 
   /**

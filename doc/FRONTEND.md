@@ -928,13 +928,30 @@ tooltip. Cards and rows show the short image
 name from `shortImageName` (last path segment plus tag, for example
 `opencode:latest`); the full reference stays in the tooltip, and search, Create
 similar, copy details and room details keep the full value. In the table the
-image and the age sit under the name (columns: Name, Status, Owner, Size, Ports,
-Actions), followed by three small usage meters (CPU, Mem, Disk): the exact
+image and the age sit under the name, with **Disposable** after them for a room
+whose disk is discarded (columns: Name, Status, Size, Actions; Owner only while
+acloud has not reported who you are; ports are in room details), followed by three small usage meters (CPU, Mem, Disk): the exact
 numbers are in one tooltip on the group, and a meter at 80% or more is amber and
 shows its percent. A metric without a known limit has no bar and shows its
 value. The table fits its container with compact icon actions always at the
 right; below 900px of table space, Size is hidden and remains available in room
 details.
+
+**Find mine in all playhouses.** A link beside **Yours** (and under "No playrooms
+yet" in an empty playhouse) lists your rooms in the other playhouses of this
+organisation. Nothing runs until it is clicked. `MyRoomsElsewhereService`
+(`core/services/my-rooms-elsewhere.ts`) lists the playhouses, then runs
+`playroom list --mine` once per playhouse, one after the other, because acloud has
+no call for all of them. It reads the first 25 and says how many it skipped, and
+reads a slug once even when two environments share it. Results fill in per
+playhouse as they arrive, with status and age. A playhouse that cannot be read
+shows acloud's message and does not hide the others. Opening a room does what a
+link from outside does: `TerminalPlayhouseService.choose()` switches playhouse,
+then the room's details open. The results are forgotten when the context or
+organisation changes (`scopeRevision`) or on Hide, not when you only switch
+playhouse. The link is only there once acloud has said who you are, because
+`--mine` needs that. See
+[`DECISIONS.md`](DECISIONS.md#find-mine-in-all-playhouses-reads-one-playhouse-at-a-time--2026-12-25).
 
 `sortPlayrooms` is a pure helper. Sorting by age puts rooms with an unknown age
 (`ageMin` is `null`, shown as Not reported) last. Grid/List changes preserve

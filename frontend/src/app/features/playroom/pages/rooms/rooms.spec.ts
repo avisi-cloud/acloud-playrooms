@@ -10,7 +10,9 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { MessageService } from 'primeng/api';
 import { RoomsPageComponent } from './rooms';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
+import { UiSessionService } from '../../../../core/services/ui-session';
 import { ShellLayoutService } from '../../../../core/services/shell-layout';
+import { TerminalPlayhouseService } from '../../../../core/services/terminal-playhouse';
 import { listingToRoom, updateCache } from '../../../../shared/utils';
 import { ListingDto } from '../../../../shared/models';
 import { AcloudFeatureSupport, wailsApi } from '../../../../core/services/wails-api';
@@ -742,6 +744,117 @@ describe('RoomsPageComponent', () => {
       expect(root.textContent).not.toContain('Colleagues');
       expect(root.querySelectorAll('app-playroom-card')).toHaveLength(3);
       fixture.destroy();
+    });
+
+    it('leaves the Owner column out of Yours, and keeps it while the owner of a room is not known', async () => {
+      const columns = (root: HTMLElement) =>
+        [...root.querySelectorAll('.room-table th')].map((th) => th.textContent?.trim());
+      TestBed.inject(UiSessionService).setPlayroomView('list');
+      const known = await open([mine('api'), theirs('db')]);
+      expect(columns(known.root)).toEqual(['Name', 'Status', 'Size', 'Actions']);
+      expect(known.root.querySelector('.room-owner')).toBeNull();
+      known.fixture.destroy();
+      TestBed.resetTestingModule();
+      await TestBed.configureTestingModule({
+        imports: [RoomsPageComponent],
+        providers: [MessageService, provideRouter([])],
+      }).compileComponents();
+      TestBed.inject(UiSessionService).setPlayroomView('list');
+      const unknown = await open([mine('api'), theirs('db')], '');
+      expect(columns(unknown.root)).toEqual(['Name', 'Status', 'Owner', 'Size', 'Actions']);
+      expect(unknown.root.querySelectorAll('.room-owner')).toHaveLength(2);
+      unknown.fixture.destroy();
+    });
+
+    describe('Find mine in all playhouses', () => {
+      const elsewhereRoom = (name: string): ListingDto => ({
+        Name: name,
+        Owner: 'developer@example.test',
+        Status: 'Ready',
+        Image: 'opencode',
+      });
+
+      const link = (root: HTMLElement) => root.querySelector<HTMLButtonElement>('.find-mine');
+
+      it('is a link beside Yours and reads nothing until it is clicked', async () => {
+        const listPlayhouses = vi
+          .spyOn(wailsApi, 'listPlayhouses')
+          .mockResolvedValue([{ Slug: 'playhouse-a' }, { Slug: 'playhouse-b' }] as never);
+        const { root, fixture } = await open([mine('api')]);
+        expect(link(root)?.textContent?.trim()).toBe('Find mine in all playhouses');
+        expect(
+          link(root)?.closest('.section-head')?.querySelector('#yours-heading'),
+        ).not.toBeNull();
+        expect(headings(root)).toEqual(['Yours 1']);
+        expect(listPlayhouses).not.toHaveBeenCalled();
+        expect(root.querySelector('.elsewhere')).toBeNull();
+        fixture.destroy();
+      });
+
+      it('lists your rooms per playhouse, names one that cannot be read, and opens a room in its playhouse', async () => {
+        vi.spyOn(wailsApi, 'listPlayhouses').mockResolvedValue([
+          { Slug: 'playhouse-a' },
+          { Slug: 'playhouse-b' },
+          { Slug: 'playhouse-c' },
+        ] as never);
+        listPlayrooms.mockImplementation((input: { Playhouse?: string; Mine?: boolean }) => {
+          if (input.Mine && input.Playhouse === 'playhouse-c')
+            return Promise.reject(new Error('the playhouse is still provisioning'));
+          if (input.Mine) return Promise.resolve([elsewhereRoom('lost-room')]);
+          return Promise.resolve([]);
+        });
+        const choose = vi
+          .spyOn(TestBed.inject(TerminalPlayhouseService), 'choose')
+          .mockResolvedValue();
+        const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+        const { root, fixture } = await open([mine('api')]);
+
+        link(root)!.click();
+        await vi.waitFor(() => expect(fixture.componentInstance.elsewhere.running()).toBe(false));
+        fixture.detectChanges();
+
+        const groups = [...root.querySelectorAll('.elsewhere-group')];
+        expect(groups.map((group) => group.getAttribute('aria-label'))).toEqual([
+          'playhouse-b',
+          'playhouse-c',
+        ]);
+        expect(groups[0].textContent).toContain('lost-room');
+        expect(groups[0].textContent).toContain('Ready');
+        expect(groups[1].textContent).toContain('Could not read this playhouse');
+        expect(groups[1].textContent).toContain('still provisioning');
+        expect(root.querySelector('.elsewhere-summary')?.textContent).toContain(
+          '1 could not be read',
+        );
+
+        root
+          .querySelector<HTMLButtonElement>(
+            'button[aria-label="Open playroom lost-room in playhouse playhouse-b"]',
+          )!
+          .click();
+        expect(choose).toHaveBeenCalledWith('playhouse-b');
+        expect(navigate).toHaveBeenCalledWith(['/rooms', 'lost-room']);
+        fixture.destroy();
+      });
+
+      it('hides the results, and does not offer the search while acloud does not say who you are', async () => {
+        vi.spyOn(wailsApi, 'listPlayhouses').mockResolvedValue([{ Slug: 'playhouse-b' }] as never);
+        listPlayrooms.mockResolvedValue([]);
+        const { root, fixture } = await open([mine('api')]);
+        link(root)!.click();
+        await vi.waitFor(() => expect(fixture.componentInstance.elsewhere.running()).toBe(false));
+        fixture.detectChanges();
+        expect(root.querySelector('.elsewhere-summary')?.textContent).toContain(
+          'none of your playrooms are in them',
+        );
+        root.querySelector<HTMLButtonElement>('.elsewhere-hide')!.click();
+        fixture.detectChanges();
+        expect(root.querySelector('.elsewhere')).toBeNull();
+        fixture.destroy();
+
+        const unknown = await open([mine('api')], '');
+        expect(link(unknown.root)).toBeNull();
+        unknown.fixture.destroy();
+      });
     });
 
     it('sets sort and layout from the View menu and offers Select playrooms there', async () => {

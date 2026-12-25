@@ -940,7 +940,17 @@ const simulatedApi: typeof liveApi = {
     simulateFailure(input, 'session');
     if (simulatedFailureScenario === 'credential-store' && !credentialStoreAvoided)
       throw credentialStoreFailure();
-    const listed = rooms[roomKey(input.Playhouse ?? '')] ?? [];
+    // The long-named playhouse cannot be reached for Find mine, so the search has a failure to name.
+    if (
+      input.Mine &&
+      input.Playhouse === 'playhouse-platform-infrastructure-experiments-with-a-long-name'
+    )
+      throw new Error(
+        'kube client for playhouse "playhouse-platform-infrastructure-experiments-with-a-long-name": dial tcp 10.0.12.7:443: i/o timeout',
+      );
+    const listed = (rooms[roomKey(input.Playhouse ?? '')] ?? []).filter(
+      (entry) => !input.Mine || entry.Owner === dummyUser,
+    );
     const idleStopping = listed.find((entry) => entry.Name === 'api-development');
     if (
       initialQuery.get('idle') === 'stopped' &&

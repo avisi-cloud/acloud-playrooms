@@ -105,15 +105,19 @@ td {
   color: var(--tx-2);
   overflow-wrap: anywhere;
 }
-.room-size,
-.row-ports {
+.room-size {
   font-variant-numeric: tabular-nums;
 }
-.row-ports {
-  display: block;
-  font-size: 11px;
-}
-.row-port-mapping {
+/* The disk is discarded with the room; the card says the same in the same words. */
+.row-tag {
+  flex: none;
+  padding: 0 6px;
+  border: 1px solid var(--border-2);
+  border-radius: 5px;
+  color: var(--tx-2);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.5;
   white-space: nowrap;
 }
 .row-status-cell {
@@ -173,8 +177,7 @@ button.row-outdated:focus-visible {
   }
 }
 @container playroom-table (max-width: 540px) {
-  .room-owner,
-  .room-ports {
+  .room-owner {
     display: none;
   }
 }

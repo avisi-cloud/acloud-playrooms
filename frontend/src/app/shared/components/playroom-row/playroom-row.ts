@@ -1,6 +1,6 @@
 import { TooltipModule } from 'primeng/tooltip';
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, computed } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { MenuModule } from 'primeng/menu';
 import { PlayroomCardComponent } from '../playroom-card/playroom-card';
@@ -39,6 +39,9 @@ export class PlayroomRowComponent extends PlayroomCardComponent {
   protected override readonly createSimilarButtonOnFailedRoom = false;
   protected override readonly connectArrow = false;
 
+  /** Only when the list mixes owners, which is when acloud has not said who you are. */
+  @Input() showOwner = false;
+
   /**
    * One small meter per reported metric. The figure only shows once the metric
    * is almost full (the bar is amber then); below that the numbers are in the
@@ -64,9 +67,4 @@ export class PlayroomRowComponent extends PlayroomCardComponent {
       .map((metric) => `${metric.label} ${metric.text}`)
       .join(' · '),
   );
-
-  /** One entry per mapping, so a mapping like "8080 → 80" never splits across lines. */
-  portMappings(): string[] {
-    return this.room.ports ? this.room.ports.split(', ') : [];
-  }
 }
