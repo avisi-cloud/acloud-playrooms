@@ -19,6 +19,38 @@
 .page-header-title {
   flex-shrink: 0;
 }
+/* The playhouse's name, shown only while the sidebar is a strip. */
+.header-playhouse {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 260px;
+  margin-inline-start: -4px;
+  margin-inline-end: auto;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--link);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.header-playhouse:hover {
+  background: var(--surf-3);
+  border-color: var(--border-2);
+}
+.header-playhouse:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+.header-playhouse-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .search-field {
   position: relative;
   flex: 1 1 220px;
@@ -50,6 +82,18 @@
     flex: 0 0 100%;
     max-width: none;
     margin-inline-start: 0;
+  }
+}
+/* With the sidebar a strip the title also carries the playhouse's name, so the
+   search moves down sooner. Above 1100px the header is the one it always was. */
+@media (max-width: 1099.98px) {
+  @container rooms-header (max-width: 960px) {
+    .search-field {
+      order: 3;
+      flex: 0 0 100%;
+      max-width: none;
+      margin-inline-start: 0;
+    }
   }
 }
 :host ::ng-deep .page-header-actions .p-button {
@@ -319,6 +363,8 @@
   font-weight: 600;
   text-align: left;
 }
+/* Name, Status, Owner, Size, Ports, Actions: the image and the age sit under
+   the name, so they have no column. */
 .room-table th:nth-child(2) {
   width: 118px;
 }
@@ -326,27 +372,16 @@
   width: 112px;
 }
 .room-table th:nth-child(4) {
-  width: 92px;
-}
-.room-table th:nth-child(5) {
   width: 120px;
 }
-.room-table th:nth-child(6) {
-  width: 40px;
-}
-.room-table th:nth-child(7) {
+.room-table th:nth-child(5) {
   width: 112px;
 }
-.room-table th:nth-child(8) {
+.room-table th:nth-child(6) {
   width: 170px;
   text-align: right;
 }
 @container playroom-table (max-width: 900px) {
-  .room-table th:nth-child(5) {
-    display: none;
-  }
-}
-@container playroom-table (max-width: 760px) {
   .room-table th:nth-child(4) {
     display: none;
   }
@@ -355,16 +390,13 @@
   .room-table th:nth-child(3) {
     width: 70px;
   }
-  .room-table th:nth-child(6) {
-    width: 44px;
-  }
-  .room-table th:nth-child(7) {
+  .room-table th:nth-child(5) {
     width: 90px;
   }
 }
 @container playroom-table (max-width: 540px) {
   .room-table th:nth-child(3),
-  .room-table th:nth-child(7) {
+  .room-table th:nth-child(5) {
     display: none;
   }
 }

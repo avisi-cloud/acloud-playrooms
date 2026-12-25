@@ -65,6 +65,15 @@ for (const theme of ['light', 'dark']) {
       await expectNoAxeViolations(page);
     });
 
+    test('checks the icon strip and the list at 900px', async ({ page }) => {
+      await page.setViewportSize({ width: 900, height: 650 });
+      await page.goto('/rooms');
+      await chooseLayout(page, 'List');
+      await expect(page.getByRole('table', { name: 'Yours', exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: /Choose playhouse:/ })).toBeVisible();
+      await expectNoAxeViolations(page);
+    });
+
     test('checks the View menu', async ({ page }) => {
       await page.goto('/rooms');
       await openViewMenu(page);

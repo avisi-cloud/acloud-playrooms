@@ -32,7 +32,7 @@ describe('UpdateNoticesComponent', () => {
     localStorage.clear();
   });
 
-  async function renderNotices(placement: 'sidebar' | 'page' = 'sidebar') {
+  async function renderNotices(placement: 'sidebar' | 'strip' | 'page' = 'sidebar') {
     const fixture = TestBed.createComponent(UpdateNoticesComponent);
     fixture.componentRef.setInput('placement', placement);
     await TestBed.inject(UpdatesService).start();
@@ -79,6 +79,26 @@ describe('UpdateNoticesComponent', () => {
       .click();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.sidebar-update')).toBeNull();
+  });
+
+  it('is an icon with a dot and an accessible name in the collapsed strip, with the same details', async () => {
+    const fixture = await renderNotices('strip');
+    const button = fixture.nativeElement.querySelector('button.strip-update') as HTMLButtonElement;
+    expect(button.getAttribute('aria-label')).toBe('Update 1.1.0 available');
+    expect(button.textContent?.trim()).toBe('');
+    expect(fixture.nativeElement.querySelector('.sidebar-update')).toBeNull();
+    const details = await openDetails(fixture);
+    expect(details.textContent).toContain('Version 1.1.0 is available');
+  });
+
+  it('draws nothing in the strip while there is no update', async () => {
+    vi.mocked(wailsApi.checkUpdates).mockResolvedValue({
+      AppVersion: '',
+      AcloudVersion: '',
+      AcloudChannel: 'stable',
+    });
+    const fixture = await renderNotices('strip');
+    expect(fixture.nativeElement.querySelector('button')).toBeNull();
   });
 
   it('shows the beta channel in the notice and how to switch, without a way to run it', async () => {
