@@ -49,6 +49,17 @@
 .footer-spacer {
   flex: 1;
 }
+/* The Connect when ready switch sits left of the Create button, with its label. */
+.connect-when-ready {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 4px;
+  font-size: 0.875rem;
+  color: var(--p-text-color);
+  cursor: pointer;
+  white-space: nowrap;
+}
 .footer-btn {
   display: inline-flex;
   align-items: center;

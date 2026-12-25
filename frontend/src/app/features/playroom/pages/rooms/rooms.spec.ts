@@ -23,6 +23,7 @@ import {
   PlayroomColleagueRowComponent,
   PlayroomRowComponent,
 } from '../../../../shared/components';
+import { ConnectWhenReadyService } from '../../../../core/services/connect-when-ready';
 import { PlayroomConnectService } from '../../../../core/services/playroom-connect';
 import { HOLD_OFF } from '../../../../shared/utils/room-hold';
 
@@ -212,6 +213,22 @@ describe('RoomsPageComponent', () => {
     expect(opened?.form.name).toMatch(/^[a-z]+-[a-z]+$/);
     expect(opened?.form.playhouse).toBe('playhouse-a');
     expect(opened?.mode).toBe('advanced');
+    fixture.destroy();
+  });
+
+  it('waits for a room when its card switch is turned on, and stops when it is turned off', async () => {
+    vi.spyOn(wailsApi, 'listPlayroomImages').mockResolvedValue([]);
+    vi.spyOn(wailsApi, 'getPlayroomDefaults').mockResolvedValue([]);
+    TestBed.inject(PlayroomStateService).selectPlayhouse('playhouse-a');
+    const waiting = TestBed.inject(ConnectWhenReadyService);
+    const fixture = TestBed.createComponent(RoomsPageComponent);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const card = fixture.debugElement.query(By.css('app-playroom-card'));
+    card.triggerEventHandler('connectWhenReadyChange', true);
+    expect(waiting.isWaiting('playhouse-a-room')).toBe(true);
+    card.triggerEventHandler('connectWhenReadyChange', false);
+    expect(waiting.isWaiting('playhouse-a-room')).toBe(false);
     fixture.destroy();
   });
 

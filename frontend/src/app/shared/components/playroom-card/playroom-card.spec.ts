@@ -47,6 +47,56 @@ describe('PlayroomCardComponent', () => {
     await TestBed.configureTestingModule({ imports: [PlayroomCardComponent] }).compileComponents();
   });
 
+  describe('Connect when it is ready', () => {
+    const creating: Playroom = { ...room, status: 'creating' };
+    const switchOf = (root: HTMLElement) =>
+      root.querySelector<HTMLInputElement>('.card-connect-when-ready input[type="checkbox"]');
+
+    function cardFor(overrides: Partial<Playroom> = {}, user = 'me') {
+      const fixture = TestBed.createComponent(PlayroomCardComponent);
+      fixture.componentRef.setInput('room', { ...creating, ...overrides });
+      fixture.componentRef.setInput('currentUser', user);
+      fixture.detectChanges();
+      return fixture;
+    }
+
+    it('has a labelled switch on your room that is being created, off at first', () => {
+      const root = cardFor().nativeElement as HTMLElement;
+      const input = switchOf(root);
+      expect(input).not.toBeNull();
+      expect(input?.checked).toBe(false);
+      expect(root.querySelector('label.card-connect-when-ready')?.textContent).toContain(
+        "Connect when it's ready",
+      );
+    });
+
+    it('shows the switch on when the room is waiting', async () => {
+      const fixture = cardFor();
+      fixture.componentRef.setInput('connectWhenReady', true);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(switchOf(fixture.nativeElement)?.checked).toBe(true);
+    });
+
+    it('says when the switch is turned on and off', () => {
+      const fixture = cardFor();
+      const changes: boolean[] = [];
+      fixture.componentInstance.connectWhenReadyChange.subscribe((on) => changes.push(on));
+      switchOf(fixture.nativeElement)?.click();
+      fixture.componentRef.setInput('connectWhenReady', true);
+      fixture.detectChanges();
+      switchOf(fixture.nativeElement)?.click();
+      expect(changes).toEqual([true, false]);
+    });
+
+    it('has no switch on a colleague room, or on a room that is not being created', () => {
+      expect(switchOf(cardFor({}, 'someone-else').nativeElement)).toBeNull();
+      expect(switchOf(cardFor({ status: 'ready' }).nativeElement)).toBeNull();
+      expect(switchOf(cardFor({ status: 'failed' }).nativeElement)).toBeNull();
+    });
+  });
+
   it('shows reported usage and removes it when a refreshed room has no stats', () => {
     const fixture = TestBed.createComponent(PlayroomCardComponent);
     const root = fixture.nativeElement as HTMLElement;

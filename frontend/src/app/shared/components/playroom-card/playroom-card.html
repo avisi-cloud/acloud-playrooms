@@ -164,6 +164,21 @@
       <p class="card-note card-idle-stop">{{ idleLine }}</p>
     }
     <div class="card-actions">
+      <!-- Only for your own room that is being created; the Rooms page keeps who is waiting. -->
+      @if (room.status === 'creating' && room.owner === currentUser) {
+        <label
+          class="card-connect-when-ready"
+          [attr.for]="'connect-when-ready-' + room.name"
+          (click)="$event.stopPropagation()"
+        >
+          <p-toggleswitch
+            [inputId]="'connect-when-ready-' + room.name"
+            [ngModel]="connectWhenReady"
+            (ngModelChange)="connectWhenReadyChange.emit($event)"
+          />
+          <span>Connect when it's ready</span>
+        </label>
+      }
       @if (pendingOperation) {
         <span role="status">{{ pendingOperation }}…</span>
       } @else if (room.status === 'ready') {

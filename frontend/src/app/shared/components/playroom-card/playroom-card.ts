@@ -9,9 +9,11 @@ import {
   computed,
   signal,
 } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { MenuItem } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { MenuModule } from 'primeng/menu';
+import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { STATUS } from '../../data';
 import { Playroom } from '../../models';
 import {
@@ -64,7 +66,9 @@ interface UsageItem {
   imports: [
     TooltipModule,
     CommonModule,
+    FormsModule,
     ButtonModule,
+    ToggleSwitchModule,
     MenuModule,
     ConnectSplitButtonComponent,
     DescribedMenuItemComponent,
@@ -134,6 +138,9 @@ export class PlayroomCardComponent {
   }
   private readonly currentUserSignal = signal('');
   @Input() pendingOperation = '';
+  /** Whether a terminal opens by itself when this room that is being created is ready. */
+  @Input() connectWhenReady = false;
+  @Output() connectWhenReadyChange = new EventEmitter<boolean>();
   @Input() nodeStartHint: string | null = null;
 
   @Output() openRoom = new EventEmitter<string>();

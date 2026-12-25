@@ -913,6 +913,15 @@
         </svg>
       </button>
       <div class="footer-spacer"></div>
+      <!-- Opens a terminal by itself once the new room is ready; remembered, and off at first. -->
+      <label class="connect-when-ready" for="create-connect-when-ready">
+        <p-toggleswitch
+          inputId="create-connect-when-ready"
+          [ngModel]="connectWhenReady"
+          (ngModelChange)="connectWhenReady = $event"
+        />
+        <span>Connect when ready</span>
+      </label>
       <!-- Advanced has Back and Next here instead; the header's close button cancels (DESIGN.md §8). -->
       @if (mode === 'easy') {
         <p-button
