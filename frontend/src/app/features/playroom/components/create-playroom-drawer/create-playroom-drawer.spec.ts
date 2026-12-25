@@ -1617,12 +1617,12 @@ describe('Create playroom drawer: suggested name and API key line', () => {
       const component = drawer();
       expect(component.stepTabs().map((tab) => tab.label)).toEqual([
         'Inside',
-        'Resources',
+        'Size and files',
         'Access',
         'Safety',
         'Review',
       ]);
-      expect(component.nextStepLabel()).toBe('Resources');
+      expect(component.nextStepLabel()).toBe('Size and files');
       component.step = 3;
       expect(component.nextStepLabel()).toBe('Review');
       component.step = 4;
@@ -1695,14 +1695,54 @@ describe('Create playroom drawer: suggested name and API key line', () => {
       expect(component.reviewHasNothingInside()).toBe(false);
     });
 
-    it('steps the wait timeout and leaves a value it cannot step alone', () => {
+    it('merges waiting into one choice and keeps the timeout when waiting is turned off', () => {
       const component = drawer();
       component.form.waitTimeout = '10m';
-      component.stepWaitTimeout(1);
-      expect(component.form.waitTimeout).toBe('15m');
-      component.form.waitTimeout = '90s';
-      component.stepWaitTimeout(1);
-      expect(component.form.waitTimeout).toBe('90s');
+      expect(component.waitChoice()).toBe('10m');
+      component.chooseWait('none');
+      expect(component.form.noWait).toBe(true);
+      expect(component.form.waitTimeout).toBe('10m');
+      expect(component.waitChoice()).toBe('none');
+      component.chooseWait('20m');
+      expect(component.form.noWait).toBe(false);
+      expect(component.form.waitTimeout).toBe('20m');
+    });
+
+    it('keeps a wait timeout from your defaults that is not in the list as a choice', () => {
+      const component = drawer();
+      component.form.waitTimeout = '15m';
+      expect(component.waitChoices().map((choice) => choice.label)).toEqual([
+        "Don't wait",
+        'Up to 5 min',
+        'Up to 10 min',
+        'Up to 15 min',
+        'Up to 20 min',
+        'Up to 30 min',
+      ]);
+      expect(component.waitChoice()).toBe('15m');
+    });
+
+    it('sends the same wait inputs as before for the same choices', () => {
+      const component = drawer();
+      component.form.name = 'demo';
+      component.chooseWait('30m');
+      expect(component.toInput()).toMatchObject({ NoWait: false, WaitTimeout: '30m' });
+      component.chooseWait('none');
+      expect(component.toInput()).toMatchObject({ NoWait: true });
+    });
+
+    it('puts the dot on Size and files, not Safety, for a disposable home folder', async () => {
+      const fixture = await openAdvanced();
+      const component = fixture.componentInstance;
+      component.form.ephemeral = true;
+      fixture.detectChanges();
+      const tabs = [...document.body.querySelectorAll('.step-tab')];
+      const withDot = tabs.filter((tab) => tab.querySelector('.step-tab-dot'));
+      expect(withDot.map((tab) => tab.querySelector('.step-tab-label')?.textContent)).toEqual([
+        'Size and files',
+      ]);
+      expect(document.body.querySelector('.step-tab-number')).toBeNull();
+      fixture.destroy();
     });
 
     it('opens the extra capabilities row on the Safety step when the image needs privileged mode', async () => {
@@ -1730,7 +1770,7 @@ describe('Create playroom drawer: suggested name and API key line', () => {
       fixture.detectChanges();
       expect(document.body.textContent).toContain('Changed from your defaults');
       expect(document.body.textContent).toContain(
-        'Resources, Safety and everything else use your defaults.',
+        'Size and files, Safety and everything else use your defaults.',
       );
       fixture.destroy();
     });

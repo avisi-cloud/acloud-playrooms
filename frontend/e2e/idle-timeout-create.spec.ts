@@ -1,4 +1,11 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+
+async function openStep(drawer: Locator, step: RegExp) {
+  await drawer
+    .getByRole('navigation', { name: 'Create playroom settings' })
+    .getByRole('button', { name: step })
+    .click();
+}
 
 async function openCreateSafety(page: Page, name: string) {
   await page.getByRole('button', { name: /\bCreate playroom$/ }).click();
@@ -6,7 +13,7 @@ async function openCreateSafety(page: Page, name: string) {
   await drawer.getByRole('button', { name: 'Advanced', exact: true }).click();
   await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill(name);
   await drawer
-    .getByRole('navigation', { name: 'Wizard steps' })
+    .getByRole('navigation', { name: 'Create playroom settings' })
     .getByRole('button', { name: /Safety/ })
     .click();
   return drawer;
@@ -62,12 +69,17 @@ test('hides idle stop for ephemeral rooms and preserves the Never choice', async
   const command = drawer.locator('app-command-preview');
   await expect(command).toContainText('--idle-timeout off');
 
+  // The disposable home folder is about your files, so it sits under Size and files.
+  await openStep(drawer, /Size and files/);
   const ephemeral = drawer.getByRole('switch', { name: 'Disposable home folder', exact: true });
   await ephemeral.click();
+  await openStep(drawer, /Safety/);
   await expect(idleStop).toHaveCount(0);
   await expect(drawer.getByText(/An ephemeral playroom never stops by itself/)).toBeVisible();
   await expect(command).not.toContainText('--idle-timeout');
+  await openStep(drawer, /Size and files/);
   await ephemeral.click();
+  await openStep(drawer, /Safety/);
   await expect(idleStop).toHaveText('Never');
 
   await drawer.getByRole('button', { name: /\bCreate playroom$/ }).click();
@@ -95,6 +107,13 @@ test('explains that idle stop needs a playhouse update and opens it from the cre
     name: 'Search playrooms, playhouses and actions',
   });
   await search.fill('Switch playhouse: playhouse-platform-shared');
+  // The playhouses are read after the palette opens; Enter on an empty list does nothing.
+  await expect(
+    palette.getByRole('option', {
+      name: /Switch playhouse: playhouse-platform-shared/,
+      selected: true,
+    }),
+  ).toBeVisible();
   await search.press('Enter');
   await expect(palette).toBeHidden();
   const drawer = await openCreateSafety(page, 'old-layout-room');

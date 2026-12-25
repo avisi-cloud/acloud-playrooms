@@ -8,7 +8,7 @@ export type CreateStepKey = 'inside' | 'resources' | 'access' | 'safety' | 'revi
 
 export const CREATE_STEP_LABELS: Record<CreateStepKey, string> = {
   inside: 'Inside',
-  resources: 'Resources',
+  resources: 'Size and files',
   access: 'Access',
   safety: 'Safety',
   review: 'Review',
@@ -19,13 +19,12 @@ export type CreateStepWithSettings = Exclude<CreateStepKey, 'review'>;
 /** The command inputs each step edits; Name and Playhouse belong to no step. */
 export const INPUT_FIELDS_OF_STEP: Record<CreateStepWithSettings, (keyof PlayroomCreateInput)[]> = {
   inside: ['Image', 'GitRepos', 'EnvVars', 'Copies'],
-  resources: ['Storage', 'CPURequest', 'CPULimit', 'MemoryRequest', 'MemoryLimit'],
+  resources: ['Storage', 'CPURequest', 'CPULimit', 'MemoryRequest', 'MemoryLimit', 'Ephemeral'],
   access: ['Exposure', 'Ports', 'NodePortSSH', 'SSHKey', 'ProxyGroup'],
   safety: [
     'Capabilities',
     'CapAdd',
     'ReadOnly',
-    'Ephemeral',
     'IdleTimeout',
     'Privileged',
     'WorkspaceNamespace',
@@ -34,9 +33,6 @@ export const INPUT_FIELDS_OF_STEP: Record<CreateStepWithSettings, (keyof Playroo
     'HTTPProxyFiles',
     'HTTPProxyCAFile',
     'HTTPProxyGenerateCADir',
-    'NoWait',
-    'WaitTimeout',
-    'ForceInstall',
   ],
 };
 
@@ -84,7 +80,17 @@ export function describeStepChanges(
     case 'inside':
       return [];
     case 'resources':
-      return [`${describeResourcesInPlainWords(form)} · ${form.storage} disk`];
+      phrases.push(
+        [
+          changed('Storage', 'CPURequest', 'CPULimit', 'MemoryRequest', 'MemoryLimit'),
+          `${describeResourcesInPlainWords(form)} · ${form.storage} disk`,
+        ],
+        [
+          changed('Ephemeral'),
+          form.ephemeral ? 'home folder is wiped on restart' : 'home folder is kept',
+        ],
+      );
+      break;
     case 'access':
       phrases.push(
         [changed('Exposure'), form.exposure ? exposureLabel(form) : 'Playhouse default'],
@@ -115,21 +121,11 @@ export function describeStepChanges(
         [changed('CapAdd'), `${filledCapAdd.length} added capabilities`],
         [changed('ReadOnly'), form.readOnly ? 'read-only system files' : 'writable system files'],
         [
-          changed('Ephemeral'),
-          form.ephemeral ? 'disposable home folder' : 'persistent home folder',
-        ],
-        [
           changed('WorkspaceNamespace'),
           form.workspaceNamespace ? 'own Kubernetes namespace' : 'no Kubernetes namespace',
         ],
         [changed('HTTPProxyImage'), `HTTP proxy · ${form.httpProxyImage}`],
         [changed('Privileged'), form.privileged ? 'privileged' : 'not privileged'],
-        [changed('NoWait'), form.noWait ? "doesn't wait" : 'waits for it'],
-        [changed('WaitTimeout'), `waits up to ${form.waitTimeout}`],
-        [
-          changed('ForceInstall'),
-          form.forceInstall ? 'signs in to the playhouse again' : 'no new sign-in',
-        ],
       );
       break;
   }

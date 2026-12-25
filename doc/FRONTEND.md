@@ -411,27 +411,31 @@ and the rest use your defaults.", or "N advanced settings changed from your
 defaults.", with **Show them**, which opens Advanced on Review.
 
 Advanced has five steps, `CreateStepKey` in `create-steps.ts`, as horizontal tabs
-under the header (`app-step-tabs`: number circle, label, cyan underline on the active
-one). Create works on every step; Back shows from step 2 and **Next: <step>** names
+under the header (`app-step-tabs`: label and a cyan underline on the active one, no numbers, because
+Create works on every tab; the nav is named "Create playroom settings" or "Edit playroom
+settings"). Create works on every step; Back shows from step 2 and **Next: <step>** names
 where it goes. A cyan dot follows the label of a step whose inputs differ from the
 inputs built from your defaults, computed per step like the Easy count from
 `INPUT_FIELDS_OF_STEP`.
 
 - **Inside:** the coding tool tiles and the repositories (as in Easy), the name, environment
   variables and copy paths.
-- **Resources:** Size and the resource sliders.
+- **Size and files:** Size and the resource sliders, then the disposable home folder
+  switch (its change puts the dot here).
 - **Access:** Exposure as a segmented control, forwarded ports, "Also allow SSH over a
   NodePort", the SSH key and a folded Proxy group.
 - **Safety:** Capabilities as a segmented control, a list of switches (read-only
-  system files, disposable home folder, own Kubernetes namespace), a folded row
+  system files, own Kubernetes namespace), idle stop, and a folded row
   "Extra capabilities and privileged mode" (added capabilities, the privileged switch,
-  its warning and the acknowledgement; open while any of it is in use) and **When
-  creating** (wait timeout stepper in five-minute steps, Don't wait, sign in again).
-  A wait timeout that is not whole minutes shows as typed and is not stepped.
+  its warning and the acknowledgement; open while any of it is in use).
 - **Review:** the name and image as a title, a "What's inside" list with Edit, and
-  "Changed from your defaults" with one row per differing step (Resources, Access,
-  Safety) and an Edit link each, then "Everything else uses your defaults." The
-  blocking error, if any, shows under the lists.
+  "Changed from your defaults" with one row per differing step (Size and files, Access,
+  Safety) and an Edit link each, then **When creating** (one select: Don't wait, or up
+  to 5, 10, 20 or 30 minutes, with a timeout from your defaults that is not in the list
+  kept as a choice; and "Sign in to the playhouse again first"), then "Everything else
+  uses your defaults." The blocking error, if any, shows under the lists. Waiting is one
+  choice on screen but two inputs for acloud (`NoWait`, `WaitTimeout`), which belong to
+  no step, so they never put a dot on a tab.
 
 `goToPrivilegedModeOnSafetyStep()` (the image error and the failed-create return) opens
 Safety with the folded row open.
@@ -487,7 +491,7 @@ maximum falls below your default guaranteed value, the guaranteed value follows
 it down to a supported stop and the panel shows the adjustment. Raising the
 maximum restores the default guaranteed value when it fits again.
 
-Advanced **Resources** has a two-handle slider for each of CPU and memory and a
+Advanced **Size and files** has a two-handle slider for each of CPU and memory and a
 single slider for disk. Each handle uses its own Defaults stops from
 `shared/data/playroom-resource-settings.ts`. Both handles offer **None** as their
 first stop. Existing values outside the lists are shown with their current
@@ -824,6 +828,18 @@ the computer’s appearance, including the native window background. Theme contr
 live in Settings. AME Robot defaults to on and can be hidden from Appearance.
 Activity and Notifications share one row in the sidebar footer.
 
+**Narrow windows.** Below 1100px (`COMPACT_SHELL_MAX_WIDTH` in
+`core/services/shell-layout.ts`, kept in step with the media query at the end of
+`app-sidebar.css`) the sidebar is a 64px strip of icons, by width alone. Three
+helper classes in `app.html` say what each element does in the strip:
+`strip-hide` (drawn as one pixel but still read out, so the icon keeps its
+accessible name), `strip-gone` (removed) and `strip-only` (exists only in the
+strip: the compatibility warning and `<app-update-notices placement="strip">`,
+an icon with a dot). `ShellLayoutService.compact` is the same breakpoint as a
+signal, for what CSS cannot do: tooltips are on only while collapsed, and the
+Playrooms header shows the playhouse name as a button opening the chooser. See
+[`DECISIONS.md`](DECISIONS.md#the-sidebar-becomes-an-icon-strip-below-1100px--2026-12-25).
+
 ## Scope: context and organisation
 
 The sidebar reads top-down as a hierarchy — context → organisation → playhouse →
@@ -907,12 +923,18 @@ presentational inputs, outputs and action behavior; the table's Size
 column shows CPU and memory request / limit plus disk allocation. Missing row
 metadata says **Not reported**; reported empty ports say **None**. Owners use
 the same **you** / owner label as cards, with full owner names in title tooltips.
-Name and Image truncate with title tooltips. Cards and rows show the short image
+Names wrap to a second line before they are cut, and the full name is in the
+tooltip. Cards and rows show the short image
 name from `shortImageName` (last path segment plus tag, for example
 `opencode:latest`); the full reference stays in the tooltip, and search, Create
-similar, copy details and room details keep the full value. The table fits its
-container with compact icon actions always at the right; below 850px of table
-space, Size is hidden and remains available in room details.
+similar, copy details and room details keep the full value. In the table the
+image and the age sit under the name (columns: Name, Status, Owner, Size, Ports,
+Actions), followed by three small usage meters (CPU, Mem, Disk): the exact
+numbers are in one tooltip on the group, and a meter at 80% or more is amber and
+shows its percent. A metric without a known limit has no bar and shows its
+value. The table fits its container with compact icon actions always at the
+right; below 900px of table space, Size is hidden and remains available in room
+details.
 
 `sortPlayrooms` is a pure helper. Sorting by age puts rooms with an unknown age
 (`ageMin` is `null`, shown as Not reported) last. Grid/List changes preserve

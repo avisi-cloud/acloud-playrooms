@@ -10,6 +10,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { MessageService } from 'primeng/api';
 import { RoomsPageComponent } from './rooms';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
+import { ShellLayoutService } from '../../../../core/services/shell-layout';
 import { listingToRoom, updateCache } from '../../../../shared/utils';
 import { ListingDto } from '../../../../shared/models';
 import { AcloudFeatureSupport, wailsApi } from '../../../../core/services/wails-api';
@@ -67,6 +68,29 @@ describe('RoomsPageComponent', () => {
     expect(root.querySelector('app-playroom-breadcrumb')).toBeNull();
     expect(root.textContent).not.toContain('Requested');
     fixture.destroy();
+  });
+
+  it('names the playhouse in the header and opens the chooser only while the sidebar is a strip', async () => {
+    const state = TestBed.inject(PlayroomStateService);
+    state.selectPlayhouse('playhouse-a');
+    const layout = TestBed.inject(ShellLayoutService);
+    layout.compact.set(false);
+    const fixture = TestBed.createComponent(RoomsPageComponent);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.header-playhouse')).toBeNull();
+
+    layout.compact.set(true);
+    fixture.detectChanges();
+    const button = root.querySelector('.header-playhouse') as HTMLButtonElement;
+    expect(button.textContent).toContain('playhouse-a');
+    expect(button.getAttribute('aria-label')).toBe('Choose playhouse: playhouse-a');
+    expect(button.getAttribute('aria-haspopup')).toBe('dialog');
+    button.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.showPlayhouseChooser).toBe(true);
+    expect(button.getAttribute('aria-expanded')).toBe('true');
   });
 
   it('puts the shortcuts on the controls and writes Create playroom the way the drawer does', async () => {

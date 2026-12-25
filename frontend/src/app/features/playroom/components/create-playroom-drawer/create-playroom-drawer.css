@@ -420,3 +420,12 @@
 .step-card > .proxy-namespace-hint {
   margin-top: -14px;
 }
+
+/* The wait choice in Review sits in a row like the switches: a select that is as quiet as they are. */
+.stepper-row ::ng-deep .p-select {
+  height: 34px;
+  font-size: 13px;
+}
+.stepper-row ::ng-deep .p-select-label {
+  font-size: 13px;
+}

@@ -65,6 +65,15 @@ for (const theme of ['light', 'dark']) {
       await expectNoAxeViolations(page);
     });
 
+    test('checks the icon strip and the list at 900px', async ({ page }) => {
+      await page.setViewportSize({ width: 900, height: 650 });
+      await page.goto('/rooms');
+      await chooseLayout(page, 'List');
+      await expect(page.getByRole('table', { name: 'Yours', exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: /Choose playhouse:/ })).toBeVisible();
+      await expectNoAxeViolations(page);
+    });
+
     test('checks the View menu', async ({ page }) => {
       await page.goto('/rooms');
       await openViewMenu(page);
@@ -246,7 +255,9 @@ for (const theme of ['light', 'dark']) {
       await page.getByRole('button', { name: /Create playroom$/ }).click();
       const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
       await drawer.getByRole('button', { name: 'Advanced', exact: true }).click();
-      await expect(drawer.getByRole('navigation', { name: 'Wizard steps' })).toBeVisible();
+      await expect(
+        drawer.getByRole('navigation', { name: 'Create playroom settings' }),
+      ).toBeVisible();
       await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill('picker-room');
       const search = drawer.getByRole('combobox', { name: 'Add a repository' });
       await search.fill('console');

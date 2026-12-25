@@ -17,9 +17,7 @@ test('shows your rooms as dense rows, colleagues as a list, and remembers both o
     'Name',
     'Status',
     'Owner',
-    'Image',
     'Size',
-    'Age',
     'Ports',
     'Actions',
   ]);

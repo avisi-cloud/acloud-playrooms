@@ -57,6 +57,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { SelectModule } from 'primeng/select';
 import { ButtonModule } from 'primeng/button';
 import { DrawerModule } from 'primeng/drawer';
 import { InputTextModule } from 'primeng/inputtext';
@@ -85,7 +86,7 @@ import {
   inputFieldsDifferentFromDefaults,
   stepsWithFields,
 } from './create-steps';
-import { describeWaitTimeout, steppedWaitTimeout } from '../../../../shared/utils/wait-timeout';
+import { DONT_WAIT, waitChoices } from '../../../../shared/utils/wait-timeout';
 import type { PlayhouseEntry } from '../../../../shared/models/playhouse';
 import { findPlayhouse } from '../../../../shared/utils/playhouse-reference';
 import { CommandPreviewComponent } from '../../../../shared/components/command-preview/command-preview';
@@ -208,6 +209,7 @@ const INPUT_FIELDS_SHOWN_IN_EASY_MODE: (keyof PlayroomCreateInput)[] = [
     TokenListEditorComponent,
     GitRepositoryEditorComponent,
     FormsModule,
+    SelectModule,
     DrawerModule,
     ButtonModule,
     InputTextModule,
@@ -875,13 +877,19 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
     });
   }
 
-  /** A value that is not whole minutes stays as typed, so nothing is guessed. */
-  stepWaitTimeout(direction: 1 | -1): void {
-    const stepped = steppedWaitTimeout(this.form.waitTimeout, direction);
-    if (stepped) this.form.waitTimeout = stepped;
+  /** Waiting is one choice for the person, but two inputs for acloud: the timeout stays when Don't wait is chosen. */
+  waitChoices() {
+    return waitChoices(this.form.waitTimeout);
   }
 
-  readonly describeWaitTimeout = describeWaitTimeout;
+  waitChoice(): string {
+    return this.form.noWait ? DONT_WAIT : this.form.waitTimeout.trim();
+  }
+
+  chooseWait(choice: string): void {
+    this.form.noWait = choice === DONT_WAIT;
+    if (choice !== DONT_WAIT) this.form.waitTimeout = choice;
+  }
 
   readonly sizeOptions: PlayroomSize[] = ['defaults', 'small', 'medium', 'max', 'custom'];
   customSizeOpen = false;

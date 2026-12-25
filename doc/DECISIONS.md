@@ -41,6 +41,7 @@ it, update the entry.
 
 **Settled**
 
+- [The sidebar becomes an icon strip below 1100px](#the-sidebar-becomes-an-icon-strip-below-1100px--2026-12-25)
 - [Yours and Colleagues replace Mine and Group by owner](#yours-and-colleagues-replace-mine-and-group-by-owner--2026-12-24)
 - [Idle stops come from acloud](#idle-stops-come-from-acloud--2026-12-24)
 - [Evening stops run inside the app](#evening-stops-run-inside-the-app) (replaced by acloud's idle stop)
@@ -119,12 +120,15 @@ partial file, such as defaults only.
 
 Explanations sit behind ⓘ tooltips instead of hint lines, and the command is behind
 the footer's arrow, because users found the drawer bloated even though every
-function worked. Advanced steps follow what a person thinks about (Inside,
-Resources, Access, Safety, Review), not the CLI's flag groups, so repositories no
-longer sit under "Forwarding". Create works on every step and Review lists only what
-is inside and what differs from your defaults. A step's dot and Review rows come
+function worked. Advanced steps follow what a person thinks about (Inside, Size and
+files, Access, Safety, Review), not the CLI's flag groups, so repositories no
+longer sit under "Forwarding". The tabs have no numbers, because Create works on
+every tab and numbers say "walk through these". Review lists what is inside, what
+differs from your defaults and **When creating** (wait, sign in again), which is how
+the command runs and not a setting of the room. A step's dot and Review rows come
 from the same comparison with your defaults as the Easy count. The name stays on
-the Inside step because it is required and has no other home.
+the Inside step because it is required and has no other home. The disposable home
+folder is under Size and files, next to disk, because it is about your files.
 
 ### Playroom templates use a strict versioned JSON file
 
@@ -388,6 +392,39 @@ should be confirmed or replaced deliberately.**
 ---
 
 ## Settled
+
+### The sidebar becomes an icon strip below 1100px — 2026-12-25
+
+At the 900px minimum width the sidebar took 265px, room names shrank to "api-…"
+and the usage text wrapped one word per line, so a row grew taller than a card.
+Below 1100px the sidebar is now a 64px strip of icons; from 1100px it is exactly
+what it was. The window width alone decides: there is no setting, because a
+preference would only be one more thing to find for a problem that goes away
+when the window is wider.
+
+The strip keeps the logo, the playhouse switch, Playrooms, the tool warning,
+Activity, Notifications, Settings and the account. Every icon has a tooltip and
+an accessible name; the text it replaces stays in the page, drawn as one pixel,
+so a screen reader still reads "Playhouse playhouse-platform-dev, Switch
+playhouse". What the strip has no room for as text (the acloud compatibility
+warning, "Acloud not found", an available update) becomes an icon with a dot.
+Things that only describe the preview (the Dummy data note) and the mascot are
+left out.
+
+With the sidebar collapsed the playhouse's name would be nowhere on screen, so
+the Playrooms header shows it as a button with a chevron that opens the same
+chooser. It only exists while collapsed. The other pages keep what they had:
+room details already name it in the breadcrumb.
+
+The list puts the image and the age under the room name and drops the Image and
+Age columns; the Image column's tooltip moved to the image, so a long registry
+path is still readable in full. Usage is three small meters. Below 80% the exact
+numbers are in the tooltip; from 80% the meter is amber and shows the percent,
+the same limit as the cards. A metric without a known limit has no bar and says
+its value, because a bar would be a guess. A long name wraps to a second line
+before it is cut.
+
+Owner and Ports stay as columns: they were not part of this change.
 
 ### Yours and Colleagues replace Mine and Group by owner — 2026-12-24
 

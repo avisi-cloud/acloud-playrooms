@@ -1,4 +1,4 @@
-<nav class="step-tabs" aria-label="Wizard steps">
+<nav class="step-tabs" [attr.aria-label]="label">
   @for (step of steps; track step.key; let i = $index) {
     <button
       type="button"
@@ -7,7 +7,6 @@
       [attr.aria-current]="i === activeIndex ? 'step' : null"
       (click)="stepSelect.emit(i)"
     >
-      <span class="step-tab-number" aria-hidden="true">{{ i + 1 }}</span>
       <span class="step-tab-label">{{ step.label }}</span>
       @if (step.changed) {
         <span class="step-tab-dot" aria-hidden="true"></span>

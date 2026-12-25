@@ -30,11 +30,14 @@
 .colleague-pin[aria-pressed='true'] {
   color: var(--link);
 }
+/* A long name wraps onto a second line before it is cut; the tooltip has the rest. */
 .colleague-name {
   min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   color: var(--tx);
   cursor: pointer;
   font-weight: 600;

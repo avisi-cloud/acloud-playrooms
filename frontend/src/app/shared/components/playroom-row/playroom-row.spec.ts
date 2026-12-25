@@ -32,50 +32,81 @@ function createRow() {
 describe('PlayroomRowComponent', () => {
   afterEach(() => vi.useRealTimers());
 
-  it('shows live usage alongside the configured size in the table', () => {
+  it('shows live usage as small meters and keeps the configured size in its column', () => {
     const fixture = createRow();
     const root = fixture.nativeElement as HTMLElement;
     expect(root.querySelector('[aria-label="Live usage"]')).toBeNull();
 
     fixture.componentRef.setInput('room', { ...room, cpuUsed: '120m', diskUsed: '3.2Gi' });
     fixture.detectChanges();
-    const usage = root.querySelector('[aria-label="Live usage"]');
-    expect(usage?.textContent).toContain('CPU used 0.12 / 2 cores');
-    expect(usage?.textContent).toContain('Disk used 3.2 / 10 GiB');
-    expect(usage?.textContent).not.toContain('Memory');
+    const usage = root.querySelector('[aria-label="Live usage"]') as HTMLElement;
+    expect([...usage.querySelectorAll('.row-meter-label')].map((el) => el.textContent)).toEqual([
+      'CPU',
+      'Disk',
+    ]);
+    expect(usage.querySelectorAll('[role="meter"]')).toHaveLength(2);
     expect(root.querySelector('.room-size')?.textContent).toContain('CPU 1 / 2');
   });
 
-  it('renders all eight cells with reported size, age and ports', () => {
+  it('keeps the numbers of a meter in the tooltip below 80% and shows the figure from 80%', () => {
+    const fixture = createRow();
+    const root = fixture.nativeElement as HTMLElement;
+    fixture.componentRef.setInput('room', { ...room, cpuUsed: '120m', memUsed: '1.7Gi' });
+    fixture.detectChanges();
+
+    const usage = fixture.debugElement.query(By.css('.row-usage'));
+    expect(usage.injector.get(Tooltip).content).toBe(
+      'CPU used 0.12 / 2 cores · Memory used 1.7 / 2 GiB',
+    );
+    const figures = [...root.querySelectorAll('.row-meter')].map((meter) => ({
+      warning: meter.classList.contains('warning'),
+      figure: meter.querySelector('.row-meter-figure')?.textContent?.trim() ?? null,
+    }));
+    expect(figures).toEqual([
+      { warning: false, figure: null },
+      { warning: true, figure: '85%' },
+    ]);
+  });
+
+  it('spells the value out when the limit is unknown, because there is no bar to draw', () => {
+    const fixture = createRow();
+    fixture.componentRef.setInput('room', { ...room, cpuLim: '', cpuUsed: '120m' });
+    fixture.detectChanges();
+    const meter = fixture.nativeElement.querySelector('.row-meter') as HTMLElement;
+    expect(meter.querySelector('[role="meter"]')).toBeNull();
+    expect(meter.textContent).toContain('0.12 cores');
+  });
+
+  it('renders six cells and puts the image and the age under the name', () => {
     const fixture = createRow();
     const cells = [...fixture.nativeElement.querySelectorAll('td')] as HTMLElement[];
-    expect(cells).toHaveLength(8);
-    expect(cells.slice(0, 4).map((cell) => cell.textContent?.trim())).toEqual([
-      'demo',
-      'Ready',
-      'you',
-      'ubuntu',
-    ]);
-    expect(cells[4].textContent).toContain('CPU 1 / 2');
-    expect(cells[4].textContent).toContain('Memory 1Gi / 2Gi');
-    expect(cells[4].textContent).toContain('Disk 10Gi');
-    expect(cells[5].textContent).not.toContain('Not reported');
-    expect(cells[6].textContent).toContain('8080 → 3000');
+    expect(cells).toHaveLength(6);
+    const sub = cells[0].querySelector('.row-sub') as HTMLElement;
+    expect(sub.querySelector('.row-image')?.textContent?.trim()).toBe('ubuntu');
+    expect(sub.querySelector('.row-sub-age')?.textContent).toMatch(
+      /\bAge \d+[mhd]|Age Not reported/,
+    );
+    expect(cells.slice(1, 3).map((cell) => cell.textContent?.trim())).toEqual(['Ready', 'you']);
+    expect(cells[3].textContent).toContain('CPU 1 / 2');
+    expect(cells[3].textContent).toContain('Memory 1Gi / 2Gi');
+    expect(cells[3].textContent).toContain('Disk 10Gi');
+    expect(cells[4].textContent).toContain('8080 → 3000');
     fixture.componentRef.setInput(
       'room',
       listingToRoom({ Name: 'unknown' }, 'playhouse-platform-dev'),
     );
     fixture.detectChanges();
+    expect(cells[0].querySelector('.row-image')?.textContent).toContain('Image not reported');
+    expect(cells[0].querySelector('.row-sub-age')?.textContent).toContain('Not reported');
     expect(cells[2].textContent).toContain('Not reported');
-    expect(cells[4].textContent).toContain('CPU Not reported');
-    expect(cells[5].textContent).toContain('Not reported');
-    expect(cells[6].textContent).toContain('Not reported');
+    expect(cells[3].textContent).toContain('CPU Not reported');
+    expect(cells[4].textContent).toContain('Not reported');
     fixture.componentRef.setInput(
       'room',
       listingToRoom({ Name: 'empty', Ports: [] }, 'playhouse-platform-dev'),
     );
     fixture.detectChanges();
-    expect(cells[6].textContent).toContain('None');
+    expect(cells[4].textContent).toContain('None');
   });
 
   it('uses the card owner label and keeps full owner, name and image in keyboard tooltips', () => {
@@ -88,9 +119,9 @@ describe('PlayroomRowComponent', () => {
     expect(fixture.debugElement.query(By.css('.row-name')).injector.get(Tooltip).content).toBe(
       'demo',
     );
-    expect(
-      fixture.debugElement.query(By.css('td:nth-child(4) .truncate')).injector.get(Tooltip).content,
-    ).toBe('ubuntu');
+    expect(fixture.debugElement.query(By.css('.row-image')).injector.get(Tooltip).content).toBe(
+      'ubuntu',
+    );
     fixture.componentRef.setInput('room', { ...room, owner: 'other@example.test' });
     fixture.detectChanges();
     expect(cells[2].textContent.trim()).toBe('other');
@@ -107,7 +138,7 @@ describe('PlayroomRowComponent', () => {
     const fullImage = 'registry.example.test/playrooms/opencode:latest';
     fixture.componentRef.setInput('room', { ...room, image: fullImage });
     fixture.detectChanges();
-    const image = fixture.debugElement.query(By.css('td:nth-child(4) .truncate'));
+    const image = fixture.debugElement.query(By.css('.row-image'));
     expect(image.nativeElement.textContent.trim()).toBe('opencode:latest');
     expect(image.injector.get(Tooltip).content).toBe(fullImage);
   });

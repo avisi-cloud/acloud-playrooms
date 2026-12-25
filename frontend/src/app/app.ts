@@ -40,6 +40,7 @@ import { ToastService } from './core/services/toast';
 import { PageLoadingService } from './core/services/page-loading';
 import { AcloudSessionService } from './core/services/acloud-session';
 import { ScopeService } from './core/services/scope';
+import { ShellLayoutService } from './core/services/shell-layout';
 import { SetupService } from './core/services/setup';
 import { WindowChromeService } from './core/services/window-chrome';
 import { PlayhouseChooserComponent } from './features/playhouse/components/playhouse-chooser/playhouse-chooser';
@@ -104,6 +105,7 @@ export class App implements OnInit {
   readonly pageLoading = inject(PageLoadingService);
   readonly session = inject(AcloudSessionService);
   readonly scope = inject(ScopeService);
+  readonly layout = inject(ShellLayoutService);
   readonly releaseStage = RELEASE_STAGE;
   readonly dummyMode = runtimeMode.dummy;
   showPlayhouseChooser = false;
@@ -137,6 +139,11 @@ export class App implements OnInit {
   readonly currentScopeTooltip = computed(
     () =>
       `${this.state.playhouse() || 'None chosen yet'} (${this.scope.currentContext() || 'Not reported'} · ${this.scope.currentOrganisation() || 'Not reported'})`,
+  );
+
+  /** In the icon strip the button has no text, so signed out it still says so on hover. */
+  readonly scopeButtonTooltip = computed(() =>
+    this.currentScopeState() === 'signed-out' ? 'Not signed in' : this.currentScopeTooltip(),
   );
 
   readonly currentScopeAction = computed(() => {
