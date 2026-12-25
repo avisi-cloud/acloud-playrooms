@@ -15,6 +15,8 @@ export interface StepTab {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StepTabsComponent {
+  /** What the tabs are, said to a screen reader: the tabs name sections, not a path to walk. */
+  @Input({ required: true }) label = '';
   @Input({ required: true }) steps: StepTab[] = [];
   @Input() activeIndex = 0;
   @Output() stepSelect = new EventEmitter<number>();

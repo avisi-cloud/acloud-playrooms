@@ -411,27 +411,31 @@ and the rest use your defaults.", or "N advanced settings changed from your
 defaults.", with **Show them**, which opens Advanced on Review.
 
 Advanced has five steps, `CreateStepKey` in `create-steps.ts`, as horizontal tabs
-under the header (`app-step-tabs`: number circle, label, cyan underline on the active
-one). Create works on every step; Back shows from step 2 and **Next: <step>** names
+under the header (`app-step-tabs`: label and a cyan underline on the active one, no numbers, because
+Create works on every tab; the nav is named "Create playroom settings" or "Edit playroom
+settings"). Create works on every step; Back shows from step 2 and **Next: <step>** names
 where it goes. A cyan dot follows the label of a step whose inputs differ from the
 inputs built from your defaults, computed per step like the Easy count from
 `INPUT_FIELDS_OF_STEP`.
 
 - **Inside:** the coding tool tiles and the repositories (as in Easy), the name, environment
   variables and copy paths.
-- **Resources:** Size and the resource sliders.
+- **Size and files:** Size and the resource sliders, then the disposable home folder
+  switch (its change puts the dot here).
 - **Access:** Exposure as a segmented control, forwarded ports, "Also allow SSH over a
   NodePort", the SSH key and a folded Proxy group.
 - **Safety:** Capabilities as a segmented control, a list of switches (read-only
-  system files, disposable home folder, own Kubernetes namespace), a folded row
+  system files, own Kubernetes namespace), idle stop, and a folded row
   "Extra capabilities and privileged mode" (added capabilities, the privileged switch,
-  its warning and the acknowledgement; open while any of it is in use) and **When
-  creating** (wait timeout stepper in five-minute steps, Don't wait, sign in again).
-  A wait timeout that is not whole minutes shows as typed and is not stepped.
+  its warning and the acknowledgement; open while any of it is in use).
 - **Review:** the name and image as a title, a "What's inside" list with Edit, and
-  "Changed from your defaults" with one row per differing step (Resources, Access,
-  Safety) and an Edit link each, then "Everything else uses your defaults." The
-  blocking error, if any, shows under the lists.
+  "Changed from your defaults" with one row per differing step (Size and files, Access,
+  Safety) and an Edit link each, then **When creating** (one select: Don't wait, or up
+  to 5, 10, 20 or 30 minutes, with a timeout from your defaults that is not in the list
+  kept as a choice; and "Sign in to the playhouse again first"), then "Everything else
+  uses your defaults." The blocking error, if any, shows under the lists. Waiting is one
+  choice on screen but two inputs for acloud (`NoWait`, `WaitTimeout`), which belong to
+  no step, so they never put a dot on a tab.
 
 `goToPrivilegedModeOnSafetyStep()` (the image error and the failed-create return) opens
 Safety with the folded row open.
@@ -487,7 +491,7 @@ maximum falls below your default guaranteed value, the guaranteed value follows
 it down to a supported stop and the panel shows the adjustment. Raising the
 maximum restores the default guaranteed value when it fits again.
 
-Advanced **Resources** has a two-handle slider for each of CPU and memory and a
+Advanced **Size and files** has a two-handle slider for each of CPU and memory and a
 single slider for disk. Each handle uses its own Defaults stops from
 `shared/data/playroom-resource-settings.ts`. Both handles offer **None** as their
 first stop. Existing values outside the lists are shown with their current

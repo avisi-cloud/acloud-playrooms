@@ -259,6 +259,7 @@
   @if (mode === 'advanced') {
     <app-step-tabs
       class="drawer-step-tabs"
+      label="Create playroom settings"
       [steps]="stepTabs()"
       [activeIndex]="step"
       (stepSelect)="goStep($event)"
@@ -327,6 +328,14 @@
             <app-resource-slider resource="Disk" [(maximum)]="form.storage" />
           </section>
           <ng-container *ngTemplateOutlet="capacityLine" />
+          <div class="switch-list">
+            <app-switch-row
+              inputId="create-ephemeral"
+              [label]="optionTexts.ephemeral.label"
+              [tip]="optionTexts.ephemeral.hint"
+              [(checked)]="form.ephemeral"
+            />
+          </div>
         }
         @case ('access') {
           <div class="field-group">
@@ -461,12 +470,6 @@
               [label]="optionTexts['read-only'].label"
               [tip]="optionTexts['read-only'].hint"
               [(checked)]="form.readOnly"
-            />
-            <app-switch-row
-              inputId="create-ephemeral"
-              [label]="optionTexts.ephemeral.label"
-              [tip]="optionTexts.ephemeral.hint"
-              [(checked)]="form.ephemeral"
             />
             <app-switch-row
               inputId="create-workspace-namespace"
@@ -643,52 +646,6 @@
               }
             </div>
           </details>
-
-          <section class="run-options" aria-labelledby="create-when-creating">
-            <h2 class="easy-section-heading" id="create-when-creating">When creating</h2>
-            <div class="switch-list">
-              <div class="switch-row stepper-row">
-                <span class="switch-row-label" id="create-wait-timeout-label"
-                  >Wait until it's ready, up to</span
-                >
-                <app-info-tip
-                  label="waiting until it's ready"
-                  [text]="optionTexts['wait-timeout'].hint"
-                />
-                <div class="stepper" role="group" aria-labelledby="create-wait-timeout-label">
-                  <button
-                    type="button"
-                    aria-label="Wait less"
-                    [disabled]="form.noWait"
-                    (click)="stepWaitTimeout(-1)"
-                  >
-                    <i class="pi pi-minus" aria-hidden="true"></i>
-                  </button>
-                  <output id="create-wait-timeout">{{
-                    describeWaitTimeout(form.waitTimeout)
-                  }}</output>
-                  <button
-                    type="button"
-                    aria-label="Wait longer"
-                    [disabled]="form.noWait"
-                    (click)="stepWaitTimeout(1)"
-                  >
-                    <i class="pi pi-plus" aria-hidden="true"></i>
-                  </button>
-                </div>
-              </div>
-              <app-switch-row
-                inputId="create-no-wait"
-                [label]="optionTexts['no-wait'].label"
-                [(checked)]="form.noWait"
-              />
-              <app-switch-row
-                inputId="create-force-install"
-                label="Sign in to the playhouse again first"
-                [(checked)]="form.forceInstall"
-              />
-            </div>
-          </section>
         }
         @default {
           <div class="review-title">
@@ -770,6 +727,35 @@
               </section>
             }
           }
+          <section class="review-section" aria-labelledby="create-when-creating">
+            <h3 class="easy-section-heading" id="create-when-creating">When creating</h3>
+            <div class="switch-list">
+              <div class="switch-row stepper-row">
+                <label class="switch-row-label" for="create-wait-timeout"
+                  >Wait until it's ready</label
+                >
+                <app-info-tip
+                  label="waiting until it's ready"
+                  [text]="optionTexts['wait-timeout'].hint"
+                />
+                <p-select
+                  inputId="create-wait-timeout"
+                  ariaLabel="Wait until it's ready"
+                  [options]="waitChoices()"
+                  optionLabel="label"
+                  optionValue="value"
+                  [ngModel]="waitChoice()"
+                  (ngModelChange)="chooseWait($event)"
+                  appendTo="body"
+                />
+              </div>
+              <app-switch-row
+                inputId="create-force-install"
+                label="Sign in to the playhouse again first"
+                [(checked)]="form.forceInstall"
+              />
+            </div>
+          </section>
           <p class="review-note">
             <i class="pi pi-check-circle" aria-hidden="true"></i>{{ reviewDefaultsLine() }}
           </p>
