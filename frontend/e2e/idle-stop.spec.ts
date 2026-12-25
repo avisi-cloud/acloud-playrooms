@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { roomOf } from './overview';
 
 const card = (page: Page, name: string): Locator =>
   page.getByRole('link', { name: `Open playroom ${name}`, exact: true });
@@ -11,9 +12,6 @@ test.beforeEach(async ({ page }) => {
 test('tells on each running card when it stops or why it does not', async ({ page }) => {
   await expect(card(page, 'api-development')).toContainText(/Stops in \d+m if idle/);
   await expect(card(page, 'frontend-redesign')).toContainText(/Kept running until \d\d:\d\d/);
-  await expect(card(page, 'workspace-with-a-long-name-for-layout-experiments')).toContainText(
-    "Doesn't stop when idle — update the room",
-  );
 });
 
 test('says nothing about idle stop on a room that has not started or is unknown', async ({
@@ -34,7 +32,7 @@ test('says idle stop is off on a running room', async ({ page }) => {
 });
 
 test('tells a room stopped for being idle from a manual stop', async ({ page }) => {
-  const idleStopped = card(page, 'review-payments');
+  const idleStopped = roomOf(page, 'review-payments');
   await expect(idleStopped).toContainText('Stopped (idle)');
   const statusChip = idleStopped.getByText('Stopped (idle)');
   await statusChip.scrollIntoViewIfNeeded();
@@ -59,7 +57,7 @@ test('shows an Idle stop section in the room details', async ({ page }) => {
 });
 
 test('shows when a room was stopped for being idle in its details', async ({ page }) => {
-  await card(page, 'review-payments').locator('.card-name').click();
+  await card(page, 'review-payments').click();
   const section = page.locator('.list-section').filter({
     has: page.getByRole('heading', { name: 'Idle stop', exact: true }),
   });

@@ -199,6 +199,16 @@ export class PlayroomCardComponent {
   /** Whether Connect has an arrow with the rest; the list row keeps those in its ⋯ menu. */
   protected readonly connectArrow: boolean = true;
 
+  /**
+   * acloud starts a stopped room as part of Connect, but refuses one owned by someone else
+   * ("pass --force"), so only a room that is yours, or whose owner is unknown, says Start and connect.
+   */
+  readonly startsAndConnects = computed(() => {
+    const { owner } = this.roomSignal();
+    const user = this.currentUserSignal();
+    return !owner || !user || owner === user;
+  });
+
   /** What sits behind the arrow next to Connect, from the same pieces as the ⋯ menu. */
   readonly connectMenuItems = computed<MenuItem[]>(() => {
     const room = this.roomSignal();
@@ -298,6 +308,9 @@ export class PlayroomCardComponent {
     else this.openRoom.emit(this.room.name);
   }
 
+  /** Set by a view that has no Stop or Open in editor button of its own. */
+  protected readonly runActionsInMenu: boolean = false;
+
   /** Details and secondary actions are available from the overflow menu. */
   readonly menuItems = computed<MenuItem[]>(() => {
     const room = this.roomSignal();
@@ -330,6 +343,20 @@ export class PlayroomCardComponent {
         icon: 'pi pi-sliders-h',
         command: () => this.connectWithOptions.emit(room.name),
       });
+    }
+    if (this.runActionsInMenu && room.status === 'ready') {
+      items.push(
+        {
+          label: 'Open in editor',
+          icon: 'pi pi-code',
+          command: () => this.openInEditor.emit(room.name),
+        },
+        {
+          label: 'Stop',
+          icon: 'pi pi-stop-circle',
+          command: () => this.stopRoom.emit(room.name),
+        },
+      );
     }
 
     if (room.status !== 'failed') {

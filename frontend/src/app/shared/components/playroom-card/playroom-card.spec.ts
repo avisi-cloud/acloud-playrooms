@@ -695,6 +695,79 @@ describe('Resize card action', () => {
   });
 });
 
+describe('One-click connect on the card', () => {
+  function card(extra: Partial<Playroom>, currentUser = 'me') {
+    const fixture = TestBed.createComponent(PlayroomCardComponent);
+    fixture.componentRef.setInput('room', { ...room, ...extra });
+    fixture.componentRef.setInput('currentUser', currentUser);
+    fixture.detectChanges();
+    return fixture;
+  }
+  const names = (fixture: ComponentFixture<PlayroomCardComponent>, selector: string) =>
+    [...fixture.nativeElement.querySelectorAll(selector)].map((element) =>
+      (element as HTMLElement).getAttribute('aria-label'),
+    );
+
+  it('connects from the main button and names the arrow for screen readers', () => {
+    const fixture = card({});
+    const connect = vi.fn();
+    fixture.componentInstance.connectRoom.subscribe(connect);
+    const root = fixture.nativeElement as HTMLElement;
+    (root.querySelector('[aria-label="Connect to playroom demo"]') as HTMLElement).click();
+    expect(connect).toHaveBeenCalledWith('demo');
+    const arrow = root.querySelector(
+      '[aria-label="More ways to connect to playroom demo"]',
+    ) as HTMLElement;
+    expect(arrow.getAttribute('aria-haspopup')).not.toBeNull();
+    expect(names(fixture, '.card-connect button')).toContain(
+      'More ways to connect to playroom demo',
+    );
+  });
+
+  it('holds Copy SSH command, Copy host and Connect with other options behind the arrow', () => {
+    const fixture = card({});
+    expect(fixture.componentInstance.connectMenuItems().map((item) => item.label)).toEqual([
+      'Copy SSH command',
+      'Copy host',
+      'Connect with other options…',
+    ]);
+    const withOptions = vi.fn();
+    fixture.componentInstance.connectWithOptions.subscribe(withOptions);
+    fixture.componentInstance
+      .connectMenuItems()
+      .find((item) => item.label === 'Connect with other options…')
+      ?.command?.({});
+    expect(withOptions).toHaveBeenCalledWith('demo');
+  });
+
+  it('says Start and connect on your own stopped room and keeps Start in the menu', () => {
+    const fixture = card({ status: 'stopped' });
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.card-connect')?.textContent).toContain('Start and connect');
+    expect(root.querySelector('[aria-label="Start playroom demo"]')).toBeNull();
+    expect(fixture.componentInstance.menuItems().map((item) => item.label)).toContain('Start');
+    expect(fixture.componentInstance.connectMenuItems().map((item) => item.label)).toEqual([
+      'Connect with other options…',
+    ]);
+    const connect = vi.fn();
+    const start = vi.fn();
+    fixture.componentInstance.connectRoom.subscribe(connect);
+    fixture.componentInstance.startRoom.subscribe(start);
+    (
+      root.querySelector('[aria-label="Start and connect to playroom demo"]') as HTMLElement
+    ).click();
+    expect(connect).toHaveBeenCalledWith('demo');
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it('keeps Start where acloud would refuse a stopped room that someone else owns', () => {
+    const fixture = card({ status: 'stopped', owner: 'sam' });
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('[aria-label="Start playroom demo"]')).not.toBeNull();
+    expect(root.textContent).not.toContain('Start and connect');
+  });
+});
+
 describe('Create similar card action', () => {
   it('emits the source room name from the overflow menu', () => {
     const fixture = TestBed.createComponent(PlayroomCardComponent);

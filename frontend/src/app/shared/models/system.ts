@@ -28,7 +28,8 @@ export interface CacheState {
   checkForUpdates: boolean;
   lastSeenAppVersion: string;
   playroomView: PlayroomView;
-  groupByOwner: boolean;
+  /** The Colleagues list on the playroom overview is folded away. */
+  colleaguesCollapsed: boolean;
   notifications: boolean;
   dockBadge: DockBadge;
   /** Warn ten minutes before acloud stops an idle playroom. */

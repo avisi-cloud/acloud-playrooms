@@ -20,7 +20,8 @@ test.beforeEach(async ({ page }) => {
 
 test('brings a reported port to this Mac and remembers it for the session', async ({ page }) => {
   await openRoom(page, 'frontend-redesign');
-  await page.getByRole('button', { name: /\bConnect$/ }).click();
+  await page.getByRole('button', { name: 'More ways to connect', exact: true }).click();
+  await page.getByRole('menuitem', { name: /Connect with other options/ }).click();
   const dialog = connectDialog(page, 'frontend-redesign');
 
   const ports = dialog.getByRole('group', { name: 'Bring ports to this Mac' });
@@ -50,7 +51,8 @@ test('brings a reported port to this Mac and remembers it for the session', asyn
   await dialog.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(dialog).toBeHidden();
 
-  await page.getByRole('button', { name: /\bConnect$/ }).click();
+  await page.getByRole('button', { name: 'More ways to connect', exact: true }).click();
+  await page.getByRole('menuitem', { name: /Connect with other options/ }).click();
   const again = connectDialog(page, 'frontend-redesign')
     .getByRole('group', { name: 'Bring ports to this Mac' })
     .getByRole('switch');
@@ -62,7 +64,8 @@ test('toggles a port with the keyboard and warns only about a busy port that is 
   page,
 }) => {
   await openRoom(page, 'frontend-redesign');
-  await page.getByRole('button', { name: /\bConnect$/ }).click();
+  await page.getByRole('button', { name: 'More ways to connect', exact: true }).click();
+  await page.getByRole('menuitem', { name: /Connect with other options/ }).click();
   const dialog = connectDialog(page, 'frontend-redesign');
   await expect(dialog.getByRole('status')).toHaveCount(0);
 
@@ -77,7 +80,8 @@ test('toggles a port with the keyboard and warns only about a busy port that is 
 
 test('shows no port section on the open tab', async ({ page }) => {
   await openRoom(page, 'frontend-redesign');
-  await page.getByRole('button', { name: /\bConnect$/ }).click();
+  await page.getByRole('button', { name: 'More ways to connect', exact: true }).click();
+  await page.getByRole('menuitem', { name: /Connect with other options/ }).click();
   const dialog = connectDialog(page, 'frontend-redesign');
   await dialog.getByRole('tab', { name: 'Open' }).click();
   await expect(dialog.getByText('Bring ports to this Mac')).toHaveCount(0);
@@ -88,6 +92,9 @@ test('leaves the section out for a room that reports no ports', async ({ page })
   await page.goto('/rooms/review-payments?connect=1');
   const dialog = connectDialog(page, 'review-payments');
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole('button', { name: 'Connect', exact: true })).toBeVisible();
+  await expect(dialog).toContainText('Stopped. Connecting starts it first.');
+  await expect(
+    dialog.getByRole('button', { name: 'Start and connect', exact: true }),
+  ).toBeVisible();
   await expect(dialog.getByText('Bring ports to this Mac')).toHaveCount(0);
 });

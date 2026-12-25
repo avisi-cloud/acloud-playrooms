@@ -239,29 +239,40 @@
           />
         }
       } @else if (room.status === 'stopped') {
-        <!-- acloud starts a stopped room as part of the connect; Start stays in the ⋯ menu. -->
-        @if (connectArrow) {
-          <span class="card-connect" (click)="$event.stopPropagation()">
-            <p-splitbutton
+        @if (startsAndConnects()) {
+          <!-- acloud starts a stopped room as part of the connect; Start stays in the ⋯ menu. -->
+          @if (connectArrow) {
+            <span class="card-connect" (click)="$event.stopPropagation()">
+              <p-splitbutton
+                label="Start and connect"
+                icon="pi pi-desktop"
+                size="small"
+                styleClass="card-primary-btn card-connect-split"
+                appendTo="body"
+                [model]="connectMenuItems()"
+                [buttonProps]="{ ariaLabel: 'Start and connect to playroom ' + room.name }"
+                [menuButtonProps]="{ ariaLabel: 'More ways to connect to playroom ' + room.name }"
+                (onClick)="connectRoom.emit(room.name)"
+              />
+            </span>
+          } @else {
+            <p-button
               label="Start and connect"
               icon="pi pi-desktop"
               size="small"
-              styleClass="card-primary-btn card-connect-split"
-              appendTo="body"
-              [model]="connectMenuItems()"
-              [buttonProps]="{ ariaLabel: 'Start and connect to playroom ' + room.name }"
-              [menuButtonProps]="{ ariaLabel: 'More ways to connect to playroom ' + room.name }"
-              (onClick)="connectRoom.emit(room.name)"
+              styleClass="card-primary-btn"
+              [ariaLabel]="'Start and connect to playroom ' + room.name"
+              (click)="$event.stopPropagation(); connectRoom.emit(room.name)"
             />
-          </span>
+          }
         } @else {
           <p-button
-            label="Start and connect"
-            icon="pi pi-desktop"
+            label="Start"
+            icon="pi pi-power-off"
             size="small"
             styleClass="card-primary-btn"
-            [ariaLabel]="'Start and connect to playroom ' + room.name"
-            (click)="$event.stopPropagation(); connectRoom.emit(room.name)"
+            [ariaLabel]="'Start playroom ' + room.name"
+            (click)="$event.stopPropagation(); startRoom.emit(room.name)"
           />
         }
       } @else if (room.status === 'failed') {

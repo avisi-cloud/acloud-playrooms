@@ -27,13 +27,15 @@ test('searches commands, navigates with Enter and remembers recent choices', asy
   await expect(palette).toBeHidden();
 });
 
-test('hands connect to the existing dialog and closes it with Escape', async ({ page }) => {
+test('hands Connect with options to the existing dialog and closes it with Escape', async ({
+  page,
+}) => {
   await page.keyboard.press('Meta+k');
   const palette = page.getByRole('dialog', { name: 'Command palette', exact: true });
   const search = palette.getByRole('combobox', {
     name: 'Search playrooms, playhouses and actions',
   });
-  await search.fill('Connect api-development');
+  await search.fill('Connect with options api-development');
   await search.press('Enter');
   await expect(palette).toBeHidden();
   const connect = page.getByRole('dialog', { name: 'Connect to api-development', exact: true });

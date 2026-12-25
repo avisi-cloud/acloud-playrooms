@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { chooseLayout } from './overview';
 
 const card = (page: import('@playwright/test').Page, name: string) =>
   page.getByRole('link', { name: 'Open playroom ' + name, exact: true });
@@ -50,7 +51,7 @@ test('offers Resize on an almost full room you own and opens Edit on Tool and si
 
 test('says Change image in the list and keeps the details screen in step', async ({ page }) => {
   await page.goto('/rooms');
-  await page.getByRole('button', { name: 'List', exact: true }).click();
+  await chooseLayout(page, 'List');
   await expect(
     page.getByRole('button', { name: 'Change image of playroom failed-image-build' }),
   ).toBeVisible();

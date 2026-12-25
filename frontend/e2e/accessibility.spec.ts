@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { chooseLayout, openViewMenu } from './overview';
 
 async function expectNoAxeViolations(page: Page) {
   // Axe must not measure colours mid-animation (a fading drawer blends them).
@@ -56,13 +57,17 @@ for (const theme of ['light', 'dark']) {
       });
     }
 
-    test('checks the list view, grouped by owner', async ({ page }) => {
+    test('checks the list view with Yours and Colleagues', async ({ page }) => {
       await page.goto('/rooms');
-      await page.getByRole('button', { name: 'List', exact: true }).click();
-      await expect(page.getByRole('table', { name: 'Playrooms', exact: true })).toBeVisible();
+      await chooseLayout(page, 'List');
+      await expect(page.getByRole('table', { name: 'Yours', exact: true })).toBeVisible();
+      await expect(page.getByRole('list', { name: 'Colleagues’ playrooms' })).toBeVisible();
       await expectNoAxeViolations(page);
-      await page.getByRole('checkbox', { name: 'Group by owner', exact: true }).check();
-      await expect(page.getByRole('table', { name: 'Mine', exact: true })).toBeVisible();
+    });
+
+    test('checks the View menu', async ({ page }) => {
+      await page.goto('/rooms');
+      await openViewMenu(page);
       await expectNoAxeViolations(page);
     });
 
@@ -144,8 +149,9 @@ for (const theme of ['light', 'dark']) {
 
     test('checks the connect dialog and returns focus to its opener', async ({ page }) => {
       await page.goto('/rooms/api-development');
-      const opener = page.getByRole('button', { name: /\bConnect$/ });
+      const opener = page.getByRole('button', { name: 'More ways to connect', exact: true });
       await opener.click();
+      await page.getByRole('menuitem', { name: /Connect with other options/ }).click();
       const dialog = page.getByRole('dialog', { name: 'Connect to api-development', exact: true });
       await expect(dialog).toBeVisible();
       await expectFocusInside(dialog);
@@ -157,7 +163,7 @@ for (const theme of ['light', 'dark']) {
 
     test('checks the command palette and returns focus to the page', async ({ page }) => {
       await page.goto('/rooms');
-      const opener = page.getByRole('button', { name: /Create Playroom$/ });
+      const opener = page.getByRole('button', { name: /Create playroom$/ });
       await expect(opener).toBeEnabled();
       await opener.focus();
       await page.keyboard.press('Meta+k');
@@ -206,7 +212,7 @@ for (const theme of ['light', 'dark']) {
 
     test('checks the create form and its stable image name', async ({ page }) => {
       await page.goto('/rooms');
-      await page.getByRole('button', { name: /Create Playroom$/ }).click();
+      await page.getByRole('button', { name: /Create playroom$/ }).click();
       const dialog = page.getByRole('dialog', { name: 'Create playroom', exact: true });
       await expect(dialog).toBeVisible();
       await expect(
@@ -219,7 +225,7 @@ for (const theme of ['light', 'dark']) {
       page,
     }) => {
       await page.goto('/rooms');
-      await page.getByRole('button', { name: /Create Playroom$/ }).click();
+      await page.getByRole('button', { name: /Create playroom$/ }).click();
       const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
       await drawer.getByRole('button', { name: 'Advanced', exact: true }).click();
       await drawer
@@ -237,7 +243,7 @@ for (const theme of ['light', 'dark']) {
       page,
     }) => {
       await page.goto('/rooms');
-      await page.getByRole('button', { name: /Create Playroom$/ }).click();
+      await page.getByRole('button', { name: /Create playroom$/ }).click();
       const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
       await drawer.getByRole('button', { name: 'Advanced', exact: true }).click();
       await expect(drawer.getByRole('navigation', { name: 'Wizard steps' })).toBeVisible();
@@ -281,10 +287,10 @@ for (const theme of ['light', 'dark']) {
         .click();
       await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
       await page.goto('/rooms');
-      const create = page.getByRole('button', { name: /Create Playroom$/ });
-      await expect(create).toBeEnabled();
-      await create.focus();
-      await expect(page.getByRole('tooltip')).toHaveText('Create a playroom (c)');
+      const refresh = page.getByRole('button', { name: 'Refresh', exact: true });
+      await expect(refresh).toBeEnabled();
+      await refresh.focus();
+      await expect(page.getByRole('tooltip')).toHaveText('Refresh (⌘R)');
     });
   });
 }

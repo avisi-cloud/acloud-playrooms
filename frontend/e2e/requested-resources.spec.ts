@@ -1,36 +1,33 @@
 import { expect, test } from '@playwright/test';
 
-for (const [width, visibleText] of [
-  [1280, 'Requested 4.5 CPU · 18 GiB · 140 GiB'],
-  // At 900px the header stacks, so the title row has room for the full summary.
-  [900, 'Requested 4.5 CPU · 18 GiB · 140 GiB'],
-] as const) {
-  test(`shows requested resources uncut at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 800 });
-    await page.goto('/rooms');
-    const summary = page.getByRole('button', { name: 'Requested resources', exact: true });
-    await expect(summary).toBeVisible();
-    expect((await summary.innerText()).replace(/\s+/g, ' ').trim()).toBe(visibleText);
-    expect(await summary.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
-      true,
-    );
-    const bounds = (await summary.boundingBox())!;
-    expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
+test('shows what the rooms request under the room count of the playhouse in use', async ({
+  page,
+}) => {
+  await page.goto('/rooms');
+  await expect(
+    page.getByRole('link', { name: 'Open playroom api-development', exact: true }),
+  ).toBeVisible();
+  // Keeps the rooms that were just read: a reload would forget them.
+  await page.keyboard.press('Meta+2');
+  await expect(page.getByRole('heading', { level: 1, name: 'Playhouses.' })).toBeVisible();
 
-    const details = page.getByRole('dialog', { name: 'Requested resources', exact: true });
-    await summary.click();
-    await expect(details).toContainText('Requested: 4.5 CPU · 18 GiB memory · 140 GiB storage');
-    await expect(details).toContainText('Yours: 2 CPU · 8 GiB memory · 100 GiB storage');
-    await page.keyboard.press('Escape');
-    await expect(details).toBeHidden();
+  const inUse = page.locator('.ph-table tbody tr.selected-row');
+  const totals = inUse.locator('.requested-totals');
+  await expect(totals).toHaveText('Requested 4.5 CPU · 18 GiB · 140 GiB');
+  await expect(inUse.locator('.playhouse-summary')).toContainText('playrooms');
+  // The other playhouses show nothing: their rooms have not been read.
+  await expect(page.locator('.requested-totals')).toHaveCount(1);
 
-    await summary.click();
-    await expect(details).toBeVisible();
-    await page.locator('.rooms-title-row h1').click();
-    await expect(details).toBeHidden();
+  await totals.hover();
+  const tooltip = page.getByRole('tooltip');
+  await expect(tooltip).toContainText('Requested: 4.5 CPU · 18 GiB memory · 140 GiB storage');
+  await expect(tooltip).toContainText('Yours: 2 CPU · 8 GiB memory · 100 GiB storage');
+});
 
-    await page.getByRole('textbox', { name: 'Search playrooms' }).fill('no-match');
-    await expect(page.getByRole('heading', { name: 'No playrooms match' })).toBeVisible();
-    expect((await summary.innerText()).replace(/\s+/g, ' ').trim()).toBe(visibleText);
-  });
-}
+test('shows no requested totals before the rooms of the playhouse have been read', async ({
+  page,
+}) => {
+  await page.goto('/playhouse');
+  await expect(page.locator('.ph-table tbody tr').first()).toBeVisible();
+  await expect(page.locator('.requested-totals')).toHaveCount(0);
+});

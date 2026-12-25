@@ -108,12 +108,18 @@ const AvisiPreset = definePreset(Aura, {
     button: {
       colorScheme: {
         light: {
-          // PrimeNG's solid secondary text (surface.600) is 3.8:1 on its surface.100 fill.
           root: {
+            // PrimeNG's solid secondary text (surface.600) is 3.8:1 on its surface.100 fill.
             secondary: {
               color: '{surface.800}',
               hoverColor: '{surface.900}',
               activeColor: '{surface.900}',
+            },
+            // Its white success text is 2.3:1 on the green.500 fill; Create playroom is the one such button.
+            success: {
+              color: '{green.950}',
+              hoverColor: '{green.950}',
+              activeColor: '#ffffff',
             },
           },
           text: {

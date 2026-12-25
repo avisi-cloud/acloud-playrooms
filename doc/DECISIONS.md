@@ -41,6 +41,7 @@ it, update the entry.
 
 **Settled**
 
+- [Yours and Colleagues replace Mine and Group by owner](#yours-and-colleagues-replace-mine-and-group-by-owner--2026-12-24)
 - [Idle stops come from acloud](#idle-stops-come-from-acloud--2026-12-24)
 - [Evening stops run inside the app](#evening-stops-run-inside-the-app) (replaced by acloud's idle stop)
 - [Create and Defaults share resource stops](#create-and-defaults-share-resource-stops)
@@ -222,7 +223,7 @@ choice; an unchanged import makes no hidden change to the choice marker.
 
 Only the signed-in user's own rooms in the selected, loaded playhouse affect the
 tray icon. Ownership must be reported and exactly match the current user, using
-the same comparison as Mine in the room list. Unreported ownership does not count.
+the same comparison as Yours in the room list. Unreported ownership does not count.
 Failed wins over busy, even when a failed room has a running task, and persists
 until the room list changes. Busy means creating, starting, deleting, or a running
 task (including stopping). No-host and unknown alone leave the icon normal.
@@ -387,6 +388,37 @@ should be confirmed or replaced deliberately.**
 ---
 
 ## Settled
+
+### Yours and Colleagues replace Mine and Group by owner — 2026-12-24
+
+The overview had two filter rows and 16 controls before the first room, your
+rooms were mixed with everyone's by name, and **Mine** was off again at every
+launch. It is now one line of controls (title, search, View, Create playroom) and
+a second line with the status chips and the refresh time. **Yours** shows your
+rooms as cards first, without touching a filter; **Colleagues** is a compact list
+below it that can be folded, and the fold is remembered like the layout. This
+replaces the Mine switch and Group by owner, so `groupByOwner` left the cache.
+
+Colleagues' rooms have **Connect**; Stop, Edit and Delete sit in the ⋯ menu. Bulk
+actions and Select playrooms still only cover your own rooms, so Colleagues' rows
+have no checkbox. Search and the status chips filter both lists, and the chips
+count every room.
+
+When acloud does not report who you are the list stays one list and says nothing
+about ownership: there is no Yours, because guessing would put someone else's
+rooms under that name. A room whose owner is not reported belongs to Colleagues
+for a known user.
+
+Because the sidebar already shows the playhouse, the breadcrumb left this screen
+(it stays on room details). The requested totals moved to the Playhouses table,
+under the room count of the playhouse in use, shown only once that playhouse's
+rooms have been read. The shortcuts are shown on the controls they belong to
+(`/` in search, `C` in Create playroom) and the legend is gone; the shortcuts
+dialog stays. **Create playroom** is written the same way, and has the same
+green, on the screen and in the drawer.
+
+Colleagues' rows use the existing Connect. When one-click connect (#397) lands it
+changes Connect itself, not this layout.
 
 ### Create and Defaults share resource stops
 
