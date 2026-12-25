@@ -195,6 +195,10 @@
   gap: 4px;
 }
 
+/* Narrow: the Kubernetes version moves under the name, and the actions stack. */
+.slug-version {
+  display: none;
+}
 @media (max-width: 850px) {
   .ph-table {
     min-width: 0;
@@ -203,7 +207,47 @@
   .ph-table td {
     padding-inline: 8px;
   }
+  .ph-table th.col-version,
+  .ph-table td.col-version {
+    display: none;
+  }
+  .slug-version {
+    display: block;
+  }
+  .slug-main {
+    overflow-wrap: break-word;
+  }
+  .ph-table td:first-child {
+    min-width: 120px;
+  }
+  .col-rooms {
+    white-space: normal;
+  }
+  .actions-col {
+    width: 96px;
+    white-space: normal;
+  }
   .row-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .row-actions :host-context(.p-button),
+  :host ::ng-deep .row-actions .p-button {
+    width: 100%;
+    white-space: normal;
+    line-height: 1.25;
+  }
+  .row-actions :host-context(p-button),
+  .row-actions p-button {
+    display: block;
+  }
+}
+@media (max-width: 1000px) {
+  :host ::ng-deep .page-header {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+  .page-header-actions {
     flex-wrap: wrap;
   }
 }

@@ -191,6 +191,9 @@
                       @if (rowSubline(playhouse); as subline) {
                         <span class="slug-scope">{{ subline }}</span>
                       }
+                      @if (facts.version(playhouse); as version) {
+                        <span class="slug-scope slug-version">Kubernetes {{ version }}</span>
+                      }
                     </div>
                   </td>
                   <td class="col-rooms">
