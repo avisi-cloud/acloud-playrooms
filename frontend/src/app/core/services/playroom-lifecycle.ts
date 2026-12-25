@@ -18,6 +18,7 @@ import {
   updateCache,
 } from '../../shared/utils';
 import { CliConsoleService } from './cli-console';
+import { ConnectWhenReadyService } from './connect-when-ready';
 import { ToastService } from './toast';
 import { PlayroomSelection, PlayroomStateService } from './playroom-state';
 import { PlayroomCreateInput, PlayroomUpdateInput, wailsApi } from './wails-api';
@@ -90,6 +91,7 @@ export class PlayroomLifecycleService {
   private readonly notify = inject(ToastService);
   private readonly console = inject(CliConsoleService);
   private readonly session = inject(UiSessionService);
+  private readonly connectWhenReady = inject(ConnectWhenReadyService);
   private readonly environment = inject(EnvironmentService);
   readonly loadError = signal('');
   readonly loadFix = signal<FailureAction | undefined>(undefined);
@@ -480,6 +482,8 @@ export class PlayroomLifecycleService {
         this.session.forgetSubmittedDraft('create', submittedRevision);
       }
     } catch (error) {
+      const wasWaiting = this.connectWhenReady.isWaiting(form.name);
+      this.connectWhenReady.cancel(form.name);
       this.desktop.roomFinished('create', form.name, selection, true);
       this.notify.failure(
         `Could not create "${form.name}"`,
@@ -489,11 +493,15 @@ export class PlayroomLifecycleService {
           error,
           {
             signIn: () => {
-              this.startCreate(
-                { ...form, forceInstall: true },
-                { ...input, ForceInstall: true },
-                safety,
-              );
+              if (
+                this.startCreate(
+                  { ...form, forceInstall: true },
+                  { ...input, ForceInstall: true },
+                  safety,
+                ) &&
+                wasWaiting
+              )
+                this.connectWhenReady.wait(form.name);
             },
             safety,
           },
@@ -773,6 +781,7 @@ export class PlayroomLifecycleService {
     const finish = this.beginOperation(room.name, room.playhouse, 'Deleting');
     if (!finish) return false;
     this.patch(room.name, { status: 'deleting' }, room.playhouse);
+    this.connectWhenReady.cancel(room.name);
     let startedOperationId = '';
     try {
       await this.console.run(`Deleting "${room.name}"`, (operationId) => {
