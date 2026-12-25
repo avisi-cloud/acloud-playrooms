@@ -267,16 +267,25 @@
               size="small"
               (click)="openCreateInEasyMode()"
             />
+            @if (ownership().known) {
+              <ng-container *ngTemplateOutlet="findMineLink" />
+            }
           </div>
         }
       </div>
+      @if (ownership().known && !hasFilters()) {
+        <ng-container *ngTemplateOutlet="elsewherePanel" />
+      }
     } @else if (loaded()) {
       @let split = ownership();
       @if (split.known) {
         <section class="room-section" aria-labelledby="yours-heading">
-          <h2 id="yours-heading" class="section-heading">
-            Yours <span class="section-count">{{ split.yours.length }}</span>
-          </h2>
+          <div class="section-head">
+            <h2 id="yours-heading" class="section-heading">
+              Yours <span class="section-count">{{ split.yours.length }}</span>
+            </h2>
+            <ng-container *ngTemplateOutlet="findMineLink" />
+          </div>
           @if (split.yours.length) {
             <ng-container
               *ngTemplateOutlet="roomsOf; context: { $implicit: split.yours, label: 'Yours' }"
@@ -291,6 +300,7 @@
             </p>
           }
         </section>
+        <ng-container *ngTemplateOutlet="elsewherePanel" />
         @if (split.colleagues.length) {
           <section class="room-section colleagues-section" aria-labelledby="colleagues-heading">
             <h2 id="colleagues-heading" class="section-heading">
@@ -346,6 +356,92 @@
     }
   </section>
 </div>
+
+<!-- Your rooms in the other playhouses: read one playhouse at a time, and only once this is clicked. -->
+<ng-template #findMineLink>
+  <button
+    type="button"
+    class="find-mine"
+    [attr.aria-disabled]="elsewhere.running()"
+    [attr.aria-busy]="elsewhere.running()"
+    (click)="findMine()"
+  >
+    <i
+      [class]="elsewhere.running() ? 'pi pi-spin pi-spinner' : 'pi pi-search'"
+      aria-hidden="true"
+    ></i>
+    <span>Find mine in all playhouses</span>
+  </button>
+</ng-template>
+
+<ng-template #elsewherePanel>
+  @if (elsewhere.started()) {
+    <section class="elsewhere" aria-labelledby="elsewhere-heading">
+      <div class="elsewhere-head">
+        <h3 id="elsewhere-heading">Yours in other playhouses</h3>
+        <p class="elsewhere-summary" role="status">{{ elsewhereSummary() }}</p>
+        <button type="button" class="elsewhere-hide" (click)="hideElsewhere()">Hide</button>
+      </div>
+      @if (elsewhere.listError()) {
+        <p class="elsewhere-error" role="alert">
+          Could not list the playhouses: {{ elsewhere.listError() }}
+        </p>
+      }
+      @for (read of elsewhereReads(); track trackRead(read)) {
+        <section class="elsewhere-group" [attr.aria-label]="read.playhouse.Slug">
+          <h4>
+            <span class="elsewhere-playhouse">{{ read.playhouse.Slug }}</span>
+            @if (read.state === 'read' && read.rooms.length) {
+              <span class="section-count">{{ read.rooms.length }}</span>
+            }
+          </h4>
+          @switch (read.state) {
+            @case ('waiting') {
+              <p class="elsewhere-note">Waiting.</p>
+            }
+            @case ('reading') {
+              <p class="elsewhere-note">
+                <i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Reading…
+              </p>
+            }
+            @case ('failed') {
+              <p class="elsewhere-error">Could not read this playhouse: {{ read.error }}</p>
+            }
+            @default {
+              @if (read.rooms.length) {
+                <ul class="elsewhere-rooms">
+                  @for (room of read.rooms; track room.name) {
+                    @let status = statusOf(room);
+                    <li>
+                      <button
+                        type="button"
+                        class="elsewhere-open"
+                        [attr.aria-label]="
+                          'Open playroom ' + room.name + ' in playhouse ' + read.playhouse.Slug
+                        "
+                        (click)="openElsewhere(room)"
+                      >
+                        {{ room.name }}
+                      </button>
+                      <span class="elsewhere-status" [attr.data-tone]="status.tone"
+                        ><i [class]="status.icon" aria-hidden="true"></i>{{ status.label }}</span
+                      >
+                      <span class="elsewhere-age"
+                        ><span class="sr-only">Age </span>{{ ageOf(room) }}</span
+                      >
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="elsewhere-note">None of yours.</p>
+              }
+            }
+          }
+        </section>
+      }
+    </section>
+  }
+</ng-template>
 
 <!-- Yours, or every room when acloud does not say who you are: cards or the table. -->
 <ng-template #roomsOf let-rooms let-label="label">

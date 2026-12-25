@@ -97,6 +97,7 @@ const dummyPlayhousesByScope: Record<string, PlayhouseEntry[]> = {
     playhouse('playhouse-platform-dev'),
     playhouse('playhouse-platform-shared', 'eu-central-1', 'outdated'),
     playhouse('playhouse-platform-infrastructure-experiments-with-a-long-name'),
+    playhouse('playhouse-platform-sandbox', 'eu-west-1'),
   ],
   'development/product': [
     playhouse('playhouse-product-dev'),
@@ -244,6 +245,12 @@ const dummyRooms: Record<string, ListingDto[]> = {
   ],
   'development/platform/playhouse-platform-shared': [
     room('shared-tooling', { Owner: 'sam@example.test' }),
+  ],
+  // Rooms of yours in a second playhouse, for Find mine in all playhouses.
+  'development/platform/playhouse-platform-sandbox': [
+    room('load-experiment', { Image: 'claude-code' }),
+    room('terraform-spike', { Status: 'Stopped', SSHHost: '' }),
+    room('colleague-sandbox', { Owner: 'jordan@example.test' }),
   ],
   'development/product/playhouse-product-dev': [
     room('product-api'),

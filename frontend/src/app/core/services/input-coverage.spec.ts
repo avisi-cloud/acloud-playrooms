@@ -132,7 +132,7 @@ const WIRED: Record<string, string[]> = {
     'Terminal',
     'Forwards',
   ],
-  'playroom.ListInput': ['ForceInstall', 'Playhouse'],
+  'playroom.ListInput': ['ForceInstall', 'Playhouse', 'Mine'],
   'playhouse.CreateInput': [
     'Name',
     'CloudAccount',
@@ -204,9 +204,7 @@ const UNWIRED: Record<string, Record<string, string>> = {
   },
   'playroom.OpenInput': {},
   'playroom.ConnectInput': {},
-  'playroom.ListInput': {
-    Mine: 'Filtered client-side for an instant toggle; re-listing per keystroke would be worse.',
-  },
+  'playroom.ListInput': {},
   'playhouse.CreateInput': {},
   'playhouse.DeleteInput': {},
   'playhouse.UpdateInput': {},
