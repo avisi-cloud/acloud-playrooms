@@ -37,6 +37,24 @@ window.matchMedia = (query: string): MediaQueryList => {
 };
 
 /**
+ * jsdom throws "Cannot destructure property 'value' of 'Specificity.max(...)'" from
+ * getComputedStyle when it meets a style rule it cannot score, for example while a
+ * PrimeNG overlay looks for scrollable parents during teardown (#362). Answer that one
+ * case with empty styles, as a browser would, instead of failing the whole run.
+ */
+const computeStyle = window.getComputedStyle.bind(window);
+window.getComputedStyle = ((...styleArguments: Parameters<typeof computeStyle>) => {
+  try {
+    return computeStyle(...styleArguments);
+  } catch (error) {
+    if (error instanceof TypeError && error.message.includes('Specificity.max')) {
+      return document.createElement('div').style;
+    }
+    throw error;
+  }
+}) as typeof window.getComputedStyle;
+
+/**
  * Stops a timer started at import time from outliving the file that started it,
  * which is how the Wails runtime's poll fails whichever file runs next.
  */
