@@ -53,7 +53,7 @@
 }
 .search-field {
   position: relative;
-  flex: 1 1 220px;
+  flex: 1 1 160px;
   max-width: 440px;
   min-width: 0;
   margin-inline-start: 12px;
@@ -87,9 +87,6 @@
 /* With the sidebar a strip the title also carries the playhouse's name, so the
    search moves down sooner. Above 1100px the header is the one it always was. */
 @media (max-width: 1099.98px) {
-  .search-field {
-    flex-basis: 160px;
-  }
   @container rooms-header (max-width: 860px) {
     .search-field {
       order: 3;

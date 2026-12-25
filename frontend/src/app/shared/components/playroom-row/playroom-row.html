@@ -152,14 +152,25 @@
         tooltipEvent="both"
       />
     } @else if (room.status === 'stopped') {
-      <p-button
-        label="Start"
-        icon="pi pi-power-off"
-        size="small"
-        styleClass="card-primary-btn"
-        [ariaLabel]="'Start playroom ' + room.name"
-        (click)="$event.stopPropagation(); startRoom.emit(room.name)"
-      />
+      @if (startsAndConnects()) {
+        <p-button
+          label="Start and connect"
+          icon="pi pi-desktop"
+          size="small"
+          styleClass="card-primary-btn"
+          [ariaLabel]="'Start and connect to playroom ' + room.name"
+          (click)="$event.stopPropagation(); connectRoom.emit(room.name)"
+        />
+      } @else {
+        <p-button
+          label="Start"
+          icon="pi pi-power-off"
+          size="small"
+          styleClass="card-primary-btn"
+          [ariaLabel]="'Start playroom ' + room.name"
+          (click)="$event.stopPropagation(); startRoom.emit(room.name)"
+        />
+      }
     } @else if (room.status === 'failed') {
       <p-button
         [label]="imagePullFailure() ? 'Change image' : 'Edit'"

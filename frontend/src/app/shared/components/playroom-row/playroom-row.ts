@@ -37,6 +37,7 @@ const SHORT_USAGE_LABEL: Record<string, string> = {
 })
 export class PlayroomRowComponent extends PlayroomCardComponent {
   protected override readonly createSimilarButtonOnFailedRoom = false;
+  protected override readonly connectArrow = false;
 
   /** Only when the list mixes owners, which is when acloud has not said who you are. */
   @Input() showOwner = false;

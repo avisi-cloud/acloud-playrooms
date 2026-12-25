@@ -59,7 +59,8 @@ test('combines search, status, pins and selection across views', async ({ page }
 });
 
 test('reaches the shared action host and room details from a row', async ({ page }) => {
-  await page.getByRole('button', { name: /Connect to playroom api-development$/ }).click();
+  await page.getByRole('button', { name: /More actions for playroom api-development$/ }).click();
+  await page.getByRole('menuitem', { name: /Connect with other options/ }).click();
   const connect = page.getByRole('dialog', { name: 'Connect to api-development', exact: true });
   await expect(connect).toBeVisible();
   await page.keyboard.press('Escape');
@@ -97,9 +98,8 @@ for (const width of [1280, 900]) {
     }
     if (width === 900)
       await expect(table.getByRole('columnheader', { name: 'Size', exact: true })).toBeHidden();
-    await row.getByRole('button', { name: /Connect to playroom api-development$/ }).click();
     await expect(
-      page.getByRole('dialog', { name: 'Connect to api-development', exact: true }),
+      row.getByRole('button', { name: /Connect to playroom api-development$/ }),
     ).toBeVisible();
   });
 }

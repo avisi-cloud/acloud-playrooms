@@ -1,5 +1,15 @@
 import { TestBed } from '@angular/core/testing';
-import { listingToRoom, readCache, updateCache } from '../../shared/utils';
+import { MessageService } from 'primeng/api';
+import {
+  listingToRoom,
+  readCache,
+  rememberConnectChoices,
+  rememberForwards,
+  updateCache,
+} from '../../shared/utils';
+import { PlayroomDefaultsService } from './playroom-defaults';
+import { PlayroomLifecycleService } from './playroom-lifecycle';
+import { ToastService } from './toast';
 import { CliConsoleService } from './cli-console';
 import { PlayroomConnectService } from './playroom-connect';
 import { PlayroomStateService } from './playroom-state';
@@ -10,7 +20,7 @@ describe('PlayroomConnectService', () => {
 
   beforeEach(() => {
     localStorage.clear();
-    TestBed.configureTestingModule({});
+    TestBed.configureTestingModule({ providers: [MessageService] });
     updateCache({
       lastPlayroom: 'previous-room',
       lastPlayhouse: 'previous-playhouse',
@@ -250,5 +260,116 @@ describe('PlayroomConnectService', () => {
       }),
     ).toBe(operationId);
     expect(console.entries()[0].status).toBe('Failed');
+  });
+
+  describe('connectDirectly', () => {
+    function direct() {
+      vi.spyOn(wailsApi, 'connectPlayroom').mockResolvedValue();
+      vi.spyOn(wailsApi, 'previewConnectPlayroom').mockResolvedValue(['connect']);
+      const defaults = TestBed.inject(PlayroomDefaultsService);
+      vi.spyOn(defaults, 'loadConfiguredDefaultsOnce').mockResolvedValue();
+      vi.spyOn(defaults, 'configuredText').mockImplementation((key, fallback) =>
+        key === 'user' ? 'root' : (fallback ?? ''),
+      );
+      vi.spyOn(defaults, 'configuredToggle').mockReturnValue(false);
+      const notify = TestBed.inject(ToastService);
+      vi.spyOn(notify, 'toast');
+      vi.spyOn(notify, 'failure');
+      TestBed.inject(PlayroomStateService).selectPlayhouse('ph');
+      return { notify, service: TestBed.inject(PlayroomConnectService) };
+    }
+
+    it('connects without asking, with acloud defaults until choices are remembered', async () => {
+      const { notify, service } = direct();
+      updateCache({ lastTerminal: 'ghostty' });
+      await service.connectDirectly(room);
+      expect(wailsApi.connectPlayroom).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          Name: 'demo',
+          User: 'root',
+          Terminal: 'ghostty',
+          ForwardAgent: false,
+          Via: '',
+          Forwards: [],
+        }),
+      );
+      expect(notify.toast).toHaveBeenCalledWith(
+        'Opened "demo" in ghostty',
+        'ok',
+        expect.any(String),
+      );
+    });
+
+    it('falls back to the terminal the menu bar falls back to', async () => {
+      const { service } = direct();
+      updateCache({ lastTerminal: '' });
+      await service.connectDirectly(room);
+      expect(wailsApi.connectPlayroom).toHaveBeenCalledWith(
+        expect.objectContaining({ Terminal: 'terminal' }),
+      );
+    });
+
+    it('uses the remembered user, route and agent forwarding, and the ports of this session', async () => {
+      const { service } = direct();
+      rememberConnectChoices({ user: 'dev', via: 'nodeport', forwardAgent: true });
+      rememberForwards(room, [{ LocalPort: 3000, RemotePort: 3000 }]);
+      await service.connectDirectly(room);
+      expect(wailsApi.connectPlayroom).toHaveBeenCalledWith(
+        expect.objectContaining({
+          User: 'dev',
+          Via: 'nodeport',
+          ForwardAgent: true,
+          Forwards: [{ LocalPort: 3000, RemotePort: 3000 }],
+        }),
+      );
+      rememberForwards(room, []);
+    });
+
+    it('shows a stopped room as starting while acloud starts it as part of the connect', async () => {
+      const { notify, service } = direct();
+      const stopped = listingToRoom({ Name: 'idle', Status: 'Stopped' }, 'ph');
+      const patch = vi.spyOn(TestBed.inject(PlayroomLifecycleService), 'patch');
+      const start = vi.spyOn(TestBed.inject(PlayroomLifecycleService), 'start');
+      await service.connectDirectly(stopped);
+      expect(patch).toHaveBeenCalledWith(
+        'idle',
+        { status: 'starting', host: '', rawStatus: '' },
+        'ph',
+      );
+      expect(start).not.toHaveBeenCalled();
+      expect(notify.toast).toHaveBeenCalledWith(
+        'Starting "idle" and opening it in terminal',
+        'busy',
+        expect.any(String),
+      );
+    });
+
+    it('does not mark a room as starting when the handoff failed', async () => {
+      const { notify, service } = direct();
+      vi.spyOn(wailsApi, 'connectPlayroom').mockRejectedValue(new Error('Terminal unavailable'));
+      const patch = vi.spyOn(TestBed.inject(PlayroomLifecycleService), 'patch');
+      const beforeFailureShown = vi.fn();
+      await service.connectDirectly(listingToRoom({ Name: 'idle', Status: 'Stopped' }, 'ph'), {
+        beforeFailureShown,
+      });
+      expect(patch).not.toHaveBeenCalled();
+      expect(beforeFailureShown).toHaveBeenCalled();
+      expect(notify.failure).toHaveBeenCalledWith(
+        'Could not open "idle"',
+        expect.any(Error),
+        '',
+        undefined,
+      );
+    });
+
+    it('says nothing when the selection changed while it ran', async () => {
+      const { notify, service } = direct();
+      vi.spyOn(wailsApi, 'connectPlayroom').mockImplementation(async () => {
+        TestBed.inject(PlayroomStateService).selectPlayhouse('other');
+        throw new Error('late');
+      });
+      await service.connectDirectly(room);
+      expect(notify.failure).not.toHaveBeenCalled();
+    });
   });
 });

@@ -8,6 +8,7 @@ import { APP_ACTIONS, MenuAction, ShortcutsService } from '../../../core/service
 import { PlayroomStateService } from '../../../core/services/playroom-state';
 import { TerminalPlayhouseService } from '../../../core/services/terminal-playhouse';
 import { PlayroomLifecycleService } from '../../../core/services/playroom-lifecycle';
+import { PlayroomConnectService } from '../../../core/services/playroom-connect';
 import { PlayhouseEntry, wailsApi } from '../../../core/services/wails-api';
 import { PlayhouseChooserComponent } from '../../../features/playhouse/components/playhouse-chooser/playhouse-chooser';
 import { OverlayFocusDirective } from '../../directives';
@@ -59,6 +60,7 @@ export class CommandPaletteComponent {
   private readonly state = inject(PlayroomStateService);
   private readonly terminalPlayhouse = inject(TerminalPlayhouseService);
   private readonly lifecycle = inject(PlayroomLifecycleService);
+  private readonly connections = inject(PlayroomConnectService);
   private readonly router = inject(Router);
   readonly connectRequest = signal<{ room: Playroom; tab: ConnectTab } | null>(null);
   readonly query = signal('');
@@ -104,7 +106,7 @@ export class CommandPaletteComponent {
       .rooms()
       .filter((room) => room.playhouse === selection.playhouse)) {
       const add = (
-        action: 'details' | 'connect' | 'open' | 'start' | 'stop',
+        action: 'details' | 'connect' | 'connect-options' | 'open' | 'start' | 'stop',
         label: string,
         run: () => void,
       ) =>
@@ -119,10 +121,14 @@ export class CommandPaletteComponent {
       add('details', 'Go to playroom', () => void this.router.navigate(['/rooms', room.name]));
       if (this.lifecycle.pendingOperation(room.name)) continue;
       if (room.status === 'ready') {
-        add('connect', 'Connect', () => this.connectRequest.set({ room, tab: 'connect' }));
+        add('connect', 'Connect', () => void this.connections.connectDirectly(room));
+        add('connect-options', 'Connect with options', () =>
+          this.connectRequest.set({ room, tab: 'connect' }),
+        );
         add('open', 'Open', () => this.connectRequest.set({ room, tab: 'open' }));
         add('stop', 'Stop', () => void this.lifecycle.stop(room));
       } else if (room.status === 'stopped') {
+        add('connect', 'Start and connect', () => void this.connections.connectDirectly(room));
         add('start', 'Start', () => void this.lifecycle.start(room));
       }
     }

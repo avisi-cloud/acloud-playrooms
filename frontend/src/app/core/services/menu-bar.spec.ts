@@ -451,6 +451,7 @@ describe('MenuBarService', () => {
       false,
       '',
       false,
+      [],
     );
     expect(wailsApi.showMainWindow).not.toHaveBeenCalled();
   });

@@ -251,7 +251,14 @@ describe('PlayroomRowComponent', () => {
         .menuItems()
         .map((item) => item.label)
         .filter(Boolean),
-    ).toEqual(['Open details', 'Copy SSH command', 'Edit', 'Create similar', 'Delete']);
+    ).toEqual([
+      'Open details',
+      'Copy SSH command',
+      'Connect with other options…',
+      'Edit',
+      'Create similar',
+      'Delete',
+    ]);
     fixture.componentRef.setInput('pendingOperation', 'Stopping');
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role="status"]').textContent).toContain(

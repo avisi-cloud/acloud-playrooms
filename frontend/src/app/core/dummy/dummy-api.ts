@@ -1063,7 +1063,9 @@ const simulatedApi: typeof liveApi = {
   openPlayroomInEditor: async () => unavailable(),
   connectPlayroom: async (input) => {
     simulateFailure(input, 'session');
-    findRoom(input);
+    const room = findRoom(input);
+    // Like acloud, which starts a stopped room as part of the connect.
+    if (room.Status === 'Stopped') room.Status = 'Ready';
   },
   getPlayroomDefaults: () =>
     read(idleStopAvailable ? defaults : defaults.filter((entry) => entry.Key !== 'idle-timeout')),

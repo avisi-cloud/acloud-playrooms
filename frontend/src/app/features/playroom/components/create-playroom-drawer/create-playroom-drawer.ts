@@ -878,8 +878,15 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
   }
 
   /** Waiting is one choice for the person, but two inputs for acloud: the timeout stays when Don't wait is chosen. */
+  /** The same array while the timeout stays the same, so the open select keeps its options. */
+  private waitChoiceCache?: { waitTimeout: string; choices: ReturnType<typeof waitChoices> };
+
   waitChoices() {
-    return waitChoices(this.form.waitTimeout);
+    const waitTimeout = this.form.waitTimeout;
+    if (this.waitChoiceCache?.waitTimeout !== waitTimeout) {
+      this.waitChoiceCache = { waitTimeout, choices: waitChoices(waitTimeout) };
+    }
+    return this.waitChoiceCache.choices;
   }
 
   waitChoice(): string {

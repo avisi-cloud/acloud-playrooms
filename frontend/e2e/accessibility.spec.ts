@@ -158,8 +158,9 @@ for (const theme of ['light', 'dark']) {
 
     test('checks the connect dialog and returns focus to its opener', async ({ page }) => {
       await page.goto('/rooms/api-development');
-      const opener = page.getByRole('button', { name: /\bConnect$/ });
+      const opener = page.getByRole('button', { name: 'More ways to connect', exact: true });
       await opener.click();
+      await page.getByRole('menuitem', { name: /Connect with other options/ }).click();
       const dialog = page.getByRole('dialog', { name: 'Connect to api-development', exact: true });
       await expect(dialog).toBeVisible();
       await expectFocusInside(dialog);
