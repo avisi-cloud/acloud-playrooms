@@ -168,7 +168,7 @@
         <span role="status">{{ pendingOperation }}…</span>
       } @else if (room.status === 'ready') {
         @if (connectArrow) {
-          <span class="card-connect" (click)="$event.stopPropagation()">
+          <span class="card-connect" role="presentation" (click)="$event.stopPropagation()">
             <p-splitbutton
               label="Connect"
               icon="pi pi-desktop"
@@ -242,7 +242,7 @@
         @if (startsAndConnects()) {
           <!-- acloud starts a stopped room as part of the connect; Start stays in the ⋯ menu. -->
           @if (connectArrow) {
-            <span class="card-connect" (click)="$event.stopPropagation()">
+            <span class="card-connect" role="presentation" (click)="$event.stopPropagation()">
               <p-splitbutton
                 label="Start and connect"
                 icon="pi pi-desktop"
