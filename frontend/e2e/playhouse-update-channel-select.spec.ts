@@ -8,16 +8,23 @@ async function openSelect(drawer: Locator, label: string) {
   await select.locator('.p-select-dropdown').click();
 }
 
-test('picks the update channel and pinned version from lists when creating a playhouse', async ({
+test('picks the update channel, or one version, from lists when creating a playhouse', async ({
   page,
 }) => {
   await page.goto('/playhouse');
-  await page.getByRole('button', { name: 'Create Playhouse' }).first().click();
+  await page
+    .getByRole('button', { name: /Create playhouse$/ })
+    .first()
+    .click();
   const drawer = page.getByRole('dialog', { name: 'Create playhouse' });
-  await drawer.getByLabel('Playhouse name', { exact: true }).fill('demo');
-  await drawer.getByRole('button', { name: 'Placement' }).click();
-  await drawer.getByText('Show advanced options').click();
+  await drawer.getByRole('button', { name: 'Advanced', exact: true }).click();
+  await drawer.getByRole('button', { name: 'Placement', exact: true }).click();
 
+  // One choice first: follow a channel, or stay on one version.
+  await expect(drawer.getByRole('button', { name: 'Follow a channel' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await openSelect(drawer, 'Update channel');
   await expect(
     page.getByRole('option').filter({ hasText: /stable.*v1\.35\.0 · available/ }),
@@ -31,11 +38,15 @@ test('picks the update channel and pinned version from lists when creating a pla
     .click();
   await expect(drawer.getByRole('textbox', { name: 'Update channel' })).toHaveValue('stable');
 
-  await openSelect(drawer, 'Pinned version');
+  await drawer.getByRole('button', { name: 'Stay on one version' }).click();
+  await expect(drawer.getByRole('textbox', { name: 'Update channel' })).toHaveCount(0);
+  await openSelect(drawer, 'Version');
   await page.getByRole('option', { name: 'v1.34.1', exact: true }).click();
-  await expect(drawer.getByRole('textbox', { name: 'Pinned version' })).toHaveValue('v1.34.1');
-  // A pinned version replaces the channel, so the channel select is off.
-  await expect(drawer.getByRole('textbox', { name: 'Update channel' })).toBeDisabled();
+  await expect(drawer.getByRole('textbox', { name: 'Version' })).toHaveValue('v1.34.1');
+
+  // The choice is kept when going back, and the command follows the chosen way.
+  await drawer.getByRole('button', { name: 'Follow a channel' }).click();
+  await expect(drawer.getByRole('textbox', { name: 'Update channel' })).toHaveValue('stable');
 });
 
 test('picks the update channel from a list when editing a playhouse', async ({ page }) => {
