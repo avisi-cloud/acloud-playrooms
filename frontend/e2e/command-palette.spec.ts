@@ -77,8 +77,9 @@ test('runs room lifecycle actions and switches to a matching playhouse', async (
     await page.locator('#main-content').focus();
     await page.keyboard.press('Meta+k');
     await search.fill(`${action} api-development`);
-    await expect(palette.getByRole('option')).toHaveCount(1);
-    await search.press('Enter');
+    const option = palette.getByRole('option', { name: new RegExp(`^${action} api-development`) });
+    await expect(option).toHaveCount(1);
+    await option.click();
     await expect(palette).toBeHidden();
     await expect(room).toContainText(status);
   }

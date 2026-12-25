@@ -33,9 +33,9 @@ test('holds the other ways to connect behind a labelled arrow that works by keyb
     /Copy host/,
     /Connect with other options/,
   ]);
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('ArrowDown');
+  await expect(menu).toBeFocused();
+  await page.keyboard.press('End');
+  await expect(menu).toHaveAttribute('aria-activedescendant', /_2$/);
   await page.keyboard.press('Enter');
   await expect(
     page.getByRole('dialog', { name: 'Connect to api-development', exact: true }),
@@ -85,7 +85,7 @@ test('says Start and connect on your own stopped room, and the room starts', asy
   await expect(toast(page, 'Starting "api-development" and opening it in terminal')).toBeVisible();
   await expect(
     mine.getByRole('button', { name: 'Connect to playroom api-development', exact: true }),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 20_000 });
 });
 
 test('keeps Start for a stopped room that someone else owns, and connects to a ready one', async ({

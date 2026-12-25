@@ -269,8 +269,8 @@ action chosen there
 comes back as a `menu-bar:action` event and runs through the room card's paths:
 start and stop through `PlayroomLifecycleService`, connect and open through
 `PlayroomConnectService`. Connect skips the dialog and uses what it would open
-on: the configured user and agent forwarding, and the last terminal. Open uses the
-last editor. Each room also carries `SSHCommand` (`sshCommand(name)`, the text the
+on: the remembered choices (see One-click Connect) or else the configured user and
+agent forwarding, and the last terminal. Open uses the last editor. Each room also carries `SSHCommand` (`sshCommand(name)`, the text the
 card copies) for the native Copy SSH command row. Create similar shows the window and
 navigates to `/rooms/<name>?create-similar=1`; the room details page opens the drawer
 once the room is known (`CREATE_SIMILAR_QUERY_PARAM`, read like the connect
@@ -610,6 +610,40 @@ On your own ready room, a card with an Almost full meter also shows **Resize**, 
 Edit on **Tool and size**. Rooms owned by someone else, and an unknown current user, get no
 Resize.
 
+### One-click Connect
+
+**Connect** does not open the dialog. `PlayroomConnectService.connectDirectly(room)`
+connects at once, with the same choices the menu bar uses: the remembered choices
+or else the configured user, route and agent forwarding, the last terminal
+(`readCache().lastTerminal`, else Terminal), and the ports switched on earlier this
+session for that room (`rememberedForwards`). The card, the list row, the colleague
+row, the room details, the command palette (**Connect**) and the menu bar all call it.
+A failure shows the same toast and fixes as the dialog.
+
+Everything else sits one step away. On the card, the details page and the list row's
+⋯ menu, an arrow next to **Connect** (accessible name "More ways to connect",
+reachable and operable by keyboard) opens **Copy SSH command**, **Copy host** (when
+the room has a copyable host) and **Connect with other options…**, which opens the
+Connect dialog. The colleague row has no arrow; its ⋯ menu holds the same
+**Connect with other options…**. The palette says **Connect with options**.
+**Open in editor** still opens the dialog on its Open tab: the editor has no other
+place to be chosen. Menu-bar Open uses the last editor.
+
+**Use these choices next time** is a switch on the dialog's Connect tab. When it is on,
+executing Connect saves user, route and agent forwarding in `CacheState.connectChoices`
+(on this Mac only, like the other cached choices), and the next one-click Connect uses
+them. Turning it off and connecting clears them. Ports are never saved: they stay
+session-only per room (`PortForwardSessionService`).
+
+**Start and connect.** acloud's `playroom connect` and `playroom open` start a stopped
+room first (`ensureStarted`), so a stopped room you own shows **Start and connect**
+(card, row and details) and the dialog says "Stopped. Connecting starts it first."
+After the hand-off the room is shown as Starting and a toast says "Starting "<name>"
+and opening it in <terminal>"; the next list read confirms it. **Start** stays in the ⋯
+menu. acloud refuses to start a room owned by someone else without `--force`
+(`ensureOwned`), which the GUI never passes, so a colleague's stopped room keeps
+**Start** (which acloud refuses too) and has no **Start and connect**.
+
 ### Failed rooms
 
 A failed card and the details banner say what acloud reports and nothing more. For
@@ -852,7 +886,8 @@ the playhouse.
 When acloud reports who you are, the rooms are split in two. **Yours** shows
 your rooms as cards (or the table in List), pinned first and then the chosen
 sort. **Colleagues** is a compact list below it, with the owner and image, the
-status, **Connect** (or **Start** for a stopped room) and a ⋯ menu that holds
+status, **Connect** (or **Start** for a stopped room, because acloud refuses to start
+someone else's room) and a ⋯ menu that holds Connect with other options…,
 Open details, Open in editor, Stop, Edit, Keep running, Create similar and
 Delete. Its heading folds the list; the choice is saved in `CacheState` as
 `colleaguesCollapsed`, like the layout (`playroomView`). A room whose owner acloud

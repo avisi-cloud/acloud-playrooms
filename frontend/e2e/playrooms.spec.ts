@@ -329,16 +329,21 @@ test('opens Advanced on Review from the defaults line in Easy', async ({ page })
   ).toHaveAttribute('aria-current', 'step');
 });
 
+async function startFromMenu(page: Page, name: string) {
+  await page.getByLabel(`More actions for playroom ${name}`, { exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Start', exact: true }).click();
+}
+
 test('stops and starts a playroom', async ({ page }) => {
   await openRoom(page, 'api-development');
   await page.getByRole('button', { name: /\bStop$/ }).click();
-  await expect(page.getByRole('button', { name: /\bStart$/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /\bStart and connect$/ })).toBeVisible();
   await page.getByRole('button', { name: /\bPlayrooms$/ }).click();
   await expect(
     page.getByRole('link', { name: 'Open playroom api-development', exact: true }),
   ).toContainText('Stopped');
   await openRoom(page, 'api-development');
-  await page.getByRole('button', { name: /\bStart$/ }).click();
+  await startFromMenu(page, 'api-development');
   await expect(page.getByRole('button', { name: /\bStop$/ })).toBeVisible();
   await page.getByRole('button', { name: /\bPlayrooms$/ }).click();
   await expect(
@@ -536,7 +541,7 @@ test('returns a failed create to Safety with its draft', async ({ page }) => {
 test('offers an update after a recognised room failure', async ({ page }) => {
   await page.goto('/rooms?failure=outdated');
   await openRoom(page, 'review-payments');
-  await page.getByRole('button', { name: /\bStart$/ }).click();
+  await startFromMenu(page, 'review-payments');
   await page.getByRole('button', { name: 'Update playroom', exact: true }).click();
   await expect(
     page.locator('.toast-detail').filter({ hasText: 'Updated "review-payments"' }),
