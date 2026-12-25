@@ -184,6 +184,15 @@ describe('Playroom connect dialog', () => {
       ready.tab = 'open';
       expect(ready.executeLabel).toBe('Open');
     });
+
+    it("does not offer to start a colleague's stopped room, and says only the owner can", () => {
+      TestBed.inject(PlayroomStateService).setUser('me@example.test');
+      const colleagues = open({ status: 'stopped', owner: 'sam@example.test' });
+      expect(colleagues.onlyOwnerCanStart).toBe(true);
+      expect(colleagues.ownerName).toBe('sam');
+      expect(open({ status: 'stopped', owner: 'me@example.test' }).onlyOwnerCanStart).toBe(false);
+      expect(open({ status: 'ready', owner: 'sam@example.test' }).onlyOwnerCanStart).toBe(false);
+    });
   });
 
   it('leaves the connection path to the room by default', () => {

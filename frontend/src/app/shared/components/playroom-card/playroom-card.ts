@@ -34,6 +34,7 @@ import {
   statusDescription as formatStatusDescription,
   showsStartupProgress,
   ownerLabel as formatOwnerLabel,
+  startsAsPartOfConnect,
   failsToPullImage,
 } from '../../utils';
 import { describeIdleStopOnCard } from '../../utils/idle-stop';
@@ -199,15 +200,10 @@ export class PlayroomCardComponent {
   /** Whether Connect has an arrow with the rest; the list row keeps those in its ⋯ menu. */
   protected readonly connectArrow: boolean = true;
 
-  /**
-   * acloud starts a stopped room as part of Connect, but refuses one owned by someone else
-   * ("pass --force"), so only a room that is yours, or whose owner is unknown, says Start and connect.
-   */
-  readonly startsAndConnects = computed(() => {
-    const { owner } = this.roomSignal();
-    const user = this.currentUserSignal();
-    return !owner || !user || owner === user;
-  });
+  /** Whether Connect starts this stopped room first; a colleague's room only offers Start. */
+  readonly startsAndConnects = computed(() =>
+    startsAsPartOfConnect(this.roomSignal(), this.currentUserSignal()),
+  );
 
   /** What sits behind the arrow next to Connect, from the same pieces as the ⋯ menu. */
   readonly connectMenuItems = computed<MenuItem[]>(() => {

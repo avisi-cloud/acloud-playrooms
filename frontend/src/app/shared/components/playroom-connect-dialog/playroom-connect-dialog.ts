@@ -39,6 +39,7 @@ import {
   rememberForwards,
   rememberedConnectChoices,
   rememberedForwards,
+  startsAsPartOfConnect,
 } from '../../utils';
 import { CommandPreviewComponent } from '../command-preview/command-preview';
 import { OverlayFocusDirective } from '../../directives';
@@ -79,6 +80,15 @@ export class PlayroomConnectDialogComponent implements OnChanges {
 
   get stopped(): boolean {
     return this.room?.status === 'stopped';
+  }
+
+  /** A colleague's stopped room: acloud refuses to start it, so the dialog does not offer to. */
+  get onlyOwnerCanStart(): boolean {
+    return !!this.room && this.stopped && !startsAsPartOfConnect(this.room, this.state.user());
+  }
+
+  get ownerName(): string {
+    return this.room?.owner.split('@')[0] ?? '';
   }
 
   get executeLabel(): string {

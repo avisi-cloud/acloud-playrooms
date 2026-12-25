@@ -16,7 +16,9 @@
       <div class="dialog-head-text">
         <div class="dialog-title">{{ room?.name }}</div>
         <div class="dialog-subtitle">
-          @if (stopped) {
+          @if (onlyOwnerCanStart) {
+            Stopped. Only {{ ownerName }} can start it.
+          } @else if (stopped) {
             Stopped. {{ tab === 'connect' ? 'Connecting' : 'Opening' }} starts it first.
           } @else {
             {{ room?.host || 'Host not assigned yet' }}
@@ -62,7 +64,12 @@
     </div>
   </ng-template>
 
-  @if (room) {
+  @if (room && onlyOwnerCanStart) {
+    <p class="owner-only" role="status">
+      This playroom is stopped, and only its owner, {{ ownerName }}, can start it. Ask them to start
+      it, then connect.
+    </p>
+  } @else if (room) {
     <div
       id="connection-panel"
       role="tabpanel"
@@ -238,13 +245,15 @@
       size="small"
       (click)="close()"
     />
-    <p-button
-      [label]="executeLabel"
-      [ariaLabel]="executeLabel"
-      [icon]="tab === 'connect' ? 'pi pi-desktop' : 'pi pi-code'"
-      size="small"
-      [disabled]="allowingCurrentIP || confirmingAllowCurrentIP"
-      (click)="execute()"
-    />
+    @if (!onlyOwnerCanStart) {
+      <p-button
+        [label]="executeLabel"
+        [ariaLabel]="executeLabel"
+        [icon]="tab === 'connect' ? 'pi pi-desktop' : 'pi pi-code'"
+        size="small"
+        [disabled]="allowingCurrentIP || confirmingAllowCurrentIP"
+        (click)="execute()"
+      />
+    }
   </ng-template>
 </p-dialog>

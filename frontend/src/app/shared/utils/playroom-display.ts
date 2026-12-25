@@ -86,6 +86,14 @@ export function ownerLabel(room: Playroom, currentUser: string): string {
   return `${owner}${room.ephemeral ? ' · ephemeral' : ''}`;
 }
 
+/**
+ * acloud starts a stopped room as part of Connect, but refuses one owned by someone else
+ * ("pass --force"), so only a room that is yours, or whose owner or user is unknown, starts then.
+ */
+export function startsAsPartOfConnect(room: Playroom, currentUser: string): boolean {
+  return !room.owner || !currentUser || room.owner === currentUser;
+}
+
 export function sshAlias(name: string): string {
   return `playroom-${name}`;
 }
