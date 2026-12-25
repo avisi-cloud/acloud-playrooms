@@ -424,7 +424,11 @@ the same limit as the cards. A metric without a known limit has no bar and says
 its value, because a bar would be a guess. A long name wraps to a second line
 before it is cut.
 
-Owner and Ports stay as columns: they were not part of this change.
+Owner and Ports left the list afterwards: every row under Yours is yours, and
+the Colleagues rows already name the owner. Ports stay on the room details. The
+Owner column returns only while acloud has not said who you are, because then the
+one list mixes owners. A disposable room says so under its name (it used to say
+"ephemeral" in the Owner cell).
 
 ### Yours and Colleagues replace Mine and Group by owner — 2026-12-24
 

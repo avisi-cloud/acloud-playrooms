@@ -363,40 +363,34 @@
   font-weight: 600;
   text-align: left;
 }
-/* Name, Status, Owner, Size, Ports, Actions: the image and the age sit under
-   the name, so they have no column. */
-.room-table th:nth-child(2) {
+/* Name, Status, Size, Actions, and Owner only while acloud has not said who
+   you are. The image and the age sit under the name; the ports are in the room
+   details. */
+.room-table th.col-status {
   width: 118px;
 }
-.room-table th:nth-child(3) {
+.room-table th.col-owner {
   width: 112px;
 }
-.room-table th:nth-child(4) {
-  width: 120px;
+.room-table th.col-size {
+  width: 140px;
 }
-.room-table th:nth-child(5) {
-  width: 112px;
-}
-.room-table th:nth-child(6) {
+.room-table th.col-actions {
   width: 170px;
   text-align: right;
 }
 @container playroom-table (max-width: 900px) {
-  .room-table th:nth-child(4) {
+  .room-table th.col-size {
     display: none;
   }
 }
 @container playroom-table (max-width: 650px) {
-  .room-table th:nth-child(3) {
+  .room-table th.col-owner {
     width: 70px;
-  }
-  .room-table th:nth-child(5) {
-    width: 90px;
   }
 }
 @container playroom-table (max-width: 540px) {
-  .room-table th:nth-child(3),
-  .room-table th:nth-child(5) {
+  .room-table th.col-owner {
     display: none;
   }
 }

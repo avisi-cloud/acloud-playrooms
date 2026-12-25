@@ -10,6 +10,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { MessageService } from 'primeng/api';
 import { RoomsPageComponent } from './rooms';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
+import { UiSessionService } from '../../../../core/services/ui-session';
 import { ShellLayoutService } from '../../../../core/services/shell-layout';
 import { listingToRoom, updateCache } from '../../../../shared/utils';
 import { ListingDto } from '../../../../shared/models';
@@ -700,6 +701,26 @@ describe('RoomsPageComponent', () => {
       expect(root.textContent).not.toContain('Colleagues');
       expect(root.querySelectorAll('app-playroom-card')).toHaveLength(3);
       fixture.destroy();
+    });
+
+    it('leaves the Owner column out of Yours, and keeps it while the owner of a room is not known', async () => {
+      const columns = (root: HTMLElement) =>
+        [...root.querySelectorAll('.room-table th')].map((th) => th.textContent?.trim());
+      TestBed.inject(UiSessionService).setPlayroomView('list');
+      const known = await open([mine('api'), theirs('db')]);
+      expect(columns(known.root)).toEqual(['Name', 'Status', 'Size', 'Actions']);
+      expect(known.root.querySelector('.room-owner')).toBeNull();
+      known.fixture.destroy();
+      TestBed.resetTestingModule();
+      await TestBed.configureTestingModule({
+        imports: [RoomsPageComponent],
+        providers: [MessageService, provideRouter([])],
+      }).compileComponents();
+      TestBed.inject(UiSessionService).setPlayroomView('list');
+      const unknown = await open([mine('api'), theirs('db')], '');
+      expect(columns(unknown.root)).toEqual(['Name', 'Status', 'Owner', 'Size', 'Actions']);
+      expect(unknown.root.querySelectorAll('.room-owner')).toHaveLength(2);
+      unknown.fixture.destroy();
     });
 
     it('sets sort and layout from the View menu and offers Select playrooms there', async () => {

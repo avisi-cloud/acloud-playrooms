@@ -77,20 +77,20 @@ describe('PlayroomRowComponent', () => {
     expect(meter.textContent).toContain('0.12 cores');
   });
 
-  it('renders six cells and puts the image and the age under the name', () => {
+  it('renders four cells and puts the image and the age under the name', () => {
     const fixture = createRow();
     const cells = [...fixture.nativeElement.querySelectorAll('td')] as HTMLElement[];
-    expect(cells).toHaveLength(6);
+    expect(cells).toHaveLength(4);
     const sub = cells[0].querySelector('.row-sub') as HTMLElement;
     expect(sub.querySelector('.row-image')?.textContent?.trim()).toBe('ubuntu');
     expect(sub.querySelector('.row-sub-age')?.textContent).toMatch(
       /\bAge \d+[mhd]|Age Not reported/,
     );
-    expect(cells.slice(1, 3).map((cell) => cell.textContent?.trim())).toEqual(['Ready', 'you']);
-    expect(cells[3].textContent).toContain('CPU 1 / 2');
-    expect(cells[3].textContent).toContain('Memory 1Gi / 2Gi');
-    expect(cells[3].textContent).toContain('Disk 10Gi');
-    expect(cells[4].textContent).toContain('8080 → 3000');
+    expect(cells[1].textContent?.trim()).toBe('Ready');
+    expect(cells[2].textContent).toContain('CPU 1 / 2');
+    expect(cells[2].textContent).toContain('Memory 1Gi / 2Gi');
+    expect(cells[2].textContent).toContain('Disk 10Gi');
+    expect(fixture.nativeElement.querySelector('.room-ports, .row-ports')).toBeNull();
     fixture.componentRef.setInput(
       'room',
       listingToRoom({ Name: 'unknown' }, 'playhouse-platform-dev'),
@@ -98,39 +98,50 @@ describe('PlayroomRowComponent', () => {
     fixture.detectChanges();
     expect(cells[0].querySelector('.row-image')?.textContent).toContain('Image not reported');
     expect(cells[0].querySelector('.row-sub-age')?.textContent).toContain('Not reported');
-    expect(cells[2].textContent).toContain('Not reported');
-    expect(cells[3].textContent).toContain('CPU Not reported');
-    expect(cells[4].textContent).toContain('Not reported');
-    fixture.componentRef.setInput(
-      'room',
-      listingToRoom({ Name: 'empty', Ports: [] }, 'playhouse-platform-dev'),
-    );
-    fixture.detectChanges();
-    expect(cells[4].textContent).toContain('None');
+    expect(cells[2].textContent).toContain('CPU Not reported');
   });
 
-  it('uses the card owner label and keeps full owner, name and image in keyboard tooltips', () => {
+  it('shows the Owner cell only when asked, with the card owner label and the full owner in a tooltip', () => {
     const fixture = createRow();
-    const cells = fixture.nativeElement.querySelectorAll('td');
-    expect(cells[2].textContent.trim()).toBe('you');
-    expect(
-      fixture.debugElement.query(By.css('td:nth-child(3) .truncate')).injector.get(Tooltip).content,
-    ).toBe('me');
+    expect(fixture.nativeElement.querySelector('.room-owner')).toBeNull();
+    fixture.componentRef.setInput('showOwner', true);
+    fixture.detectChanges();
+    const cells = [...fixture.nativeElement.querySelectorAll('td')] as HTMLElement[];
+    expect(cells).toHaveLength(5);
+    const owner = () => fixture.nativeElement.querySelector('.room-owner') as HTMLElement;
+    expect(owner().textContent?.trim()).toBe('you');
+    const tooltip = () =>
+      fixture.debugElement.query(By.css('.room-owner .truncate')).injector.get(Tooltip).content;
+    expect(tooltip()).toBe('me');
+    fixture.componentRef.setInput('room', { ...room, owner: 'other@example.test' });
+    fixture.detectChanges();
+    expect(owner().textContent?.trim()).toBe('other');
+    expect(tooltip()).toBe('other@example.test');
+    fixture.componentRef.setInput('room', listingToRoom({ Name: 'unknown' }, 'playhouse-a'));
+    fixture.detectChanges();
+    expect(owner().textContent).toContain('Not reported');
+  });
+
+  it('keeps name and image in keyboard tooltips', () => {
+    const fixture = createRow();
     expect(fixture.debugElement.query(By.css('.row-name')).injector.get(Tooltip).content).toBe(
       'demo',
     );
     expect(fixture.debugElement.query(By.css('.row-image')).injector.get(Tooltip).content).toBe(
       'ubuntu',
     );
-    fixture.componentRef.setInput('room', { ...room, owner: 'other@example.test' });
+  });
+
+  it('says Disposable under the name for a room whose disk is discarded', () => {
+    const fixture = createRow();
+    expect(fixture.nativeElement.querySelector('.row-tag')).toBeNull();
+    fixture.componentRef.setInput('room', { ...room, diskType: 'ephemeral' });
     fixture.detectChanges();
-    expect(cells[2].textContent.trim()).toBe('other');
-    expect(
-      fixture.debugElement.query(By.css('td:nth-child(3) .truncate')).injector.get(Tooltip).content,
-    ).toBe('other@example.test');
-    fixture.componentRef.setInput('room', { ...room, ephemeral: true });
-    fixture.detectChanges();
-    expect(cells[2].textContent.trim()).toBe('you · ephemeral');
+    const tag = fixture.nativeElement.querySelector('.row-sub .row-tag') as HTMLElement;
+    expect(tag.textContent?.trim()).toBe('Disposable');
+    expect(fixture.debugElement.query(By.css('.row-tag')).injector.get(Tooltip).content).toBe(
+      'The disk is discarded when the playroom goes',
+    );
   });
 
   it('shows the short image name and keeps the full image in its tooltip', () => {
@@ -176,32 +187,6 @@ describe('PlayroomRowComponent', () => {
     );
     expect(fixture.nativeElement.querySelector('.row-actions').textContent).not.toContain(
       'Create similar',
-    );
-  });
-
-  it('keeps every port mapping in its own unbreakable item', () => {
-    const fixture = createRow();
-    fixture.componentRef.setInput(
-      'room',
-      listingToRoom(
-        {
-          Name: 'ports',
-          Ports: [
-            { Port: 3000, TargetPort: 3000 },
-            { Port: 8080, TargetPort: 8080 },
-            { Port: 80, TargetPort: 8081 },
-          ],
-        },
-        'playhouse-platform-dev',
-      ),
-    );
-    fixture.detectChanges();
-    const mappings = [...fixture.nativeElement.querySelectorAll('.row-port-mapping')].map(
-      (mapping) => (mapping as HTMLElement).textContent,
-    );
-    expect(mappings).toEqual(['3000,', '8080,', '80 → 8081']);
-    expect(fixture.nativeElement.querySelector('.row-ports').textContent.trim()).toBe(
-      '3000, 8080, 80 → 8081',
     );
   });
 

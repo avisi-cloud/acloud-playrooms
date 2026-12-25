@@ -389,18 +389,20 @@
         <thead>
           <tr>
             <th scope="col">Name</th>
-            <th scope="col">Status</th>
-            <th scope="col">Owner</th>
+            <th scope="col" class="col-status">Status</th>
+            @if (!ownership().known) {
+              <th scope="col" class="col-owner">Owner</th>
+            }
             <th
               scope="col"
+              class="col-size"
               pTooltip="CPU and memory request / limit, and disk allocation"
               tooltipEvent="both"
               tabindex="0"
             >
               Size
             </th>
-            <th scope="col">Ports</th>
-            <th scope="col">Actions</th>
+            <th scope="col" class="col-actions">Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -408,6 +410,7 @@
             <tr
               app-playroom-row
               [room]="room"
+              [showOwner]="!ownership().known"
               [now]="minuteClock()"
               [holdSupport]="idleStopSupport()"
               [selectMode]="selectMode()"

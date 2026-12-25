@@ -893,8 +893,9 @@ tooltip. Cards and rows show the short image
 name from `shortImageName` (last path segment plus tag, for example
 `opencode:latest`); the full reference stays in the tooltip, and search, Create
 similar, copy details and room details keep the full value. In the table the
-image and the age sit under the name (columns: Name, Status, Owner, Size, Ports,
-Actions), followed by three small usage meters (CPU, Mem, Disk): the exact
+image and the age sit under the name, with **Disposable** after them for a room
+whose disk is discarded (columns: Name, Status, Size, Actions; Owner only while
+acloud has not reported who you are; ports are in room details), followed by three small usage meters (CPU, Mem, Disk): the exact
 numbers are in one tooltip on the group, and a meter at 80% or more is amber and
 shows its percent. A metric without a known limit has no bar and shows its
 value. The table fits its container with compact icon actions always at the
