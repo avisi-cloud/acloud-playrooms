@@ -675,6 +675,7 @@
   .scope-icon {
     display: inline-block;
     font-size: 15px;
+    color: var(--side-tx);
   }
 
   .sidebar-nav {
@@ -701,7 +702,7 @@
     display: inline-flex;
   }
   .local-tools-warning {
-    margin-inline: 0;
+    margin-inline: auto;
   }
 
   /* A dot says "there is something to read"; the tooltip and name say what. */

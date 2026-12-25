@@ -27,6 +27,7 @@
   min-width: 0;
   max-width: 260px;
   margin-inline-start: -4px;
+  margin-inline-end: auto;
   padding: 4px 8px;
   border: 1px solid transparent;
   border-radius: 6px;
@@ -81,6 +82,18 @@
     flex: 0 0 100%;
     max-width: none;
     margin-inline-start: 0;
+  }
+}
+/* With the sidebar a strip the title also carries the playhouse's name, so the
+   search moves down sooner. Above 1100px the header is the one it always was. */
+@media (max-width: 1099.98px) {
+  @container rooms-header (max-width: 860px) {
+    .search-field {
+      order: 3;
+      flex: 0 0 100%;
+      max-width: none;
+      margin-inline-start: 0;
+    }
   }
 }
 :host ::ng-deep .page-header-actions .p-button {
