@@ -41,6 +41,7 @@ it, update the entry.
 
 **Settled**
 
+- [Find mine in all playhouses reads one playhouse at a time](#find-mine-in-all-playhouses-reads-one-playhouse-at-a-time--2026-12-25)
 - [The sidebar becomes an icon strip below 1100px](#the-sidebar-becomes-an-icon-strip-below-1100px--2026-12-25)
 - [Yours and Colleagues replace Mine and Group by owner](#yours-and-colleagues-replace-mine-and-group-by-owner--2026-12-24)
 - [Idle stops come from acloud](#idle-stops-come-from-acloud--2026-12-24)
@@ -392,6 +393,32 @@ should be confirmed or replaced deliberately.**
 ---
 
 ## Settled
+
+### Find mine in all playhouses reads one playhouse at a time — 2026-12-25
+
+You can forget a room that is still running in another playhouse, and the only
+way to find it was to switch to each playhouse. A link beside **Yours** now lists
+your rooms in the other playhouses of the organisation.
+
+acloud has no call that lists rooms across playhouses: `playroom list` takes one
+`--playhouse`, logs in to that playhouse and lists it, and `--mine` filters by who
+you are. So the GUI runs it once per playhouse, one after the other, and only when
+the link is clicked. One at a time because each read logs in to a different
+playhouse and a burst of them would be slow and noisy; at most 25 playhouses, with
+the number skipped said on screen, so a large organisation cannot start hundreds of
+commands. Results are shown as they arrive, grouped by playhouse. A playhouse that
+cannot be read (stopped, still provisioning, unreachable) says so with acloud's own
+message and the others carry on; a playhouse that answers with nothing says "None
+of yours", which is not the same as not knowing.
+
+The playhouse you are in is left out (it is the list above), and so is a repeated
+slug. Opening a result switches playhouse the way a deep link does, then opens the
+room. The results belong to a context and an organisation, so they are dropped when
+either changes, but not when you only switch playhouse. They are not kept across a
+restart and nothing is read in the background.
+
+Without a known current user there is no link, like there is no Yours: `--mine`
+would have to guess.
 
 ### The sidebar becomes an icon strip below 1100px — 2026-12-25
 

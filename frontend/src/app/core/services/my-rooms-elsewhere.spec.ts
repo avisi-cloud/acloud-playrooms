@@ -107,7 +107,11 @@ describe('MyRoomsElsewhereService', () => {
     ]);
     await service().find();
     expect(listPlayrooms).toHaveBeenCalledTimes(1);
-    expect(service().reads().map((read) => read.playhouse.Slug)).toEqual(['a']);
+    expect(
+      service()
+        .reads()
+        .map((read) => read.playhouse.Slug),
+    ).toEqual(['a']);
   });
 
   it('reads at most the first playhouses and says how many it skipped', async () => {
@@ -163,6 +167,10 @@ describe('MyRoomsElsewhereService', () => {
     listPlayrooms.mockResolvedValue([listing('again')]);
     await service().find();
     expect(listPlayhouses).toHaveBeenCalledTimes(2);
-    expect(service().reads()[0].rooms.map((room) => room.name)).toEqual(['again']);
+    expect(
+      service()
+        .reads()[0]
+        .rooms.map((room) => room.name),
+    ).toEqual(['again']);
   });
 });

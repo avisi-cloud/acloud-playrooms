@@ -902,6 +902,22 @@ value. The table fits its container with compact icon actions always at the
 right; below 900px of table space, Size is hidden and remains available in room
 details.
 
+**Find mine in all playhouses.** A link beside **Yours** (and under "No playrooms
+yet" in an empty playhouse) lists your rooms in the other playhouses of this
+organisation. Nothing runs until it is clicked. `MyRoomsElsewhereService`
+(`core/services/my-rooms-elsewhere.ts`) lists the playhouses, then runs
+`playroom list --mine` once per playhouse, one after the other, because acloud has
+no call for all of them. It reads the first 25 and says how many it skipped, and
+reads a slug once even when two environments share it. Results fill in per
+playhouse as they arrive, with status and age. A playhouse that cannot be read
+shows acloud's message and does not hide the others. Opening a room does what a
+link from outside does: `TerminalPlayhouseService.choose()` switches playhouse,
+then the room's details open. The results are forgotten when the context or
+organisation changes (`scopeRevision`) or on Hide, not when you only switch
+playhouse. The link is only there once acloud has said who you are, because
+`--mine` needs that. See
+[`DECISIONS.md`](DECISIONS.md#find-mine-in-all-playhouses-reads-one-playhouse-at-a-time--2026-12-25).
+
 `sortPlayrooms` is a pure helper. Sorting by age puts rooms with an unknown age
 (`ageMin` is `null`, shown as Not reported) last. Grid/List changes preserve
 selection.

@@ -429,7 +429,9 @@ export class RoomsPageComponent implements OnInit, OnDestroy {
         ? `only the first ${MAX_PLAYHOUSES_READ} are read, ${this.elsewhere.notRead()} more were skipped`
         : '',
     ].filter(Boolean);
-    return reads.length ? parts.join('. ') + '.' : 'There are no other playhouses in this organisation.';
+    return reads.length
+      ? parts.join('. ') + '.'
+      : 'There are no other playhouses in this organisation.';
   });
 
   findMine(): void {
