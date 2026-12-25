@@ -72,22 +72,109 @@ describe('Create playhouse drawer', () => {
     expect(component.clusterVersionsError).toBe('offline');
     expect(component.updateChannelOptions).toEqual([]);
     expect(component.clusterVersions).toEqual([]);
+    component.form.name = 'demo';
+    component.form.cloudAccount = 'identity-1';
+    component.form.tailscaleOAuthClientID = 'id';
+    component.form.tailscaleOAuthClientSecret = 'secret';
     component.form.updateChannel = 'rapid';
-    component.form.advancedPlacement = true;
     expect(component.toInput().UpdateChannel).toBe('rapid');
+    component.chooseVersionMode('pinned');
+    component.onVersionChange('v1.99.0');
+    expect(component.toInput()).toMatchObject({ Version: 'v1.99.0', UpdateChannel: '' });
+    expect(component.canCreate()).toBe(true);
   });
 
-  it('swaps the channel for a pinned version and back when it is cleared', () => {
+  it('sends the channel or the version, never both, and keeps each while the other is chosen', () => {
     const component = TestBed.createComponent(CreatePlayhouseDrawerComponent).componentInstance;
-    component.form.advancedPlacement = true;
+    expect(component.toInput()).toMatchObject({ Version: '', UpdateChannel: 'regular' });
+    component.chooseVersionMode('pinned');
+    // Nothing picked yet: the channel still decides, so Create never sends neither.
+    expect(component.toInput()).toMatchObject({ Version: '', UpdateChannel: 'regular' });
     component.onVersionChange('v1.34.1');
     expect(component.toInput()).toMatchObject({ Version: 'v1.34.1', UpdateChannel: '' });
-    expect(component.versionError()).toBe('');
+    component.chooseVersionMode('channel');
+    expect(component.toInput()).toMatchObject({ Version: '', UpdateChannel: 'regular' });
+    expect(component.form.version).toBe('v1.34.1');
+    component.chooseVersionMode('pinned');
     component.onVersionChange(null);
     expect(component.toInput()).toMatchObject({ Version: '', UpdateChannel: 'regular' });
   });
 
-  describe('steps and texts', () => {
+  // Same choices, same command: the defaults of Easy are the old defaults.
+  it('sends the defaults of the old form when nothing advanced is touched', () => {
+    const component = TestBed.createComponent(CreatePlayhouseDrawerComponent).componentInstance;
+    component.form.name = 'demo';
+    expect(component.toInput()).toEqual({
+      Name: 'demo',
+      CloudAccount: '',
+      Region: '',
+      Environment: '',
+      Version: '',
+      UpdateChannel: 'regular',
+      MaintenanceScheduleIdentity: '',
+      NodeType: '',
+      SystemNodeType: '',
+      PlayroomNodeType: '',
+      PrivilegedNodeType: '',
+      NodeCount: 1,
+      MaxPlayroomNodes: 3,
+      MaxPrivilegedNodes: 0,
+      Exposure: 'tailscale',
+      DefaultVia: '',
+      AllowIPs: [],
+      AllowCurrentIP: false,
+      TailscaleOAuthClientID: '',
+      TailscaleOAuthClientSecret: '',
+      WaitTimeout: '20m',
+      NoDefault: false,
+    });
+  });
+
+  it('warns that NodePort playrooms cannot be reached without your IP address', () => {
+    const component = TestBed.createComponent(CreatePlayhouseDrawerComponent).componentInstance;
+    expect(component.nodePortWarning()).toBe('');
+    component.onExposureChange('nodeport');
+    expect(component.nodePortWarning()).toBe('');
+    component.form.allowCurrentIP = false;
+    expect(component.nodePortWarning()).toContain('cannot reach these playrooms');
+    component.form.allowIPs = ['198.51.100.0/24'];
+    expect(component.nodePortWarning()).toBe('');
+    component.form.allowIPs = ['  ', ''];
+    expect(component.nodePortWarning()).not.toBe('');
+  });
+
+  it('steps the most playroom machines and never below one', () => {
+    const component = TestBed.createComponent(CreatePlayhouseDrawerComponent).componentInstance;
+    component.stepMaxPlayroomNodes(1);
+    expect(component.form.maxPlayroomNodes).toBe(4);
+    component.form.maxPlayroomNodes = 1;
+    component.stepMaxPlayroomNodes(-1);
+    expect(component.form.maxPlayroomNodes).toBe(1);
+  });
+
+  it('counts the settings Advanced changes from the defaults, per tab', () => {
+    const component = TestBed.createComponent(CreatePlayhouseDrawerComponent).componentInstance;
+    expect(component.changedSettings()).toEqual([]);
+    expect(component.stepTabs().some((tab) => tab.changed)).toBe(false);
+    component.form.region = 'eu-west-1';
+    component.form.allowIPs = ['198.51.100.0/24', ''];
+    component.form.nodeType = 'standard-2';
+    component.form.updateChannel = 'rapid';
+    expect(component.changedSettings().map((setting) => setting.label)).toEqual([
+      'IP allowlist',
+      'Region',
+      'Update channel',
+      'Machine types',
+    ]);
+    expect(component.stepTabs().map((tab) => [tab.key, !!tab.changed])).toEqual([
+      ['connection', true],
+      ['placement', true],
+      ['capacity', true],
+      ['review', false],
+    ]);
+  });
+
+  describe('modes and tabs', () => {
     async function openDrawer() {
       vi.spyOn(wailsApi, 'listCloudAccounts').mockResolvedValue([]);
       vi.spyOn(wailsApi, 'listEnvironments').mockResolvedValue([]);
@@ -101,52 +188,51 @@ describe('Create playhouse drawer', () => {
     }
 
     // The old name field read like a typed value, and an empty name locked the step list.
-    it('lets you click through every step with an empty name, and Create then says what is missing', () => {
+    it('lets you click through every tab with an empty name, and Create then says what is missing', () => {
       const component = TestBed.createComponent(CreatePlayhouseDrawerComponent).componentInstance;
       expect(component.nameError()).toBe('Playhouse name is required.');
-      component.goStep(3);
+      component.goStep(2);
       expect(component.stepKey()).toBe('capacity');
       component.next();
       expect(component.stepKey()).toBe('review');
       expect(component.canCreate()).toBe(false);
       expect(component.createBlockers()[0]).toEqual({
-        step: 'basics',
-        stepLabel: 'Basics',
-        message: 'Playhouse name is required.',
+        step: 'connection',
+        stepLabel: 'Connection',
+        message: 'Tailscale OAuth client ID is required for the tailscale exposure.',
       });
-      component.goToStep('basics');
-      expect(component.stepKey()).toBe('basics');
+      component.goToStep('placement');
+      expect(component.stepKey()).toBe('placement');
     });
 
-    // A tick on a step that still has a problem told you it was finished.
-    it('warns on a visited step that needs fixing, ticks one that is fine, and leaves unvisited ones alone', () => {
+    it('can create from Easy alone once the name, the account and the credentials are given', () => {
       const component = TestBed.createComponent(CreatePlayhouseDrawerComponent).componentInstance;
-      const marks = () =>
-        Object.fromEntries(component.stepStates().map((s) => [s.key, [s.done, s.attention]]));
-      expect(marks()['basics']).toEqual([false, false]);
-
-      component.goStep(1);
-      component.goStep(4);
-      expect(marks()).toEqual({
-        basics: [false, true],
-        tailscale: [false, true],
-        placement: [false, false],
-        capacity: [false, false],
-        review: [false, false],
-      });
-
+      const created = vi.fn();
+      component.create.subscribe(created);
       component.form.name = 'demo';
-      component.form.exposure = 'nodeport';
-      expect(marks()['basics']).toEqual([true, false]);
-      expect(marks()['tailscale']).toEqual([true, false]);
+      component.form.cloudAccount = 'identity-1';
+      component.form.tailscaleOAuthClientID = 'id';
+      component.form.tailscaleOAuthClientSecret = 'secret';
+      expect(component.mode).toBe('easy');
+      expect(component.canCreate()).toBe(true);
+      component.submit();
+      expect(created).toHaveBeenCalledWith(expect.objectContaining({ slug: 'playhouse-demo' }));
     });
 
-    it('lists what blocks Create in step order, each with its step', () => {
+    it('needs no Tailscale credentials for the other ways of reaching playrooms', () => {
+      const component = TestBed.createComponent(CreatePlayhouseDrawerComponent).componentInstance;
+      component.form.name = 'demo';
+      component.form.cloudAccount = 'identity-1';
+      component.onExposureChange('portforward');
+      expect(component.canCreate()).toBe(true);
+    });
+
+    it('lists what blocks Create in tab order, each with its tab, and no tab ever blocks', () => {
       const component = TestBed.createComponent(CreatePlayhouseDrawerComponent).componentInstance;
       component.form.name = 'demo';
       component.form.nodeCount = 0;
       const blockers = component.createBlockers().map((blocker) => blocker.step);
-      expect(blockers).toEqual(['tailscale', 'placement', 'capacity']);
+      expect(blockers).toEqual(['connection', 'placement', 'capacity']);
       component.form.tailscaleOAuthClientID = 'id';
       component.form.tailscaleOAuthClientSecret = 'secret';
       component.form.cloudAccount = 'identity-1';
@@ -154,7 +240,17 @@ describe('Create playhouse drawer', () => {
       expect(component.canCreate()).toBe(true);
     });
 
-    it('has no CLI flag names, subtitle or hint lines, only tips and a placeholder name', async () => {
+    it('opens Advanced on Review from the last line of Easy, with the same form', () => {
+      const component = TestBed.createComponent(CreatePlayhouseDrawerComponent).componentInstance;
+      component.form.name = 'demo';
+      component.showSettingsOutsideEasy();
+      expect(component.mode).toBe('advanced');
+      expect(component.stepKey()).toBe('review');
+      component.switchToEasyMode();
+      expect(component.form.name).toBe('demo');
+    });
+
+    it('has no CLI flag names or hint lines, only tips, a fixed prefix and example placeholders', async () => {
       const fixture = await openDrawer();
       const component = fixture.componentInstance;
       const changeDetector = fixture.debugElement.injector.get(ChangeDetectorRef);
@@ -162,26 +258,30 @@ describe('Create playhouse drawer', () => {
       const input = () =>
         document.body.querySelector<HTMLInputElement>('#create-playhouse-drawer-name')!;
 
-      expect(text()).not.toContain('Guided wrapper');
-      expect(text()).not.toContain('creates or resumes');
       expect(input().placeholder).toBe('e.g. demo');
       expect(input().value).toBe('');
+      expect(document.body.querySelector('.name-prefix')?.textContent).toBe('playhouse-');
       expect(
         document.body.querySelector('button[aria-label="About Playhouse name"]'),
       ).not.toBeNull();
 
-      component.form.advancedPlacement = true;
-      component.form.advancedCapacity = true;
-      for (const step of component.steps.keys()) {
-        component.goStep(step);
+      const looksAtEveryScreen = () => {
         changeDetector.markForCheck();
         fixture.detectChanges();
         expect(document.body.querySelector('.flag-ref')).toBeNull();
-        // A placeholder is an example, not an explanation: that goes behind the ⓘ.
+        // A placeholder is an example or a plain "chosen for you", never an explanation.
         for (const field of document.body.querySelectorAll<HTMLInputElement>('input[placeholder]'))
-          expect(field.placeholder, field.id).toMatch(/^(|e\.g\. .*|\d.*)$/);
+          expect(field.placeholder, field.id).toMatch(
+            /^(|e\.g\. .*|\d.*|Choose a cloud account|Chosen for you|Its own schedule|Provider default)$/,
+          );
         expect(text()).not.toMatch(/--[a-z]/);
-        expect(document.body.querySelector('.field-hint:not(.error)')).toBeNull();
+        expect(document.body.querySelector('.field-hint:not(.error):not(.warn)')).toBeNull();
+      };
+      looksAtEveryScreen();
+      component.switchToAdvancedMode();
+      for (const step of component.stepKeys.keys()) {
+        component.goStep(step);
+        looksAtEveryScreen();
       }
       fixture.destroy();
     });
