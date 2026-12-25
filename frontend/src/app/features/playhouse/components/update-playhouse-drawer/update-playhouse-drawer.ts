@@ -14,18 +14,22 @@ import {
   OnChanges,
   Output,
   SimpleChanges,
+  ViewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { MenuItem } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { DrawerModule } from 'primeng/drawer';
 import { InputTextModule } from 'primeng/inputtext';
+import { Menu, MenuModule } from 'primeng/menu';
 import { SelectModule } from 'primeng/select';
-import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import {
   CommandPreviewComponent,
   InfoTipComponent,
   StringListEditorComponent,
+  SwitchRowComponent,
 } from '../../../../shared/components';
+import { ToastService } from '../../../../core/services/toast';
 import {
   DEFAULT_CONNECTION_PATH_HINT,
   IP_ALLOWLIST_HINT,
@@ -39,7 +43,12 @@ import {
   wailsApi,
 } from '../../../../core/services/wails-api';
 import { TypeToFilterSelectDirective } from '../../../../shared/directives';
-import { toUpdateChannelOptions, UpdateChannelOption } from '../../../../shared/utils';
+import {
+  DONT_WAIT,
+  toUpdateChannelOptions,
+  UpdateChannelOption,
+  waitChoices,
+} from '../../../../shared/utils';
 import { missingNodePools, PlayhouseNodePoolKind } from './missing-node-pools';
 
 export interface UpdatePlayhouseForm {
@@ -102,8 +111,9 @@ function blankForm(): UpdatePlayhouseForm {
     DrawerModule,
     ButtonModule,
     InputTextModule,
+    MenuModule,
     SelectModule,
-    ToggleSwitchModule,
+    SwitchRowComponent,
     CommandPreviewComponent,
     InfoTipComponent,
     StringListEditorComponent,
@@ -134,6 +144,7 @@ export class UpdatePlayhouseDrawerComponent implements OnChanges {
   updateChannelsLoading = false;
   updateChannelsError = '';
   private readonly changeDetector = inject(ChangeDetectorRef);
+  private readonly toast = inject(ToastService);
   readonly ipAllowlistHint = IP_ALLOWLIST_HINT;
   readonly maxNodesTip = 'Zero keeps the current maximum of that node pool.';
 
@@ -155,9 +166,57 @@ export class UpdatePlayhouseDrawerComponent implements OnChanges {
   ];
   readonly defaultConnectionPathHint = DEFAULT_CONNECTION_PATH_HINT;
 
+  // ── Footer ─────────────────────────────────────────────────────────────────
+
+  @ViewChild(CommandPreviewComponent) private commandPreview?: CommandPreviewComponent;
+  /** The command is built either way, so Copy command works while it is folded away. */
+  commandShown = false;
+  moreActionsOpen = false;
+  moreActions: MenuItem[] = [];
+
+  async copyCommand(): Promise<void> {
+    if (!this.commandPreview?.resolvedCommand()) {
+      this.toast.toast('The command is not ready yet.', 'warn');
+      return;
+    }
+    await this.commandPreview.copyCommandToClipboard();
+  }
+
+  commandCopied(): void {
+    this.toast.toast('Command copied');
+  }
+
+  openMoreActions(event: Event, menu: Menu): void {
+    this.moreActions = [
+      {
+        label: 'Bring up to date',
+        icon: 'pi pi-refresh',
+        title: 'Update with no changes: converge to the playhouse layout this acloud ships',
+        command: () => this.submitBringUpToDate(),
+      },
+      {
+        label: 'Clear changes',
+        icon: 'pi pi-undo',
+        disabled: !this.hasChanges(),
+        command: () => this.clearChanges(),
+      },
+    ];
+    menu.toggle(event);
+  }
+
+  clearChanges(): void {
+    this.form = blankForm();
+  }
+
+  /** Wait until it's ready: a timeout, never "don't wait", which update cannot do. */
+  waitOptions() {
+    return waitChoices(this.form.waitTimeout).filter((choice) => choice.value !== DONT_WAIT);
+  }
+
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['visible'] && this.visible) {
       this.form = blankForm();
+      this.commandShown = false;
       void this.loadNodePools();
       void this.loadUpdateChannels();
     }

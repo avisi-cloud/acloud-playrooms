@@ -54,11 +54,20 @@
   box-shadow: inset 2px 0 0 var(--cyan);
 }
 .change-summary {
-  flex-basis: 100%;
   color: var(--tx-2);
   font-size: 12px;
   line-height: 1.5;
 }
 .change-summary span {
   display: block;
+}
+
+.ph-update-note-text {
+  flex: 1;
+}
+.ph-update-note > p-button {
+  flex: none;
+}
+.change-summary {
+  margin-top: 4px;
 }

@@ -21,15 +21,15 @@ function describeAddedPools(
   ): SettingChange<PlayhouseUpdateField>[] => {
     const chosen = details.filter((detail): detail is string => Boolean(detail));
     if (!missing.includes(kind) || !chosen.length) return [];
-    const label = `Adds the ${kind} node pool (${chosen.join(', ')})`;
+    const label = `Adds the ${kind} machine pool (${chosen.join(', ')})`;
     return [{ ...describeSetting(field, label, null, label), comparison: false }];
   };
   const fallbackType = typeOf(form.nodeType);
-  const fallbackLabel = `Adds the missing node pools (type ${fallbackType})`;
+  const fallbackLabel = `Adds the missing machine pools (type ${fallbackType})`;
   return [
     ...addedPool('systemNodeType', 'system', [
       typeOf(form.systemNodeType) && `type ${typeOf(form.systemNodeType)}`,
-      form.nodeCount > 0 && `${form.nodeCount} ${form.nodeCount === 1 ? 'node' : 'nodes'}`,
+      form.nodeCount > 0 && `${form.nodeCount} ${form.nodeCount === 1 ? 'machine' : 'machines'}`,
     ]),
     ...addedPool('playroomNodeType', 'playrooms', [
       typeOf(form.playroomNodeType) && `type ${typeOf(form.playroomNodeType)}`,
@@ -63,18 +63,18 @@ export function describeChanges(
         .join(', '),
     );
   return [
-    setting('exposure', 'Exposure', text(form.exposure)),
+    setting('exposure', 'How playrooms are reached', text(form.exposure)),
     setting('defaultVia', 'Default connection path', text(form.defaultVia)),
     setting(
       'tailscaleOAuthClientID',
-      'Tailscale OAuth client id',
+      'OAuth client ID',
       form.exposure === 'tailscale' && text(form.tailscaleOAuthClientID)
         ? 'Replacement supplied'
         : null,
     ),
     setting(
       'tailscaleOAuthClientSecret',
-      'Tailscale OAuth client secret',
+      'OAuth client secret',
       form.exposure === 'tailscale' && text(form.tailscaleOAuthClientSecret)
         ? 'Replacement supplied'
         : null,
@@ -90,17 +90,17 @@ export function describeChanges(
     setting('updateChannel', 'Update channel', text(form.updateChannel)),
     setting(
       'maxPlayroomNodes',
-      'Max playroom nodes',
+      'Playroom machines, at most',
       form.maxPlayroomNodes > 0 ? String(form.maxPlayroomNodes) : null,
     ),
     setting(
       'maxPrivilegedNodes',
-      'Max privileged nodes',
+      'Privileged machines, at most',
       form.maxPrivilegedNodes > 0 ? String(form.maxPrivilegedNodes) : null,
     ),
     ...describeAddedPools(form, missingPools),
     {
-      ...describeSetting('waitTimeout', 'Wait timeout', '20m', form.waitTimeout),
+      ...describeSetting('waitTimeout', 'Wait until it’s ready', '20m', form.waitTimeout),
       comparison: false,
     },
     describeSetting(
