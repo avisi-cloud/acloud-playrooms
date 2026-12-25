@@ -202,14 +202,14 @@
                     @if (requested; as total) {
                       <span
                         class="requested-totals"
-                        [pTooltip]="'Requested ' + total.details.join('. ')"
+                        [pTooltip]="total.details.join('. ')"
                         tooltipEvent="both"
                         tabindex="0"
                       >
                         @if (total.hasUnknown) {
                           <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
                         }
-                        {{ total.summary }}
+                        <span class="sr-only">Requested </span>{{ total.summary }}
                       </span>
                     }
                   </td>

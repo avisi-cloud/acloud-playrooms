@@ -136,9 +136,10 @@ for (const theme of ['light', 'dark']) {
     test('returns focus from the delete confirmation to its opener', async ({ page }) => {
       await page.goto('/playhouse');
       const opener = page.getByRole('button', {
-        name: 'Delete playhouse playhouse-platform-shared',
+        name: 'More actions for playhouse playhouse-platform-shared',
       });
       await opener.click();
+      await page.getByRole('menuitem', { name: 'Delete playhouse', exact: true }).click();
       const dialog = page.getByRole('dialog', { name: 'Delete playhouse-platform-shared' });
       await expect(dialog).toBeVisible();
       await expectFocusInside(dialog);

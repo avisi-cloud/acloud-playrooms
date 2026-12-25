@@ -14,7 +14,7 @@ test('shows what the rooms request under the room count of the playhouse in use'
   const inUse = page.locator('.ph-table tbody tr.selected-row');
   const totals = inUse.locator('.requested-totals');
   await expect(totals).toHaveText('Requested 4.5 CPU · 18 GiB · 140 GiB');
-  await expect(inUse.locator('.playhouse-summary')).toContainText('playrooms');
+  await expect(inUse.locator('td.col-rooms')).toContainText('6');
   // The other playhouses show nothing: their rooms have not been read.
   await expect(page.locator('.requested-totals')).toHaveCount(1);
 
