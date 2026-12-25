@@ -1,34 +1,47 @@
 <div class="page-shell detail-view">
   <header class="page-header">
     <div class="page-header-left">
-      <button class="page-back-btn" (click)="goBack()">
-        <i class="pi pi-arrow-left"></i>
-        <span>Playrooms</span>
+      <button class="page-back-btn page-back-btn--icon" type="button" (click)="goBack()">
+        <i class="pi pi-arrow-left" aria-hidden="true"></i>
+        <span class="sr-only">Playrooms</span>
       </button>
-      <div class="page-header-divider"></div>
       <div class="page-header-stack">
-        <h1 appPageHeading class="page-header-title">
-          {{ roomName() }}<span class="punt">.</span>
-        </h1>
-        <app-playroom-breadcrumb [roomName]="roomName()" />
+        <div class="detail-title-row">
+          <h1 appPageHeading class="page-header-title">
+            {{ roomName() }}<span class="punt">.</span>
+          </h1>
+          @if (room(); as current) {
+            <app-playroom-status-chip [room]="current" />
+            @if (describeOutdated(current); as badge) {
+              @if (badge.opensUpdate) {
+                <p-button
+                  [label]="badge.label"
+                  icon="pi pi-sync"
+                  size="small"
+                  [pTooltip]="badge.hint"
+                  (click)="openUpdate()"
+                  tooltipEvent="both"
+                />
+              } @else {
+                <p-tag
+                  [value]="badge.label"
+                  severity="warn"
+                  [rounded]="true"
+                  [pTooltip]="badge.hint"
+                  styleClass="detail-tag"
+                  tooltipEvent="both"
+                  tabindex="0"
+                />
+              }
+            }
+          }
+        </div>
         @if (room()) {
-          <p class="page-header-sub">{{ ownerLabel() }} · {{ ageLabel() }}</p>
+          <p class="page-header-sub">{{ headerFacts().join(' · ') }}</p>
         }
       </div>
     </div>
     <div class="page-header-right">
-      <p-button
-        icon="pi pi-refresh"
-        size="small"
-        severity="secondary"
-        [outlined]="true"
-        [loading]="refreshing"
-        [disabled]="refreshing"
-        pTooltip="Refresh (⌘R)"
-        [ariaLabel]="'Refresh playroom ' + roomName()"
-        (click)="refreshRooms()"
-        tooltipEvent="both"
-      />
       @if (room(); as current) {
         @let pinned = state.isPinned(current.playhouse, current.name);
         <p-button
@@ -41,29 +54,32 @@
           (click)="state.togglePinned(current.playhouse, current.name)"
           tooltipEvent="both"
         />
-        @if (describeOutdated(current); as badge) {
-          @if (badge.opensUpdate) {
-            <p-button
-              [label]="badge.label"
-              icon="pi pi-sync"
-              size="small"
-              [pTooltip]="badge.hint"
-              (click)="openUpdate()"
-              tooltipEvent="both"
-            />
-          } @else {
-            <p-tag
-              [value]="badge.label"
-              severity="warn"
-              [rounded]="true"
-              [pTooltip]="badge.hint"
-              styleClass="detail-tag"
-              tooltipEvent="both"
-              tabindex="0"
-            />
-          }
-        }
-        <app-playroom-status-chip [room]="current" />
+      }
+      <p-button
+        icon="pi pi-refresh"
+        size="small"
+        severity="secondary"
+        [outlined]="true"
+        [loading]="refreshing"
+        [disabled]="refreshing"
+        pTooltip="Refresh (⌘R)"
+        [ariaLabel]="'Refresh playroom ' + roomName()"
+        (click)="refreshRooms()"
+        tooltipEvent="both"
+      />
+      @if (room()) {
+        <!-- Copying and Delete live behind the overflow so the actions stay the status ones. -->
+        <p-button
+          icon="pi pi-ellipsis-h"
+          size="small"
+          severity="secondary"
+          [outlined]="true"
+          pTooltip="More actions"
+          [ariaLabel]="'More actions for playroom ' + roomName()"
+          (click)="moreMenu.toggle($event)"
+          tooltipEvent="both"
+        />
+        <p-menu #moreMenu [model]="moreMenuItems()" [popup]="true" appendTo="body" />
       }
     </div>
   </header>
@@ -141,262 +157,283 @@
           </div>
         }
 
-        <!-- Action buttons -->
-        <section class="actions-row">
-          @if (actions.pendingOperation(roomName()); as pending) {
-            <span role="status">{{ pending }}…</span>
-          }
-          @switch (actions.pendingOperation(roomName()) ? 'busy' : room()!.status) {
-            @case ('ready') {
-              <app-connect-split-button
-                label="Connect"
-                [items]="connectMenuItems()"
-                buttonAriaLabel="Connect"
-                arrowAriaLabel="More ways to connect"
-                (connect)="connect()"
-              />
-              <p-button
-                label="Open in editor"
-                icon="pi pi-code"
-                severity="secondary"
-                [outlined]="true"
-                size="small"
-                (click)="openConnect('open')"
-              />
-              <p-button
-                label="Stop"
-                icon="pi pi-stop-circle"
-                severity="secondary"
-                [outlined]="true"
-                size="small"
-                (click)="stopRoom()"
-              />
-              <p-button
-                label="Edit"
-                icon="pi pi-pencil"
-                severity="secondary"
-                [outlined]="true"
-                size="small"
-                (click)="openUpdate()"
-              />
+        <!-- Actions: get in first. -->
+        @if (showsActions()) {
+          <section class="actions-row" aria-label="Actions">
+            @if (actions.pendingOperation(roomName()); as pending) {
+              <span role="status">{{ pending }}…</span>
             }
-            @case ('stopped') {
-              <!-- acloud starts a stopped room as part of the connect; Start stays in the ⋯ menu. -->
-              <app-connect-split-button
-                label="Start and connect"
-                [items]="connectMenuItems()"
-                buttonAriaLabel="Start and connect"
-                arrowAriaLabel="More ways to connect"
-                (connect)="connect()"
-              />
-              <p-button
-                label="Edit"
-                icon="pi pi-pencil"
-                severity="secondary"
-                [outlined]="true"
-                size="small"
-                (click)="openUpdate()"
-              />
-            }
-            @case ('failed') {
-              <!-- No Retry: the CLI has no such command. Editing the image or the
-                   resource requests is the real recovery, and deleting is the
-                   other one. -->
-              <p-button
-                [label]="failsToPullImage(room()!) ? 'Choose another image' : 'Edit'"
-                icon="pi pi-pencil"
-                size="small"
-                (click)="openUpdate()"
-              />
-              <p-button
-                label="Create similar"
-                icon="pi pi-plus"
-                severity="secondary"
-                [outlined]="true"
-                size="small"
-                (click)="openCreateSimilar()"
-              />
-            }
-          }
-
-          <!-- Copying and Delete live behind the overflow so the status action
-               stays the one prominent button. It stays enabled while an
-               operation runs, so copying still works. -->
-          <div class="actions-end">
-            <p-button
-              icon="pi pi-ellipsis-h"
-              size="small"
-              severity="secondary"
-              [text]="true"
-              styleClass="detail-more-btn"
-              pTooltip="More actions"
-              [ariaLabel]="'More actions for playroom ' + roomName()"
-              (click)="moreMenu.toggle($event)"
-              tooltipEvent="both"
-            />
-            <p-menu #moreMenu [model]="moreMenuItems()" [popup]="true" appendTo="body" />
-          </div>
-        </section>
-
-        <!-- How to reach it -->
-        <section class="list-section reach-block" aria-labelledby="reach-title">
-          <div class="list-section-head">
-            <div class="card-icon-wrap"><i class="pi pi-compass card-icon"></i></div>
-            <h2 id="reach-title" class="section-title reach-title">How to reach it</h2>
-          </div>
-          <div class="list-row ssh-row">
-            <span>SSH host</span>
-            <div class="ssh-value">
-              <strong class="ssh-label">{{ connection().label }}</strong>
-              @if (connection().copyableHost; as host) {
-                <span aria-hidden="true">·</span>
-                <strong class="ssh-host">{{ host }}</strong>
-                <p-button
-                  [icon]="hostCopied() ? 'pi pi-check' : 'pi pi-copy'"
-                  severity="secondary"
-                  [text]="true"
-                  size="small"
-                  styleClass="copy-btn reach-copy-btn"
-                  [pTooltip]="hostCopied() ? 'Copied' : 'Copy SSH host'"
-                  [ariaLabel]="'Copy SSH host for ' + roomName()"
-                  (click)="copyHost()"
-                  tooltipEvent="both"
+            @switch (actions.pendingOperation(roomName()) ? 'busy' : room()!.status) {
+              @case ('ready') {
+                <app-connect-split-button
+                  label="Connect"
+                  [items]="connectMenuItems()"
+                  buttonAriaLabel="Connect"
+                  arrowAriaLabel="More ways to connect"
+                  (connect)="connect()"
                 />
-              } @else if (connection().type !== 'tunnel') {
-                <span aria-hidden="true">·</span>
-                <span class="ssh-empty">not yet assigned</span>
+                <p-button
+                  label="Open in editor"
+                  icon="pi pi-code"
+                  severity="secondary"
+                  [outlined]="true"
+                  size="small"
+                  (click)="openConnect('open')"
+                />
+                <p-button
+                  label="Edit"
+                  icon="pi pi-pencil"
+                  severity="secondary"
+                  [outlined]="true"
+                  size="small"
+                  (click)="openUpdate()"
+                />
+                <p-button
+                  label="Stop"
+                  icon="pi pi-stop-circle"
+                  severity="secondary"
+                  [outlined]="true"
+                  size="small"
+                  (click)="stopRoom()"
+                />
               }
-            </div>
-          </div>
-          <div class="reach-command">
-            <div class="connection-command-head">
-              <span>SSH command</span>
-              <p-button
-                [icon]="sshCopied() ? 'pi pi-check' : 'pi pi-copy'"
-                severity="secondary"
-                [text]="true"
-                size="small"
-                styleClass="copy-btn reach-copy-btn"
-                [pTooltip]="sshCopied() ? 'Copied' : 'Copy SSH command'"
-                ariaLabel="Copy SSH command"
-                (click)="copySshCommand()"
-                tooltipEvent="both"
+              @case ('stopped') {
+                @if (startsAsPartOfConnect()) {
+                  <!-- acloud starts a stopped room as part of the connect. -->
+                  <app-connect-split-button
+                    label="Start and connect"
+                    [items]="connectMenuItems()"
+                    buttonAriaLabel="Start and connect"
+                    arrowAriaLabel="More ways to connect"
+                    (connect)="connect()"
+                  />
+                } @else {
+                  <!-- acloud refuses to connect a stopped room that someone else owns. -->
+                  <p-button
+                    label="Start"
+                    icon="pi pi-power-off"
+                    size="small"
+                    (click)="startRoom()"
+                  />
+                }
+                <p-button
+                  label="Edit"
+                  icon="pi pi-pencil"
+                  severity="secondary"
+                  [outlined]="true"
+                  size="small"
+                  (click)="openUpdate()"
+                />
+              }
+              @case ('failed') {
+                <!-- No Retry: the CLI has no such command. Editing the image or the
+                     resource requests is the real recovery, and deleting is the
+                     other one. -->
+                <p-button
+                  [label]="failsToPullImage(room()!) ? 'Choose another image' : 'Edit'"
+                  icon="pi pi-pencil"
+                  size="small"
+                  (click)="openUpdate()"
+                />
+                <p-button
+                  label="Create similar"
+                  icon="pi pi-plus"
+                  severity="secondary"
+                  [outlined]="true"
+                  size="small"
+                  (click)="openCreateSimilar()"
+                />
+              }
+            }
+            <div class="actions-end">
+              <app-room-keep-running
+                [room]="room()!"
+                [support]="holdSupport()"
+                [now]="now()"
+                [busy]="!!actions.pendingOperation(roomName())"
+                (choose)="openHold()"
               />
             </div>
-            <code class="connection-command-text ssh-command-text"
-              >ssh {{ sshAlias(roomName()) }}</code
-            >
-            <p class="section-note">Works after the first Connect or Open.</p>
-          </div>
-          @if (t3CodeFound()) {
-            <div class="list-row t3-code-row">
-              <span>T3 Code</span>
-              <div class="t3-code-alias">
-                <code>{{ sshAlias(roomName()) }}</code>
-                <p-button
-                  icon="pi pi-copy"
-                  severity="secondary"
-                  [text]="true"
-                  size="small"
-                  styleClass="copy-btn"
-                  pTooltip="Copy T3 Code SSH alias"
-                  ariaLabel="Copy T3 Code SSH alias"
-                  (click)="copyT3CodeAlias()"
-                  tooltipEvent="both"
-                />
-                <button
-                  #t3CodeHelpButton
-                  type="button"
-                  pButton
-                  severity="secondary"
-                  [text]="true"
-                  size="small"
-                  class="copy-btn reach-copy-btn"
-                  pTooltip="Use in T3 Code"
-                  aria-label="Use in T3 Code"
-                  aria-haspopup="dialog"
-                  [attr.aria-expanded]="t3CodeHelp.overlayVisible"
-                  (click)="t3CodeHelp.toggle($event)"
-                  tooltipEvent="both"
-                >
-                  <i class="pi pi-question-circle" aria-hidden="true"></i>
-                </button>
-              </div>
+          </section>
+        }
+
+        <!-- Health: live usage. -->
+        @if (isSectionFolded('resources')) {
+          <section class="list-section" aria-label="Resource usage">
+            <div class="list-row unreported-section-row">
+              <span>Resource usage</span><strong>Not reported</strong>
             </div>
-          }
-          <div class="list-row ports-row">
-            <span id="reach-ports-label">Forwarded ports</span>
-            @if (room()!.portForwards; as forwards) {
-              @if (forwards.length) {
-                <ul class="port-chips" aria-labelledby="reach-ports-label">
-                  @for (forward of forwards; track $index) {
-                    <li class="port-chip">
-                      @if (forwardedPortUrl(room()!, forward.Port); as url) {
-                        <a
-                          class="port-chip-link"
-                          [href]="url"
-                          (click)="openPort($event, forward.Port)"
-                          [attr.aria-label]="'Open port ' + forward.Port + ' in browser'"
-                          >{{ forward.Port }} <span class="port-arrow">→</span>
-                          {{ forward.TargetPort }}
-                          <i class="pi pi-external-link" aria-hidden="true"></i
-                        ></a>
-                      } @else {
-                        <span class="port-chip-text"
-                          >{{ forward.Port }} <span class="port-arrow">→</span>
-                          {{ forward.TargetPort }}</span
-                        >
+          </section>
+        } @else {
+          <ul class="resource-tiles" aria-label="Resource usage">
+            @for (tile of resourceTiles(); track tile.field) {
+              @if (!isFolded(tile.field)) {
+                <li class="resource-tile">
+                  <div class="resource-head">
+                    <h2 class="resource-label">{{ tile.label }}</h2>
+                    <strong class="resource-value">{{
+                      tile.measurement?.text ?? 'Not reported'
+                    }}</strong>
+                  </div>
+                  @if (tile.measurement; as measurement) {
+                    @if (measurement.usedFraction !== null) {
+                      <app-usage-meter
+                        [label]="tile.label + ' used'"
+                        [text]="measurement.text"
+                        [fraction]="measurement.usedFraction"
+                      />
+                    }
+                  }
+                  @if (tile.note) {
+                    <p class="resource-note">{{ tile.note }}</p>
+                  }
+                </li>
+              }
+            }
+          </ul>
+        }
+        @if (showsNoneNote()) {
+          <p class="section-note none-note">“none” means the reservation or limit is unset.</p>
+        }
+
+        <div class="detail-list" id="room-detail-list">
+          <div class="detail-stack">
+            @if (room()!.status !== 'failed') {
+              <!-- In your browser -->
+              <section class="list-section" aria-labelledby="browser-title">
+                <div class="list-section-head">
+                  <h2 id="browser-title" class="section-title">In your browser</h2>
+                </div>
+                @if (room()!.portForwards; as forwards) {
+                  @if (forwards.length) {
+                    <ul class="port-buttons" aria-labelledby="browser-title">
+                      @for (forward of forwards; track $index) {
+                        <li class="port-button">
+                          @if (forwardedPortUrl(room()!, forward.Port); as url) {
+                            <a
+                              class="port-button-link"
+                              [href]="url"
+                              (click)="openPort($event, forward.Port)"
+                              [attr.aria-label]="'Open port ' + forward.Port + ' in browser'"
+                            >
+                              <i class="pi pi-external-link" aria-hidden="true"></i>
+                              <span class="port-button-text">
+                                <strong>Open port {{ forward.Port }}</strong>
+                                <small>{{ forward.TargetPort }} inside</small>
+                              </span>
+                            </a>
+                          } @else {
+                            <span class="port-button-link port-button-link--text">
+                              <span class="port-button-text">
+                                <strong>Port {{ forward.Port }}</strong>
+                                <small>{{ forward.TargetPort }} inside</small>
+                              </span>
+                            </span>
+                          }
+                          <p-button
+                            [icon]="copiedPort() === forward.Port ? 'pi pi-check' : 'pi pi-copy'"
+                            severity="secondary"
+                            [text]="true"
+                            size="small"
+                            styleClass="copy-btn"
+                            [pTooltip]="
+                              copiedPort() === forward.Port ? 'Copied' : 'Copy port ' + forward.Port
+                            "
+                            [ariaLabel]="'Copy port ' + forward.Port"
+                            (click)="copyPort(forward.Port)"
+                            tooltipEvent="both"
+                          />
+                        </li>
                       }
+                    </ul>
+                    @if (!hasTailnetHost(room()!)) {
+                      <p class="section-note section-note--padded ports-hint">
+                        Reachable on the tailnet only.
+                      </p>
+                    }
+                  } @else {
+                    <p class="section-note section-note--padded">None</p>
+                  }
+                } @else {
+                  <p class="section-note section-note--padded">
+                    {{ room()!.ports || 'Not reported' }}
+                  </p>
+                }
+              </section>
+
+              <!-- From your own terminal -->
+              <section class="list-section" aria-labelledby="terminal-title">
+                <div class="list-section-head">
+                  <h2 id="terminal-title" class="section-title">From your own terminal</h2>
+                </div>
+                <div class="terminal-row">
+                  <span class="terminal-label">SSH</span>
+                  <div class="terminal-value">
+                    <code class="terminal-code">{{ sshCommandText() }}</code>
+                    <small class="terminal-note">Works after the first Connect or Open.</small>
+                  </div>
+                  <p-button
+                    [icon]="sshCopied() ? 'pi pi-check' : 'pi pi-copy'"
+                    severity="secondary"
+                    [text]="true"
+                    size="small"
+                    styleClass="copy-btn"
+                    [pTooltip]="sshCopied() ? 'Copied' : 'Copy SSH command'"
+                    ariaLabel="Copy SSH command"
+                    (click)="copySshCommand()"
+                    tooltipEvent="both"
+                  />
+                </div>
+                <div class="terminal-row">
+                  <span class="terminal-label">Host</span>
+                  <div class="terminal-value">
+                    @if (connection().copyableHost; as host) {
+                      <code class="terminal-code">{{ host }}</code>
+                    } @else if (connection().type !== 'tunnel') {
+                      <span class="ssh-empty">Not yet assigned</span>
+                    }
+                    <small class="terminal-note">{{ connection().label }}</small>
+                  </div>
+                  @if (connection().copyableHost) {
+                    <p-button
+                      [icon]="hostCopied() ? 'pi pi-check' : 'pi pi-copy'"
+                      severity="secondary"
+                      [text]="true"
+                      size="small"
+                      styleClass="copy-btn"
+                      [pTooltip]="hostCopied() ? 'Copied' : 'Copy SSH host'"
+                      [ariaLabel]="'Copy SSH host for ' + roomName()"
+                      (click)="copyHost()"
+                      tooltipEvent="both"
+                    />
+                  }
+                </div>
+                <div class="terminal-row">
+                  <span class="terminal-label">acloud</span>
+                  <div class="terminal-value">
+                    @if (connectionCommandFailure()) {
+                      <p class="command-failure" role="alert">{{ connectionCommandFailure() }}</p>
                       <p-button
-                        [icon]="copiedPort() === forward.Port ? 'pi pi-check' : 'pi pi-copy'"
+                        label="Try again"
                         severity="secondary"
                         [text]="true"
                         size="small"
-                        styleClass="copy-btn"
-                        [pTooltip]="
-                          copiedPort() === forward.Port ? 'Copied' : 'Copy port ' + forward.Port
-                        "
-                        [ariaLabel]="'Copy port ' + forward.Port"
-                        (click)="copyPort(forward.Port)"
-                        tooltipEvent="both"
+                        (click)="retryConnectionCommand()"
                       />
-                    </li>
-                  }
-                </ul>
-              } @else {
-                <strong>None</strong>
-              }
-            } @else {
-              <strong>{{ room()!.ports || 'Not reported' }}</strong>
-            }
-          </div>
-          @if (room()!.portForwards?.length && !hasTailnetHost(room()!)) {
-            <p class="section-note section-note--padded ports-hint">
-              Reachable on the tailnet only.
-            </p>
-          }
-        </section>
-
-        <!-- Info list -->
-        <div class="detail-list" id="room-detail-list">
-          <div class="detail-stack">
-            <div class="list-section">
-              <div class="list-section-head">
-                <div class="card-icon-wrap"><i class="pi pi-desktop card-icon"></i></div>
-                <h2 class="section-title">Connection</h2>
-              </div>
-              @if (connection().description; as description) {
-                <p class="section-note section-note--padded">{{ description }}</p>
-              }
-              <div class="connection-command">
-                <div class="connection-command-head">
-                  <span>Connection command</span>
+                    } @else if (connectionCommand()) {
+                      <code class="terminal-code">{{ connectionCommand() }}</code>
+                    } @else {
+                      <small class="terminal-note" role="status"
+                        >Building connection command…</small
+                      >
+                    }
+                  </div>
                   <p-button
                     [icon]="commandCopied() ? 'pi pi-check' : 'pi pi-copy'"
                     severity="secondary"
                     [text]="true"
                     size="small"
-                    styleClass="copy-btn reach-copy-btn"
+                    styleClass="copy-btn"
                     [pTooltip]="commandCopied() ? 'Copied' : 'Copy connection command'"
                     ariaLabel="Copy connection command"
                     [disabled]="!connectionCommand()"
@@ -404,121 +441,85 @@
                     tooltipEvent="both"
                   />
                 </div>
-                @if (connectionCommandFailure()) {
-                  <p class="command-failure" role="alert">{{ connectionCommandFailure() }}</p>
+                @if (t3CodeFound()) {
+                  <div class="terminal-row t3-code-row">
+                    <span class="terminal-label">T3 Code</span>
+                    <div class="terminal-value">
+                      <code class="terminal-code">{{ sshAlias(roomName()) }}</code>
+                    </div>
+                    <div class="terminal-end">
+                      <p-button
+                        icon="pi pi-copy"
+                        severity="secondary"
+                        [text]="true"
+                        size="small"
+                        styleClass="copy-btn"
+                        pTooltip="Copy T3 Code SSH alias"
+                        ariaLabel="Copy T3 Code SSH alias"
+                        (click)="copyT3CodeAlias()"
+                        tooltipEvent="both"
+                      />
+                      <button
+                        #t3CodeHelpButton
+                        type="button"
+                        pButton
+                        severity="secondary"
+                        [text]="true"
+                        size="small"
+                        class="copy-btn"
+                        pTooltip="Use in T3 Code"
+                        aria-label="Use in T3 Code"
+                        aria-haspopup="dialog"
+                        [attr.aria-expanded]="t3CodeHelp.overlayVisible"
+                        (click)="t3CodeHelp.toggle($event)"
+                        tooltipEvent="both"
+                      >
+                        <i class="pi pi-question-circle" aria-hidden="true"></i>
+                      </button>
+                    </div>
+                  </div>
+                }
+                @if (connection().description; as description) {
+                  <p class="section-note section-note--padded">{{ description }}</p>
+                }
+                <p class="section-note section-note--padded terminal-footnote">
+                  The command is for the selected context and organisation. SSH agent forwarding is
+                  off; use Connect for other options.
+                </p>
+              </section>
+            }
+
+            <section class="list-section" aria-labelledby="latest-command-title">
+              <div class="list-row activity-row">
+                <h2 id="latest-command-title" class="row-title">
+                  Latest command
+                  <app-info-tip
+                    label="Latest command"
+                    text="Activity covers this app session and scope only, not the room's full history."
+                  />
+                </h2>
+                @if (latestActivityId()) {
                   <p-button
-                    label="Try again"
+                    label="View latest command"
+                    icon="pi pi-history"
                     severity="secondary"
                     [text]="true"
                     size="small"
-                    (click)="retryConnectionCommand()"
+                    pTooltip="Jump to this room's latest command in the shared Activity log"
+                    (click)="openRoomActivity()"
+                    tooltipEvent="both"
                   />
-                } @else if (connectionCommand()) {
-                  <code class="connection-command-text">{{ connectionCommand() }}</code>
                 } @else {
-                  <p class="section-note" role="status">Building connection command…</p>
+                  <strong>None this session</strong>
                 }
-                <p class="section-note">
-                  For the selected context and organisation. SSH agent forwarding is off; use
-                  Connect for other options.
-                </p>
               </div>
-            </div>
-
-            <div class="list-section">
-              <div class="list-section-head">
-                <div class="card-icon-wrap"><i class="pi pi-microchip card-icon"></i></div>
-                <h2 class="section-title">Resources</h2>
-              </div>
-              <ul class="resource-tiles" aria-label="Resource usage">
-                @for (tile of resourceTiles(); track tile.field) {
-                  @if (!isFolded(tile.field)) {
-                    <li class="resource-tile">
-                      <h3>{{ tile.label }}</h3>
-                      <strong class="resource-value">{{
-                        tile.measurement?.text ?? 'Not reported'
-                      }}</strong>
-                      @if (tile.measurement; as measurement) {
-                        @if (measurement.usedFraction !== null) {
-                          <app-usage-meter
-                            [label]="tile.label + ' used'"
-                            [text]="measurement.text"
-                            [fraction]="measurement.usedFraction"
-                          />
-                        }
-                      }
-                      @if (tile.note) {
-                        <p class="resource-note">{{ tile.note }}</p>
-                      }
-                    </li>
-                  }
-                }
-              </ul>
-              @if (isSectionFolded('resources')) {
-                <div class="list-row unreported-section-row"><span>Not reported</span></div>
-              }
-              <p class="section-note section-note--padded">
-                “none” means the reservation or limit is unset.
-              </p>
-            </div>
+            </section>
           </div>
+
           <div class="detail-stack">
-            <div class="list-section">
+            <section class="list-section" aria-labelledby="about-title">
               <div class="list-section-head">
-                <div class="card-icon-wrap"><i class="pi pi-shield card-icon"></i></div>
-                <h2 class="section-title">Storage &amp; security</h2>
-              </div>
-              @if (!isFolded('storageType')) {
-                <div class="list-row">
-                  <span>Storage type</span><strong>{{ room()!.diskType || 'Not reported' }}</strong>
-                </div>
-              }
-              @if (!isFolded('systemFiles')) {
-                <div class="list-row">
-                  <span>System files</span><strong>{{ room()!.system || 'Not reported' }}</strong>
-                </div>
-              }
-              @if (!isFolded('capabilities')) {
-                <div class="list-row">
-                  <span>Capabilities</span
-                  ><strong>{{ renderCapabilities(room()!) || 'Not reported' }}</strong>
-                </div>
-              }
-              @if (isSectionFolded('storageAndSecurity')) {
-                <div class="list-row unreported-section-row"><span>Not reported</span></div>
-              }
-              @if (room()!.ephemeral) {
-                <p class="storage-warning">
-                  <i class="pi pi-info-circle" aria-hidden="true"></i>Your home folder is wiped
-                  whenever this playroom restarts.
-                </p>
-              }
-            </div>
-
-            @if (idleStopRows().length) {
-              <div class="list-section">
-                <div class="list-section-head">
-                  <div class="card-icon-wrap"><i class="pi pi-moon card-icon"></i></div>
-                  <h2 class="section-title">Idle stop</h2>
-                </div>
-                @for (row of idleStopRows(); track row.label) {
-                  <div class="list-row">
-                    <span>{{ row.label }}</span><strong>{{ row.value }}</strong>
-                  </div>
-                }
-              </div>
-            }
-
-            <div class="list-section">
-              <div class="list-section-head">
-                <div class="card-icon-wrap"><i class="pi pi-info-circle card-icon"></i></div>
-                <h2 class="section-title">Metadata</h2>
-              </div>
-              <div class="list-row">
-                <span>Owner</span><strong>{{ room()!.owner }}</strong>
-              </div>
-              <div class="list-row">
-                <span>Playhouse</span><strong>{{ room()!.playhouse }}</strong>
+                <h2 id="about-title" class="section-title">About</h2>
               </div>
               @if (!isFolded('image')) {
                 <div class="list-row">
@@ -533,7 +534,7 @@
                 </div>
               }
               <div class="list-row">
-                <span>Room configuration</span>
+                <span>Configuration</span>
                 @if (describeOutdated(room()!); as badge) {
                   <strong [pTooltip]="badge.hint" tooltipEvent="both" tabindex="0">{{
                     badge.label
@@ -556,32 +557,59 @@
                   }
                 </div>
               }
-              @if (!isFolded('age')) {
+              @if (!isFolded('age') && !room()!.createdAt) {
+                <div class="list-row"><span>Age</span><strong>Not reported</strong></div>
+              }
+              @if (!isFolded('storageType')) {
                 <div class="list-row">
-                  <span>Age</span><strong>{{ ageLabel() }}</strong>
+                  <span>Storage</span
+                  ><strong class="capitalised">{{ room()!.diskType || 'Not reported' }}</strong>
                 </div>
               }
-              <div class="list-row activity-row">
-                <span>Activity</span>
-                @if (latestActivityId()) {
-                  <p-button
-                    label="View latest command"
-                    icon="pi pi-history"
-                    severity="secondary"
-                    [text]="true"
-                    size="small"
-                    pTooltip="Jump to this room's latest command in the shared Activity log"
-                    (click)="openRoomActivity()"
-                    tooltipEvent="both"
-                  />
-                } @else {
-                  <strong>No commands this session</strong>
+              @if (!isFolded('systemFiles')) {
+                <div class="list-row">
+                  <span>System files</span
+                  ><strong class="capitalised">{{ room()!.system || 'Not reported' }}</strong>
+                </div>
+              }
+              @if (!isFolded('capabilities')) {
+                <div class="list-row">
+                  <span>Capabilities</span
+                  ><strong class="capitalised">{{
+                    renderCapabilities(room()!) || 'Not reported'
+                  }}</strong>
+                </div>
+              }
+              @if (isSectionFolded('storageAndSecurity')) {
+                <div class="list-row unreported-section-row">
+                  <span>Storage and security</span><strong>Not reported</strong>
+                </div>
+              }
+              @if (ownerRowValue(); as owner) {
+                <div class="list-row">
+                  <span>Owner</span><strong>{{ owner }}</strong>
+                </div>
+              }
+              @if (room()!.ephemeral) {
+                <p class="storage-warning">
+                  <i class="pi pi-info-circle" aria-hidden="true"></i>Your home folder is wiped
+                  whenever this playroom restarts.
+                </p>
+              }
+            </section>
+
+            @if (idleStopRows().length) {
+              <section class="list-section" aria-labelledby="idle-stop-title">
+                <div class="list-section-head">
+                  <h2 id="idle-stop-title" class="section-title">Idle stop</h2>
+                </div>
+                @for (row of idleStopRows(); track row.label) {
+                  <div class="list-row">
+                    <span>{{ row.label }}</span><strong>{{ row.value }}</strong>
+                  </div>
                 }
-              </div>
-              <p class="section-note section-note--padded">
-                Activity covers this app session and scope only, not the room's full history.
-              </p>
-            </div>
+              </section>
+            }
           </div>
         </div>
         @if (unreportedFields().length) {

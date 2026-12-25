@@ -1,0 +1,14 @@
+@if (shown()) {
+  <span class="keep-running">
+    <p-button
+      [label]="label()"
+      icon="pi pi-clock"
+      severity="secondary"
+      [outlined]="true"
+      size="small"
+      [disabled]="unavailable() || busy()"
+      (click)="choose.emit()"
+    />
+    <app-info-tip label="Keep running" [text]="tip()" />
+  </span>
+}

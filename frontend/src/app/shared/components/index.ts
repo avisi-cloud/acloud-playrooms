@@ -20,3 +20,4 @@ export * from './size-tiles/size-tiles';
 export * from './playroom-colleague-row/playroom-colleague-row';
 export * from './described-menu-item/described-menu-item';
 export * from './connect-split-button/connect-split-button';
+export * from './room-keep-running/room-keep-running';

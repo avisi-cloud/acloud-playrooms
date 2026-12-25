@@ -36,10 +36,11 @@ import { PlayroomStateService } from '../../../../core/services/playroom-state';
 import { PlayroomNodeStartService } from '../../../../core/services/playroom-node-start';
 import {
   ConnectSplitButtonComponent,
+  InfoTipComponent,
   PlayroomActionsHostComponent,
+  RoomKeepRunningComponent,
 } from '../../../../shared/components';
 import { PlayroomStatusChipComponent } from '../../../../shared/components/playroom-status-chip/playroom-status-chip';
-import { PlayroomBreadcrumbComponent } from '../../components/playroom-breadcrumb/playroom-breadcrumb';
 import {
   CONNECT_PLAYROOM_QUERY_PARAM,
   CREATE_SIMILAR_QUERY_PARAM,
@@ -49,7 +50,6 @@ import { ConnectTab, Playroom } from '../../../../shared/models';
 import { UsageMeterComponent } from '../../../../shared/components/usage-meter/usage-meter';
 import { measurePlayroomUsage } from '../../../../shared/utils/playroom-usage';
 import { describeIdleStopDetails } from '../../../../shared/utils/idle-stop';
-import { HOLD_OFF, describeHoldMenu } from '../../../../shared/utils/room-hold';
 import { repeatWhileTheWindowIsVisible } from '../../../../shared/utils/repeat-while-visible';
 import {
   sshAlias,
@@ -67,6 +67,7 @@ import {
   ownerLabel as formatOwnerLabel,
   describeError,
   failsToPullImage,
+  startsAsPartOfConnect,
 } from '../../../../shared/utils';
 import { describeSshHost } from '../../../../shared/utils/playroom-connection';
 import {
@@ -92,7 +93,8 @@ import {
     PopoverModule,
     TagModule,
     PlayroomActionsHostComponent,
-    PlayroomBreadcrumbComponent,
+    InfoTipComponent,
+    RoomKeepRunningComponent,
     PlayroomStatusChipComponent,
   ],
   templateUrl: './room-detail.html',
@@ -130,11 +132,12 @@ export class RoomDetailPageComponent implements OnDestroy, OnInit {
   readonly forwardedPortUrl = forwardedPortUrl;
   readonly hasTailnetHost = hasTailnetHost;
   /** Moves on the page's own refresh, so the idle times stay current without another timer. */
-  private readonly now = signal(Date.now());
+  readonly now = signal(Date.now());
   readonly idleStopRows = computed(() => {
     const room = this.room();
     return room ? describeIdleStopDetails(room, this.now()) : [];
   });
+  readonly holdSupport = computed(() => this.session.featureSupport('IdleStop'));
   readonly sshCopied = signal(false);
   readonly t3CodeFound = signal(false);
   readonly hostCopied = signal(false);
@@ -228,7 +231,13 @@ export class RoomDetailPageComponent implements OnDestroy, OnInit {
         label: 'Home folder',
         measurement: usage.disk,
         // The usage text already carries the size.
-        note: homeFolderSize && !usage.disk ? `Size ${homeFolderSize}` : null,
+        note:
+          [
+            homeFolderSize && !usage.disk ? `Size ${homeFolderSize}` : null,
+            room.diskType === 'persistent' ? 'Kept when you stop' : null,
+          ]
+            .filter(Boolean)
+            .join(' · ') || null,
       },
     ] satisfies {
       field: FoldableDetailField;
@@ -402,37 +411,56 @@ export class RoomDetailPageComponent implements OnDestroy, OnInit {
     return formatRoomAge(room?.ageMin ?? null);
   }
 
+  /** Image, owner and age on one line; what acloud did not report is left out here and folded below. */
+  readonly headerFacts = computed(() => {
+    const room = this.room();
+    if (!room) return [];
+    const user = this.state.user();
+    const owner =
+      room.owner && (user !== '' && room.owner === user ? 'yours' : room.owner.split('@')[0]);
+    return [room.image, owner, room.createdAt ? this.ageLabel() : ''].filter(Boolean);
+  });
+
+  /** The owner is only a row when it is someone else; yours is in the header. */
+  readonly ownerRowValue = computed(() => {
+    const owner = this.room()?.owner ?? '';
+    return owner && owner !== this.state.user() ? owner : null;
+  });
+
+  readonly sshCommandText = computed(() => sshCommand(this.roomName()));
+
+  /** The note about "none" is only useful when one of the reservations or limits says it. */
+  readonly showsNoneNote = computed(() =>
+    this.resourceTiles().some((tile) => tile.note?.includes('none')),
+  );
+
+  /** Whether the row has anything to show: an action, or the command that is running. */
+  readonly showsActions = computed(
+    () =>
+      !!this.actions.pendingOperation(this.roomName()) ||
+      ['ready', 'stopped', 'failed'].includes(this.room()?.status ?? ''),
+  );
+
+  /** A colleague's stopped room only offers Start; see startsAsPartOfConnect. */
+  startsAsPartOfConnect(): boolean {
+    const room = this.room();
+    return !room || startsAsPartOfConnect(room, this.state.user());
+  }
+
+  openHold(): void {
+    const room = this.room();
+    if (room) this.roomActions()?.openHold(room);
+  }
+
   /** The status's tone, so the transitional banner can be coloured by it. */
   statusTone(): string {
     return STATUS[this.room()?.status ?? 'creating']?.tone ?? 'busy';
-  }
-
-  /** Keep running and its undo, from the same rules as the card's menu. */
-  private holdMenuItems(): MenuItem[] {
-    const room = this.room();
-    if (!room) return [];
-    const entries = describeHoldMenu(room, this.session.featureSupport('IdleStop'), this.now());
-    if (!entries.length) return [];
-    return [
-      { separator: true },
-      ...entries.map((entry) => ({
-        label: entry.label,
-        icon: entry.action === 'choose' ? 'pi pi-clock' : 'pi pi-history',
-        disabled: entry.disabled || !!this.actions.pendingOperation(room.name),
-        title: entry.hint,
-        command: () =>
-          entry.action === 'choose'
-            ? this.roomActions()?.openHold(room)
-            : void this.actions.hold(room, HOLD_OFF),
-      })),
-    ];
   }
 
   /** Everything besides the status actions; copying stays available while an operation runs. */
   readonly moreMenuItems = computed<MenuItem[]>(() => [
     { label: 'Copy link', icon: 'pi pi-link', command: () => void this.copyLink() },
     { label: 'Copy details', icon: 'pi pi-copy', command: () => void this.copyDetails() },
-    ...this.holdMenuItems(),
     { separator: true },
     ...(this.room()?.status === 'stopped'
       ? [
