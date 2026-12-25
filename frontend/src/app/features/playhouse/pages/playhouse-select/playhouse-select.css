@@ -12,14 +12,6 @@
   scrollbar-color: var(--border-2) transparent;
 }
 
-/* The table is always full width. */
-.manager-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 18px;
-  align-items: start;
-}
-
 /* Flush against the page body's own top/left/right edges rather than floating
    inset inside its padding — a banner reads as attached to the screen, not as
    another card. The negative margin cancels exactly the padding .page-body
@@ -59,55 +51,31 @@
 }
 
 /* ── Table ────────────────────────────────────────────────────────────── */
-.table-panel {
-  background: var(--surf-2);
-  border: 1px solid var(--border);
-  border-radius: var(--r);
-  box-shadow: var(--shadow-sm);
-  min-width: 0;
-  overflow: hidden;
-}
-/* Shown only once Identity and Version are dropped — see the query at the
-   bottom of this file. */
-.slug-meta {
-  display: none;
-}
-.table-toolbar {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  align-items: center;
-  padding: 16px 18px;
-  border-bottom: 1px solid var(--border);
-}
-.table-title {
-  font-size: 15px;
-  font-weight: 700;
-}
-.table-sub {
-  font-size: 12px;
-  color: var(--tx-3);
-  margin-top: 3px;
-}
-
 .ph-table-wrap {
   overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: var(--surf-2);
+  box-shadow: var(--shadow-sm);
   scrollbar-width: thin;
   scrollbar-color: var(--border-2) transparent;
 }
 .ph-table {
   width: 100%;
-  min-width: 520px;
+  min-width: 560px;
   border-collapse: collapse;
   color: var(--tx);
 }
 .ph-table th,
 .ph-table td {
-  padding: 11px 14px;
+  padding: 12px 14px;
   border-bottom: 1px solid var(--border);
   text-align: left;
   vertical-align: middle;
   font-size: 12.5px;
+}
+.ph-table tbody tr:last-child td {
+  border-bottom: 0;
 }
 .ph-table th {
   color: var(--tx-3);
@@ -117,71 +85,86 @@
   letter-spacing: 0.08em;
   background: var(--surf-3);
 }
-.ph-table tbody tr {
+.ph-table tbody tr.playhouse-row {
   transition: background 0.14s;
 }
-.ph-table tbody tr:hover,
+.ph-table tbody tr.playhouse-row:hover,
 .ph-table tbody tr.selected-row {
   background: color-mix(in srgb, var(--cyan) 9%, transparent);
 }
-
-.slug-cell {
+/* The layout line belongs to the row above it: no rule between them. */
+.ph-table tbody tr.has-layout-row td {
+  border-bottom: 0;
+}
+.layout-row td {
+  padding-top: 0;
+}
+.layout-note {
   display: flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent);
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--warn) 9%, transparent);
+  color: var(--tx);
+}
+.layout-note > .pi {
+  color: var(--warn);
+}
+.layout-note-text {
+  flex: 1 1 24ch;
   min-width: 0;
 }
+
 .slug-text {
   min-width: 0;
 }
 .slug-main {
   display: block;
   font-weight: 700;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 260px;
+  overflow-wrap: anywhere;
+  max-width: 34ch;
 }
 .slug-scope {
   display: block;
   margin-top: 3px;
-  max-width: 260px;
-  overflow: hidden;
+  max-width: 44ch;
   color: var(--tx-3);
   font-size: 12px;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+}
+.col-rooms {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.rooms-count {
+  display: block;
+  font-weight: 600;
+}
+.col-version {
   white-space: nowrap;
 }
-.selected-pill {
-  border: 1px solid rgba(17, 153, 187, 0.25);
-  background: rgba(17, 153, 187, 0.12);
-  color: var(--link);
-  border-radius: 999px;
-  padding: 2px 7px;
-  font-size: 10px;
-  font-weight: 700;
-  flex-shrink: 0;
+.col-version .kubernetes-version {
+  display: block;
+  color: var(--tx);
+  font-variant-numeric: tabular-nums;
 }
-/* Leading column: fixed so the three buttons never reflow, and wide enough for
-   all of them plus their gaps. */
+.col-version p-tag {
+  display: inline-block;
+  margin-top: 4px;
+}
 .actions-col {
-  width: 124px;
+  width: 1%;
+  white-space: nowrap;
+  text-align: right;
 }
 .row-actions {
   display: flex;
-  /* Left-aligned now the column leads the table: flex-end pushed the buttons
-     away from the edge they are read from, and off the row's start. */
-  justify-content: flex-start;
-  gap: 7px;
-}
-.delete-action {
-  display: inline-flex;
-  position: relative;
-}
-.delete-protection-target {
-  position: absolute;
-  inset: 0;
-  border-radius: var(--r-sm);
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
 }
 .muted {
   color: var(--tx-3);
@@ -197,126 +180,42 @@
   white-space: nowrap;
 }
 
-/* Short values stay on one line so rows keep about the same height. */
-.ph-table .col-region,
-.ph-table .col-version {
-  white-space: nowrap;
-}
-/* max-width 0 lets the column shrink to the room left over instead of
-   pushing the table wider than its panel. */
-.ph-table td.col-identity {
-  width: 18%;
-  min-width: 96px;
-  max-width: 0;
-}
-.identity-value {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .select-footer-hint {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 8px 12px;
+  margin-top: 14px;
   font-size: 12px;
   color: var(--tx-3);
   flex-wrap: wrap;
-  padding: 12px 16px;
-  background: var(--surf-3);
 }
 .select-footer-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  margin-left: auto;
-}
-
-/* Identity and Version fold into the slug cell here. All six columns need
-   about 900px of panel, which is a 1180px window with the sidebar open. */
-@media (max-width: 1180px) {
-  .ph-table .col-identity,
-  .ph-table .col-version {
-    display: none;
-  }
-  .slug-meta {
-    display: block;
-    margin-top: 7px;
-    overflow-wrap: anywhere;
-  }
-  .slug-cell {
-    align-items: flex-start;
-    flex-wrap: wrap;
-  }
-}
-
-@media (max-width: 720px) {
-  .select-body {
-    padding-top: 18px;
-  }
-}
-
-.version-summary {
-  display: grid;
-  justify-items: start;
-  gap: 5px;
-}
-.version-layout-line {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.layout-version {
-  color: var(--tx);
-  font-weight: 600;
-  white-space: nowrap;
-}
-.layout-benefit {
-  color: var(--tx-3);
-  font-size: 11.5px;
-}
-.kubernetes-version {
-  color: var(--tx-2);
-  font-size: 11.5px;
-}
-.layout-updating {
-  color: var(--link);
-  font-size: 11.5px;
-}
-.slug-meta > .muted {
-  display: block;
-  margin-top: 5px;
-}
-
-.slug-meta > .folded-region {
-  display: none;
 }
 
 @media (max-width: 850px) {
   .ph-table {
     min-width: 0;
   }
-
   .ph-table th,
   .ph-table td {
     padding-inline: 8px;
   }
-
-  .ph-table .col-region {
-    display: none;
+  .row-actions {
+    flex-wrap: wrap;
   }
+}
 
-  .slug-meta > .folded-region {
-    display: block;
-    margin: 0 0 4px;
-  }
-
-  .slug-main {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
+.refreshed-at {
+  color: var(--tx-3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.page-header-actions {
+  align-items: center;
 }
 
 .status-cell {
@@ -324,6 +223,10 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px;
+}
+.layout-updating {
+  color: var(--link);
+  font-size: 11.5px;
 }
 .layout-badge-button {
   padding: 0;
@@ -343,23 +246,22 @@
 }
 
 .requested-totals {
-  display: inline-block;
+  display: block;
   margin-top: 2px;
   color: var(--tx-2);
   font-size: 11.5px;
-  font-variant-numeric: tabular-nums;
 }
 .requested-totals .pi {
   margin-right: 4px;
   color: var(--warn);
   font-size: 11px;
 }
-.playhouse-summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 12px;
-  margin-top: 4px;
-  color: var(--tx-2);
+
+.menu-hint {
+  max-width: 28ch;
+  margin: 0;
+  padding: 8px 12px;
+  color: var(--tx-3);
   font-size: 11.5px;
 }
 

@@ -66,6 +66,30 @@ export function describeLayout(
   }
 }
 
+/** A line for the page that sits next to an outdated or too new layout; null when the layout needs no word. */
+export interface LayoutNote {
+  title: string;
+  text: string;
+}
+
+export function describeLayoutNote(
+  playhouse: Pick<PlayhouseEntry, 'LayoutStatus' | 'HTTPProxySupport' | 'IdleStopSupport'> | null,
+): LayoutNote | null {
+  const layout = describeLayout(playhouse);
+  if (layout.opensUpdate) {
+    return {
+      title: 'Layout update available',
+      text: layout.benefit
+        ? `${layout.benefit}.`
+        : 'This acloud ships a newer playhouse layout.',
+    };
+  }
+  if (layout.label === 'Needs newer acloud') {
+    return { title: layout.label, text: layout.hint };
+  }
+  return null;
+}
+
 const HTTP_PROXY_SUPPORTS: readonly HTTPProxySupport[] = [
   'supported',
   'needs-layout-update',
