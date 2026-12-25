@@ -3,6 +3,7 @@ import { UpdateNoticesComponent } from './shared/components/update-notices/updat
 import { IdleStopNoticesComponent } from './shared/components/idle-stop-notices/idle-stop-notices';
 import { DeepLinksService } from './core/services/deep-links';
 import { CommandPaletteComponent } from './shared/components/command-palette/command-palette';
+import { ConnectWhenReadyWatcher } from './core/services/connect-when-ready-watcher';
 import { DesktopNotificationsService } from './core/services/desktop-notifications';
 import { MenuBarService } from './core/services/menu-bar';
 import { DialogModule } from 'primeng/dialog';
@@ -96,6 +97,7 @@ export type CurrentScopeState = 'signed-out' | 'no-playhouse' | 'playhouse-selec
 export class App implements OnInit {
   private readonly deepLinks = inject(DeepLinksService);
   private readonly desktopNotifications = inject(DesktopNotificationsService);
+  private readonly connectWhenReadyWatcher = inject(ConnectWhenReadyWatcher);
   private readonly menuBar = inject(MenuBarService);
   readonly shortcuts = inject(ShortcutsService);
   private readonly contextLogin = inject(ContextLoginDialogService);

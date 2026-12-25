@@ -37,6 +37,7 @@ import {
 import { PageLoadingService } from '../../../../core/services/page-loading';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
 import { PlayroomConnectService } from '../../../../core/services/playroom-connect';
+import { ConnectWhenReadyService } from '../../../../core/services/connect-when-ready';
 import { ShellLayoutService } from '../../../../core/services/shell-layout';
 import {
   ElsewhereRead,
@@ -111,6 +112,7 @@ export class RoomsPageComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   readonly actions = inject(PlayroomLifecycleService);
   private readonly connections = inject(PlayroomConnectService);
+  readonly connectWhenReady = inject(ConnectWhenReadyService);
   private readonly notify = inject(ToastService);
   private readonly pageLoading = inject(PageLoadingService);
   readonly state = inject(PlayroomStateService);
@@ -529,6 +531,12 @@ export class RoomsPageComponent implements OnInit, OnDestroy {
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
+  }
+
+  /** The creating card's switch: waiting opens a terminal once the room is ready, off cancels it. */
+  setConnectWhenReady(name: string, on: boolean): void {
+    if (on) this.connectWhenReady.wait(name);
+    else this.connectWhenReady.cancel(name);
   }
 
   /** One click: connects with the last choices, and starts a stopped room first. */

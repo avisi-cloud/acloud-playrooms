@@ -462,6 +462,8 @@
           [pinned]="state.isPinned(room.playhouse, room.name)"
           (pinRoom)="state.togglePinned(room.playhouse, $event)"
           [pendingOperation]="actions.pendingOperation(room.name)"
+          [connectWhenReady]="connectWhenReady.isWaiting(room.name)"
+          (connectWhenReadyChange)="setConnectWhenReady(room.name, $event)"
           (openRoom)="openRoom($event)"
           (connectRoom)="connect($event)"
           (connectWithOptions)="openConnect($event, 'connect')"

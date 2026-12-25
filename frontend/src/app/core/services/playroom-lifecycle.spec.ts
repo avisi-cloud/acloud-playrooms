@@ -4,6 +4,7 @@ import { MessageService } from 'primeng/api';
 import { PlayroomLifecycleService, nextRefreshDelay, updateInputFor } from './playroom-lifecycle';
 import { UpdateForm } from '../../shared/models';
 import { blankCreateForm, listingToRoom, readCache } from '../../shared/utils';
+import { ConnectWhenReadyService } from './connect-when-ready';
 import { PlayroomStateService } from './playroom-state';
 import { UiSessionService } from './ui-session';
 import { ToastService } from './toast';
@@ -515,6 +516,55 @@ describe('room task desktop notifications', () => {
     });
     await actions.stop(demo());
     expect(finished).toHaveBeenCalledExactlyOnceWith('stop', 'demo', selection);
+  });
+});
+
+describe('rooms waiting to be connected', () => {
+  let waiting: ConnectWhenReadyService;
+  let actions: PlayroomLifecycleService;
+  const demo = () => listingToRoom({ Name: 'demo', Status: 'Ready' }, 'ph');
+
+  beforeEach(() => {
+    localStorage.clear();
+    TestBed.configureTestingModule({ providers: [MessageService] });
+    TestBed.inject(PlayroomStateService).selectPlayhouse('ph');
+    waiting = TestBed.inject(ConnectWhenReadyService);
+    actions = TestBed.inject(PlayroomLifecycleService);
+    vi.spyOn(TestBed.inject(CliConsoleService), 'run').mockImplementation(async (_title, run) =>
+      run('op'),
+    );
+    vi.spyOn(wailsApi, 'listPlayrooms').mockResolvedValue([]);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  it('stops waiting for a room that is deleted', async () => {
+    vi.spyOn(wailsApi, 'deletePlayroom').mockResolvedValue();
+    waiting.wait('demo');
+    await actions.delete(demo(), false, '5m');
+    expect(waiting.isWaiting('demo')).toBe(false);
+  });
+
+  it('stops waiting for a room whose create command failed', async () => {
+    vi.spyOn(wailsApi, 'createPlayroom').mockRejectedValue(new Error('no quota'));
+    const form = blankCreateForm('ph');
+    form.name = 'demo';
+    expect(actions.startCreate(form)).toBe(true);
+    waiting.wait('demo');
+    await vi.waitFor(() => expect(actions.pendingOperation('demo')).toBe(''));
+    expect(waiting.isWaiting('demo')).toBe(false);
+  });
+
+  it('keeps waiting while the create command is still running', async () => {
+    vi.spyOn(wailsApi, 'createPlayroom').mockReturnValue(new Promise(() => {}));
+    const form = blankCreateForm('ph');
+    form.name = 'demo';
+    actions.startCreate(form);
+    waiting.wait('demo');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(waiting.isWaiting('demo')).toBe(true);
   });
 });
 

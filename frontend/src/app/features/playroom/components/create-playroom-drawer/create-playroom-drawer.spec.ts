@@ -1,5 +1,6 @@
 import { AcloudSessionService } from '../../../../core/services/acloud-session';
 import { allFeaturesAvailable, featuresNeedingAcloud042 } from '../../../../core/dummy/fixtures';
+import { ConnectWhenReadyService } from '../../../../core/services/connect-when-ready';
 import { EnvironmentService } from '../../../../core/services/environment';
 import { templateFromCreateForm } from '../../../../shared/utils/playroom-template';
 import { vi } from 'vitest';
@@ -971,6 +972,47 @@ describe('Create environment confirmation', () => {
       expect.objectContaining({ PassGitTokens: true }),
       expect.any(Function),
     );
+  });
+
+  describe('Connect when ready', () => {
+    function createWith(connectWhenReady: boolean, started = true) {
+      const component = readyDrawer();
+      component.form.env = [];
+      component.form.git = [];
+      component.connectWhenReady = connectWhenReady;
+      vi.spyOn(TestBed.inject(PlayroomLifecycleService), 'startCreate').mockReturnValue(started);
+      const waiting = TestBed.inject(ConnectWhenReadyService);
+      vi.spyOn(wailsApi, 'getEnvironmentPresence').mockResolvedValue([]);
+      return { component, waiting };
+    }
+
+    it('starts off', () => {
+      expect(drawer().connectWhenReady).toBe(false);
+    });
+
+    it('waits for the new room when the switch is on, and remembers the switch', async () => {
+      const { component, waiting } = createWith(true);
+      component.create();
+      await vi.waitFor(() => expect(waiting.isWaiting(component.form.name)).toBe(true));
+      expect(readCache().connectWhenReady).toBe(true);
+      expect(drawer().connectWhenReady).toBe(true);
+    });
+
+    it('waits for nothing when the switch is off, and remembers that too', async () => {
+      updateCache({ connectWhenReady: true });
+      const { component, waiting } = createWith(false);
+      component.create();
+      await vi.waitFor(() => expect(component.visible).toBe(false));
+      expect(waiting.isWaiting(component.form.name)).toBe(false);
+      expect(readCache().connectWhenReady).toBe(false);
+    });
+
+    it('waits for nothing when the create was refused', async () => {
+      const { component, waiting } = createWith(true, false);
+      component.create();
+      await vi.waitFor(() => expect(component.submitFailure).not.toBe(''));
+      expect(waiting.isWaiting(component.form.name)).toBe(false);
+    });
   });
 
   it('ignores a stale Git token check after repository changes', async () => {

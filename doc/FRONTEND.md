@@ -428,8 +428,10 @@ the Size summary), stay. Switch lists use `app-switch-row` (label, ⓘ, switch).
 The **footer** holds a split button **Copy command** (copies the preview command and
 toasts "Command copied") whose arrow (`aria-expanded`) shows or hides the command
 panel above the footer, a **⋯** menu (More actions) with **Save as template…** (a small
-dialog with the name field) and **Discard draft**, then Cancel, Back/Next in
-Advanced, and Create. The command is built while the panel is folded away. A slim
+dialog with the name field) and **Discard draft**, then the **Connect when ready**
+switch (see Connect when ready), Back/Next in Advanced, and Create. There is no Cancel:
+the header's close button cancels. In Advanced the switch keeps the first row and Back,
+Next and Create drop to a row of their own when the footer is full. The command is built while the panel is folded away. A slim
 **draft bar** ("Picked up where you left off." with **Start fresh**) shows only when
 the drawer opened from a restored draft that holds more than the suggested name; it
 hides after Start fresh or Discard draft. Easy ends with one line: "Network, safety
@@ -649,6 +651,27 @@ or else the configured user, route and agent forwarding, the last terminal
 session for that room (`rememberedForwards`). The card, the list row, the colleague
 row, the room details, the command palette (**Connect**) and the menu bar all call it.
 A failure shows the same toast and fixes as the dialog.
+
+### Connect when ready
+
+The Create footer has a **Connect when ready** switch, and the card of your own room
+that is being created has the same switch ("Connect when it's ready"). The Create
+switch starts off and is remembered on this Mac (`CacheState.connectWhenReady`); the
+card switch starts off for every room and is not saved.
+
+`ConnectWhenReadyService` only says which rooms wait, in the app's memory, each with the
+playhouse, context and organisation it was asked in. `ConnectWhenReadyWatcher` (started
+by the app shell) reads the room list: a waiting room that is **ready** gets one
+`connectDirectly` (the one-click Connect above, so the remembered choices and the
+"Opened "<name>" in <terminal>" toast) and is forgotten before it connects, so a
+terminal never opens twice. A **failed** room is forgotten and opens nothing. These also
+forget the room: turning the switch off on the card, deleting the room, a failed create
+command, and choosing another playhouse, context or organisation. Closing the app forgets
+them all. A room missing from a read is not treated as deleted (the list can lag behind a
+create), so a room deleted outside the app waits until the app closes. When the switch is
+off nothing else changes: the `Created "<name>"` toast (or the desktop notification for a
+no-wait create) still says the room is ready. The switch is on cards only, not on list
+rows or the details screen.
 
 Everything else sits one step away. On the card, the details page and the list row's
 ⋯ menu, an arrow next to **Connect** (accessible name "More ways to connect",

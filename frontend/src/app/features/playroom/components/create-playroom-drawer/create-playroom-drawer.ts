@@ -1,6 +1,7 @@
 import { IdleStopFieldComponent } from '../../../../shared/components/idle-stop-field/idle-stop-field';
 import { IDLE_TIMEOUT_SUPPORT_UNKNOWN } from '../../../../shared/data/playroom-options';
 import { idleTimeoutProblem } from '../../../../shared/utils/idle-timeout';
+import { ConnectWhenReadyService } from '../../../../core/services/connect-when-ready';
 import { AcloudSessionService } from '../../../../core/services/acloud-session';
 import { ScopeService } from '../../../../core/services/scope';
 import { EnvironmentEditorComponent } from '../../../../shared/components/environment-editor/environment-editor';
@@ -402,6 +403,7 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
   private readonly toast = inject(ToastService);
   private readonly state = inject(PlayroomStateService);
   private readonly actions = inject(PlayroomLifecycleService);
+  private readonly connectWhenReadyService = inject(ConnectWhenReadyService);
   private readonly defaults = inject(PlayroomDefaultsService);
   private readonly imageCatalog = inject(ImageCatalogService);
   private readonly session = inject(UiSessionService);
@@ -460,6 +462,8 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
   step = 0;
   /** Both modes edit the same form; only how much of it is on screen differs. */
   mode: CreatePlayroomMode = readCache().createPlayroomMode;
+  /** The footer switch: open a terminal as soon as the new room is ready. */
+  connectWhenReady = readCache().connectWhenReady;
   readonly optionTexts = PLAYROOM_OPTION_TEXTS;
   readonly sizeLabels = PLAYROOM_SIZE_LABELS;
   /** Set by "Go to Safety" on the image error, so the privileged toggle is in view on arrival. */
@@ -1401,7 +1405,9 @@ export class CreatePlayroomDrawerComponent implements OnChanges, DoCheck, OnDest
     updateCache({
       lastUsedCreate: templateFromCreateForm('Last used', this.formForTemplate(submittedForm))
         .options,
+      connectWhenReady: this.connectWhenReady,
     });
+    if (this.connectWhenReady) this.connectWhenReadyService.wait(submittedForm.name);
     this.visible = false;
     this.visibleChange.emit(false);
   }

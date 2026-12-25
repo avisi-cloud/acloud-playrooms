@@ -54,6 +54,8 @@ export interface CacheState {
   createPlayroomMode: CreatePlayroomMode;
   /** The last submitted create form without name, playhouse and SSH key; null until one was submitted. */
   lastUsedCreate: PlayroomTemplateOptions | null;
+  /** The Create switch "Connect when ready", kept on this Mac. It starts off. */
+  connectWhenReady: boolean;
   /** Newest first, URLs only: offered as suggestions in the create drawer's git repositories. */
   recentGitRepositories: string[];
   /** Clone URLs starred in the GitLab repo picker; shown above search results. */
