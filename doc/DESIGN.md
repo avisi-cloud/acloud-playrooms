@@ -125,8 +125,9 @@ For anything picked from a large list (repositories, and later images or branche
 - **Left:** a split button. "Copy command" copies the equivalent `acloud` command in one
   click, and its arrow shows the full command above the footer. Next to it, a ⋯ menu for
   secondary actions (Save as template…, Discard draft).
-- **Right:** Cancel and the primary action. In Advanced that is Back, Next: <step>, and
-  the primary action.
+- **Right:** the "Connect when ready" switch (Create only) and the primary action. The
+  header's close button cancels, so there is no Cancel button in Easy. In Advanced the
+  primary action has Back and Next: <step> with it, on a row of their own when the footer is full.
 - **A draft notice appears only when a draft was actually restored:** a slim bar at the top,
   "Picked up where you left off · Start fresh". Nothing is shown otherwise.
 
@@ -163,7 +164,7 @@ All values are tokens from `shared/styles/_tokens.css`; dark mode follows from t
 | Card (picked item)    | min 50px high, radius 10px, border `--border-2`, 10px gap between parts                 |
 | Segmented control     | `--surf-3` track, 3px padding; selected item `--surf-2`, weight 600, `--shadow-sm`      |
 | Badges                | pill, 11px weight 500; ok and warn use the status colours on a light tint of themselves |
-| Footer                | split button and ⋯ at the left, Cancel and primary at the right, 36px buttons           |
+| Footer                | split button and ⋯ at the left, the switch and primary at the right, 36px buttons       |
 | Drawer                | `--overlay-lg` wide, the dark gradient header from `_overlays.css`                      |
 
 ## Checklist for a new form
@@ -173,6 +174,6 @@ All values are tokens from `shared/styles/_tokens.css`; dark mode follows from t
 - [ ] No permanent hints: ⓘ tooltips, placeholders for formats, inline errors with a fix.
 - [ ] Fixed sets are segmented controls or selects; numbers are sliders with steppers.
 - [ ] Large lists use a search-first picker with Favourites, Recent and source tabs.
-- [ ] Footer: Copy command, ⋯ for secondary actions, Cancel and primary at the right.
+- [ ] Footer: Copy command, ⋯ for secondary actions, the switch and primary at the right.
 - [ ] Cards: status and the main action first, health as the body, details on the details screen.
 - [ ] Checked in light and dark, with a long name, and with the keyboard only.

@@ -922,43 +922,36 @@
         />
         <span>Connect when ready</span>
       </label>
-      <!-- Advanced has Back and Next here instead; the header's close button cancels (DESIGN.md §8). -->
-      @if (mode === 'easy') {
+      <!-- No Cancel: the header's close button does that. Advanced has Back and Next here too (DESIGN.md §8). -->
+      <div class="footer-actions">
+        @if (mode === 'advanced' && step > 0) {
+          <p-button
+            label="Back"
+            severity="secondary"
+            [outlined]="true"
+            styleClass="footer-action"
+            (click)="previous()"
+          />
+        }
+        @if (mode === 'advanced' && step < stepKeys.length - 1) {
+          <p-button
+            [label]="'Next: ' + nextStepLabel()"
+            severity="secondary"
+            [outlined]="true"
+            styleClass="footer-action"
+            (click)="next()"
+          />
+        }
         <p-button
-          label="Cancel"
-          severity="secondary"
-          [outlined]="true"
+          label="Create playroom"
+          icon="pi pi-plus"
+          severity="success"
           styleClass="footer-action"
-          (click)="close()"
+          [disabled]="submitting || checkingEnvironment || !canCreate()"
+          [loading]="submitting || checkingEnvironment"
+          (click)="create()"
         />
-      }
-      @if (mode === 'advanced' && step > 0) {
-        <p-button
-          label="Back"
-          severity="secondary"
-          [outlined]="true"
-          styleClass="footer-action"
-          (click)="previous()"
-        />
-      }
-      @if (mode === 'advanced' && step < stepKeys.length - 1) {
-        <p-button
-          [label]="'Next: ' + nextStepLabel()"
-          severity="secondary"
-          [outlined]="true"
-          styleClass="footer-action"
-          (click)="next()"
-        />
-      }
-      <p-button
-        label="Create playroom"
-        icon="pi pi-plus"
-        severity="success"
-        styleClass="footer-action"
-        [disabled]="submitting || checkingEnvironment || !canCreate()"
-        [loading]="submitting || checkingEnvironment"
-        (click)="create()"
-      />
+      </div>
     </div>
   </ng-template>
 </p-drawer>
