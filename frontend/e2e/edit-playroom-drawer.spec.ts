@@ -17,12 +17,12 @@ test('names the drawer Edit and holds the tool and the sizes in its first step',
   await expect(drawer).not.toContainText('Update playroom');
   await expect(drawer).not.toContainText('review your changes');
 
-  const tabs = drawer.getByRole('navigation', { name: 'Wizard steps' });
+  const tabs = drawer.getByRole('navigation', { name: 'Edit playroom settings' });
   await expect(tabs.getByRole('button')).toHaveText([
-    /Tool and size/,
-    /Access/,
-    /Safety/,
-    /Review/,
+    /^Tool and size$/,
+    /^Access$/,
+    /^Safety$/,
+    /^Review$/,
   ]);
   await expect(drawer.getByRole('radiogroup', { name: 'Coding tool', exact: true })).toBeVisible();
   await expect(drawer.getByRole('heading', { name: 'Guaranteed and maximum' })).toBeVisible();

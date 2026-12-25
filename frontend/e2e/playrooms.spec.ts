@@ -324,7 +324,7 @@ test('opens Advanced on Review from the defaults line in Easy', async ({ page })
   await expect(drawer.getByRole('button', { name: 'Advanced', pressed: true })).toBeVisible();
   await expect(
     drawer
-      .getByRole('navigation', { name: 'Wizard steps' })
+      .getByRole('navigation', { name: 'Create playroom settings' })
       .getByRole('button', { name: /Review/ }),
   ).toHaveAttribute('aria-current', 'step');
 });
@@ -561,7 +561,9 @@ for (const entry of ['card', 'details'] as const) {
     await page.getByLabel('More actions for playroom api-development', { exact: true }).click();
     await page.getByRole('menuitem', { name: 'Create similar', exact: true }).click();
     const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
-    await expect(drawer.getByRole('navigation', { name: 'Wizard steps' })).toBeVisible();
+    await expect(
+      drawer.getByRole('navigation', { name: 'Create playroom settings' }),
+    ).toBeVisible();
     // A copy has no name of its own, so the drawer suggests a random one.
     await expect(drawer.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue(
       /^[a-z]+-[a-z]+$/,
@@ -666,7 +668,7 @@ test('splits pasted git repositories, offers HTTPS, and lists used repositories'
   const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
   await drawer.getByRole('button', { name: 'Advanced', exact: true }).click();
   // Advanced replaces the Easy fields on the next render; typing before that lands in a field about to be removed.
-  await expect(drawer.getByRole('navigation', { name: 'Wizard steps' })).toBeVisible();
+  await expect(drawer.getByRole('navigation', { name: 'Create playroom settings' })).toBeVisible();
   await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill('git-paste-room');
   await drawer.getByRole('combobox', { name: 'Add a repository' }).evaluate((input) => {
     const clipboardData = new DataTransfer();
@@ -833,7 +835,7 @@ test('searches GitHub next to GitLab in the repo picker and remembers the last s
   await page.getByRole('button', { name: /\bCreate playroom$/ }).click();
   const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
   await drawer.getByRole('button', { name: 'Advanced', exact: true }).click();
-  await expect(drawer.getByRole('navigation', { name: 'Wizard steps' })).toBeVisible();
+  await expect(drawer.getByRole('navigation', { name: 'Create playroom settings' })).toBeVisible();
   await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill('github-picker-room');
   const search = drawer.getByRole('combobox', { name: 'Add a repository' });
   const gitHub = drawer.getByRole('tab', { name: 'GitHub' });
@@ -862,4 +864,64 @@ test('searches GitHub next to GitLab in the repo picker and remembers the last s
   await drawer.getByRole('button', { name: /\bBack$/ }).click();
   await search.click();
   await expect(gitHub).toHaveAttribute('aria-selected', 'true');
+});
+
+test('names the Advanced tabs without numbers and keeps the home folder under Size and files', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
+  await drawer.getByRole('button', { name: 'Advanced', exact: true }).click();
+  const tabs = drawer.getByRole('navigation', { name: 'Create playroom settings' });
+  await expect(tabs.getByRole('button')).toHaveText([
+    /^Inside$/,
+    /^Size and files$/,
+    /^Access$/,
+    /^Safety$/,
+    /^Review$/,
+  ]);
+
+  await tabs.getByRole('button', { name: 'Size and files' }).click();
+  const home = drawer.getByRole('switch', { name: 'Disposable home folder', exact: true });
+  await expect(home).toBeVisible();
+  await expect(tabs.getByRole('button', { name: /\(changed from your defaults\)/ })).toHaveCount(0);
+  await home.click();
+  await expect(
+    tabs.getByRole('button', { name: /Size and files.*\(changed from your defaults\)/ }),
+  ).toBeVisible();
+  await expect(tabs.getByRole('button', { name: /Safety.*\(changed/ })).toHaveCount(0);
+
+  await tabs.getByRole('button', { name: 'Safety' }).click();
+  await expect(drawer.getByRole('switch', { name: 'Disposable home folder' })).toHaveCount(0);
+  await expect(drawer.getByText('When creating', { exact: true })).toHaveCount(0);
+});
+
+test('chooses how long to wait in one select under When creating in Review', async ({ page }) => {
+  await page.getByRole('button', { name: /\bCreate Playroom$/ }).click();
+  const drawer = page.getByRole('dialog', { name: 'Create playroom', exact: true });
+  await drawer.getByRole('button', { name: 'Advanced', exact: true }).click();
+  await drawer
+    .getByRole('navigation', { name: 'Create playroom settings' })
+    .getByRole('button', { name: 'Review' })
+    .click();
+  await expect(drawer.getByText('When creating', { exact: true })).toBeVisible();
+  await expect(drawer.getByRole('switch', { name: "Don't wait" })).toHaveCount(0);
+
+  const wait = drawer.getByRole('combobox', { name: "Wait until it's ready", exact: true });
+  await expect(wait).toHaveText('Up to 10 min');
+  await drawer.getByRole('button', { name: 'Show command', exact: true }).click();
+  const command = drawer.locator('app-command-preview');
+  await wait.click();
+  await expect(page.getByRole('listbox').getByRole('option')).toHaveText([
+    "Don't wait",
+    'Up to 5 min',
+    'Up to 10 min',
+    'Up to 20 min',
+    'Up to 30 min',
+  ]);
+  await page.getByRole('option', { name: 'Up to 30 min', exact: true }).click();
+  await expect(command).toContainText('--wait-timeout 30m');
+  await wait.click();
+  await page.getByRole('option', { name: "Don't wait", exact: true }).click();
+  await expect(command).toContainText('--no-wait');
 });

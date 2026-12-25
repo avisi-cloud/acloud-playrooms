@@ -119,12 +119,15 @@ partial file, such as defaults only.
 
 Explanations sit behind ⓘ tooltips instead of hint lines, and the command is behind
 the footer's arrow, because users found the drawer bloated even though every
-function worked. Advanced steps follow what a person thinks about (Inside,
-Resources, Access, Safety, Review), not the CLI's flag groups, so repositories no
-longer sit under "Forwarding". Create works on every step and Review lists only what
-is inside and what differs from your defaults. A step's dot and Review rows come
+function worked. Advanced steps follow what a person thinks about (Inside, Size and
+files, Access, Safety, Review), not the CLI's flag groups, so repositories no
+longer sit under "Forwarding". The tabs have no numbers, because Create works on
+every tab and numbers say "walk through these". Review lists what is inside, what
+differs from your defaults and **When creating** (wait, sign in again), which is how
+the command runs and not a setting of the room. A step's dot and Review rows come
 from the same comparison with your defaults as the Easy count. The name stays on
-the Inside step because it is required and has no other home.
+the Inside step because it is required and has no other home. The disposable home
+folder is under Size and files, next to disk, because it is about your files.
 
 ### Playroom templates use a strict versioned JSON file
 

@@ -34,9 +34,14 @@ A long form gets **Easy** and **Advanced**, never two forms.
 - Easy shows the few fields that matter (section 1) and one line about the rest:
   "Network, safety and the rest use your defaults.", or "2 advanced settings changed from
   your defaults." when they differ. **Show them** on that line opens Advanced on Review.
-- Advanced is a short row of step tabs grouped by what the user thinks about. For Create:
-  **Inside · Resources · Access · Safety · Review**. A tab shows a dot when something on
-  that step differs from the defaults.
+- Advanced is a short row of tabs grouped by what the user thinks about. For Create:
+  **Inside · Size and files · Access · Safety · Review**. The tabs have no numbers: numbers
+  say "walk through these", and Create works on every tab. A tab shows a dot when
+  something on it differs from the defaults. A setting sits under the name the user
+  would look for: the disposable home folder is about files, so it is under Size and
+  files, not Safety.
+- How Create runs (waiting, signing in again) is not a setting of the room: it is
+  **When creating** on Review, and waiting is one select, not a stepper plus a switch.
 - The primary action works on every step. Next is secondary and names the next step
   ("Next: Access").
 - **Review** lists what is inside plus only the settings that differ from the defaults,
