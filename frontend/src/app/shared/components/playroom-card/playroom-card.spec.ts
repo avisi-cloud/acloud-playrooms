@@ -65,7 +65,7 @@ describe('PlayroomCardComponent', () => {
       const input = switchOf(root);
       expect(input).not.toBeNull();
       expect(input?.checked).toBe(false);
-      expect(root.querySelector('label.card-connect-when-ready')?.textContent).toContain(
+      expect(root.querySelector('.card-connect-when-ready label')?.textContent).toContain(
         "Connect when it's ready",
       );
     });
