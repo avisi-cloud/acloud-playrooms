@@ -94,6 +94,9 @@ export function startsAsPartOfConnect(room: Playroom, currentUser: string): bool
   return !room.owner || !currentUser || room.owner === currentUser;
 }
 
+/** The grey line under "Connect with other options…" in every menu that has it. */
+export const CONNECT_WITH_OPTIONS_DESCRIPTION = 'User, terminal, route, ports';
+
 export function sshAlias(name: string): string {
   return `playroom-${name}`;
 }

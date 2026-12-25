@@ -23,7 +23,6 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { MenuItem } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { MenuModule } from 'primeng/menu';
-import { SplitButtonModule } from 'primeng/splitbutton';
 import { PopoverModule } from 'primeng/popover';
 import { TagModule } from 'primeng/tag';
 import { AcloudSessionService } from '../../../../core/services/acloud-session';
@@ -35,7 +34,10 @@ import { CliConsoleService } from '../../../../core/services/cli-console';
 import { wailsApi } from '../../../../core/services/wails-api';
 import { PlayroomStateService } from '../../../../core/services/playroom-state';
 import { PlayroomNodeStartService } from '../../../../core/services/playroom-node-start';
-import { PlayroomActionsHostComponent } from '../../../../shared/components';
+import {
+  ConnectSplitButtonComponent,
+  PlayroomActionsHostComponent,
+} from '../../../../shared/components';
 import { PlayroomStatusChipComponent } from '../../../../shared/components/playroom-status-chip/playroom-status-chip';
 import { PlayroomBreadcrumbComponent } from '../../components/playroom-breadcrumb/playroom-breadcrumb';
 import {
@@ -52,6 +54,7 @@ import { repeatWhileTheWindowIsVisible } from '../../../../shared/utils/repeat-w
 import {
   sshAlias,
   sshCommand,
+  CONNECT_WITH_OPTIONS_DESCRIPTION,
   forwardedPortUrl,
   hasTailnetHost,
   describeRoomAsText,
@@ -85,7 +88,7 @@ import {
     CommonModule,
     ButtonModule,
     MenuModule,
-    SplitButtonModule,
+    ConnectSplitButtonComponent,
     PopoverModule,
     TagModule,
     PlayroomActionsHostComponent,
@@ -492,12 +495,15 @@ export class RoomDetailPageComponent implements OnDestroy, OnInit {
       items.push({
         label: this.sshCopied() ? 'Copied' : 'Copy SSH command',
         icon: 'pi pi-copy',
+        description: sshCommand(this.roomName()),
         command: () => void this.copySshCommand(),
       });
-      if (this.connection().copyableHost) {
+      const host = this.connection().copyableHost;
+      if (host) {
         items.push({
           label: this.hostCopied() ? 'Copied' : 'Copy host',
           icon: 'pi pi-copy',
+          description: host,
           command: () => void this.copyHost(),
         });
       }
@@ -505,6 +511,7 @@ export class RoomDetailPageComponent implements OnDestroy, OnInit {
     items.push({
       label: 'Connect with other options…',
       icon: 'pi pi-sliders-h',
+      description: CONNECT_WITH_OPTIONS_DESCRIPTION,
       command: () => this.openConnect('connect'),
     });
     return items;

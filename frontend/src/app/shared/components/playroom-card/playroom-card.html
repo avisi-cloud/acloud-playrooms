@@ -169,16 +169,13 @@
       } @else if (room.status === 'ready') {
         @if (connectArrow) {
           <span class="card-connect" role="presentation" (click)="$event.stopPropagation()">
-            <p-splitbutton
+            <app-connect-split-button
               label="Connect"
-              icon="pi pi-desktop"
-              size="small"
-              styleClass="card-primary-btn card-connect-split"
-              appendTo="body"
-              [model]="connectMenuItems()"
-              [buttonProps]="{ ariaLabel: 'Connect to playroom ' + room.name }"
-              [menuButtonProps]="{ ariaLabel: 'More ways to connect to playroom ' + room.name }"
-              (onClick)="connectRoom.emit(room.name)"
+              buttonClass="card-primary-btn"
+              [items]="connectMenuItems()"
+              [buttonAriaLabel]="'Connect to playroom ' + room.name"
+              [arrowAriaLabel]="'More ways to connect to playroom ' + room.name"
+              (connect)="connectRoom.emit(room.name)"
             />
           </span>
         } @else {
@@ -243,16 +240,13 @@
           <!-- acloud starts a stopped room as part of the connect; Start stays in the ⋯ menu. -->
           @if (connectArrow) {
             <span class="card-connect" role="presentation" (click)="$event.stopPropagation()">
-              <p-splitbutton
+              <app-connect-split-button
                 label="Start and connect"
-                icon="pi pi-desktop"
-                size="small"
-                styleClass="card-primary-btn card-connect-split"
-                appendTo="body"
-                [model]="connectMenuItems()"
-                [buttonProps]="{ ariaLabel: 'Start and connect to playroom ' + room.name }"
-                [menuButtonProps]="{ ariaLabel: 'More ways to connect to playroom ' + room.name }"
-                (onClick)="connectRoom.emit(room.name)"
+                buttonClass="card-primary-btn"
+                [items]="connectMenuItems()"
+                [buttonAriaLabel]="'Start and connect to playroom ' + room.name"
+                [arrowAriaLabel]="'More ways to connect to playroom ' + room.name"
+                (connect)="connectRoom.emit(room.name)"
               />
             </span>
           } @else {
@@ -319,15 +313,7 @@
         />
         <p-menu #menu [model]="menuItems()" [popup]="true" appendTo="body">
           <ng-template #item let-item>
-            <a class="p-menu-item-link" tabindex="-1" [attr.title]="item.title">
-              <span [class]="'p-menu-item-icon ' + item.icon"></span>
-              <span class="menu-item-text">
-                <span class="p-menu-item-label">{{ item.label }}</span>
-                @if (item.secondary) {
-                  <span class="menu-item-secondary">{{ item.secondary }}</span>
-                }
-              </span>
-            </a>
+            <app-described-menu-item [item]="item" />
           </ng-template>
           <ng-template #end>
             <p class="ssh-menu-hint">SSH works after the first Connect or Open.</p>

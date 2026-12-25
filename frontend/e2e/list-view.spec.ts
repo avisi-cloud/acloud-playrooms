@@ -60,6 +60,12 @@ test('combines search, status, pins and selection across views', async ({ page }
 
 test('reaches the shared action host and room details from a row', async ({ page }) => {
   await page.getByRole('button', { name: /More actions for playroom api-development$/ }).click();
+  await expect(page.getByRole('menuitem', { name: /Copy SSH command/ })).toContainText(
+    'ssh playroom-api-development',
+  );
+  await expect(page.getByRole('menuitem', { name: /Connect with other options/ })).toContainText(
+    'User, terminal, route, ports',
+  );
   await page.getByRole('menuitem', { name: /Connect with other options/ }).click();
   const connect = page.getByRole('dialog', { name: 'Connect to api-development', exact: true });
   await expect(connect).toBeVisible();

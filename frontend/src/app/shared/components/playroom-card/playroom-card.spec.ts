@@ -740,6 +740,15 @@ describe('One-click connect on the card', () => {
     expect(withOptions).toHaveBeenCalledWith('demo');
   });
 
+  it('says under each menu item what it does', () => {
+    const items = card({ host: 'demo.example.ts.net' }).componentInstance.connectMenuItems();
+    expect(items.map((item) => item['description'])).toEqual([
+      'ssh playroom-demo',
+      'demo.example.ts.net',
+      'User, terminal, route, ports',
+    ]);
+  });
+
   it('says Start and connect on your own stopped room and keeps Start in the menu', () => {
     const fixture = card({ status: 'stopped' });
     const root = fixture.nativeElement as HTMLElement;

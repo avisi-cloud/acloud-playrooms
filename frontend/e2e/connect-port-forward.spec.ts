@@ -92,9 +92,29 @@ test('leaves the section out for a room that reports no ports', async ({ page })
   await page.goto('/rooms/review-payments?connect=1');
   const dialog = connectDialog(page, 'review-payments');
   await expect(dialog).toBeVisible();
+  await expect(dialog.getByText('Bring ports to this Mac')).toHaveCount(0);
+});
+
+test("does not offer to start a colleague's stopped room", async ({ page }) => {
+  // review-payments belongs to sam, and acloud only starts a room for its owner.
+  await page.goto('/rooms/review-payments?connect=1');
+  const dialog = connectDialog(page, 'review-payments');
+  await expect(dialog).toContainText('Stopped. Only sam can start it.');
+  await expect(dialog.getByRole('status')).toContainText('Ask sam to start it');
+  await expect(dialog.getByRole('button', { name: /Start and/ })).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: 'Connect', exact: true })).toHaveCount(0);
+});
+
+test('says Start and connect for your own stopped room', async ({ page }) => {
+  await page.goto('/rooms?rooms=10');
+  await page
+    .getByRole('link', { name: 'Open playroom database-migration', exact: true })
+    .getByRole('button', { name: 'More ways to connect to playroom database-migration' })
+    .click();
+  await page.getByRole('menuitem', { name: /Connect with other options/ }).click();
+  const dialog = connectDialog(page, 'database-migration');
   await expect(dialog).toContainText('Stopped. Connecting starts it first.');
   await expect(
     dialog.getByRole('button', { name: 'Start and connect', exact: true }),
   ).toBeVisible();
-  await expect(dialog.getByText('Bring ports to this Mac')).toHaveCount(0);
 });

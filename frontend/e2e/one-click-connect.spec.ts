@@ -29,9 +29,9 @@ test('holds the other ways to connect behind a labelled arrow that works by keyb
   await page.keyboard.press('Enter');
   const menu = page.getByRole('menu');
   await expect(menu.getByRole('menuitem')).toHaveText([
-    /Copy SSH command/,
-    /Copy host/,
-    /Connect with other options/,
+    /Copy SSH command\s*ssh playroom-api-development/,
+    /Copy host\s*api-development\.example\.ts\.net/,
+    /Connect with other options…\s*User, terminal, route, ports/,
   ]);
   await expect(menu).toBeFocused();
   await page.keyboard.press('End');

@@ -12,7 +12,6 @@ import {
 import { MenuItem } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { MenuModule } from 'primeng/menu';
-import { SplitButtonModule } from 'primeng/splitbutton';
 import { STATUS } from '../../data';
 import { Playroom } from '../../models';
 import {
@@ -20,6 +19,8 @@ import {
   formatQuantity,
   measurePlayroomUsage,
 } from '../../utils/playroom-usage';
+import { ConnectSplitButtonComponent } from '../connect-split-button/connect-split-button';
+import { DescribedMenuItemComponent } from '../described-menu-item/described-menu-item';
 import { PlayroomStatusChipComponent } from '../playroom-status-chip/playroom-status-chip';
 import { UsageMeterComponent, UsageTone } from '../usage-meter/usage-meter';
 import {
@@ -35,6 +36,7 @@ import {
   showsStartupProgress,
   ownerLabel as formatOwnerLabel,
   startsAsPartOfConnect,
+  CONNECT_WITH_OPTIONS_DESCRIPTION,
   failsToPullImage,
 } from '../../utils';
 import { describeIdleStopOnCard } from '../../utils/idle-stop';
@@ -64,7 +66,8 @@ interface UsageItem {
     CommonModule,
     ButtonModule,
     MenuModule,
-    SplitButtonModule,
+    ConnectSplitButtonComponent,
+    DescribedMenuItemComponent,
     UsageMeterComponent,
     PlayroomStatusChipComponent,
   ],
@@ -213,12 +216,15 @@ export class PlayroomCardComponent {
       items.push({
         label: this.sshCopied() ? 'Copied' : 'Copy SSH command',
         icon: 'pi pi-copy',
+        description: sshCommand(room.name),
         command: () => void this.copySshCommand(),
       });
-      if (this.connection().copyableHost) {
+      const host = this.connection().copyableHost;
+      if (host) {
         items.push({
           label: this.hostCopied() ? 'Copied' : 'Copy host',
           icon: 'pi pi-copy',
+          description: host,
           command: () => void this.copyHost(),
         });
       }
@@ -226,6 +232,7 @@ export class PlayroomCardComponent {
     items.push({
       label: 'Connect with other options…',
       icon: 'pi pi-sliders-h',
+      description: CONNECT_WITH_OPTIONS_DESCRIPTION,
       command: () => this.connectWithOptions.emit(room.name),
     });
     return items;
@@ -321,7 +328,7 @@ export class PlayroomCardComponent {
     items.push({
       label: this.sshCopied() ? 'Copied' : 'Copy SSH command',
       icon: 'pi pi-copy',
-      secondary: sshCommand(room.name),
+      description: sshCommand(room.name),
       title: 'Works after the first Connect or Open.',
       command: () => void this.copySshCommand(),
     });
@@ -337,6 +344,7 @@ export class PlayroomCardComponent {
       items.push({
         label: 'Connect with other options…',
         icon: 'pi pi-sliders-h',
+        description: CONNECT_WITH_OPTIONS_DESCRIPTION,
         command: () => this.connectWithOptions.emit(room.name),
       });
     }

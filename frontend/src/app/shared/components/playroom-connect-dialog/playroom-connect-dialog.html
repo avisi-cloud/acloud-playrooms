@@ -66,8 +66,7 @@
 
   @if (room && onlyOwnerCanStart) {
     <p class="owner-only" role="status">
-      This playroom is stopped, and only its owner, {{ ownerName }}, can start it. Ask them to start
-      it, then connect.
+      Only {{ ownerName }} can start this playroom. Ask {{ ownerName }} to start it, then connect.
     </p>
   } @else if (room) {
     <div
