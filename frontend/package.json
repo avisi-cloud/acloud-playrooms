@@ -22,7 +22,7 @@
     "test:contrast": "node ../scripts/check-contrast.mjs"
   },
   "private": true,
-  "packageManager": "npm@11.12.1",
+  "packageManager": "npm@11.21.3",
   "dependencies": {
     "@angular/cdk": "^22.2.4",
     "@angular/common": "^22.2.3",
